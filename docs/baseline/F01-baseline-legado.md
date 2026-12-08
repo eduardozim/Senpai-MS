@@ -70,3 +70,10 @@ O `calibrator.py` decide os pontos e tem só 77 % de cobertura. Isso precisa che
   - `senpai_test_report.log`;
   - `coverage_full.txt`.
 - **Backup de `data/` e `config/` com manifesto SHA-256:** `D:\Projetos\Senpai-MS\backups\f05c345_data_config_20261208\`
+
+## Atualização 2026-12-08: executor seguro (#9, #20)
+
+Com `tools/legacy/run_legacy_tests.py` (ver `docs/SETUP.md`):
+- **Resultado:** **581 / 581 aprovados**, e os dois erros de ambiente sumiram, porque o executor gera o vídeo demo sintético antes da suíte.
+- **Vazamento detectado e restaurado:** `data/modality_suggestions.json`. Os dados ficam idênticos à foto tirada antes da execução.
+- **Causa:** `PROTECTED_FILES` em `src/utils/test_isolation.py` é uma lista fixa de 12 arquivos, mas os testes gravam também em arquivos fora dela.
