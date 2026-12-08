@@ -15,9 +15,11 @@ from typing import Any
 
 POSE_V1 = "pose.v1"
 STRIKE_EVALUATION_V1 = "strike-evaluation.v1"
+STRIKE_EVALUATION_V2 = "strike-evaluation.v2"
 SCHEMA_FILES = {
     POSE_V1: "pose.v1.schema.json",
     STRIKE_EVALUATION_V1: "strike-evaluation.v1.schema.json",
+    STRIKE_EVALUATION_V2: "strike-evaluation.v2.schema.json",
 }
 
 # Ordem oficial COCO-17 (mesma de legacy/streamlit/src/vision/pose_detector.py:31-49).
@@ -151,6 +153,7 @@ __all__ = [
     "PoseFrame",
     "SCHEMA_FILES",
     "STRIKE_EVALUATION_V1",
+    "STRIKE_EVALUATION_V2",
     "load_schema",
     "validate",
 ]

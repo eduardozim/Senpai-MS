@@ -105,3 +105,65 @@ def test_failure_codes_match_kendo_rules():
     kr = pytest.importorskip("senpai_kendo_rules")
     enum = s.load_schema(s.STRIKE_EVALUATION_V1)["properties"]["decision"]["properties"]["failed"]["items"]["enum"]
     assert set(enum) == set(kr.FAILURE_CODES.values()) | {"KU_TOTSU_VAZIO"}
+
+
+# --- strike-evaluation.v2 (#15, #16, #4) ---------------------------------------------
+
+def _evaluation_v2(status="INCONCLUSIVO") -> dict:
+    valid = status == "VALIDO"
+    return {
+        "schema_version": "strike-evaluation.v2",
+        "evaluation_id": "ev-2",
+        "source_id": "video-1",
+        "strike_type": "KOTE",
+        "attacker_id": "SHIRO",
+        "frames": {"start": 10, "impact": 15, "end": 30},
+        "timestamps_ms": {"start": 166.7, "impact": 250.0, "end": 500.0},
+        "fps": 60.0,
+        "pillars": {"target_impact": 0.9, "fumikomi_sync": None if not valid else 0.8, "posture": 0.7,
+                    "zanshin": 0.6, "hasuji": 0.8, "seme": None},
+        "unmeasured": {} if valid else {"fumikomi_sync": "sem_pe_observado"},
+        "approximated": ["zanshin"],
+        "decision": {
+            "status": status, "is_valid": valid, "total_score": 0.8 if valid else None, "min_total": 0.74,
+            "probability": 0.7 if valid else None, "failed": [], "is_ku_totsu": False, "contact_valid": True, "notes": [],
+        },
+        "provenance": {"rules_version": "0.2.0", "profile": "normal", "profile_version": 4, "pose_model_sha256": SHA},
+    }
+
+
+@pytest.mark.parametrize("status", ["VALIDO", "INCONCLUSIVO", "INVALIDO"])
+def test_strike_evaluation_v2_valid(status):
+    s.validate(_evaluation_v2(status))
+
+
+@pytest.mark.parametrize(
+    "mutate",
+    [
+        lambda d: d["decision"].update(status="TALVEZ"),
+        lambda d: d["decision"].update(is_valid=True),                      # INCONCLUSIVO nunca é válido
+        lambda d: d.update(audio={"kiai_detected": True}),                  # áudio simulado não existe (#4)
+        lambda d: d["unmeasured"].update(outro="x"),                        # pilar desconhecido
+        lambda d: d["pillars"].pop("seme"),                                 # pilares sempre presentes (null = não medido)
+        lambda d: d.update(fps=0),
+        lambda d: d["provenance"].pop("profile_version"),                   # perfil aprovado e versionado (#17)
+    ],
+)
+def test_strike_evaluation_v2_rejects_invalid(mutate):
+    doc = _evaluation_v2()
+    mutate(doc)
+    with pytest.raises(jsonschema.ValidationError):
+        s.validate(doc)
+
+
+def test_v2_valid_requires_numbers():
+    doc = _evaluation_v2("VALIDO")
+    doc["decision"]["total_score"] = None
+    with pytest.raises(jsonschema.ValidationError):
+        s.validate(doc)
+
+
+def test_v2_status_enum_matches_kendo_rules():
+    kr = pytest.importorskip("senpai_kendo_rules")
+    enum = s.load_schema(s.STRIKE_EVALUATION_V2)["properties"]["decision"]["properties"]["status"]["enum"]
+    assert set(enum) == {kr.VALIDO, kr.INVALIDO, kr.INCONCLUSIVO}
