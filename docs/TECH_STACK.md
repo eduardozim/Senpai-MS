@@ -26,9 +26,9 @@ GPU real via nvidia-smi; acesso CUDA em Docker e Kubernetes local; compatibilida
 
 _Esta seção não faz parte do kit. São fatos medidos e decisões tomadas depois dele._
 
-- **Hardware medido (`nvidia-smi`, 2026-12-08):** NVIDIA RTX 4050 Laptop com 6 GB de VRAM (6141 MiB).
-  - O valor de 32 GB citado em PR-09 não se confirmou.
-  - O dimensionamento depende da decisão pendente na issue #3.
+- **Hardware medido (`nvidia-smi`, 2026-12-08):** NVIDIA RTX 4050 Laptop com **6 GB de VRAM** (6141 MiB) e 32 GB de RAM.
+  - Os "32 GB" do PR-09 são de RAM, não de VRAM.
+  - O planejamento usa 6 GB de VRAM ([ADR 0002](adr/0002-capacidade-de-hardware.md)).
 - **Organização do repositório:** segue a referência acima, com estas diferenças:
   - legado em `legacy/streamlit/`;
   - manifestos de modelos em `models/`;
