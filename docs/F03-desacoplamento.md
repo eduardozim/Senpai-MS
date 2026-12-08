@@ -41,3 +41,15 @@ O critério de aceite da fase (AC-01/06/10) exige duas coisas: equivalência com
 | A11 | O tornozelo é inventado a partir do quadril quando os dois faltam, e o fumikomi é medido nele | `pose_detector.py:280-292` |
 | A12 | `evaluate_hasuji` está definido duas vezes; a segunda definição sobrescreve a primeira e devolve outro tipo | `biomechanics.py:96, 249` |
 | A13 | Um comentário diz que o Maai acima de 0,52 é Ku-totsu, mas o código usa 0,55 | `pipeline.py:616-618` |
+
+## Regras aprovadas em 2026-12-08
+
+Ver `docs/adr/0001-regras-kendo-medicao-explicita.md`:
+- **Veredito em três estados:** VALIDO, INVALIDO ou INCONCLUSIVO.
+- **Medição explícita:** sem nota padrão e sem pontos sintetizados.
+- **Fumikomi:** usa o fps real.
+- **Zanshin:** marcado como aproximação.
+- **Perfis:** só mudam com aprovação.
+- **Áudio simulado:** não é portado.
+
+As funções que reproduzem o legado continuam disponíveis e passam nos testes de comparação. A #13 (Ku-totsu, 0,52 ou 0,55) continua pendente.
