@@ -1,6 +1,6 @@
-# packages/contracts
+# packages/schemas
 
-Schemas compartilhados entre api, web e vision-worker:
+Schemas compartilhados entre backend, frontend e ai-engine:
 - keypoints (COCO-17);
 - eventos de golpe;
 - resultados de análise.

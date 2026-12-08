@@ -1,4 +1,4 @@
-# infra
+# infrastructure
 
 Infraestrutura:
 - Docker Compose (Fase 02);

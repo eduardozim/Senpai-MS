@@ -12,11 +12,11 @@ O plano está em 13 fases, cada uma com aprovação explícita.
 |---|---|---|
 | `legacy/streamlit/` | App Streamlit v0.4.2.0 congelado. É a referência de comportamento para os testes de caracterização. | — |
 | `packages/kendo-rules/` | Regras de Kendo portadas do legado, sem alterações | 03 |
-| `packages/contracts/` | Schemas compartilhados | 03–04 |
-| `apps/api/` | FastAPI + PostgreSQL | 04 |
-| `services/vision-worker/` | YOLO26 Pose (CUDA) | 04 |
-| `apps/web/` | React + TypeScript | 05+ |
-| `infra/` | Docker Compose, Kubernetes, Terraform | 02+ |
+| `packages/schemas/` | Schemas compartilhados | 03–04 |
+| `apps/backend/` | FastAPI + PostgreSQL | 04 |
+| `services/ai-engine/` | YOLO26 Pose (CUDA) | 04 |
+| `apps/frontend/` | React + TypeScript | 05+ |
+| `infrastructure/` | Docker Compose, Kubernetes, Terraform | 02+ |
 | `models/` | Manifestos de modelos. Os pesos ficam fora do Git. | 01 |
 | `docs/` | Baseline, decisões e documentação | — |
 

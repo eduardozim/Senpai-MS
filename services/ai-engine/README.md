@@ -1,6 +1,6 @@
-# services/vision-worker
+# services/ai-engine
 
-Worker de visão (CUDA): executa YOLO26 Pose e emite keypoints no formato de `packages/contracts`.
+Worker de visão (CUDA): executa YOLO26 Pose e emite keypoints no formato de `packages/schemas`.
 
 Regras:
 - não decide pontos;
