@@ -61,3 +61,15 @@ cd packages/kendo-rules
   - sub-limiar de 0,30 para 0,31;
   - `HASUJI_BLEND` de 0,15 para 0,16;
   - Ku-totsu deixando de invalidar o golpe.
+
+## Regras aprovadas em 2026-12-08 (v0.2.0)
+
+As funções acima continuam reproduzindo o legado. As regras novas ficam ao lado delas, em módulos próprios. A decisão completa está em `docs/adr/0001-regras-kendo-medicao-explicita.md`.
+
+| Módulo | Regra | Issue |
+|---|---|---|
+| `verdict.evaluate_measured_strike` | Veredito VALIDO, INVALIDO ou INCONCLUSIVO; pilar não medido nunca recebe nota padrão | #15, #16 |
+| `post_rules.resolve_measured_inputs` | Entradas multimodais ausentes ficam `None` (antes eram 0,60, 0,75 e 0,70) | #15 |
+| `governance.propose` / `governance.approve` | Perfil só muda com aprovação humana e ganha nova versão | #17 |
+
+São 131 testes, com 100% de cobertura. Com todos os pilares medidos, `evaluate_measured_strike` dá a mesma decisão do legado; um teste compara 5 mil casos.

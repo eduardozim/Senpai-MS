@@ -78,3 +78,31 @@ def apply_post_rules(
     else:
         result["contact_valid"] = True
     return result
+
+
+@dataclass(frozen=True)
+class MeasuredPillarInputs:
+    """Entradas multimodais sem notas padrão: ``None`` = não medido (issue #15)."""
+
+    target_score: float | None
+    hasuji_score: float | None
+    seme_score: float | None
+    is_ku_totsu: bool
+    is_contact_range: bool
+
+
+def resolve_measured_inputs(mm_eval: Mapping[str, Any], maai_3d: float | None) -> MeasuredPillarInputs:
+    """Como ``resolve_pillar_inputs``, mas sem inventar nota quando a medida falta.
+
+    A regra de Ku-totsu por Maai 3D (> 0,55) é mantida sem alteração.
+    """
+    is_ku_totsu = bool(mm_eval.get("is_ku_totsu", False))
+    if maai_3d is not None and maai_3d > KU_TOTSU_MAAI_3D_THRESHOLD:
+        is_ku_totsu = True
+    return MeasuredPillarInputs(
+        target_score=mm_eval.get("collision_score"),
+        hasuji_score=mm_eval.get("hasuji_score"),
+        seme_score=mm_eval.get("seme_score"),
+        is_ku_totsu=is_ku_totsu,
+        is_contact_range=not is_ku_totsu,
+    )

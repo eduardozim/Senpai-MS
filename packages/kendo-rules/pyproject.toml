@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "senpai-kendo-rules"
-version = "0.1.0"
+version = "0.2.0"
 description = "Regras de decisão de Kendo do SenpAI (Yūko-datotsu), portadas do legado Streamlit v0.4.2.0 sem alteração."
 requires-python = ">=3.11"
 dependencies = []

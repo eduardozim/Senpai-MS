@@ -23,16 +23,42 @@ from .platt import PlattParams, platt_for_profile, predict_proba
 from .post_rules import (
     KU_TOTSU_MAAI_3D_THRESHOLD,
     PILLAR_DEFAULTS,
+    MeasuredPillarInputs,
     PillarInputs,
     apply_post_rules,
+    resolve_measured_inputs,
     resolve_pillar_inputs,
 )
+from .governance import (
+    ProfileGovernanceError,
+    ProfileProposal,
+    ProfileVersion,
+    approve,
+    diff_configs,
+    propose,
+    validate_profile,
+)
+from .verdict import INCONCLUSIVO, INVALIDO, REQUIRED_PILLARS, VALIDO, evaluate_measured_strike
 from .profiles import FALLBACK_PROFILES, normalize_custom_weights, select_profile
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 RULES_SOURCE = "legacy/streamlit@v0.4.2.0-legacy (f05c345)"
 
 __all__ = [
+    "INCONCLUSIVO",
+    "INVALIDO",
+    "MeasuredPillarInputs",
+    "ProfileGovernanceError",
+    "ProfileProposal",
+    "ProfileVersion",
+    "REQUIRED_PILLARS",
+    "VALIDO",
+    "approve",
+    "diff_configs",
+    "evaluate_measured_strike",
+    "propose",
+    "resolve_measured_inputs",
+    "validate_profile",
     "DEFAULT_ELIMINATORY_PILLARS",
     "DEFAULT_GLOBAL_WEIGHTS",
     "DEFAULT_MIN_TOTAL_SCORE",
