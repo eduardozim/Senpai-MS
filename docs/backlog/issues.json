@@ -1,0 +1,195 @@
+{
+  "labels": {
+    "tipo:bug": {"color": "d73a4a", "description": "Defeito confirmado"},
+    "tipo:melhoria": {"color": "a2eeef", "description": "Melhoria técnica sem mudança de regra"},
+    "tipo:decisao": {"color": "fbca04", "description": "Depende de decisão do responsável pelo produto"},
+    "regra-kendo": {"color": "5319e7", "description": "Altera ou confirma regra de Kendo/YOLO26 — exige aprovação explícita"},
+    "seguranca": {"color": "b60205", "description": "Segurança"},
+    "dados": {"color": "0e8a16", "description": "Dados, licenças e privacidade"},
+    "infra": {"color": "1d76db", "description": "Ambiente e infraestrutura"},
+    "resolvido-no-novo": {"color": "c2e0c6", "description": "Resolvido no código novo; legado congelado mantém o comportamento"},
+    "fase:F01": {"color": "ededed", "description": "Fase 01 — baseline"},
+    "fase:F02": {"color": "ededed", "description": "Fase 02 — fundação"},
+    "fase:F03": {"color": "ededed", "description": "Fase 03 — desacoplamento"},
+    "fase:F04+": {"color": "ededed", "description": "Fase 04 em diante"}
+  },
+  "issues": [
+    {
+      "id": "A1", "title": "[A1] Modelo \"YOLO26\" é YOLOv8n renomeado e há troca silenciosa de modelo",
+      "labels": ["tipo:bug", "resolvido-no-novo", "fase:F03"], "close": true,
+      "problema": "`models/yolov26n-pose.pt`, `yolo12n-pose.pt` e `yolov8n-pose.pt` têm o mesmo SHA-256 (c6fa93dd…); o zip interno é `yolov8n-pose/`. Quando o modelo pedido falha, `_create_model_file_from_fallback` copia o YOLOv8n por cima do nome pedido.",
+      "evidencia": "legacy/streamlit/src/vision/pose_detector.py:101-112, 172-198; relatório F00.",
+      "proposta": "Motor novo verifica SHA-256 e arquitetura (Pose26) e lança ModelLoadError, sem fallback.",
+      "estado": "Resolvido em `services/ai-engine/src/senpai_ai_engine/pose.py`; teste `test_fake_yolo26_from_legacy_is_rejected`. Pesos reais em models/pose/yolo26 (SHA eb3bb826…)."
+    },
+    {
+      "id": "A2", "title": "[A2] Resultado depende do hardware: MediaPipe na CPU e YOLO na GPU",
+      "labels": ["tipo:bug", "resolvido-no-novo", "fase:F03"], "close": true,
+      "problema": "Sem CUDA o legado usa MediaPipe Pose (outros keypoints e modelo); a mesma luta pode receber notas diferentes.",
+      "evidencia": "legacy/streamlit/src/vision/pose_detector.py:80-167.",
+      "proposta": "Motor novo exige CUDA e falha explicitamente; suporte CPU só com aprovação (kit).",
+      "estado": "Resolvido em `pose.py`; teste `test_cuda_unavailable_raises_instead_of_cpu_fallback`."
+    },
+    {
+      "id": "A3", "title": "[A3] GPU real tem 6 GB de VRAM (planejamento assumia 32 GB)",
+      "labels": ["tipo:decisao", "infra", "fase:F02"],
+      "problema": "nvidia-smi: RTX 4050 Laptop, 6141 MiB, driver 621.24.",
+      "evidencia": "Medição F00.",
+      "proposta": "Rever plano de capacidade da Fase 02/04 (modelos n/s cabem; maiores e concorrência precisam de POC)."
+    },
+    {
+      "id": "A4", "title": "[A4] Detecção de Kiai/Datotsu-on por áudio devolve valores simulados fixos",
+      "labels": ["tipo:bug", "regra-kendo", "fase:F03"],
+      "problema": "`AudioKiaiFusion.analyze_audio_events` devolve Δt=18 ms, score 0,88 e kiai_detected=True sempre que há faixa de áudio. Não entra na decisão, mas vai no resultado.",
+      "evidencia": "legacy/streamlit/src/analytics/multimodal_yuko_datotsu.py:491-536.",
+      "proposta": "Remover do resultado no motor novo e marcar como \"não implementado\" até haver detector real."
+    },
+    {
+      "id": "A5", "title": "[A5] Conflito de licenças: GPLv3 x \"todos os direitos reservados\" x Ultralytics AGPL-3.0",
+      "labels": ["tipo:decisao", "dados", "fase:F04+"],
+      "problema": "LICENSE.txt é GPLv3; o README do legado diz direitos reservados; YOLO26/Ultralytics é AGPL-3.0, o que afeta SaaS.",
+      "evidencia": "LICENSE.txt; legacy/streamlit/README.md; models/pose/yolo26/manifest.json.",
+      "proposta": "Definir licença do produto e avaliar licença comercial Ultralytics (ou alternativa) antes de comercializar."
+    },
+    {
+      "id": "A6", "title": "[A6] Ambiente local sem Docker, Kubernetes e WSL2 Ubuntu",
+      "labels": ["infra", "fase:F02"],
+      "problema": "Docker e kubectl ausentes; WSL2 só com kali-linux. Bloqueia a Fase 02.",
+      "evidencia": "Medição F00.",
+      "proposta": "Instalar Docker Desktop + WSL2 Ubuntu + Kubernetes local (ação do responsável)."
+    },
+    {
+      "id": "A7", "title": "[A7] 774 vídeos do YouTube sem licença registrada alimentam rótulos e treino",
+      "labels": ["tipo:decisao", "dados"],
+      "problema": "`data/internet/catalogo.json`: licenca=None em todos; 87 baixados; usados no label_bank. Conflita com PR-05 (consentimento).",
+      "evidencia": "legacy/streamlit/data/internet/catalogo.json; label_bank.json (87 rótulos de origem internet).",
+      "proposta": "Excluir das bases de treino do sistema novo até avaliação jurídica; marcar origem e licença na migração."
+    },
+    {
+      "id": "A8", "title": "[A8] Dados de treino desbalanceados e Golden Benchmark sintético",
+      "labels": ["tipo:decisao", "dados", "fase:F01"],
+      "problema": "feedback_dataset: 1.180 FP x 32 TP; revisores só Dan 2 e 3. Golden Benchmark: 9 itens sintéticos, sem vídeo.",
+      "evidencia": "legacy/streamlit/data/feedback_dataset.json; data/benchmark_golden/golden_dataset.json.",
+      "proposta": "Montar conjunto de referência real e autorizado, com revisão por graduações mais altas."
+    },
+    {
+      "id": "A9", "title": "[A9] Testes do legado gravam em dados de produção",
+      "labels": ["tipo:bug", "dados", "fase:F03"],
+      "problema": "Mesmo com SENPAI_TEST_MODE=1 a suíte regrava `data/modality_suggestions.json` e cria `annotated_tracks_cache.pkl` e `logs/` no diretório de trabalho. O arquivo já continha dados de teste (modelo_x.json, feito.mp4) desde 2026-12-01.",
+      "evidencia": "docs/baseline/F01-baseline-legado.md.",
+      "proposta": "Código novo: testes sem I/O de produção por desenho. Migração de dados: descartar os registros de teste de modality_suggestions.json. Legado congelado: restaurar via git após rodar a suíte."
+    },
+    {
+      "id": "A10", "title": "[A10] Fumikomi supõe 30 fps fixos (33,3 ms por frame)",
+      "labels": ["tipo:bug", "regra-kendo", "fase:F03"],
+      "problema": "O atraso pé-mão é calculado como frames × 33,3 ms, qualquer que seja o fps. Em 60 fps o atraso sai em dobro e a nota cai indevidamente.",
+      "evidencia": "legacy/streamlit/src/analytics/biomechanics.py:179; services/ai-engine/src/senpai_ai_engine/motion.py (MS_PER_FRAME_ASSUMED).",
+      "proposta": "Usar o fps real da fonte (1000/fps ms por frame); janela de busca em tempo, não em frames."
+    },
+    {
+      "id": "A11", "title": "[A11] Tornozelo inventado a partir do quadril e fumikomi medido nele",
+      "labels": ["tipo:bug", "regra-kendo", "fase:F03"],
+      "problema": "Sem os dois tornozelos, o legado cria RIGHT/LEFT_ANKLE em quadril + 35% da altura; FOOT_INDEX/HEEL são sempre cópia do tornozelo (YOLO não tem pés).",
+      "evidencia": "legacy/streamlit/src/vision/pose_detector.py:268-297; services/ai-engine/src/senpai_ai_engine/legacy_adapter.py (lista synthesized).",
+      "proposta": "Com tornozelos sintetizados, fumikomi = \"não medido\" (entra em defaulted)."
+    },
+    {
+      "id": "A12", "title": "[A12] evaluate_hasuji definido duas vezes em BiomechanicsAnalyzer",
+      "labels": ["tipo:bug", "fase:F03"],
+      "problema": "A segunda definição (dict) sobrescreve a primeira (tupla); quem esperava a tupla recebe um dict.",
+      "evidencia": "legacy/streamlit/src/analytics/biomechanics.py:96 e 249.",
+      "proposta": "Definição única ao portar a avaliação multimodal para o ai-engine."
+    },
+    {
+      "id": "A13", "title": "[A13] Limiar de Ku-totsu por Maai 3D: comentário 0,52 x código 0,55",
+      "labels": ["tipo:decisao", "regra-kendo", "fase:F03"],
+      "problema": "Comentário diz \"> 0.52\", código usa 0.55. O pacote novo seguiu o código.",
+      "evidencia": "legacy/streamlit/src/pipeline.py:616-619; packages/kendo-rules/src/senpai_kendo_rules/post_rules.py.",
+      "proposta": "Confirmar o valor correto e alinhar comentário/documentação."
+    },
+    {
+      "id": "B4", "title": "[B4] Pulso ausente é copiado do outro pulso (síntese)",
+      "labels": ["tipo:decisao", "regra-kendo", "fase:F03"],
+      "problema": "Se falta um pulso, o legado cria o outro deslocado 0,02 (10 px). A nota de alvo pode usar ponto não observado.",
+      "evidencia": "legacy/streamlit/src/vision/pose_detector.py:299-310.",
+      "proposta": "Marcar como sintetizado e reduzir a confiança da nota de alvo (ou tratar como não medido)."
+    },
+    {
+      "id": "B5", "title": "[B5] Pilares não medidos recebem nota padrão e podem validar o golpe",
+      "labels": ["tipo:bug", "regra-kendo", "fase:F03"],
+      "problema": "Sem medida: colisão 0,60, hasuji 0,75, seme 0,70, fumikomi 0,75 (pés parados) ou 0,5 (fora da janela), zanshin 0,5, postura 0,75. A ausência de dado gera nota.",
+      "evidencia": "legacy/streamlit/src/pipeline.py:611-614; biomechanics.py:142-175, 200-201, 233-244.",
+      "proposta": "Golpe com pilar não medido vira \"inconclusivo\" — nunca válido por padrão. Notas padrão sinalizadas em defaulted."
+    },
+    {
+      "id": "B6", "title": "[B6] Zanshin é aproximado pela média da postura após o impacto",
+      "labels": ["tipo:decisao", "regra-kendo", "fase:F03"],
+      "problema": "Zanshin real envolve guarda, distância e atitude; o legado usa só a verticalidade do tronco.",
+      "evidencia": "legacy/streamlit/src/analytics/biomechanics.py:229-247.",
+      "proposta": "Manter por ora e exibir na interface que é aproximação (PR-07); modelo melhor em fase futura."
+    },
+    {
+      "id": "B8", "title": "[B8] Otimizador reescreve perfis de calibração automaticamente",
+      "labels": ["tipo:bug", "regra-kendo"],
+      "problema": "O otimizador bayesiano grava novos pesos/limiares/Platt em calibration_profiles.json sem aprovação (perfil normal recalibrado em 2026-12-07).",
+      "evidencia": "legacy/streamlit/src/engine/mathematical_calibrator.py:211+; config/calibration_profiles.json.",
+      "proposta": "Otimizador só propõe; aplicação exige aprovação humana registrada, com versão do perfil."
+    },
+    {
+      "id": "B9", "title": "[B9] Detecção de drift compara com baseline sintética",
+      "labels": ["tipo:bug", "fase:F04+"],
+      "problema": "Sem baseline, check_concept_drift fabrica 30 valores em torno do limiar.",
+      "evidencia": "legacy/streamlit/src/engine/calibrator.py:278-282.",
+      "proposta": "Usar distribuição real das revisões aprovadas como baseline; sem baseline, responder \"dados insuficientes\"."
+    },
+    {
+      "id": "T1", "title": "[T1] Dependências sem versão fixada",
+      "labels": ["tipo:melhoria", "infra", "fase:F02"],
+      "problema": "requirements.txt usa versões livres (ex.: ultralytics>=8); builds não são reproduzíveis.",
+      "evidencia": "legacy/streamlit/requirements.txt.",
+      "proposta": "Lockfile com versões e hashes (pip-tools ou uv) para o legado e para os pacotes novos."
+    },
+    {
+      "id": "T2", "title": "[T2] Dois testes do legado falham por falta do vídeo demo",
+      "labels": ["tipo:melhoria", "fase:F01"],
+      "problema": "test_pose_batch_processing espera demo_kendo_match.mp4, ignorado pelo Git.",
+      "evidencia": "docs/baseline/F01-baseline-legado.md.",
+      "proposta": "Gerar o vídeo sintético com src/utils/demo_generator.py antes da suíte (passo de ambiente, sem alterar o legado)."
+    },
+    {
+      "id": "T3", "title": "[T3] CORS/XSRF desligados e HTML sem sanitização no Streamlit",
+      "labels": ["tipo:bug", "seguranca", "fase:F04+"],
+      "problema": ".streamlit/config.toml desliga CORS e XSRF; app.py usa unsafe_allow_html amplamente; upload de até 51 GB local.",
+      "evidencia": "legacy/streamlit/.streamlit/config.toml; app.py:153-158.",
+      "proposta": "Backend/frontend novos com CORS restrito, CSRF, sanitização e limites de upload; legado não deve ser exposto publicamente."
+    },
+    {
+      "id": "T4", "title": "[T4] .venv original incompleto",
+      "labels": ["tipo:melhoria", "infra", "fase:F01"],
+      "problema": ".venv só tem torch; o app não roda nele. O ambiente válido é .venv-baseline.",
+      "evidencia": "Medição F00/F01.",
+      "proposta": "Documentar setup reproduzível e aposentar o .venv antigo (com aprovação para apagar)."
+    },
+    {
+      "id": "T5", "title": "[T5] Kit de governança ausente no repositório (AGENTS.md, CLAUDE.md, docs normativos, prompts)",
+      "labels": ["tipo:melhoria", "fase:F02"],
+      "problema": "O kit cita AGENTS.md, CLAUDE.md, ANTIGRAVITY_RULES.md, docs/PRODUCT_REQUIREMENTS.md, TECH_STACK.md, ACCEPTANCE_CRITERIA.md e prompts/00–12, que não existem no repo.",
+      "evidencia": "Senpai_AI_1.0_Kit_Vibe_Coding.pdf; Plano de Implementação §13.",
+      "proposta": "Extrair do kit e versionar em docs/ e prompts/, com ADRs em docs/adr."
+    },
+    {
+      "id": "F0103", "title": "[F01-03] Medir baseline com YOLO26 em vídeos de Kendo autorizados",
+      "labels": ["tipo:decisao", "dados", "fase:F01"],
+      "problema": "Sem vídeos autorizados não há equivalência ponta a ponta (AC-01/06) nem métricas reais.",
+      "evidencia": "docs/F03-desacoplamento.md.",
+      "proposta": "Responsável fornece clipes próprios/do dojo com consentimento; registrar licença e consentimento por vídeo."
+    },
+    {
+      "id": "F03R", "title": "[F03] Portar rastreamento, detecção de golpes, multimodal, câmera e persistência",
+      "labels": ["tipo:melhoria", "fase:F03"],
+      "problema": "O motor novo ainda não avalia uma luta de ponta a ponta.",
+      "evidencia": "docs/F03-desacoplamento.md (componentes pendentes).",
+      "proposta": "Etapas F03-03+: combatant_tracker/ReID, eventos de golpe e Action Spotting, multimodal (colisão, hasuji, seme), invariância de câmera, leitura de vídeo e persistência."
+    }
+  ]
+}

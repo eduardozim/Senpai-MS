@@ -1,6 +1,6 @@
 # yolo26n-pose
 
-Os pesos **não** são versionados no Git (ver `.gitignore`). Para obtê-los:
+Os pesos **não** são versionados no Git (ver `.gitignore`). O arquivo `manifest.json` desta pasta traz os mesmos dados em formato legível por máquina; o `services/ai-engine` o usa para verificar os pesos. Para obtê-los:
 
 ```
 curl -L -o models/pose/yolo26/yolo26n-pose.pt https://github.com/ultralytics/assets/releases/download/v8.4.0/yolo26n-pose.pt
