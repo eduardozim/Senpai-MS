@@ -1,5 +1,7 @@
 # SenpAI — monorepo
 
+**Versão:** `1.0.0-alpha.1` (desenvolvimento). Manual completo: [docs/manual/](docs/manual/README.md). Histórico: [CHANGELOG.md](CHANGELOG.md).
+
 Sistema de análise de Kendo. Está em migração incremental de um app Streamlit para uma arquitetura SaaS:
 
 - **Frontend:** React/TS com WebGPU.
@@ -11,11 +13,11 @@ O plano está em 13 fases, cada uma com aprovação explícita.
 | Pasta | Papel | Fase |
 |---|---|---|
 | `legacy/streamlit/` | App Streamlit v0.4.2.0 congelado. É a referência de comportamento para os testes de caracterização. | — |
-| `packages/kendo-rules/` | Regras de Kendo portadas do legado, sem alterações | 03 |
-| `packages/schemas/` | Schemas compartilhados | 03–04 |
-| `apps/backend/` | FastAPI + PostgreSQL | 04 |
-| `services/ai-engine/` | YOLO26 Pose (CUDA) | 04 |
-| `apps/frontend/` | React + TypeScript | 05+ |
+| `packages/kendo-rules/` | Regras de Kendo portadas do legado, mais as regras aprovadas no ADR 0001 | 03 |
+| `packages/schemas/` | Contratos versionados (JSON Schema) | 03 |
+| `apps/backend/` | FastAPI + PostgreSQL | 06 |
+| `services/ai-engine/` | YOLO26 Pose (CUDA) e biomecânica | 03–04 |
+| `apps/frontend/` | React + TypeScript | 07 |
 | `infrastructure/` | Docker Compose, Kubernetes, Terraform | 02+ |
 | `models/` | Manifestos de modelos. Os pesos ficam fora do Git. | 01 |
 | `docs/` | Baseline, decisões e documentação | — |
@@ -34,4 +36,9 @@ cd legacy/streamlit
 
 ## Licença
 
-Há uma decisão pendente. O `LICENSE.txt` é GPLv3, mas o README do legado diz "todos os direitos reservados". Além disso, o Ultralytics é AGPL-3.0.
+Decisão de 2026-12-08: licença proprietária, repositório privado e acordo de contribuição (#5).
+- A redação da licença está pendente.
+- O caminho para o Ultralytics (AGPL-3.0) está pendente.
+- Até a nova licença, vale o `LICENSE.txt` atual (GPLv3).
+
+Detalhes em [docs/manual/06-governanca.md](docs/manual/06-governanca.md).

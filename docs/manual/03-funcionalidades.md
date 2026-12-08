@@ -1,0 +1,93 @@
+# 3. Funcionalidades
+
+Legenda:
+- ✅ **implementado e testado** no sistema novo;
+- 🟡 **existe só no legado**, a portar;
+- ⏳ **planejado**, ainda não existe;
+- ⛔ **não será portado** como está, por decisão registrada.
+
+## 3.1 Sistema novo (versão 1.0.0-alpha.1)
+
+### Inferência de pose
+
+- ✅ Estimativa de pose com **YOLO26n-pose real**, em CUDA e FP16:
+  - 17 keypoints COCO, com confiança, timestamp e hash do modelo (`pose.v1`).
+- ✅ Recusa de modelo errado ou adulterado, por hash e por arquitetura. Um teste comprova que o falso "YOLO26" do legado é recusado (#1).
+- ✅ Sem fallback para CPU ou MediaPipe. Sem CUDA, o sistema dá erro explícito (#2).
+- ⏳ Inferência no navegador via WebGPU/ONNX (F04).
+
+### Avaliação de golpes
+
+- ✅ **Decisão idêntica ao legado.** Resultado **idêntico** nos testes diferenciais, com mais de 150 mil casos. Cobre:
+  - pesos por tipo de golpe;
+  - Hasuji com peso de 15%;
+  - sub-limiares;
+  - eliminatórios FIK;
+  - Ku-totsu;
+  - Platt;
+  - perfis.
+- ✅ **Biomecânica idêntica ao legado** (alvo, fumikomi, postura, zanshin), com tolerância de 1e-9.
+- ✅ **Veredito com medição explícita** (ADR 0001):
+  - **VALIDO**, **INVALIDO** ou **INCONCLUSIVO**;
+  - pilar sem medida fica `null`, com o motivo;
+  - pontos de pose inventados (tornozelo, pulso espelhado) não são usados;
+  - o fumikomi usa o fps real;
+  - o zanshin sai marcado como aproximação.
+- ✅ **Ku-totsu pelo Maai 3D:** limiar de 0,55 configurável por perfil, registrado como evidência e monitorado (`summarize_ku_totsu`).
+- ✅ **Perfis de calibração versionados:** proposta → aprovação com aprovador identificado. Não há reescrita automática (#17).
+- ⛔ **Detecção de Kiai e Datotsu-on por áudio:** no legado os valores eram simulados (#4). Volta só quando houver um detector real e validado.
+- 🟡 Rastreamento Aka/Shiro e ReID, detecção do instante do golpe, Action Spotting, colisão shinai-bogu, Hasuji, Seme, invariância de câmera, Sonkyo (#25).
+
+### Contratos e dados
+
+- ✅ JSON Schemas versionados, com validação: `pose.v1`, `strike-evaluation.v1`, `strike-evaluation.v2`.
+- ⏳ PostgreSQL, migração idempotente dos JSON do legado e storage de objetos (F05).
+
+### Ferramentas de engenharia
+
+- ✅ Executor seguro da suíte do legado (`tools/legacy/run_legacy_tests.py`):
+  - tira uma foto de `data/` e `config/`;
+  - restaura o que for alterado;
+  - gera o vídeo demo;
+  - grava o relatório fora do repositório.
+- ✅ Publicação idempotente do backlog no GitHub Issues e geração do `BACKLOG.md` (`tools/backlog/publish_issues.py`).
+- ✅ Ambiente Python reproduzível: lockfile com hashes, 105 pacotes, CUDA 12.6.
+
+## 3.2 Funcionalidades do legado e destino na migração
+
+O inventário vem do legado v0.4.2.0 (`legacy/streamlit/app.py` e `manual.md`). "Destino" indica em que fase cada item entra no sistema novo. Tudo continua disponível no legado.
+
+| Funcionalidade do legado | Situação no novo | Fase / issue |
+|---|---|---|
+| **Lutas:** análise de vídeo gravado (upload, YouTube, demo) com avaliação de Yūko-datotsu | Regras e biomecânica ✅; pipeline de vídeo 🟡 | F03 (#25), F06–F07 |
+| **Lutas:** tempo real com 1 a 4 câmeras (webcam/RTSP) e placar Sanbon-shobu | 🟡 | F08 |
+| **Lutas:** análise de streaming (YouTube Live, Twitch, HLS, RTMP) | 🟡, depende de licença e direitos das fontes | F08 |
+| **Lutas:** VAR quadro a quadro, decisão dos Shinpans, timeline | 🟡 | F07 |
+| **Treinos:** 14 modalidades, contagem de repetições, golpes por minuto, HUD dos 3 pilares, relatório | 🟡 | F03/F07 |
+| Rituais (Sonkyo), invariância de câmera, Maai 3D | 🟡 (o Maai 3D já é consumido pelas regras) | F03 (#25) |
+| Fusão multicâmera | 🟡 | F08 |
+| Calibração por perfil e Platt | ✅ | F03 |
+| Otimizador que reescreve perfis sozinho | ⛔ substituído por governança com aprovação | #17 |
+| Monitoramento de drift | 🟡, compara com baseline sintética | #18 |
+| Feedback e governança por Dan, aprendizado ativo, Golden Benchmark | 🟡, treino a refazer pelo processo novo | F09, ADR 0003 |
+| Coleta na internet (vídeos e documentos) | 🟡, só para pesquisa e curadoria; não treina sem licença | F09, ADR 0003 |
+| Assistente LLM de Kendo | 🟡 | F09 (a confirmar) |
+| Exportação Markdown/JSON/Excel/PDF | 🟡 | F06–F07 |
+| Painel de variáveis e chaves de API | 🟡, será substituído por gestão de segredos | F02/F10 |
+
+## 3.3 Planejado (sem implementação nesta versão)
+
+As funcionalidades abaixo vêm do PR-02 ao PR-10. **Nenhuma existe ainda.**
+
+| Funcionalidade | Requisito | Fase |
+|---|---|---|
+| Docker Compose, Kubernetes local com GPU, CI | PR-09 | F02 |
+| WebGPU no navegador e CUDA no servidor, com seleção automática | PR-02 | F04 |
+| PostgreSQL e migração dos JSON | PR-06 | F05 |
+| APIs FastAPI, autenticação MFA, papéis, vínculo com dojo | PR-04 | F06 |
+| Interface React com tema do sistema e PT/EN/JA, dashboard, player e timeline | PR-03 | F07 |
+| Fontes de vídeo: arquivo, USB, RTSP, OBS, WebRTC, smartphone; sincronização | PR-02/07 | F08 |
+| Laboratório de IA: rotulagem, datasets, retreinamento com aprovação | PR-08 | F09 |
+| SaaS: quotas, privacidade, LGPD/GDPR, auditoria | PR-04/05 | F10 |
+| Homologação | PR-01…10 | F11 |
+| AWS/Terraform e runbooks | PR-09 | F12 |

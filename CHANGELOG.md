@@ -1,0 +1,82 @@
+# Changelog
+
+Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
+- **Formato:** [Keep a Changelog](https://keepachangelog.com/pt-BR/1.1.0/).
+- **Numeração:** [SemVer 2.0](https://semver.org/lang/pt-BR/).
+- **Regras de versionamento:** [docs/manual/05-versionamento.md](docs/manual/05-versionamento.md).
+
+## [Não publicado]
+
+_Nada ainda._
+
+## [1.0.0-alpha.1] — 2026-12-08
+
+Primeira versão do sistema novo. Marca o início do versionamento da plataforma "Senpai AI 1.0". É uma versão de desenvolvimento, não de produção. Cobre as fases F00–F01 e parte da F02 e da F03.
+
+### Componentes
+
+| Componente | Versão |
+|---|---|
+| `senpai-kendo-rules` | 0.3.0 |
+| `senpai-schemas` | 0.2.0 (`pose.v1`, `strike-evaluation.v1`, `strike-evaluation.v2`) |
+| `senpai-ai-engine` | 0.1.0 |
+| Modelo de pose | `yolo26n-pose`, SHA-256 `eb3bb8268828aeaf515cec23a4bfafd793944a86fe9af94ba7823609c14522a9` |
+| Ambiente Python | `requirements/baseline-py311-win-cu126.txt` (Python 3.11, CUDA 12.6) |
+| Legado de referência | `v0.4.2.0-legacy` |
+
+### Adicionado
+
+- **Monorepo:**
+  - estrutura `legacy/`, `packages/`, `services/`, `apps/`, `infrastructure/`, `models/`, `tools/`, `docs/`;
+  - legado preservado na branch `legacy/streamlit-v0.4.2.0`.
+- **`kendo-rules`:**
+  - regras de decisão portadas do legado, com resultado idêntico nos testes diferenciais;
+  - veredito VALIDO/INVALIDO/INCONCLUSIVO com medição explícita;
+  - governança de perfis (proposta e aprovação);
+  - limiar de Ku-totsu configurável por perfil;
+  - monitoramento do Maai 3D.
+- **`schemas`:** contratos `pose.v1`, `strike-evaluation.v1` e `strike-evaluation.v2`, com validação.
+- **`ai-engine`:**
+  - inferência YOLO26 Pose com carregamento estrito (hash, arquitetura, CUDA, sem fallback);
+  - adaptador para o formato do legado;
+  - biomecânica idêntica ao legado e versão com medição explícita (fps real).
+- **Ferramentas:**
+  - executor seguro da suíte do legado;
+  - publicação do backlog no GitHub Issues.
+- **Ambiente:** lockfile com hashes e guia de ambiente.
+- **Governança:**
+  - kit (AGENTS.md, CLAUDE.md, ANTIGRAVITY_RULES.md, docs normativos, prompts 00–12);
+  - ADRs 0001–0003;
+  - manual da solução (`docs/manual/`);
+  - arquivos `VERSION` e `CHANGELOG.md`.
+
+### Corrigido (no sistema novo; o legado continua congelado)
+
+| Issue | Correção |
+|---|---|
+| #1 | O falso "YOLO26" (na verdade um YOLOv8n) é recusado. |
+| #2 | Sem fallback de CPU ou MediaPipe. |
+| #10 | O fumikomi usa o fps real. |
+| #11, #14 | Pontos de pose sintetizados não são usados. |
+| #15 | Pilar não medido não recebe nota padrão. |
+| #17 | Perfis não são reescritos sem aprovação. |
+| #4 | O áudio simulado não foi portado. |
+| #9 | Registros de teste foram removidos dos dados do legado, e a suíte agora roda isolada. |
+| #20 | O vídeo demo é gerado para os testes. |
+| #19 | As dependências foram fixadas. |
+| #22 | O `.venv` incompleto foi aposentado. |
+
+### Testes
+
+- **Novos pacotes:** 135 (`kendo-rules`) + 33 (`schemas`) + 60 (`ai-engine`) testes aprovados, com 100% de cobertura de linhas e ramos.
+- **Legado:** 581/581 testes aprovados pelo executor seguro.
+
+### Limitações conhecidas
+
+- Não há equivalência ponta a ponta em vídeo de Kendo (#24).
+- Rastreamento, detecção de golpes, multimodal e persistência ainda não foram portados (#25).
+- Docker, Kubernetes e CI ainda não existem (#6).
+- A licença está em definição (#5).
+
+[Não publicado]: https://github.com/eduardozim/Senpai-MS/compare/v1.0.0-alpha.1...HEAD
+[1.0.0-alpha.1]: https://github.com/eduardozim/Senpai-MS/releases/tag/v1.0.0-alpha.1
