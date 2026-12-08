@@ -1,0 +1,1 @@
+# SenpAI package initialization

@@ -1,0 +1,4 @@
+{
+  "processing_device": "gpu",
+  "vision_model": "yolov26"
+}
