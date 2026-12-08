@@ -54,10 +54,27 @@ cd services/ai-engine
 ../../.venv-baseline/Scripts/python.exe -m pytest -m "not gpu and not legacy"  # sem GPU e sem legado
 ```
 
-- **Resultado:** 43 testes, com 100% de cobertura em linhas e ramos.
+- **Resultado:** 60 testes, com 100% de cobertura em linhas e ramos.
 - **Imagens de exemplo:** os testes de GPU usam `bus.jpg` e `zidane.jpg`, que vêm com o Ultralytics. Não são dados de Kendo.
 - **Teste de mutação (2026-12-08):** as 4 mutações introduzidas foram detectadas:
   - 33,3 → 33,0 ms por frame;
   - limiar de postura 10° → 11°;
   - confiança mínima do keypoint 0,20 → 0,21;
   - tornozelo sintético +0,35 → +0,30.
+
+## Medição explícita (regras aprovadas em 2026-12-08)
+
+O módulo `measured` aplica as regras novas. O `motion` continua igual ao legado e serve de referência para comparação. Detalhes em `docs/adr/0001-regras-kendo-medicao-explicita.md`.
+
+| Função | Mudança | Issue |
+|---|---|---|
+| `observed` | Remove os pontos sintetizados pelo adaptador | #11, #14 |
+| `measure_target` | Sem pulso observado ou sem o ponto de referência do golpe, o alvo fica não medido (antes eram notas fixas de 0,5 a 0,7) | #14, #15 |
+| `measure_fumikomi` | Usa o fps real. Sem pé observado, com os pés parados ou fora da janela, fica não medido | #10, #11, #15 |
+| `measure_posture` / `measure_zanshin` | Sem nota padrão; o zanshin é sempre marcado como aproximação | #15, #16 |
+
+**Áudio (#4):** a detecção de Kiai e Datotsu-on do legado devolvia valores fixos simulados. Ela **não foi portada**, e o contrato `strike-evaluation.v2` não tem campo de áudio.
+
+**Achado ao testar o #10:** em 60 fps, a janela fixa de ±5 frames do legado cobre só ±83 ms. Por isso, um pé que bate 100 ms depois da mão nem é detectado, e o golpe recebe a nota neutra 0,75.
+
+São 60 testes, com 100% de cobertura. Quando há medida, os valores são iguais aos do legado (tolerância de 1e-9), usando fps = 1000/33,3.
