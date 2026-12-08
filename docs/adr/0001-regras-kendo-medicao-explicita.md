@@ -3,7 +3,7 @@
 - **Situação:** aceita
 - **Data:** 2026-12-08
 - **Decisão de:** responsável pelo produto, que aprovou as propostas das issues `regra-kendo`.
-- **Issues:** #4, #10, #11, #14, #15, #16 e #17. A #13 continua pendente (ver o fim deste documento).
+- **Issues:** #4, #10, #11, #13, #14, #15, #16 e #17.
 
 ## Contexto
 
@@ -36,6 +36,11 @@ Pesos, sub-limiares, regras eliminatórias, a combinação com o Hasuji (15%), o
 - **Vídeos fora de 30 fps.** Em vídeos de 60 fps, o atraso pé-mão agora sai correto. Antes ele saía em dobro, ou nem era detectado quando passava de 83 ms.
 - **O legado continua igual.** O app Streamlit congelado segue com o comportamento antigo, inclusive o otimizador que reescreve perfis. Ele não deve ser usado para calibrar perfis.
 
-## Pendente
+## Adendo 2026-12-08: #13, limiar de Ku-totsu pelo Maai 3D
 
-- **#13: limiar de Ku-totsu pelo Maai 3D.** O código usa 0,55 e um comentário do legado diz 0,52. Mantivemos 0,55 até haver confirmação explícita do valor.
+**Decisão do responsável:** manter **0,55**, monitorar o resultado e permitir recalibração no futuro.
+
+- **Limiar por perfil:** o limiar passou a ser a chave `ku_totsu_maai_3d` do perfil, com padrão 0,55. Ele só muda pelo fluxo de proposta e aprovação (#17), e a validação exige um valor entre 0 e 1.
+- **Evidência gravada:** `resolve_measured_inputs` devolve o Maai 3D medido e o limiar usado, e o contrato `strike-evaluation.v2` ganhou o campo opcional `evidence` com esses dois valores.
+- **Monitoramento:** `monitoring.summarize_ku_totsu` resume a distribuição do Maai 3D. Ela conta os golpes acima do limiar e os que ficam perto dele (±0,05), que são os casos em que a decisão mudaria com uma recalibração pequena.
+- **Comentário do legado:** o comentário que dizia "0,52" fica registrado como erro de documentação do legado. O legado está congelado.

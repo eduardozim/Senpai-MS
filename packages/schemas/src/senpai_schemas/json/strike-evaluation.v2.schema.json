@@ -6,86 +6,339 @@
   "type": "object",
   "additionalProperties": false,
   "required": [
-    "schema_version", "evaluation_id", "source_id", "strike_type", "attacker_id",
-    "frames", "timestamps_ms", "fps", "pillars", "unmeasured", "approximated", "decision", "provenance"
+    "schema_version",
+    "evaluation_id",
+    "source_id",
+    "strike_type",
+    "attacker_id",
+    "frames",
+    "timestamps_ms",
+    "fps",
+    "pillars",
+    "unmeasured",
+    "approximated",
+    "decision",
+    "provenance"
   ],
   "properties": {
-    "schema_version": { "const": "strike-evaluation.v2" },
-    "evaluation_id": { "type": "string", "minLength": 1 },
-    "source_id": { "type": "string", "minLength": 1 },
-    "strike_type": { "enum": ["MEN", "KOTE", "DO", "TSUKI"] },
-    "attacker_id": { "type": "string", "minLength": 1 },
-    "frames": { "$ref": "#/$defs/span_int" },
-    "timestamps_ms": { "$ref": "#/$defs/span_num" },
-    "fps": { "type": "number", "exclusiveMinimum": 0, "description": "fps real da fonte, usado no fumikomi (#10)." },
+    "schema_version": {
+      "const": "strike-evaluation.v2"
+    },
+    "evaluation_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "source_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "strike_type": {
+      "enum": [
+        "MEN",
+        "KOTE",
+        "DO",
+        "TSUKI"
+      ]
+    },
+    "attacker_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "frames": {
+      "$ref": "#/$defs/span_int"
+    },
+    "timestamps_ms": {
+      "$ref": "#/$defs/span_num"
+    },
+    "fps": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "fps real da fonte, usado no fumikomi (#10)."
+    },
     "pillars": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["target_impact", "fumikomi_sync", "posture", "zanshin", "hasuji", "seme"],
+      "required": [
+        "target_impact",
+        "fumikomi_sync",
+        "posture",
+        "zanshin",
+        "hasuji",
+        "seme"
+      ],
       "properties": {
-        "target_impact": { "$ref": "#/$defs/score_or_null" },
-        "fumikomi_sync": { "$ref": "#/$defs/score_or_null" },
-        "posture": { "$ref": "#/$defs/score_or_null" },
-        "zanshin": { "$ref": "#/$defs/score_or_null" },
-        "hasuji": { "$ref": "#/$defs/score_or_null" },
-        "seme": { "$ref": "#/$defs/score_or_null" }
+        "target_impact": {
+          "$ref": "#/$defs/score_or_null"
+        },
+        "fumikomi_sync": {
+          "$ref": "#/$defs/score_or_null"
+        },
+        "posture": {
+          "$ref": "#/$defs/score_or_null"
+        },
+        "zanshin": {
+          "$ref": "#/$defs/score_or_null"
+        },
+        "hasuji": {
+          "$ref": "#/$defs/score_or_null"
+        },
+        "seme": {
+          "$ref": "#/$defs/score_or_null"
+        }
       }
     },
     "unmeasured": {
       "type": "object",
       "description": "Pilar → motivo de não ter sido medido (ex.: sem_pe_observado, pes_parados).",
-      "propertyNames": { "enum": ["target_impact", "fumikomi_sync", "posture", "zanshin", "hasuji", "seme"] },
-      "additionalProperties": { "type": "string", "minLength": 1 }
+      "propertyNames": {
+        "enum": [
+          "target_impact",
+          "fumikomi_sync",
+          "posture",
+          "zanshin",
+          "hasuji",
+          "seme"
+        ]
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1
+      }
     },
     "approximated": {
       "type": "array",
       "uniqueItems": true,
-      "items": { "enum": ["target_impact", "fumikomi_sync", "posture", "zanshin", "hasuji", "seme"] }
+      "items": {
+        "enum": [
+          "target_impact",
+          "fumikomi_sync",
+          "posture",
+          "zanshin",
+          "hasuji",
+          "seme"
+        ]
+      }
     },
     "decision": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["status", "is_valid", "total_score", "min_total", "probability", "failed", "is_ku_totsu", "contact_valid", "notes"],
+      "required": [
+        "status",
+        "is_valid",
+        "total_score",
+        "min_total",
+        "probability",
+        "failed",
+        "is_ku_totsu",
+        "contact_valid",
+        "notes"
+      ],
       "properties": {
-        "status": { "enum": ["VALIDO", "INVALIDO", "INCONCLUSIVO"] },
-        "is_valid": { "type": "boolean" },
-        "total_score": { "type": ["number", "null"] },
-        "min_total": { "type": "number" },
-        "probability": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "status": {
+          "enum": [
+            "VALIDO",
+            "INVALIDO",
+            "INCONCLUSIVO"
+          ]
+        },
+        "is_valid": {
+          "type": "boolean"
+        },
+        "total_score": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "min_total": {
+          "type": "number"
+        },
+        "probability": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "minimum": 0,
+          "maximum": 1
+        },
         "failed": {
           "type": "array",
-          "items": { "enum": ["KU_TOTSU_VAZIO", "ALVO_FORA", "SEM_FUMIKOMI", "POSTURA_INCLINADA", "SEM_ZANSHIN", "HASUJI_INCORRETO"] }
+          "items": {
+            "enum": [
+              "KU_TOTSU_VAZIO",
+              "ALVO_FORA",
+              "SEM_FUMIKOMI",
+              "POSTURA_INCLINADA",
+              "SEM_ZANSHIN",
+              "HASUJI_INCORRETO"
+            ]
+          }
         },
-        "is_ku_totsu": { "type": "boolean" },
-        "contact_valid": { "type": "boolean" },
-        "notes": { "type": "array", "items": { "type": "string" } }
+        "is_ku_totsu": {
+          "type": "boolean"
+        },
+        "contact_valid": {
+          "type": "boolean"
+        },
+        "notes": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
       },
       "allOf": [
-        { "if": { "properties": { "status": { "const": "VALIDO" } } }, "then": { "properties": { "is_valid": { "const": true }, "total_score": { "type": "number" }, "probability": { "type": "number" } } } },
-        { "if": { "properties": { "status": { "enum": ["INVALIDO", "INCONCLUSIVO"] } } }, "then": { "properties": { "is_valid": { "const": false } } } }
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "const": "VALIDO"
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "is_valid": {
+                "const": true
+              },
+              "total_score": {
+                "type": "number"
+              },
+              "probability": {
+                "type": "number"
+              }
+            }
+          }
+        },
+        {
+          "if": {
+            "properties": {
+              "status": {
+                "enum": [
+                  "INVALIDO",
+                  "INCONCLUSIVO"
+                ]
+              }
+            }
+          },
+          "then": {
+            "properties": {
+              "is_valid": {
+                "const": false
+              }
+            }
+          }
+        }
       ]
     },
     "provenance": {
       "type": "object",
       "additionalProperties": false,
-      "required": ["rules_version", "profile", "profile_version", "pose_model_sha256"],
+      "required": [
+        "rules_version",
+        "profile",
+        "profile_version",
+        "pose_model_sha256"
+      ],
       "properties": {
-        "rules_version": { "type": "string", "minLength": 1 },
-        "profile": { "type": "string", "minLength": 1 },
-        "profile_version": { "type": "integer", "minimum": 1, "description": "Versão aprovada do perfil (#17)." },
-        "pose_model_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+        "rules_version": {
+          "type": "string",
+          "minLength": 1
+        },
+        "profile": {
+          "type": "string",
+          "minLength": 1
+        },
+        "profile_version": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Versão aprovada do perfil (#17)."
+        },
+        "pose_model_sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$"
+        }
+      }
+    },
+    "evidence": {
+      "type": "object",
+      "description": "Evidências para monitoramento e recalibração (#13). Opcional: acréscimo compatível com documentos v2 existentes.",
+      "additionalProperties": false,
+      "required": [
+        "maai_3d",
+        "ku_totsu_threshold"
+      ],
+      "properties": {
+        "maai_3d": {
+          "type": [
+            "number",
+            "null"
+          ],
+          "description": "Maai 3D medido no impacto; null se não medido."
+        },
+        "ku_totsu_threshold": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Limiar de Ku-totsu do perfil usado (padrão 0,55)."
+        }
       }
     }
   },
   "$defs": {
-    "score_or_null": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+    "score_or_null": {
+      "type": [
+        "number",
+        "null"
+      ],
+      "minimum": 0,
+      "maximum": 1
+    },
     "span_int": {
-      "type": "object", "additionalProperties": false, "required": ["start", "impact", "end"],
-      "properties": { "start": { "type": "integer", "minimum": 0 }, "impact": { "type": "integer", "minimum": 0 }, "end": { "type": "integer", "minimum": 0 } }
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "impact",
+        "end"
+      ],
+      "properties": {
+        "start": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "impact": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "end": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
     },
     "span_num": {
-      "type": "object", "additionalProperties": false, "required": ["start", "impact", "end"],
-      "properties": { "start": { "type": "number", "minimum": 0 }, "impact": { "type": "number", "minimum": 0 }, "end": { "type": "number", "minimum": 0 } }
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "start",
+        "impact",
+        "end"
+      ],
+      "properties": {
+        "start": {
+          "type": "number",
+          "minimum": 0
+        },
+        "impact": {
+          "type": "number",
+          "minimum": 0
+        },
+        "end": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
     }
   }
 }

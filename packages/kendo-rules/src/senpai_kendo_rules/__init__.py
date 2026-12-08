@@ -24,8 +24,10 @@ from .post_rules import (
     KU_TOTSU_MAAI_3D_THRESHOLD,
     PILLAR_DEFAULTS,
     MeasuredPillarInputs,
+    PROFILE_KU_TOTSU_KEY,
     PillarInputs,
     apply_post_rules,
+    ku_totsu_threshold,
     resolve_measured_inputs,
     resolve_pillar_inputs,
 )
@@ -38,13 +40,17 @@ from .governance import (
     propose,
     validate_profile,
 )
+from .monitoring import summarize_ku_totsu
 from .verdict import INCONCLUSIVO, INVALIDO, REQUIRED_PILLARS, VALIDO, evaluate_measured_strike
 from .profiles import FALLBACK_PROFILES, normalize_custom_weights, select_profile
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 RULES_SOURCE = "legacy/streamlit@v0.4.2.0-legacy (f05c345)"
 
 __all__ = [
+    "PROFILE_KU_TOTSU_KEY",
+    "ku_totsu_threshold",
+    "summarize_ku_totsu",
     "INCONCLUSIVO",
     "INVALIDO",
     "MeasuredPillarInputs",

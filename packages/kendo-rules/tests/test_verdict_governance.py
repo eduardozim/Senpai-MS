@@ -193,3 +193,37 @@ def test_approval_requires_identified_human_and_current_base():
 def test_real_legacy_profiles_pass_validation(real_profiles):
     for cfg in real_profiles.values():
         kr.validate_profile(cfg)
+
+
+# --- #13: Ku-totsu 0,55 mantido, configurável por perfil e monitorado --------------------
+
+def test_ku_totsu_threshold_default_and_profile():
+    assert kr.ku_totsu_threshold() == 0.55 == kr.ku_totsu_threshold({})
+    assert kr.ku_totsu_threshold({"ku_totsu_maai_3d": 0.52}) == 0.52
+
+
+def test_measured_inputs_use_profile_threshold_and_record_evidence():
+    default = kr.resolve_measured_inputs({}, maai_3d=0.53)
+    assert default.is_ku_totsu is False and default.maai_3d == 0.53 and default.ku_totsu_threshold == 0.55
+    recal = kr.resolve_measured_inputs({}, maai_3d=0.53, profile={"ku_totsu_maai_3d": 0.52})
+    assert recal.is_ku_totsu is True and recal.ku_totsu_threshold == 0.52
+
+
+def test_ku_totsu_threshold_changes_only_via_governance():
+    cur = _current()
+    cfg = copy.deepcopy(PROFILE)
+    cfg["ku_totsu_maai_3d"] = 0.52
+    new = kr.approve(kr.propose(cur, cfg, "monitoramento", "muitos casos limítrofes"), cur, "Sensei", "2026-12-09")
+    assert kr.ku_totsu_threshold(new.config) == 0.52
+    cfg["ku_totsu_maai_3d"] = 1.5
+    with pytest.raises(kr.ProfileGovernanceError, match="ku_totsu_maai_3d"):
+        kr.propose(cur, cfg, "monitoramento", "x")
+
+
+def test_summarize_ku_totsu():
+    empty = kr.summarize_ku_totsu([None, None])
+    assert empty == {"threshold": 0.55, "margin": 0.05, "n": 0, "unmeasured": 2}
+    res = kr.summarize_ku_totsu(iter([0.2, 0.52, 0.56, 0.9, None]))
+    assert (res["n"], res["unmeasured"], res["above"], res["near_threshold"]) == (4, 1, 2, 2)
+    assert res["share_above"] == 0.5 and res["median"] == pytest.approx(0.54)
+    assert (res["min"], res["max"]) == (0.2, 0.9)

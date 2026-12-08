@@ -80,6 +80,20 @@ def apply_post_rules(
     return result
 
 
+PROFILE_KU_TOTSU_KEY = "ku_totsu_maai_3d"
+
+
+def ku_totsu_threshold(profile: Mapping[str, Any] | None = None) -> float:
+    """Limiar de Ku-totsu por Maai 3D do perfil (issue #13).
+
+    Decisão de 2026-12-08: mantém 0,55 como padrão, monitora o resultado e permite
+    recalibrar por perfil — mudança só pelo fluxo de aprovação de ``governance``.
+    """
+    if profile is None:
+        return KU_TOTSU_MAAI_3D_THRESHOLD
+    return float(profile.get(PROFILE_KU_TOTSU_KEY, KU_TOTSU_MAAI_3D_THRESHOLD))
+
+
 @dataclass(frozen=True)
 class MeasuredPillarInputs:
     """Entradas multimodais sem notas padrão: ``None`` = não medido (issue #15)."""
@@ -89,15 +103,23 @@ class MeasuredPillarInputs:
     seme_score: float | None
     is_ku_totsu: bool
     is_contact_range: bool
+    maai_3d: float | None = None
+    ku_totsu_threshold: float = KU_TOTSU_MAAI_3D_THRESHOLD
 
 
-def resolve_measured_inputs(mm_eval: Mapping[str, Any], maai_3d: float | None) -> MeasuredPillarInputs:
+def resolve_measured_inputs(
+    mm_eval: Mapping[str, Any],
+    maai_3d: float | None,
+    profile: Mapping[str, Any] | None = None,
+) -> MeasuredPillarInputs:
     """Como ``resolve_pillar_inputs``, mas sem inventar nota quando a medida falta.
 
-    A regra de Ku-totsu por Maai 3D (> 0,55) é mantida sem alteração.
+    O limiar de Ku-totsu vem do perfil (padrão 0,55) e é devolvido junto com o Maai 3D
+    medido, como evidência para monitoramento e recalibração (#13).
     """
+    threshold = ku_totsu_threshold(profile)
     is_ku_totsu = bool(mm_eval.get("is_ku_totsu", False))
-    if maai_3d is not None and maai_3d > KU_TOTSU_MAAI_3D_THRESHOLD:
+    if maai_3d is not None and maai_3d > threshold:
         is_ku_totsu = True
     return MeasuredPillarInputs(
         target_score=mm_eval.get("collision_score"),
@@ -105,4 +127,6 @@ def resolve_measured_inputs(mm_eval: Mapping[str, Any], maai_3d: float | None) -
         seme_score=mm_eval.get("seme_score"),
         is_ku_totsu=is_ku_totsu,
         is_contact_range=not is_ku_totsu,
+        maai_3d=maai_3d,
+        ku_totsu_threshold=threshold,
     )

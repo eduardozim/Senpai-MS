@@ -64,6 +64,8 @@ def validate_profile(config: Mapping[str, Any]) -> None:
         _check_weights(f"weights_by_strike_type.{strike}", weights)
     for pillar, value in config.get("sub_thresholds", {}).items():
         _check_unit(f"sub_thresholds.{pillar}", value)
+    if "ku_totsu_maai_3d" in config:
+        _check_unit("ku_totsu_maai_3d", config["ku_totsu_maai_3d"])
 
 
 def diff_configs(old: Mapping[str, Any], new: Mapping[str, Any], prefix: str = "") -> dict[str, tuple[Any, Any]]:

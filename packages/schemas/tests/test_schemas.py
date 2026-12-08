@@ -167,3 +167,13 @@ def test_v2_status_enum_matches_kendo_rules():
     kr = pytest.importorskip("senpai_kendo_rules")
     enum = s.load_schema(s.STRIKE_EVALUATION_V2)["properties"]["decision"]["properties"]["status"]["enum"]
     assert set(enum) == {kr.VALIDO, kr.INVALIDO, kr.INCONCLUSIVO}
+
+
+def test_v2_evidence_optional_and_validated():
+    doc = _evaluation_v2()
+    s.validate(doc)  # sem evidence: continua válido
+    doc["evidence"] = {"maai_3d": 0.53, "ku_totsu_threshold": 0.55}
+    s.validate(doc)
+    doc["evidence"]["ku_totsu_threshold"] = 1.2
+    with pytest.raises(jsonschema.ValidationError):
+        s.validate(doc)
