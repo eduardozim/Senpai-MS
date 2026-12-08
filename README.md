@@ -25,11 +25,12 @@ O plano está em 13 fases, cada uma com aprovação explícita.
 ```
 cd legacy/streamlit
 ../../.venv-baseline/Scripts/python.exe -m streamlit run app.py
-../../.venv-baseline/Scripts/python.exe run_tests.py
+# testes: use tools/legacy/run_legacy_tests.py (ver docs/SETUP.md)
 ```
 
 - **Snapshot imutável:** a tag `v0.4.2.0-legacy` e a branch `legacy/streamlit-v0.4.2.0`.
 - **Baseline:** `docs/baseline/F01-baseline-legado.md`.
+- **Ambiente e testes:** `docs/SETUP.md` (a suíte do legado deve rodar por `tools/legacy/run_legacy_tests.py`).
 
 ## Licença
 
