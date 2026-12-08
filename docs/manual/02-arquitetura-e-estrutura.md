@@ -1,0 +1,164 @@
+# 2. Arquitetura e estrutura
+
+## 2.1 Organização do repositório (monorepo)
+
+```
+Senpai-MS/
+├── VERSION                  versão do sistema (capítulo 5)
+├── CHANGELOG.md             histórico de versões
+├── README.md                apresentação do monorepo
+├── AGENTS.md                regras permanentes para agentes (kit)
+├── CLAUDE.md                instruções para Claude Code (kit + notas do projeto)
+├── ANTIGRAVITY_RULES.md     instruções para Google Antigravity (kit)
+├── LICENSE.txt              licença (decisão em andamento, ver capítulo 6)
+│
+├── legacy/streamlit/        app Streamlit v0.4.2.0 CONGELADO (oráculo dos testes)
+├── packages/
+│   ├── kendo-rules/         regras de Kendo (Python puro)          senpai-kendo-rules
+│   └── schemas/             contratos versionados (JSON Schema)     senpai-schemas
+├── services/
+│   └── ai-engine/           inferência YOLO26 + biomecânica         senpai-ai-engine
+├── apps/
+│   ├── backend/             FastAPI + PostgreSQL (vazio, fase futura)
+│   └── frontend/            React + TypeScript (vazio, fase futura)
+├── infrastructure/          Docker / Kubernetes / Terraform (vazio, bloqueado por #6)
+├── models/pose/yolo26/      manifesto do modelo (pesos fora do Git)
+├── requirements/            lockfile com hashes do ambiente Python
+├── tools/
+│   ├── legacy/              executor seguro da suíte do legado
+│   └── backlog/             publicação do backlog no GitHub Issues
+├── prompts/                 Prompt Mestre e prompts das fases 00–12 (kit)
+└── docs/
+    ├── manual/              este manual
+    ├── adr/                 decisões de arquitetura aprovadas
+    ├── backlog/             issues.json + BACKLOG.md (espelho do GitHub)
+    ├── baseline/            baseline do legado (F01)
+    ├── PRODUCT_REQUIREMENTS.md, TECH_STACK.md, ACCEPTANCE_CRITERIA.md, ROADMAP.md
+    ├── F03-desacoplamento.md
+    └── SETUP.md
+```
+
+Pastas ainda não criadas, previstas na referência do kit:
+- `services/video-engine`;
+- `services/training-engine`;
+- `packages/browser-engine`;
+- `tests/` de integração na raiz.
+
+Elas serão criadas na fase correspondente, com aprovação.
+
+### O que nunca vai para o Git
+
+- Pesos de modelo (`*.pt`).
+- Vídeos.
+- Datasets.
+- Segredos (`.env`, `api_keys.local.json`, `*.pem`, `*.tfvars`).
+- Ambientes virtuais.
+
+No Git ficam apenas **manifestos**, com nome, hash, origem e licença. As regras estão no `.gitignore` da raiz e no `.gitignore` de `legacy/streamlit/`.
+
+## 2.2 Componentes
+
+### Dependências entre componentes
+
+```
+                ┌────────────────────┐
+                │  senpai-schemas    │  contratos: pose.v1, strike-evaluation.v1/v2
+                └─────────▲──────────┘
+                          │ (dependência)
+┌──────────────┐   ┌──────┴─────────────┐        ┌───────────────────────┐
+│ vídeo/câmera │──▶│ senpai-ai-engine   │──────▶ │ senpai-kendo-rules    │
+│ (fase futura)│   │ pose → biomecânica │ notas  │ decisão + veredito    │
+└──────────────┘   └────────────────────┘        └───────────────────────┘
+                                │                         │
+                                ▼                         ▼
+                        pose.v1 (keypoints)    strike-evaluation.v2 (resultado)
+                                └──────────┬──────────────┘
+                                           ▼
+                     backend / storage / frontend (fases futuras)
+```
+
+O `kendo-rules` não depende de nada, nem do `schemas`. Ele recebe números e perfis e devolve decisões. O `ai-engine` depende apenas do `schemas` no núcleo. Torch e Ultralytics só são necessários com o extra `cuda`.
+
+### `packages/kendo-rules` — `senpai-kendo-rules` 0.3.0
+
+Regras de decisão do Yūko-datotsu. É Python puro: sem I/O e sem visão computacional.
+
+| Módulo | Responsabilidade |
+|---|---|
+| `decision` | Pesos dos pilares (global e por golpe), nota total, sub-limiares, eliminatórios FIK, Ku-totsu. Idêntico ao legado. |
+| `evaluation` | Avaliação completa: decisão, probabilidade calibrada e relatório. Idêntico ao legado. |
+| `platt` | Probabilidade calibrada de Ippon (Platt Scaling), só inferência. |
+| `profiles` | Seleção de perfil de calibração, perfil de reserva e normalização de pesos ajustados na interface. |
+| `post_rules` | Entradas multimodais e pós-regras. Há duas variantes:<br>• `resolve_pillar_inputs`, idêntica ao legado;<br>• `resolve_measured_inputs`, que não inventa nota e registra o Maai 3D e o limiar de Ku-totsu. |
+| `verdict` | `evaluate_measured_strike`: veredito **VALIDO / INVALIDO / INCONCLUSIVO** com medição explícita (ADR 0001). |
+| `governance` | Perfis versionados: `propose` → `approve`, com aprovador identificado, validação de faixas e diff. |
+| `monitoring` | `summarize_ku_totsu`: distribuição do Maai 3D em torno do limiar, para recalibração futura (#13). |
+
+### `packages/schemas` — `senpai-schemas` 0.2.0
+
+| Contrato | Uso |
+|---|---|
+| `pose.v1` | Saída da inferência: frame, timestamp, pessoas, 17 keypoints COCO (x, y, confiança), modelo e hash. |
+| `strike-evaluation.v1` | Resultado no formato do legado: notas sempre preenchidas. |
+| `strike-evaluation.v2` | Resultado com medição explícita. Tem estes campos:<br>• `status` (VALIDO/INVALIDO/INCONCLUSIVO);<br>• pilares que aceitam `null`;<br>• `unmeasured`, com o motivo de cada pilar não medido;<br>• `approximated`;<br>• `fps` e `profile_version`;<br>• `evidence` opcional, com Maai 3D e limiar.<br>Não tem campo de áudio. |
+
+Também oferece dataclasses Python (`PoseFrame`, `Person`, `Keypoint`, `ModelInfo`) e `validate()`, que valida documentos com o extra `validate` (jsonschema).
+
+### `services/ai-engine` — `senpai-ai-engine` 0.1.0
+
+| Módulo | Responsabilidade |
+|---|---|
+| `pose` | `Yolo26PoseEstimator`. Carregamento estrito:<br>• confere SHA-256 e arquitetura `Pose26`;<br>• exige CUDA;<br>• usa `conf=0.25`, `imgsz=640` e FP16, como o legado.<br>Devolve `pose.v1`. Qualquer falha levanta `ModelLoadError`. |
+| `legacy_adapter` | Converte `pose.v1` para os landmarks do legado e informa os pontos `synthesized`. |
+| `motion` | Biomecânica idêntica ao legado: ângulo 3D, alvo, fumikomi, postura e zanshin. |
+| `measured` | Biomecânica com medição explícita:<br>• ignora pontos sintetizados;<br>• o fumikomi usa o fps real;<br>• o zanshin sai marcado como aproximação.<br>Devolve `Measurement(value, reason, approximation, detail)`. |
+
+### `legacy/streamlit` — legado congelado
+
+O app original fica no repositório como referência de comportamento. Ele **não recebe mudanças de comportamento**: os achados são registrados como issues e corrigidos apenas no código novo. Os módulos principais estão em `src/`:
+- `vision`: pose, rastreamento, ReID, shinai;
+- `analytics`: biomecânica, multimodal, fusão de câmeras, treino;
+- `engine`: calibração, feedback, aprendizado ativo, coleta na internet, LLM;
+- `utils`: painéis Streamlit, captura de vídeo, arquivos.
+
+Mais detalhes em `legacy/streamlit/manual.md`.
+
+## 2.3 Fluxo de dados
+
+### Implementado nesta versão
+
+```
+imagem/frame ──▶ Yolo26PoseEstimator ──▶ pose.v1
+                                            │
+                    ┌───────────────────────┴──────────────────────┐
+                    ▼                                              ▼
+        legacy_adapter + motion                          measured.observed
+        (paridade com o legado)                          + measure_* (fps real)
+                    │                                              │
+                    ▼                                              ▼
+        evaluate_strike (v1)                  resolve_measured_inputs + evaluate_measured_strike
+                                                                   │
+                                                                   ▼
+                                                    strike-evaluation.v2 (status, evidências)
+```
+
+### Planejado (fases F03 a F08)
+
+1. Leitura de vídeo e câmeras.
+2. Rastreamento Aka/Shiro.
+3. Detecção do instante do golpe.
+4. Avaliação multimodal: colisão, Hasuji, Seme.
+5. Fusão de até quatro câmeras.
+6. Persistência:
+   - keypoints completos no storage de objetos;
+   - resultados consolidados no PostgreSQL.
+
+## 2.4 Contratos e compatibilidade
+
+- **Contratos imutáveis.** Mudanças compatíveis, como um campo opcional novo, podem entrar na mesma versão do contrato. Mudança incompatível cria uma versão nova (`v2`, `v3`…), e a versão anterior continua sendo aceita enquanto houver dados ou clientes que a usem.
+- **Rastreabilidade do resultado.** Todo `strike-evaluation` registra em `provenance`:
+  - `rules_version`, a versão do pacote de regras;
+  - o perfil e o `profile_version`;
+  - o SHA-256 do modelo de pose.
+
+  Com isso, é possível **reprocessar sem sobrescrever** e comparar versões (PR-07).

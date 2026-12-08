@@ -1,0 +1,89 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://senpai.local/schemas/strike-evaluation.v1.schema.json",
+  "title": "StrikeEvaluation v1",
+  "description": "Resultado da avaliação de um golpe, com evidências e rastreabilidade. Notas de pilar em [0,1]; 'defaulted' lista pilares cujo valor NÃO foi medido (valor padrão do legado).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "evaluation_id", "source_id", "strike_type", "attacker_id",
+    "frames", "timestamps_ms", "pillars", "defaulted", "decision", "provenance"
+  ],
+  "properties": {
+    "schema_version": { "const": "strike-evaluation.v1" },
+    "evaluation_id": { "type": "string", "minLength": 1 },
+    "source_id": { "type": "string", "minLength": 1 },
+    "strike_type": { "enum": ["MEN", "KOTE", "DO", "TSUKI"] },
+    "attacker_id": { "type": "string", "minLength": 1, "description": "Identidade rastreada do atacante (ex.: AKA, SHIRO ou ID de tracking)." },
+    "frames": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "impact", "end"],
+      "properties": {
+        "start": { "type": "integer", "minimum": 0 },
+        "impact": { "type": "integer", "minimum": 0 },
+        "end": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "timestamps_ms": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "impact", "end"],
+      "properties": {
+        "start": { "type": "number", "minimum": 0 },
+        "impact": { "type": "number", "minimum": 0 },
+        "end": { "type": "number", "minimum": 0 }
+      }
+    },
+    "pillars": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target_impact", "fumikomi_sync", "posture", "zanshin"],
+      "properties": {
+        "target_impact": { "$ref": "#/$defs/score" },
+        "fumikomi_sync": { "$ref": "#/$defs/score" },
+        "posture": { "$ref": "#/$defs/score" },
+        "zanshin": { "$ref": "#/$defs/score" },
+        "hasuji": { "$ref": "#/$defs/score_or_null" },
+        "seme": { "$ref": "#/$defs/score_or_null" }
+      }
+    },
+    "defaulted": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": { "enum": ["target_impact", "fumikomi_sync", "posture", "zanshin", "hasuji", "seme"] }
+    },
+    "decision": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["is_valid", "total_score", "min_total", "probability", "failed", "is_ku_totsu", "contact_valid"],
+      "properties": {
+        "is_valid": { "type": "boolean" },
+        "total_score": { "type": "number" },
+        "min_total": { "type": "number" },
+        "probability": { "type": "number", "minimum": 0, "maximum": 1 },
+        "failed": {
+          "type": "array",
+          "items": { "enum": ["KU_TOTSU_VAZIO", "ALVO_FORA", "SEM_FUMIKOMI", "POSTURA_INCLINADA", "SEM_ZANSHIN", "HASUJI_INCORRETO"] }
+        },
+        "is_ku_totsu": { "type": "boolean" },
+        "contact_valid": { "type": "boolean" },
+        "notes": { "type": "string" }
+      }
+    },
+    "provenance": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rules_version", "profile", "pose_model_sha256"],
+      "properties": {
+        "rules_version": { "type": "string", "minLength": 1 },
+        "profile": { "type": "string", "minLength": 1 },
+        "pose_model_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" }
+      }
+    }
+  },
+  "$defs": {
+    "score": { "type": "number", "minimum": 0, "maximum": 1 },
+    "score_or_null": { "type": ["number", "null"], "minimum": 0, "maximum": 1 }
+  }
+}

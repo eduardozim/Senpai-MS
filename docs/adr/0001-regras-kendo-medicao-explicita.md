@@ -1,0 +1,46 @@
+# ADR 0001: medição explícita e governança das regras de Kendo
+
+- **Situação:** aceita
+- **Data:** 2026-12-08
+- **Decisão de:** responsável pelo produto, que aprovou as propostas das issues `regra-kendo`.
+- **Issues:** #4, #10, #11, #13, #14, #15, #16 e #17.
+
+## Contexto
+
+A engenharia reversa (Fases 00–03) mostrou três problemas no legado:
+- ele dá nota a pilares que não foram medidos;
+- ele mede sobre pontos de pose inventados;
+- ele supõe que todo vídeo tem 30 fps.
+
+Além disso, o legado devolve dados de áudio simulados e altera perfis de calibração sem aprovação. Assim, um golpe pode sair "válido" sem nenhuma evidência real.
+
+## Decisões
+
+| Issue | Decisão | Onde |
+|---|---|---|
+| #15 (B5) | Pilar não medido tem nota `null` e um motivo. Nunca recebe nota padrão. O veredito tem três estados: **VALIDO**, **INVALIDO** ou **INCONCLUSIVO**. Uma falha medida que elimina o golpe (Ku-totsu, pilar eliminatório, Action Spotting ou falta de contato) dá INVALIDO. Se faltar alguma medida, o resultado é INCONCLUSIVO, nunca válido. Com tudo medido, a decisão é exatamente a do legado. | `kendo-rules/verdict.py`, `post_rules.resolve_measured_inputs`, `ai-engine/measured.py` |
+| #11 (A11) | Tornozelos inventados e pés copiados do tornozelo não são usados. Sem pé observado, o fumikomi fica não medido. | `ai-engine/measured.py` (`observed`, `measure_fumikomi`) |
+| #14 (B4) | Pulso espelhado não é usado. Sem pulso observado, o alvo fica não medido. | `ai-engine/measured.py` (`measure_target`) |
+| #10 (A10) | O fumikomi usa o fps real da fonte. A janela de busca (166,5 ms) e o limiar de deslocamento são convertidos de 30 fps para o fps real. Com fps = 1000/33,3, o resultado é idêntico ao do legado. | `ai-engine/measured.py` (`measure_fumikomi`) |
+| #16 (B6) | O zanshin continua sendo a média da postura, mas é sempre marcado como aproximação (`approximated`), para a interface mostrar isso. | `kendo-rules/verdict.py`, `ai-engine/measured.py`, `strike-evaluation.v2` |
+| #17 (B8) | Um perfil só muda por proposta seguida de aprovação humana identificada, o que gera uma nova versão imutável. A proposta passa por validação: pesos somando 1 e valores entre 0 e 1. A aprovação é recusada se a proposta foi feita sobre uma versão desatualizada. | `kendo-rules/governance.py`; `profile_version` em `strike-evaluation.v2` |
+| #4 (A4) | A detecção de Kiai e Datotsu-on por áudio, que era simulada, **não é portada**. O contrato v2 não tem campo de áudio. Ela volta só quando houver um detector real e validado. | `strike-evaluation.v2` (sem `audio`) |
+
+## O que não mudou
+
+Pesos, sub-limiares, regras eliminatórias, a combinação com o Hasuji (15%), o Platt, o limiar de 0,55 para Ku-totsu e as fórmulas biomecânicas continuam iguais. As funções que reproduzem o legado (`decide_strike`, `evaluate_strike`, `motion.*`, `resolve_pillar_inputs`) continuam disponíveis e passam nos testes que comparam com o legado. As regras novas ficam ao lado delas, em funções separadas.
+
+## Consequências
+
+- **Mais golpes INCONCLUSIVOS.** Em vídeos com oclusão ou pose parcial, alguns golpes que antes saíam válidos passam a sair inconclusivos. Isso é intencional: o resultado deixa de afirmar algo que não foi medido.
+- **Vídeos fora de 30 fps.** Em vídeos de 60 fps, o atraso pé-mão agora sai correto. Antes ele saía em dobro, ou nem era detectado quando passava de 83 ms.
+- **O legado continua igual.** O app Streamlit congelado segue com o comportamento antigo, inclusive o otimizador que reescreve perfis. Ele não deve ser usado para calibrar perfis.
+
+## Adendo 2026-12-08: #13, limiar de Ku-totsu pelo Maai 3D
+
+**Decisão do responsável:** manter **0,55**, monitorar o resultado e permitir recalibração no futuro.
+
+- **Limiar por perfil:** o limiar passou a ser a chave `ku_totsu_maai_3d` do perfil, com padrão 0,55. Ele só muda pelo fluxo de proposta e aprovação (#17), e a validação exige um valor entre 0 e 1.
+- **Evidência gravada:** `resolve_measured_inputs` devolve o Maai 3D medido e o limiar usado, e o contrato `strike-evaluation.v2` ganhou o campo opcional `evidence` com esses dois valores.
+- **Monitoramento:** `monitoring.summarize_ku_totsu` resume a distribuição do Maai 3D. Ela conta os golpes acima do limiar e os que ficam perto dele (±0,05), que são os casos em que a decisão mudaria com uma recalibração pequena.
+- **Comentário do legado:** o comentário que dizia "0,52" fica registrado como erro de documentação do legado. O legado está congelado.

@@ -1,0 +1,85 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://senpai.local/schemas/pose.v1.schema.json",
+  "title": "PoseFrame v1",
+  "description": "Saída bruta de um estimador de pose para um frame. Contém apenas keypoints OBSERVADOS pelo modelo (nada sintetizado). Coordenadas normalizadas em [0,1] relativas à imagem original; origem no canto superior esquerdo, y para baixo.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "source_id", "frame_index", "timestamp_ms", "image", "model", "persons"],
+  "properties": {
+    "schema_version": { "const": "pose.v1" },
+    "source_id": { "type": "string", "minLength": 1, "description": "Identificador estável da fonte (vídeo, câmera ou sessão)." },
+    "frame_index": { "type": "integer", "minimum": 0 },
+    "timestamp_ms": { "type": "number", "minimum": 0, "description": "Instante do frame na mídia de origem, em milissegundos." },
+    "image": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "height"],
+      "properties": {
+        "width": { "type": "integer", "minimum": 1 },
+        "height": { "type": "integer", "minimum": 1 }
+      }
+    },
+    "model": { "$ref": "#/$defs/model" },
+    "persons": { "type": "array", "items": { "$ref": "#/$defs/person" } }
+  },
+  "$defs": {
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "weights_sha256", "runtime", "precision", "params"],
+      "properties": {
+        "name": { "type": "string", "minLength": 1, "examples": ["yolo26n-pose"] },
+        "weights_sha256": { "type": "string", "pattern": "^[0-9a-f]{64}$" },
+        "runtime": { "enum": ["cuda", "webgpu", "cpu"] },
+        "precision": { "enum": ["fp32", "fp16"] },
+        "params": {
+          "type": "object",
+          "description": "Parâmetros de inferência usados (ex.: conf, imgsz).",
+          "additionalProperties": { "type": ["number", "string", "boolean"] }
+        }
+      }
+    },
+    "person": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["person_index", "score", "bbox", "keypoints"],
+      "properties": {
+        "person_index": { "type": "integer", "minimum": 0, "description": "Índice dentro do frame (não é identidade entre frames)." },
+        "score": { "type": "number", "minimum": 0, "maximum": 1 },
+        "bbox": {
+          "type": "array",
+          "description": "[x1, y1, x2, y2] normalizados.",
+          "items": { "type": "number" },
+          "minItems": 4,
+          "maxItems": 4
+        },
+        "keypoints": {
+          "type": "array",
+          "description": "17 keypoints na ordem COCO; um keypoint não detectado tem conf baixa, mas continua presente.",
+          "minItems": 17,
+          "maxItems": 17,
+          "items": { "$ref": "#/$defs/keypoint" }
+        }
+      }
+    },
+    "keypoint": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "x", "y", "conf"],
+      "properties": {
+        "name": {
+          "enum": [
+            "NOSE", "LEFT_EYE", "RIGHT_EYE", "LEFT_EAR", "RIGHT_EAR",
+            "LEFT_SHOULDER", "RIGHT_SHOULDER", "LEFT_ELBOW", "RIGHT_ELBOW",
+            "LEFT_WRIST", "RIGHT_WRIST", "LEFT_HIP", "RIGHT_HIP",
+            "LEFT_KNEE", "RIGHT_KNEE", "LEFT_ANKLE", "RIGHT_ANKLE"
+          ]
+        },
+        "x": { "type": "number", "description": "Normalizado pela largura; pode sair de [0,1] se o modelo extrapolar." },
+        "y": { "type": "number", "description": "Normalizado pela altura." },
+        "conf": { "type": "number", "minimum": 0, "maximum": 1 }
+      }
+    }
+  }
+}

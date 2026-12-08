@@ -9,15 +9,15 @@
   "exclude": [
     "**/node_modules",
     "**/__pycache__",
-    ".venv"
+    "../../.venv-baseline"
   ],
   "extraPaths": [
     ".",
     "src",
-    ".venv/Lib/site-packages"
+    "../../.venv-baseline/Lib/site-packages"
   ],
-  "venvPath": ".",
-  "venv": ".venv",
+  "venvPath": "../..",
+  "venv": ".venv-baseline",
   "reportMissingImports": "none",
   "reportMissingTypeStubs": "none"
 }

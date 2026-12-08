@@ -1,0 +1,45 @@
+# Roadmap e governança
+
+> Fonte: `Senpai_AI_1.0_Kit_Vibe_Coding.pdf`, v1.0 de 07/12/2026, seção “Roadmap e governança; Checklist de acompanhamento”. O texto abaixo é transcrição fiel do kit, só reformatada em Markdown. Decisões aprovadas posteriormente ficam em `docs/adr/` e na seção “Notas do projeto”, quando houver.
+
+Fases incrementais: 00 Engenharia reversa; 01 baseline; 02 arquitetura; 03 motor IA; 04 POC WebGPU/CUDA; 05 dados; 06 backend; 07 frontend; 08 multicâmera; 09 laboratório; 10 SaaS; 11 homologação; 12 AWS/DevOps. A POC de GPU no Kubernetes começa na fase 02, não apenas no final. CI/CD e controles mínimos de segurança também começam na fundação. Cada fase depende do aceite anterior, salvo replanejamento aprovado.
+
+Criar milestones e issues somente após autorização. Cada issue inclui requisito, objetivo, dependências, arquivos afetados, critérios de aceite, testes, risco, rollback e status. Priorizar equivalência funcional; funcionalidades novas ficam em backlog separado até aprovação.
+
+## Modelo de registro de alteração
+
+ID / fase / issue / requisito / objetivo / arquivos e comandos / diff proposto / impactos / testes / rollback / autorização explícita (data e escopo) / resultado / commit / pendências.
+
+## Modelo de aceite da fase
+
+Fase / escopo aprovado / alterações autorizadas / evidências / cobertura / testes não realizados e motivo / riscos / critérios aceitos e pendentes / rollback / decisão do responsável / próxima fase proposta.
+
+# Checklist de acompanhamento
+
+- [ ] F00 Inventário somente leitura e proposta de preservação do legado.
+- [ ] F01 Dataset de referência, baseline e tolerâncias aprovadas.
+- [ ] F02 Fundação, Docker, Kubernetes local, GPU POC e CI inicial.
+- [ ] F03 Motor de IA desacoplado e regras preservadas.
+- [ ] F04 WebGPU/CUDA e equivalência testados.
+- [ ] F05 Migração JSON idempotente e rollback demonstrado.
+- [ ] F06 Backend e autorização testados.
+- [ ] F07 Frontend e fluxos completos de Lutas/Treinos.
+- [ ] F08 Fontes de vídeo, tracking e fusão multicâmera.
+- [ ] F09 Laboratório, datasets e publicação controlada.
+- [ ] F10 SaaS, quotas, privacidade e auditoria.
+- [ ] F11 Homologação, carga, regressão e restauração.
+- [ ] F12 AWS/Terraform, portabilidade e runbooks.
+
+Para cada item, registrar evidências, issue, commit, aprovação de cada alteração e aceite de fase. Todos começam pendentes; não representam trabalho já executado.
+
+---
+
+## Notas do projeto
+
+_Esta seção não faz parte do kit._
+
+O checklist acima reproduz o kit e não indica aceite de fase. A situação de cada item fica nos documentos abaixo:
+- backlog: [backlog/BACKLOG.md](backlog/BACKLOG.md);
+- baseline do legado: [baseline/F01-baseline-legado.md](baseline/F01-baseline-legado.md);
+- desacoplamento do motor: [F03-desacoplamento.md](F03-desacoplamento.md);
+- decisões aprovadas: [adr/](adr/).

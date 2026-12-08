@@ -2,20 +2,20 @@
     "version": "0.2.0",
     "configurations": [
         {
-            "name": "SenpAI: Streamlit (app.py)",
+            "name": "Legado: Streamlit (app.py)",
             "type": "debugpy",
             "request": "launch",
             "module": "streamlit",
             "args": ["run", "app.py"],
-            "cwd": "${workspaceFolder}",
+            "cwd": "${workspaceFolder}/legacy/streamlit",
             "justMyCode": true
         },
         {
-            "name": "SenpAI: testes (run_tests.py)",
+            "name": "Legado: testes (run_tests.py)",
             "type": "debugpy",
             "request": "launch",
-            "program": "${workspaceFolder}/run_tests.py",
-            "cwd": "${workspaceFolder}",
+            "program": "${workspaceFolder}/legacy/streamlit/run_tests.py",
+            "cwd": "${workspaceFolder}/legacy/streamlit",
             "console": "integratedTerminal"
         }
     ]
