@@ -10,6 +10,7 @@ Motor de IA do SenpAI, independente do Streamlit. Separa o que o modelo viu (inf
 | `measured` | Os mesmos pilares com medição explícita (ADR 0001) | Python puro |
 | `origin` | Origem de cada ponto de pose: observado, sintetizado, carregado, projetado, interpolado | Python puro |
 | `tracking` | Rastreamento Aka/Shiro, filtragem de planos (árbitros, fundo, primeiro plano) e shinai | numpy, opencv (extra `vision`) |
+| `strikes` | Detecção de golpes (velocidade do pulso), filtro de falsos disparos e combinação Aka/Shiro | numpy (extra `vision`) |
 
 ## Carregamento do modelo: sem fallback
 
@@ -33,6 +34,9 @@ Se qualquer verificação falhar, sai `ModelLoadError`. O estimador nunca troca 
 | `biomechanics.py:185-227` (postura com ângulo de câmera) | `motion.evaluate_posture` | idem |
 | `biomechanics.py:229-247` (zanshin) | `motion.evaluate_zanshin` | idem |
 | `src/vision/combatant_tracker.py` (rastreamento Aka/Shiro) | `tracking.CombatantTracker` | diferencial com tolerância 0: 50 cenas aleatórias de 120 frames (cruzamentos, oclusões, árbitros, fundo, 1º plano, polígono da quadra), mais casos dirigidos a cada limiar |
+| `src/analytics/event_spotter.py` | `strikes.EventSpotter`, `strikes.StrikeEvent` | diferencial com tolerância 0: 60 cenas, casos de borda e faixas de velocidade perto de cada limiar |
+| `src/analytics/multimodal_yuko_datotsu.py:554-660` (`TemporalActionSpotter`) | `strikes.TemporalActionSpotter` | diferencial com tolerância 0 (1.000 sequências) |
+| `src/pipeline.py:512-544` (golpes de Aka e Shiro) | `strikes.detect_match_strikes` | contra a transcrição literal do pipeline (o trecho não é uma função isolada no legado) |
 | `src/vision/shinai_tracker.py` | `tracking.ShinaiTracker` | diferencial com tolerância 0, inclusive imagens com linhas cor de bambu e respostas raras do HoughLinesP |
 
 ## Limitações do legado preservadas (precisam de decisão para mudar)
@@ -47,7 +51,6 @@ O adaptador mantém o dicionário idêntico ao do legado e devolve à parte a li
 ## Ainda não portado (restante da Fase 03)
 
 - ReID por aparência (`kenshi_reid`), usado no rastreamento de treinos com várias pessoas (`training_multi_tracker`)
-- Detecção de eventos de golpe e Action Spotting
 - Avaliação multimodal (colisão shinai-bogu, Hasuji, Seme, contra-ataque) e invariância de câmera (ângulo, Maai 3D)
 - Leitura de vídeo, cancelamento e persistência
 
@@ -59,7 +62,7 @@ cd services/ai-engine
 ../../.venv-baseline/Scripts/python.exe -m pytest -m "not gpu and not legacy"  # sem GPU e sem legado
 ```
 
-- **Resultado (2026-12-09):** 450 testes, com 100% de cobertura em linhas e ramos. Sem GPU e sem legado: 52 testes.
+- **Resultado (2026-12-09):** 863 testes, com 100% de cobertura em linhas e ramos.
 - **Imagens de exemplo:** os testes de GPU usam `bus.jpg` e `zidane.jpg`, que vêm com o Ultralytics. Não são dados de Kendo.
 - **Teste de mutação (2026-12-08):** as 4 mutações introduzidas foram detectadas:
   - 33,3 → 33,0 ms por frame;
@@ -123,3 +126,49 @@ Quando há medida, os valores são iguais aos do legado (tolerância de 1e-9), u
 As primeiras versões dos testes, só aleatórias, não detectavam nenhuma delas. Por isso foram criados testes concentrados perto de cada limiar.
 
 **Código inalcançável:** 4 trechos defensivos do legado nunca são executados, como a verificação de "nenhum candidato" depois de outra que já a garante. Eles estão marcados com `pragma: no cover` e a justificativa ao lado.
+
+## Detecção de golpes (`strikes`)
+
+O detector do legado tem três etapas:
+
+1. **Candidatos (`EventSpotter`):** usa picos de velocidade do pulso direito, com limiar adaptativo e piso físico de 0,025 por frame. A janela do golpe vai de 10 frames antes do pico a 25 depois, e há uma espera de 35 frames até o próximo golpe. O tipo sai da altura da mão em relação a ombro e quadril.
+2. **Filtro de falsos disparos (`TemporalActionSpotter`):** é uma regra sobre a velocidade máxima do pulso em ±15 frames.
+3. **Combinação no pipeline:** só valem golpes entre os Sonkyō. Golpes de Aka e Shiro a menos de 16 frames entre si viram um só.
+
+O filtro aprendido e o classificador de técnica do legado **não foram portados**: nenhum modelo estava ativo (não há `active.json`). O treino será refeito na Fase 09 (ADR 0003).
+
+**Regras aprovadas em 2026-12-09 (`strikes.measured`)**, registradas como adendo ao ADR 0001:
+- **S1, fps real:** deslocamentos convertidos pela duração real do frame; janelas convertidas em ms e depois em frames. Com fps = 1000/33,3, o resultado é idêntico ao do legado.
+- **S2, tipo indeterminado:** sem pulso, ombro, quadril ou cotovelo (quando o cotovelo é necessário), o tipo é `None`, com o motivo registrado.
+- **S7, golpes simultâneos:** golpes de Aka e Shiro a menos de ~533 ms ficam os dois, marcados como `simultaneous`.
+- **S3:** o histórico deve ter só pontos observados (`measured.observed_track`).
+
+**Achados:**
+
+| # | Achado |
+|---|---|
+| S1 | Limiares e janelas em frames de 30 fps: a 60 fps o deslocamento por frame cai pela metade e golpes deixam de ser detectados. |
+| S2 | Sem pulso, ombro ou quadril no impacto, o tipo vira "MEN"; sem cotovelo, o legado não chega a "DO". |
+| S3 | A velocidade usa o pulso direito, que pode ter sido copiado do frame anterior ou interpolado. |
+| S4 | O "Action Spotting" ("TCN/1D-CNN") é uma regra; as "probabilidades" são valores fixos. |
+| S5 | O pipeline chama o filtro sem Maai e sem contra-ataque: os ramos de Tsubazeriai e contra-ataque nunca são usados. |
+| S6 | A supressão de duplicatas do detector nunca age; `hand_y_positions` é calculada e não usada. |
+| S7 | Golpes de Aka e Shiro a menos de 16 frames: o de Shiro é descartado sempre. |
+| S8 | O filtro compara o pulso direito de um frame com o esquerdo do anterior quando um deles falta. |
+| S9 | Com espera de 0 frames entre golpes, o laço do detector não avança (o pipeline usa 35). |
+| S10 | Com o limiar padrão, o filtro de falsos disparos **nunca suprime**: a janela contém o pico (>= 0,025) e ele só suprime abaixo de 0,010. |
+
+**Teste de mutação (2026-12-09):** as 11 mutações introduzidas foram detectadas, no legado portado e no modo explícito:
+- piso de velocidade;
+- espera entre golpes;
+- janela antes do impacto;
+- busca do pico;
+- gatilho de 85% (nos dois modos);
+- teto de 65% (nos dois modos);
+- limiar do DO;
+- meio do tronco;
+- janela de simultâneos.
+
+Os primeiros testes, com cenas realistas, não detectavam quatro delas; por isso foram acrescentadas cenas concentradas perto de cada limiar.
+
+**Código inalcançável:** a supressão de duplicatas (S6) e a supressão pelo filtro no modo explícito (S10) estão marcadas com `pragma: no cover` e a justificativa ao lado.
