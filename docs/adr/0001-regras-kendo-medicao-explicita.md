@@ -69,3 +69,18 @@ Pesos, sub-limiares, regras eliminatórias, a combinação com o Hasuji (15%), o
 
 - **O que não mudou:** a detecção usa só pontos observados (adendo anterior). O modo idêntico ao legado (`strikes.EventSpotter`, `strikes.detect_match_strikes`) continua disponível, com resultado verificado por teste diferencial.
 - **Achado S10:** com o limiar padrão, o filtro de falsos disparos do legado nunca suprime um candidato. Ele foi portado como está; um filtro real depende de Maai e contra-ataque (S5) ou de um modelo treinado (Fase 09).
+
+## Adendo 2026-12-09: #25, detecção do Sonkyō
+
+**Decisões do responsável** (recomendações aprovadas):
+
+| Achado | Decisão | Onde |
+|---|---|---|
+| K1/K2: sem Sonkyō detectado, o legado inventa limites e informa "detectado" | Nenhum limite inventado: o limite fica ausente, a luta vai até a ponta do vídeo e o estado é `NAO_DETECTADO` ou `PARCIAL`. | `sonkyo.measured.detect_match_bounds` |
+| K3/K8: limite fora do vídeo, fim de intervalo inconsistente, pontas suavizadas com zero | Limites sempre dentro do vídeo; fim inclusivo; pontas suavizadas com os vizinhos existentes. | idem |
+| K4: correção manual altera limiares globais e grava em disco | A correção vale só para o vídeo, marcada como manual. Não há aprendizado automático; ele fica para a Fase 09, com autorização (ADR 0003). | idem |
+| K6: joelho, cabeça e pé estimados quando faltam | Sem estimativas: cada nota só existe quando seus pontos foram observados. | `sonkyo.measured.pose_score`, `relative_score` |
+| K7: janelas em frames de 30 fps | Convertidas pelo fps real, como S1. | `strikes.measured.Timing` |
+
+- **O que não mudou:** a fórmula da nota, os pesos e os limiares (os do legado, em `SonkyoParams`). O modo idêntico ao legado (`sonkyo.SonkyoDetector`) continua disponível, verificado por teste diferencial.
+- **Pendência:** o classificador de modalidade de treino passará a receber a presença real do Sonkyō quando a análise de treino for portada.

@@ -16,6 +16,7 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
   - detector por velocidade do pulso;
   - filtro de falsos disparos;
   - combinação Aka/Shiro.
+- **`ai-engine`: detecção do Sonkyō (`sonkyo`)**, portada do legado com resultado idêntico (#25). O perfil aprendido entra como parâmetro; nada é lido nem gravado em disco.
 
 ### Alterado
 
@@ -24,6 +25,15 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
   - fps real;
   - tipo indeterminado quando faltam pontos;
   - golpes simultâneos de Aka e Shiro mantidos e marcados para revisão.
+- **Limites da luta no modo explícito** (adendo de 2026-12-09 ao ADR 0001):
+  - sem Sonkyō detectado, nenhum limite é inventado;
+  - sem estimativa de pontos ocultos;
+  - fps real;
+  - correção manual só para o vídeo, sem aprendizado automático.
+
+### Corrigido
+
+- Cópia do detector de Sonkyō: cada detector tem seu próprio perfil (no legado, exemplares aprendidos vazavam para o perfil padrão do módulo, K9).
 
 ## [1.0.0-alpha.1] — 2026-12-08
 

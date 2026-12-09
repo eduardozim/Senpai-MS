@@ -48,7 +48,12 @@ Legenda:
   - golpes simultâneos de Aka e Shiro mantidos e marcados.
 
   Achado: o filtro de falsos disparos do legado nunca suprime (S10).
-- 🟡 ReID por aparência nos treinos, detecção do Sonkyō, Action Spotting, colisão shinai-bogu, Hasuji, Seme, invariância de câmera, Sonkyo (#25).
+- ✅ **Detecção do Sonkyō** (limites da luta) idêntica ao legado (tolerância 0). O modo explícito (adendo ao ADR 0001):
+  - não inventa limites quando o Sonkyō não aparece;
+  - não estima pontos ocultos;
+  - usa o fps real;
+  - aplica a correção manual só ao vídeo corrigido.
+- 🟡 ReID por aparência nos treinos, colisão shinai-bogu, Hasuji, Seme, invariância de câmera (#25).
 
 ### Contratos e dados
 
@@ -76,7 +81,7 @@ O inventário vem do legado v0.4.2.0 (`legacy/streamlit/app.py` e `manual.md`). 
 | **Lutas:** análise de streaming (YouTube Live, Twitch, HLS, RTMP) | 🟡, depende de licença e direitos das fontes | F08 |
 | **Lutas:** VAR quadro a quadro, decisão dos Shinpans, timeline | 🟡 | F07 |
 | **Treinos:** 14 modalidades, contagem de repetições, golpes por minuto, HUD dos 3 pilares, relatório | 🟡 | F03/F07 |
-| Rituais (Sonkyo), invariância de câmera, Maai 3D | 🟡 (o Maai 3D já é consumido pelas regras) | F03 (#25) |
+| Rituais (Sonkyō ✅), invariância de câmera, Maai 3D | 🟡 (o Maai 3D já é consumido pelas regras) | F03 (#25) |
 | Fusão multicâmera | 🟡 | F08 |
 | Calibração por perfil e Platt | ✅ | F03 |
 | Otimizador que reescreve perfis sozinho | ⛔ substituído por governança com aprovação | #17 |
