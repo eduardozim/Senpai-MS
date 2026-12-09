@@ -28,7 +28,7 @@ Este registro resume onde o projeto está e o que vem a seguir. Ele não substit
 | PR #30 | Rastreamento do modo treino e ReID | incorporado |
 | PR #31 | Avaliação multimodal e câmera | incorporado |
 | PR #32 | `video-engine`: leitura de vídeo, cancelamento e envelope de features | incorporado |
-| PR #33 | Análise de luta de ponta a ponta (`pipeline`) e contrato `match-analysis.v1` | **aberto, aguardando aceite** |
+| PR #33 | Análise de luta de ponta a ponta (`pipeline`) e contrato `match-analysis.v1` | incorporado (merge `9e780ad`) |
 
 Cada entrega tem teste diferencial contra o legado (tolerância 0, ou 1e-6 nos valores float do ReID) e o modo explícito aprovado no ADR 0001 e seus adendos.
 
@@ -55,7 +55,6 @@ As cenas dos testes do motor são sintéticas. Nenhum resultado em vídeo de Ken
 
 | Item | Decisão | Onde |
 |---|---|---|
-| PR #33 | Aceite e merge | GitHub |
 | P6 | Manter ou não o sub-limiar de 0,76 do Hasuji na versão 1 dos perfis | [F03-desacoplamento.md](F03-desacoplamento.md), #17 |
 | M3 | Limite fixo de Ku-totsu de 0,52 (distância entre quadris), fora do monitoramento da #13 | [F03-desacoplamento.md](F03-desacoplamento.md) |
 | Maai | Normalizar pelo tamanho do corpo em vez da fração da imagem (mudança de regra; depende de vídeo real) | [F03-desacoplamento.md](F03-desacoplamento.md) |
@@ -70,7 +69,7 @@ Outras issues abertas: #7 (vídeos do YouTube sem licença), #12 (`evaluate_hasu
 
 ## Passagem de contexto
 
-- **Branch de trabalho:** `feat/f03-pipeline`, com o PR #33 aberto e sem merge.
-- **Último commit de código:** `1de0ccc` (análise de luta de ponta a ponta). `main` está em `ff33f63`.
+- **Branch de trabalho:** nenhuma com código em andamento; `main` está em `9e780ad` (merge do PR #33).
+- **Último commit de código:** `1de0ccc` (análise de luta de ponta a ponta).
 - **Issue ativa:** #25.
-- **Próxima alteração proposta:** análise do modo treino (#25), depois do aceite do PR #33. Precisa de proposta e aprovação próprias.
+- **Próxima alteração proposta:** análise do modo treino (#25). Precisa de proposta e aprovação próprias.
