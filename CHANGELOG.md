@@ -22,6 +22,7 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
   - `scipy` passa a fazer parte do extra `vision` (versão já presente no lockfile).
 - **`ai-engine`: avaliação multimodal e câmera (`multimodal`)**, portadas do legado com resultado idêntico (#25): colisão shinai-bogu, Hasuji, Seme, contra-ataque, ângulo da câmera, Maai 3D e diagnóstico do enquadramento. O áudio simulado não foi portado.
 - **`kendo-rules`: `OPTIONAL_PILLARS`**, com o Hasuji.
+- **`video-engine` (novo serviço)**: leitura de vídeo local com frames idênticos aos do legado, índice e instante reais de cada frame, relatório de leitura (completo ou incompleto), cancelamento explícito e envelope JSON versionado para features (#25). Usa só numpy e OpenCV, já presentes no lockfile.
 
 ### Alterado
 
@@ -50,6 +51,13 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
   - só pontos observados; ponta do shinai do rastreador ou projetada e marcada como aproximação;
   - Seme e contra-ataque com fps real e sem valores padrão;
   - ângulo da câmera e Maai sem valores padrão; sem percentuais de confiabilidade.
+
+- **Leitura de vídeo** (adendo de 2026-12-09 ao ADR 0001):
+  - sem fps nem tamanho inventados;
+  - vídeo truncado sai como incompleto (o legado o analisava como completo);
+  - fps variável sinalizado;
+  - só arquivo local;
+  - o cache de poses em pickle não foi portado; a gravação das features fica para a F05.
 
 ### Corrigido
 

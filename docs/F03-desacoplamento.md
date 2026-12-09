@@ -24,7 +24,9 @@ O critério de aceite da fase (AC-01/06/10) exige duas coisas: equivalência com
 | Detecção de golpes e Action Spotting | ✅ portado (2026-12-09) | `services/ai-engine/strikes`: diferencial com tolerância 0, modo explícito (S1, S2, S7) e testes nos limiares |
 | Detecção do Sonkyō (limites da luta) | ✅ portado (2026-12-09) | `services/ai-engine/sonkyo`: diferencial com tolerância 0, modo explícito (K1–K4, K6–K8) e testes nos limiares |
 | Multimodal (colisão, Hasuji, Seme, contra-ataque) e invariância de câmera | ✅ portado (2026-12-09) | `services/ai-engine/multimodal`: diferencial com tolerância 0 (sem o áudio simulado), modo explícito (M1–M5, M7–M9, C1–C4) e testes nos limiares |
-| Leitura de vídeo, cancelamento e persistência | ⏳ pendente | — |
+| Leitura de vídeo e cancelamento | ✅ portado (2026-12-09) | `services/video-engine`: frames idênticos aos do legado, modo explícito (V1–V9) e testes nos limiares |
+| Persistência das features | 🟡 envelope pronto, gravação na F05 | `video-engine/features`: JSON versionado, sem pickle; retenção e armazenamento pendentes |
+| Avaliação de ponta a ponta (pipeline) | ⏳ pendente | próxima etapa da #25 |
 | Equivalência ponta a ponta em vídeo de Kendo | ⏳ bloqueado | falta conjunto de vídeos autorizados (F01-03) |
 
 ## Divergências em relação ao legado
@@ -148,3 +150,24 @@ As recomendações para M1–M5, M7–M9 e C1–C4 foram aprovadas pelo respons�
 **Pendências registradas:**
 - O limite fixo de 0,52 (M3) continua como no legado; torná-lo parte do perfil ou removê-lo depende de decisão.
 - O Maai está em fração da imagem; normalizar pelo tamanho do corpo é mudança de regra e depende de vídeo real.
+
+## Achados da leitura de vídeo, do cancelamento e da persistência (2026-12-09)
+
+| # | Achado | Situação |
+|---|---|---|
+| V1 | Sem fps no arquivo, o legado assume 30; sem tamanho, 640x480. | Confirmado com leitor simulado |
+| V2 | Número de frames e duração vêm do cabeçalho, que é estimativa. | Leitura do código |
+| V3 | Vídeo truncado é analisado como completo; o erro da thread de leitura nunca é consultado. | Confirmado: cabeçalho de 40 frames, 15 lidos, sem erro |
+| V4 | O instante real dos frames é ignorado (fps variável de celular). | Leitura do código |
+| V5 | Cancelamento entre lotes de até 64 frames; thread não aguardada; resultado `None`; vídeo parcial fica no disco se cancelar na renderização. | Leitura do código |
+| V6 | Aceita URLs (`http`, `rtsp`, `rtmp`): o servidor buscaria qualquer endereço. | Leitura do código |
+| V7 | Cache de poses em pickle (arquivo adulterado executa código), identificação do vídeo pelo primeiro e último MB, chave pelo nome do modelo, poses guardadas sem retenção e ligadas por padrão. | Leitura do código |
+| V8 | O modo treino grava `annotated_tracks_cache.pkl` na pasta corrente, com o caminho do vídeo. | Leitura do código |
+| V9 | Logs com caminho e nome do vídeo. | Leitura do código |
+| V10 | O placar dá a vitória a quem tem mais golpes válidos, não a quem chega primeiro a 2 pontos (sanbon-shobu). | Registrado para a F07 |
+
+As recomendações para V1–V9 foram aprovadas pelo responsável (adendo de 2026-12-09 ao ADR 0001). A leitura ficou em `services/video-engine`, como prevê o `TECH_STACK.md`.
+
+**Pendências registradas:**
+- A gravação das features em disco depende da política de retenção e do armazenamento (F05).
+- Vídeo real de celular (fps variável, rotação) depende dos vídeos autorizados (#24).

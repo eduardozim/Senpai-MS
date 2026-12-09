@@ -17,7 +17,8 @@ Senpai-MS/
 │   ├── kendo-rules/         regras de Kendo (Python puro)          senpai-kendo-rules
 │   └── schemas/             contratos versionados (JSON Schema)     senpai-schemas
 ├── services/
-│   └── ai-engine/           inferência YOLO26 + biomecânica         senpai-ai-engine
+│   ├── ai-engine/           inferência YOLO26 + biomecânica         senpai-ai-engine
+│   └── video-engine/        leitura de vídeo, cancelamento          senpai-video-engine
 ├── apps/
 │   ├── backend/             FastAPI + PostgreSQL (vazio, fase futura)
 │   └── frontend/            React + TypeScript (vazio, fase futura)
@@ -39,7 +40,6 @@ Senpai-MS/
 ```
 
 Pastas ainda não criadas, previstas na referência do kit:
-- `services/video-engine`;
 - `services/training-engine`;
 - `packages/browser-engine`;
 - `tests/` de integração na raiz.
@@ -66,8 +66,8 @@ No Git ficam apenas **manifestos**, com nome, hash, origem e licença. As regras
                 └─────────▲──────────┘
                           │ (dependência)
 ┌──────────────┐   ┌──────┴─────────────┐        ┌───────────────────────┐
-│ vídeo/câmera │──▶│ senpai-ai-engine   │──────▶ │ senpai-kendo-rules    │
-│ (fase futura)│   │ pose → biomecânica │ notas  │ decisão + veredito    │
+│ senpai-video │──▶│ senpai-ai-engine   │──────▶ │ senpai-kendo-rules    │
+│ -engine      │   │ pose → biomecânica │ notas  │ decisão + veredito    │
 └──────────────┘   └────────────────────┘        └───────────────────────┘
                                 │                         │
                                 ▼                         ▼
@@ -77,7 +77,7 @@ No Git ficam apenas **manifestos**, com nome, hash, origem e licença. As regras
                      backend / storage / frontend (fases futuras)
 ```
 
-O `kendo-rules` não depende de nada, nem do `schemas`. Ele recebe números e perfis e devolve decisões. O `ai-engine` depende apenas do `schemas` no núcleo. Torch e Ultralytics só são necessários com o extra `cuda`.
+O `kendo-rules` não depende de nada, nem do `schemas`. Ele recebe números e perfis e devolve decisões. O `ai-engine` depende apenas do `schemas` no núcleo. Torch e Ultralytics só são necessários com o extra `cuda`. O `video-engine` depende só de numpy e OpenCV e não conhece o motor de IA: entrega frames com índice e instante, e o pipeline os passa à inferência.
 
 ### `packages/kendo-rules` — `senpai-kendo-rules` 0.3.0
 
@@ -119,6 +119,15 @@ Também oferece dataclasses Python (`PoseFrame`, `Person`, `Keypoint`, `ModelInf
 | `multimodal` | Colisão shinai-bogu, Hasuji, Seme, contra-ataque, ângulo da câmera e Maai, idênticos ao legado (sem o áudio simulado). O modo explícito (`multimodal.measured`):<br>• não mede o Hasuji (opcional no veredito);<br>• não inventa colisão, ângulo nem Maai;<br>• usa o fps real;<br>• marca aproximações (ponta do shinai projetada, Seme, ângulo). |
 | `measured` | Biomecânica com medição explícita:<br>• ignora pontos sintetizados;<br>• o fumikomi usa o fps real;<br>• o zanshin sai marcado como aproximação.<br>Devolve `Measurement(value, reason, approximation, detail)`. |
 
+### `services/video-engine` — `senpai-video-engine` 0.1.0
+
+| Módulo | Responsabilidade |
+|---|---|
+| `source` | Só arquivo local (URLs recusadas). Abre o vídeo e mede tamanho, fps do arquivo e a origem dos instantes, sem valores padrão. |
+| `reader` | Leitura em lote com prefetch numa thread. Cada frame tem índice real e instante em ms. O relatório diz se a leitura foi completa, o fps medido e se o fps é variável. |
+| `cancel` | `CancelToken` e `Cancelled`: cancelamento a cada frame, com a thread aguardada. |
+| `features` | Envelope JSON versionado para features (sem pickle), com SHA-256 do vídeo e do modelo; recusa caminho e nome do arquivo. Não grava em disco (F05). |
+
 ### `legacy/streamlit` — legado congelado
 
 O app original fica no repositório como referência de comportamento. Ele **não recebe mudanças de comportamento**: os achados são registrados como issues e corrigidos apenas no código novo. Os módulos principais estão em `src/`:
@@ -150,10 +159,9 @@ imagem/frame ──▶ Yolo26PoseEstimator ──▶ pose.v1 ──▶ legacy_ad
 
 ### Planejado (fases F03 a F08)
 
-1. Leitura de vídeo e câmeras.
-2. Avaliação multimodal: colisão, Hasuji, Seme.
-3. Fusão de até quatro câmeras.
-4. Persistência:
+1. Câmeras e fontes ao vivo (a leitura de arquivo local já existe no `video-engine`).
+2. Fusão de até quatro câmeras.
+3. Persistência:
    - keypoints completos no storage de objetos;
    - resultados consolidados no PostgreSQL.
 
