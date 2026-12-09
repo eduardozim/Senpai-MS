@@ -22,7 +22,7 @@ O critério de aceite da fase (AC-01/06/10) exige duas coisas: equivalência com
 | Rastreamento Aka/Shiro e shinai | ✅ portado (2026-12-09) | `services/ai-engine/tracking`: diferencial com tolerância 0 e testes nos limiares |
 | ReID por aparência (treinos) | ⏳ pendente | — |
 | Detecção de golpes e Action Spotting | ✅ portado (2026-12-09) | `services/ai-engine/strikes`: diferencial com tolerância 0, modo explícito (S1, S2, S7) e testes nos limiares |
-| Detecção do Sonkyō (limites da luta) | ⏳ pendente | — |
+| Detecção do Sonkyō (limites da luta) | ✅ portado (2026-12-09) | `services/ai-engine/sonkyo`: diferencial com tolerância 0, modo explícito (K1–K4, K6–K8) e testes nos limiares |
 | Multimodal (colisão, Hasuji, Seme) e invariância de câmera | ⏳ pendente | — |
 | Leitura de vídeo, cancelamento e persistência | ⏳ pendente | — |
 | Equivalência ponta a ponta em vídeo de Kendo | ⏳ bloqueado | falta conjunto de vídeos autorizados (F01-03) |
@@ -86,3 +86,22 @@ R1 e R2 foram resolvidos para a medição explícita pelo adendo de 2026-12-09 a
 S1, S2 e S7 foram decididos pelo responsável (adendo de 2026-12-09 ao ADR 0001). S3 segue a decisão anterior: só pontos observados. Os demais estão documentados e preservados no modo idêntico ao legado.
 
 O achado S10 importa para as próximas fases: hoje nenhum filtro descarta falsos disparos, e todo pico de velocidade acima do piso vira golpe candidato.
+
+## Achados da detecção do Sonkyō (2026-12-09)
+
+| # | Achado |
+|---|---|
+| K1 | Sem Sonkyō detectado, o legado inventa um no início e outro no fim do vídeo e informa os dois como presentes. O relatório diz "Detectado" e o classificador de modalidade recebe "tem Sonkyō" sempre. |
+| K2 | Nesse caso, ~1,5 s do começo e do fim do vídeo ficam fora da luta: golpes nesses trechos somem. |
+| K3 | Em vídeo curto sem Sonkyō, o fim da luta cai depois do último frame (10 frames: fim no frame 11). |
+| K4 | A correção manual "ensina" o detector: altera limiares de todos os vídeos seguintes e grava `config/sonkyo_learned_profile.json` durante a análise, sem versão nem aprovador. |
+| K5 | Os limiares aprendidos de quadril e de joelho não são usados na avaliação (só a altura relativa e a descida do quadril agem). |
+| K6 | Valores estimados: sem pernas, o ângulo do joelho sai do quadril; sem nariz, a cabeça fica 0,14 acima do ombro; sem pés, o ponto mais baixo do corpo substitui o pé (e a altura de referência encolhe). |
+| K7 | Janelas em frames de 30 fps: a 60 fps um Sonkyō de 100 ms já forma intervalo. |
+| K8 | O fim de um intervalo ora é o primeiro frame depois do Sonkyō, ora o último dele; a suavização completa as pontas do vídeo com zero, justo onde o Sonkyō costuma estar. |
+| K9 | O aprendizado acrescenta exemplares à lista do perfil padrão do módulo: todo detector criado depois já começa com eles. |
+| K10 | A exigência de o Sonkyō final começar 15 frames depois do inicial nunca age entre intervalos detectados (a junção de 15 frames já os une); só age com inicial manual ou padrão. |
+
+As recomendações para K1–K4 e K6–K8 foram aprovadas pelo responsável (adendo de 2026-12-09 ao ADR 0001). K5, K9 e K10 estão documentados; K9 foi corrigido também na cópia, porque não altera a detecção.
+
+**Pendência registrada:** o classificador de modalidade de treino recebe hoje sempre "tem Sonkyō" (K1). No modo explícito ele passará a receber o valor real; isso será tratado quando a análise de treino for portada.

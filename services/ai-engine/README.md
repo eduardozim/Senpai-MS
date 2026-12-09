@@ -11,6 +11,7 @@ Motor de IA do SenpAI, independente do Streamlit. Separa o que o modelo viu (inf
 | `origin` | Origem de cada ponto de pose: observado, sintetizado, carregado, projetado, interpolado | Python puro |
 | `tracking` | Rastreamento Aka/Shiro, filtragem de planos (árbitros, fundo, primeiro plano) e shinai | numpy, opencv (extra `vision`) |
 | `strikes` | Detecção de golpes (velocidade do pulso), filtro de falsos disparos e combinação Aka/Shiro | numpy (extra `vision`) |
+| `sonkyo` | Detecção do Sonkyō e dos limites da luta | numpy (extra `vision`) |
 
 ## Carregamento do modelo: sem fallback
 
@@ -37,6 +38,7 @@ Se qualquer verificação falhar, sai `ModelLoadError`. O estimador nunca troca 
 | `src/analytics/event_spotter.py` | `strikes.EventSpotter`, `strikes.StrikeEvent` | diferencial com tolerância 0: 60 cenas, casos de borda e faixas de velocidade perto de cada limiar |
 | `src/analytics/multimodal_yuko_datotsu.py:554-660` (`TemporalActionSpotter`) | `strikes.TemporalActionSpotter` | diferencial com tolerância 0 (1.000 sequências) |
 | `src/pipeline.py:512-544` (golpes de Aka e Shiro) | `strikes.detect_match_strikes` | contra a transcrição literal do pipeline (o trecho não é uma função isolada no legado) |
+| `src/analytics/sonkyo_detector.py` | `sonkyo.SonkyoDetector`, `sonkyo.SonkyoInterval` | diferencial com tolerância 0: 80 cenas (25, 30 e 60 fps, pernas ocultas, pontos faltando, dois lutadores), 30 cenas com correção manual e aprendizado, casos de borda e 4.000 poses aleatórias. O perfil aprendido entra como parâmetro: nada é lido nem gravado em disco |
 | `src/vision/shinai_tracker.py` | `tracking.ShinaiTracker` | diferencial com tolerância 0, inclusive imagens com linhas cor de bambu e respostas raras do HoughLinesP |
 
 ## Limitações do legado preservadas (precisam de decisão para mudar)
@@ -62,7 +64,7 @@ cd services/ai-engine
 ../../.venv-baseline/Scripts/python.exe -m pytest -m "not gpu and not legacy"  # sem GPU e sem legado
 ```
 
-- **Resultado (2026-12-09):** 863 testes, com 100% de cobertura em linhas e ramos.
+- **Resultado (2026-12-09):** 1.066 testes, com 100% de cobertura em linhas e ramos.
 - **Imagens de exemplo:** os testes de GPU usam `bus.jpg` e `zidane.jpg`, que vêm com o Ultralytics. Não são dados de Kendo.
 - **Teste de mutação (2026-12-08):** as 4 mutações introduzidas foram detectadas:
   - 33,3 → 33,0 ms por frame;
@@ -172,3 +174,36 @@ O filtro aprendido e o classificador de técnica do legado **não foram portados
 Os primeiros testes, com cenas realistas, não detectavam quatro delas; por isso foram acrescentadas cenas concentradas perto de cada limiar.
 
 **Código inalcançável:** a supressão de duplicatas (S6) e a supressão pelo filtro no modo explícito (S10) estão marcadas com `pragma: no cover` e a justificativa ao lado.
+
+## Detecção do Sonkyō (`sonkyo`)
+
+O detector do legado marca o início e o fim da luta; só valem golpes entre eles.
+1. **Nota por frame:** mistura a postura (altura do quadril, proporção do tronco, ângulo do joelho, inclinação da coluna) com o encolhimento em relação ao lutador em pé.
+2. **Dois lutadores:** vale a maior nota, com bônus quando os dois estão agachados.
+3. **Intervalos:** a nota é suavizada, falhas curtas são cobertas e intervalos próximos se juntam.
+4. **Limites:** o primeiro intervalo na primeira metade é o Sonkyō inicial; o último na segunda metade é o final.
+
+**Regras aprovadas em 2026-12-09 (`sonkyo.measured`)**, registradas como adendo ao ADR 0001:
+- **K1/K2:** sem Sonkyō detectado, nada é inventado. O limite fica `None`, a luta vai até a ponta do vídeo e `status` diz `DELIMITADA`, `PARCIAL` ou `NAO_DETECTADO`.
+- **K3/K8:** limites dentro do vídeo; fim de intervalo sempre inclusivo; pontas suavizadas só com vizinhos existentes.
+- **K4:** a correção manual vale só para o vídeo (`source="manual"`) e não altera limiares. Correção fora do vídeo é erro.
+- **K6:** sem estimativas. A nota de postura exige quadril, ombro, nariz, pé e a trinca quadril-joelho-tornozelo de um lado; a comparação com o lutador em pé exige cabeça e pé.
+- **K7:** janelas convertidas pelo fps real.
+- **Só pontos observados** (`measured.observed_track`), como nos golpes.
+
+**Achados:**
+
+| # | Achado |
+|---|---|
+| K1 | Sem Sonkyō detectado, o legado inventa um no início e outro no fim do vídeo e informa os dois como presentes. O relatório diz "Detectado" e o classificador de modalidade recebe "tem Sonkyō" sempre. |
+| K2 | Nesse caso, ~1,5 s do começo e do fim do vídeo ficam fora da luta: golpes nesses trechos somem. |
+| K3 | Em vídeo curto sem Sonkyō, o fim da luta cai depois do último frame (10 frames: fim no frame 11). |
+| K4 | A correção manual "ensina" o detector: altera limiares de todos os vídeos seguintes e grava `config/sonkyo_learned_profile.json` durante a análise, sem versão nem aprovador. |
+| K5 | Os limiares aprendidos de quadril e de joelho não são usados na avaliação (só a altura relativa e a descida do quadril agem). |
+| K6 | Valores estimados: sem pernas, o ângulo do joelho sai do quadril; sem nariz, a cabeça fica 0,14 acima do ombro; sem pés, o ponto mais baixo do corpo substitui o pé (e a altura de referência encolhe). |
+| K7 | Janelas em frames de 30 fps: a 60 fps um Sonkyō de 100 ms já forma intervalo. |
+| K8 | O fim de um intervalo ora é o primeiro frame depois do Sonkyō, ora o último dele; a suavização completa as pontas do vídeo com zero, justo onde o Sonkyō costuma estar. |
+| K9 | O aprendizado acrescenta exemplares à lista do perfil padrão do módulo: todo detector criado depois já começa com eles. |
+| K10 | A exigência de o Sonkyō final começar 15 frames depois do inicial nunca age entre intervalos detectados (a junção de 15 frames já os une); só age com inicial manual ou padrão. |
+
+**Teste de mutação (2026-12-09):** 32 mutações nos limiares, nos dois modos. 31 foram detectadas. A restante (`len(exemplars) > 49`) é equivalente: a lista é cortada nos últimos 50 de qualquer jeito. Quatro mutações só foram detectadas depois de acrescentar casos no limite exato (início do final após o inicial padrão, piso de 0,75, joelho a 140°).
