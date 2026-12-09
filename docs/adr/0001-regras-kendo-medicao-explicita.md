@@ -84,3 +84,19 @@ Pesos, sub-limiares, regras eliminatórias, a combinação com o Hasuji (15%), o
 
 - **O que não mudou:** a fórmula da nota, os pesos e os limiares (os do legado, em `SonkyoParams`). O modo idêntico ao legado (`sonkyo.SonkyoDetector`) continua disponível, verificado por teste diferencial.
 - **Pendência:** o classificador de modalidade de treino passará a receber a presença real do Sonkyō quando a análise de treino for portada.
+
+## Adendo 2026-12-09: #25, rastreamento do modo treino e ReID
+
+**Decisões do responsável** (recomendações aprovadas):
+
+| Achado | Decisão | Onde |
+|---|---|---|
+| T1: histórico desalinhado do vídeo | Histórico pelo índice real do frame, incluindo os frames da confirmação; intervalos a partir de 0. | `reid.measured.TrainingTracker` |
+| T2: Re-ID aceita aparências sem relação | Sem Re-ID automático até calibração com vídeos reais rotulados. Quem volta ganha ID novo, com sugestão de junção (nota não calibrada); a junção é do usuário. | `TrainingTracker.merge_suggestions` |
+| T3: troca de ID por posição | A religação por posição continua, e cada uma é registrada (tempo sumido, distância). | `ReassociationEvent` |
+| T4: janelas em frames processados | fps real e índice real do frame; velocidade por tempo decorrido. | `strikes.measured.Timing` |
+| T5: valores estimados | Sem estimativas: proporções só com pontos observados e sem altura na imagem; nuca só com orelha; sem posição, sem associação. | `reid.measured.measured_biometrics`, `measured_snapshot` |
+| T6: recorte do zekken guardado | Nenhuma imagem é guardada; uma miniatura futura depende de política de consentimento. | `measured_snapshot` |
+
+- **Também corrigido no modo explícito (T10):** cada tentativa recebe no máximo uma pessoa por frame. Isso evita o mesmo praticante sob dois IDs.
+- **O que não mudou:** os raios de associação (0,44, 0,42 e 0,32) e a nota de aparência do legado. O modo idêntico ao legado (`reid.TrainingMultiKenshiTracker`) continua disponível.

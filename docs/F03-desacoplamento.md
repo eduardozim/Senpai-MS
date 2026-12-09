@@ -20,7 +20,7 @@ O critério de aceite da fase (AC-01/06/10) exige duas coisas: equivalência com
 | Conversão de pose para o formato do legado | ✅ portado | diferencial em saídas reais do YOLO26 |
 | Biomecânica (alvo, fumikomi, postura, zanshin) | ✅ portado | diferencial com 4 mil históricos |
 | Rastreamento Aka/Shiro e shinai | ✅ portado (2026-12-09) | `services/ai-engine/tracking`: diferencial com tolerância 0 e testes nos limiares |
-| ReID por aparência (treinos) | ⏳ pendente | — |
+| ReID por aparência (treinos) | ✅ portado (2026-12-09) | `services/ai-engine/reid`: diferencial (float com tolerância de 1e-6), modo explícito (T1–T6, T10) e testes nos limiares |
 | Detecção de golpes e Action Spotting | ✅ portado (2026-12-09) | `services/ai-engine/strikes`: diferencial com tolerância 0, modo explícito (S1, S2, S7) e testes nos limiares |
 | Detecção do Sonkyō (limites da luta) | ✅ portado (2026-12-09) | `services/ai-engine/sonkyo`: diferencial com tolerância 0, modo explícito (K1–K4, K6–K8) e testes nos limiares |
 | Multimodal (colisão, Hasuji, Seme) e invariância de câmera | ⏳ pendente | — |
@@ -105,3 +105,22 @@ O achado S10 importa para as próximas fases: hoje nenhum filtro descarta falsos
 As recomendações para K1–K4 e K6–K8 foram aprovadas pelo responsável (adendo de 2026-12-09 ao ADR 0001). K5, K9 e K10 estão documentados; K9 foi corrigido também na cópia, porque não altera a detecção.
 
 **Pendência registrada:** o classificador de modalidade de treino recebe hoje sempre "tem Sonkyō" (K1). No modo explícito ele passará a receber o valor real; isso será tratado quando a análise de treino for portada.
+
+## Achados do rastreamento do modo treino e do ReID (2026-12-09)
+
+| # | Achado | Situação |
+|---|---|---|
+| T1 | O histórico de quem entra no meio do vídeo começa na confirmação do ID: a posição *i* deixa de ser o frame *i*. Os intervalos de presença começam em 1 e incluem frames que não estão no histórico. | Confirmado: entrou no frame 50, 48 entradas em vez de 50 |
+| T2 | O Re-ID aceita qualquer um: a escala de similaridade leva correlação e cosseno de [-1, 1] para [0, 1], e aparências sem relação já dão ~0,5; o limiar é 0,46. A segunda melhor nota é calculada e não é usada. Um histograma constante (recorte liso) dá correlação 1,0 com qualquer outro. | Confirmado em cena sintética: pessoas diferentes com o mesmo bogu tiveram 0,81–0,97 (100% aceitas); a mesma pessoa, 0,96–0,99 |
+| T3 | Até 3 s depois de alguém sumir, qualquer pessoa a até 0,42 da última posição herda o ID, sem checar aparência. | Confirmado |
+| T4 | Janelas em frames processados (90 de perda, amostra a cada 6, 12 iniciais, 3 de tentativa); com `frame_step`, o contador não é o frame do vídeo. Depois de uma oclusão, a "velocidade" é o deslocamento total do período. | Leitura do código |
+| T5 | Valores estimados: sem tornozelos, altura = tronco × 2,2; sem nariz, cabeça chutada; sem orelhas, nuca chutada; sem quadril nem nariz, a pessoa vai para o centro da imagem. A "altura" do vetor biométrico é o tamanho na imagem (muda com a distância da câmera). | Leitura do código |
+| T6 | A miniatura é um recorte do zekken (nome e dojo, possivelmente de menor) e vai para o resumo, o cache em disco e o PDF. | Leitura do código |
+| T7 | Código morto: `dormant_gallery` nunca é lida; `second_score`, `finalize(total_frames)` e `mark_dormant(frame_idx)` ignorados. | Leitura do código |
+| T8 | Raio de associação de 0,44 da imagem: com vários praticantes cruzando, a troca de ID é provável. | Não verificado: depende de vídeo real |
+| T9 | A tolerância de 3 frames das tentativas nunca age: tentativa não vista num frame é descartada na hora. A confirmação rápida de tentativas nos 12 primeiros frames também não age (só há tentativas depois deles). | Confirmado por teste de mutação |
+| T10 | Duas pessoas próximas atualizam a mesma tentativa no mesmo frame: ela é confirmada por contagem dupla, continua na lista de tentativas e é confirmada de novo com outro ID. | Confirmado: cena com 4 pessoas, um praticante sob dois IDs e uma pessoa sem ID |
+
+As recomendações para T1–T6 foram aprovadas pelo responsável (adendo de 2026-12-09 ao ADR 0001). T10 foi corrigido no modo explícito pelo mesmo critério (um praticante, um ID). T7, T8 e T9 estão documentados. T8 (raio de associação) depende de vídeo real para ser avaliado.
+
+**Re-ID calibrado:** depende de vídeos de treino autorizados e rotulados (#24) e da Fase 09. Até lá, a junção de praticantes que saem e voltam é manual, a partir das sugestões.
