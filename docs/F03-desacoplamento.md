@@ -14,8 +14,8 @@ O critério de aceite da fase (AC-01/06/10) exige duas coisas: equivalência com
 
 | Componente | Situação | Evidência |
 |---|---|---|
-| Regras de Kendo (decisão, pesos, Platt, perfis, pós-regras) | ✅ portado | `packages/kendo-rules`: 99 testes; diferencial com mais de 150 mil casos |
-| Contratos `pose.v1` e `strike-evaluation.v1` | ✅ definidos | `packages/schemas`: 20 testes |
+| Regras de Kendo (decisão, pesos, Platt, perfis, pós-regras) | ✅ portado | `packages/kendo-rules`: 138 testes; diferencial com mais de 150 mil casos |
+| Contratos `pose.v1`, `strike-evaluation.v1/v2` e `match-analysis.v1` | ✅ definidos | `packages/schemas`: 48 testes |
 | Pose YOLO26 (CUDA, sem fallback) | ✅ portado | `services/ai-engine`: rejeita o falso YOLO26 do legado |
 | Conversão de pose para o formato do legado | ✅ portado | diferencial em saídas reais do YOLO26 |
 | Biomecânica (alvo, fumikomi, postura, zanshin) | ✅ portado | diferencial com 4 mil históricos |

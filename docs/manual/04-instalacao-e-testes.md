@@ -43,7 +43,7 @@ py -3.11 -m venv .venv-baseline
 
 ## 4.5 Testes
 
-| Alvo | Comando (a partir da pasta do componente) | Resultado em 2026-12-08 |
+| Alvo | Comando (a partir da pasta do componente) | Resultado |
 |---|---|---|
 | `packages/kendo-rules` | `..\..\.venv-baseline\Scripts\python.exe -m pytest --cov` | 138 aprovados, 100% de linhas e ramos (2026-12-09) |
 | `packages/schemas` | idem | 48 aprovados, 100% (2026-12-09) |

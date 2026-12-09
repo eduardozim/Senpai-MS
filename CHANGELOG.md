@@ -9,6 +9,7 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Adicionado
 
+- **Registro de progresso** (`docs/PROGRESSO.md`): situação por fase, entregas da F03, testes, decisões pendentes e passagem de contexto.
 - **`ai-engine`: rastreamento Aka/Shiro e shinai (`tracking`)**, portado do legado com resultado idêntico (#25):
   - `track()` informa a origem de cada ponto;
   - novo extra `vision` (numpy, opencv), com versões que já estavam no lockfile.

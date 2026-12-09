@@ -1,6 +1,6 @@
 # SenpAI — monorepo
 
-**Versão:** `1.0.0-alpha.1` (desenvolvimento). Manual completo: [docs/manual/](docs/manual/README.md). Histórico: [CHANGELOG.md](CHANGELOG.md).
+**Versão:** `1.0.0-alpha.1` (desenvolvimento). Manual completo: [docs/manual/](docs/manual/README.md). Histórico: [CHANGELOG.md](CHANGELOG.md). Progresso: [docs/PROGRESSO.md](docs/PROGRESSO.md).
 
 Sistema de análise de Kendo. Está em migração incremental de um app Streamlit para uma arquitetura SaaS:
 
@@ -16,7 +16,8 @@ O plano está em 13 fases, cada uma com aprovação explícita.
 | `packages/kendo-rules/` | Regras de Kendo portadas do legado, mais as regras aprovadas no ADR 0001 | 03 |
 | `packages/schemas/` | Contratos versionados (JSON Schema) | 03 |
 | `apps/backend/` | FastAPI + PostgreSQL | 06 |
-| `services/ai-engine/` | YOLO26 Pose (CUDA) e biomecânica | 03–04 |
+| `services/ai-engine/` | YOLO26 Pose (CUDA), biomecânica, rastreamento, golpes, Sonkyō, multimodal e análise de luta | 03–04 |
+| `services/video-engine/` | Leitura de vídeo local, cancelamento e envelope de features | 03 |
 | `apps/frontend/` | React + TypeScript | 07 |
 | `infrastructure/` | Docker Compose, Kubernetes, Terraform | 02+ |
 | `models/` | Manifestos de modelos. Os pesos ficam fora do Git. | 01 |

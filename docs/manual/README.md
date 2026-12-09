@@ -30,6 +30,7 @@ Funcionalidade planejada nunca aparece como pronta.
   - [ROADMAP.md](../ROADMAP.md);
   - os prompts de fase em [prompts/](../../prompts/).
 - **Decisões:** [docs/adr/](../adr/).
+- **Progresso:** [docs/PROGRESSO.md](../PROGRESSO.md), situação por fase e próximos passos.
 - **Backlog:** [docs/backlog/BACKLOG.md](../backlog/BACKLOG.md), espelho das GitHub Issues.
 - **Histórico de versões:** [CHANGELOG.md](../../CHANGELOG.md).
 - **Ambiente:** [docs/SETUP.md](../SETUP.md).
