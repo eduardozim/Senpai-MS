@@ -12,6 +12,8 @@ dependencies = ["senpai-schemas"]
 
 [project.optional-dependencies]
 cuda = ["numpy>=1.26", "torch>=2.4", "ultralytics>=8.4"]
+# Rastreamento (tracking): fita vermelha e shinai usam visão computacional.
+vision = ["numpy>=1.26", "opencv-python>=4.11"]
 test = ["pytest>=8", "pytest-cov>=5", "jsonschema>=4.20"]
 
 [tool.setuptools.packages.find]
@@ -23,6 +25,7 @@ addopts = "--strict-markers"
 markers = [
     "legacy: teste diferencial que importa o código legado",
     "gpu: requer CUDA, ultralytics e os pesos do YOLO26 em models/pose/yolo26",
+    "vision: requer numpy e opencv (extra vision)",
 ]
 
 [tool.coverage.run]

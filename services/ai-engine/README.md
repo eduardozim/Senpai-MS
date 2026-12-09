@@ -7,6 +7,9 @@ Motor de IA do SenpAI, independente do Streamlit. Separa o que o modelo viu (inf
 | `pose` | Inferência YOLO26 Pose → `pose.v1` | torch, ultralytics (extra `cuda`) |
 | `legacy_adapter` | `pose.v1` → landmarks no formato do legado, com as mesmas sínteses do legado | Python puro |
 | `motion` | Pilares biomecânicos: alvo, fumikomi, postura e zanshin | Python puro |
+| `measured` | Os mesmos pilares com medição explícita (ADR 0001) | Python puro |
+| `origin` | Origem de cada ponto de pose: observado, sintetizado, carregado, projetado, interpolado | Python puro |
+| `tracking` | Rastreamento Aka/Shiro, filtragem de planos (árbitros, fundo, primeiro plano) e shinai | numpy, opencv (extra `vision`) |
 
 ## Carregamento do modelo: sem fallback
 
@@ -29,6 +32,8 @@ Se qualquer verificação falhar, sai `ModelLoadError`. O estimador nunca troca 
 | `biomechanics.py:137-183` (fumikomi) | `motion.evaluate_fumikomi_sync` | idem |
 | `biomechanics.py:185-227` (postura com ângulo de câmera) | `motion.evaluate_posture` | idem |
 | `biomechanics.py:229-247` (zanshin) | `motion.evaluate_zanshin` | idem |
+| `src/vision/combatant_tracker.py` (rastreamento Aka/Shiro) | `tracking.CombatantTracker` | diferencial com tolerância 0: 50 cenas aleatórias de 120 frames (cruzamentos, oclusões, árbitros, fundo, 1º plano, polígono da quadra), mais casos dirigidos a cada limiar |
+| `src/vision/shinai_tracker.py` | `tracking.ShinaiTracker` | diferencial com tolerância 0, inclusive imagens com linhas cor de bambu e respostas raras do HoughLinesP |
 
 ## Limitações do legado preservadas (precisam de decisão para mudar)
 
@@ -41,7 +46,7 @@ O adaptador mantém o dicionário idêntico ao do legado e devolve à parte a li
 
 ## Ainda não portado (restante da Fase 03)
 
-- Rastreamento Aka/Shiro e ReID (`combatant_tracker`, `kenshi_reid`)
+- ReID por aparência (`kenshi_reid`), usado no rastreamento de treinos com várias pessoas (`training_multi_tracker`)
 - Detecção de eventos de golpe e Action Spotting
 - Avaliação multimodal (colisão shinai-bogu, Hasuji, Seme, contra-ataque) e invariância de câmera (ângulo, Maai 3D)
 - Leitura de vídeo, cancelamento e persistência
@@ -54,7 +59,7 @@ cd services/ai-engine
 ../../.venv-baseline/Scripts/python.exe -m pytest -m "not gpu and not legacy"  # sem GPU e sem legado
 ```
 
-- **Resultado:** 60 testes, com 100% de cobertura em linhas e ramos.
+- **Resultado (2026-12-09):** 450 testes, com 100% de cobertura em linhas e ramos. Sem GPU e sem legado: 52 testes.
 - **Imagens de exemplo:** os testes de GPU usam `bus.jpg` e `zidane.jpg`, que vêm com o Ultralytics. Não são dados de Kendo.
 - **Teste de mutação (2026-12-08):** as 4 mutações introduzidas foram detectadas:
   - 33,3 → 33,0 ms por frame;
@@ -77,4 +82,44 @@ O módulo `measured` aplica as regras novas. O `motion` continua igual ao legado
 
 **Achado ao testar o #10:** em 60 fps, a janela fixa de ±5 frames do legado cobre só ±83 ms. Por isso, um pé que bate 100 ms depois da mão nem é detectado, e o golpe recebe a nota neutra 0,75.
 
-São 60 testes, com 100% de cobertura. Quando há medida, os valores são iguais aos do legado (tolerância de 1e-9), usando fps = 1000/33,3.
+Quando há medida, os valores são iguais aos do legado (tolerância de 1e-9), usando fps = 1000/33,3.
+
+## Rastreamento Aka/Shiro (`tracking`)
+
+`CombatantTracker.associate_and_filter` tem a mesma interface e o mesmo resultado do legado. Em cada frame, ele faz quatro coisas:
+
+1. descarta quem está fora da quadra;
+2. classifica cada pessoa como lutador, árbitro, primeiro plano ou fundo;
+3. escolhe o par de lutadores;
+4. atribui Aka e Shiro. No início usa a fita vermelha; depois as identidades ficam travadas, com três proteções contra troca: fita evidente, barreira espacial de 15% da largura e histerese de 0,18 quando os lutadores se cruzam.
+
+**Diferenças em relação ao legado (o resultado não muda):**
+- **Entradas intactas:** o legado altera os dicionários recebidos; aqui o rastreador trabalha sobre cópias.
+- **Origem dos pontos:** `track()` devolve `TrackFrame`, em que Aka e Shiro são `TrackedPose`. Cada `TrackedPose` traz:
+  - `origin`: a origem de cada ponto;
+  - `source`: se a pose foi observada, projetada ou interpolada;
+  - `person_index`: o índice da pessoa detectada.
+
+  `interpolate_track` repete a interpolação de lacunas de até 10 frames que o pipeline do legado faz, marcando as poses interpoladas.
+
+**Medição explícita (adendo ao ADR 0001, 2026-12-08):** `measured.observed_track` só aceita pose observada. Pontos copiados do frame anterior, poses projetadas e poses interpoladas não entram na medição. Se um lutador some por oclusão, o golpe daquele momento fica não medido.
+
+**Limitações do legado preservadas:**
+
+| # | Comportamento | Onde |
+|---|---|---|
+| R1 | Pulso ou pé ausente é copiado do frame anterior, deslocado pelo movimento (origem `carried`) | `combatant.py`, `CombatantProfile.update` |
+| R2 | Lutador ausente é projetado por até 60 frames (`track_buffer`); depois o pipeline interpola lacunas de até 10 frames | `get_persisted_landmarks`, `interpolate_track` |
+| R3 | `px`/`py` de pontos copiados ou projetados assumem 640x480, qualquer que seja o vídeo | idem |
+| R4 | No pipeline do legado, vídeo com "demo" no nome e sem detecção recebe uma pessoa fabricada | `pipeline.py:322-345` (**não portado**) |
+| R5 | Lutador no centro sem os dois pulsos e com orelhas visíveis é classificado como árbitro: sem pulsos, as mãos contam como "afastadas" | `classify_shinpan` |
+
+**Teste de mutação (2026-12-09):** as 6 mutações introduzidas foram detectadas:
+- histerese 0,18 → 0,30;
+- barreira espacial 0,15 → 0,10;
+- pulsos de kenshi 0,16 → 0,17 da altura;
+- fita vermelha ±0,50 → ±0,60 (dois sentidos).
+
+As primeiras versões dos testes, só aleatórias, não detectavam nenhuma delas. Por isso foram criados testes concentrados perto de cada limiar.
+
+**Código inalcançável:** 4 trechos defensivos do legado nunca são executados, como a verificação de "nenhum candidato" depois de outra que já a garante. Eles estão marcados com `pragma: no cover` e a justificativa ao lado.

@@ -44,3 +44,15 @@ Pesos, sub-limiares, regras eliminatórias, a combinação com o Hasuji (15%), o
 - **Evidência gravada:** `resolve_measured_inputs` devolve o Maai 3D medido e o limiar usado, e o contrato `strike-evaluation.v2` ganhou o campo opcional `evidence` com esses dois valores.
 - **Monitoramento:** `monitoring.summarize_ku_totsu` resume a distribuição do Maai 3D. Ela conta os golpes acima do limiar e os que ficam perto dele (±0,05), que são os casos em que a decisão mudaria com uma recalibração pequena.
 - **Comentário do legado:** o comentário que dizia "0,52" fica registrado como erro de documentação do legado. O legado está congelado.
+
+## Adendo 2026-12-09: #25, pontos do rastreamento
+
+**Decisão do responsável:** pontos que o rastreamento não observou ficam fora da medição explícita, como já acontece com os pontos sintetizados (#11, #14).
+
+- **O que fica de fora:**
+  - pulso ou pé copiado do frame anterior (`carried`);
+  - pose projetada durante oclusão (`persisted`, até 60 frames);
+  - pose interpolada numa lacuna (`interpolated`, até 10 frames).
+- **Onde:** `tracking.CombatantTracker.track` informa a origem de cada ponto (`senpai_ai_engine.origin`). `measured.observed` e `measured.observed_track` usam só os pontos observados.
+- **Consequência:** quando um lutador some por oclusão, o golpe daquele momento fica INCONCLUSIVO em vez de ser medido sobre uma pose projetada.
+- **O que não mudou:** o modo idêntico ao legado (`associate_and_filter`, `interpolate_missing_poses`) continua devolvendo essas poses, com resultado verificado por teste diferencial.

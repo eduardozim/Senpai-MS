@@ -10,6 +10,8 @@ Diferenças em relação a ``motion`` (que reproduz o legado):
   deslocamento são convertidos de 30 fps para o fps real; com 1000/33,3 fps o resultado é
   idêntico ao do legado.
 - #16 (B6): zanshin é sempre marcado como aproximação.
+- Adendo de 2026-12-08 (#25): pontos copiados do frame anterior, poses projetadas durante
+  oclusão e poses interpoladas pelo rastreamento também não são usados (``origin``).
 
 Fórmulas, limiares e pesos não mudam: quando há medida, as funções de ``motion`` são usadas.
 """
@@ -21,6 +23,7 @@ from dataclasses import dataclass
 from typing import Any, Iterable, Mapping, Optional, Sequence
 
 from . import motion
+from .origin import OBSERVED, is_point
 
 Landmarks = Mapping[str, Mapping[str, Any]]
 
@@ -45,12 +48,35 @@ def _unmeasured(reason: str, approximation: bool = False) -> Measurement:
     return Measurement(None, reason, approximation)
 
 
-def observed(landmarks: Optional[Landmarks], synthesized: Iterable[str] = ()) -> Optional[dict[str, Any]]:
-    """Remove os pontos sintetizados; devolve None para frame sem pose."""
+def observed(
+    landmarks: Optional[Landmarks],
+    synthesized: Iterable[str] = (),
+    origin: Optional[Mapping[str, str]] = None,
+) -> Optional[dict[str, Any]]:
+    """Remove os pontos não observados; devolve None para frame sem pose.
+
+    ``synthesized`` lista pontos inventados pelo adaptador. ``origin`` (do rastreamento) dá a
+    origem de cada ponto: só os marcados como observados ficam. Chaves que não são pontos
+    (``SHINAI``, ``FACING``) são mantidas.
+    """
     if not landmarks:
         return None
     skip = set(synthesized)
-    return {name: pt for name, pt in landmarks.items() if name not in skip}
+    return {
+        name: pt
+        for name, pt in landmarks.items()
+        if name not in skip and (origin is None or not is_point(pt) or origin.get(name) == OBSERVED)
+    }
+
+
+def observed_track(tracked: Any) -> Optional[dict[str, Any]]:
+    """Pontos observados de uma pose rastreada (``tracking.TrackedPose``).
+
+    Pose projetada ou interpolada não foi observada neste frame: devolve None ("sem pose").
+    """
+    if tracked is None or tracked.source != OBSERVED:
+        return None
+    return observed(tracked.landmarks, origin=tracked.origin)
 
 
 def measure_target(strike_type: str, landmarks: Optional[Landmarks]) -> Measurement:
