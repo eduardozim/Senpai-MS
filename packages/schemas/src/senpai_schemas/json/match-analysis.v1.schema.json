@@ -1,0 +1,327 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://senpai.local/schemas/match-analysis.v1.schema.json",
+  "title": "MatchAnalysis v1",
+  "description": "Análise de uma luta com medição explícita (#25). Cada golpe de tipo determinado é um documento strike-evaluation.v2 com um bloco 'context'; golpes de tipo indeterminado ficam em 'undetermined' com o motivo. Não há placar (V10, Fase 07), nome de arquivo, imagens nem identificação de pessoas.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "source_id",
+    "video",
+    "read",
+    "fps",
+    "pose_model",
+    "profile",
+    "rules_version",
+    "flags",
+    "tracking",
+    "bounds",
+    "strikes",
+    "undetermined",
+    "counts"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "match-analysis.v1"
+    },
+    "source_id": {
+      "type": "string",
+      "minLength": 1
+    },
+    "video": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sha256", "width", "height"],
+      "properties": {
+        "sha256": {
+          "type": ["string", "null"],
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "SHA-256 do arquivo; null quando a análise não partiu de um arquivo."
+        },
+        "width": {"type": "integer", "minimum": 1},
+        "height": {"type": "integer", "minimum": 1}
+      }
+    },
+    "read": {
+      "type": "object",
+      "description": "Relatório da leitura do vídeo (services/video-engine, ReadReport).",
+      "additionalProperties": false,
+      "required": [
+        "status",
+        "reason",
+        "frames_kept",
+        "frames_consumed",
+        "container_frame_count",
+        "frame_step",
+        "fps",
+        "fps_source",
+        "container_fps",
+        "variable_fps",
+        "first_timestamp_ms",
+        "last_timestamp_ms"
+      ],
+      "properties": {
+        "status": {"enum": ["COMPLETO", "INCOMPLETO"]},
+        "reason": {"type": ["string", "null"]},
+        "frames_kept": {"type": "integer", "minimum": 1},
+        "frames_consumed": {"type": ["integer", "null"], "minimum": 0},
+        "container_frame_count": {"type": ["integer", "null"], "minimum": 0},
+        "frame_step": {"type": "integer", "minimum": 1},
+        "fps": {"type": ["number", "null"], "exclusiveMinimum": 0},
+        "fps_source": {"enum": ["instantes", "fps_do_arquivo", null]},
+        "container_fps": {"type": ["number", "null"], "exclusiveMinimum": 0},
+        "variable_fps": {"type": "boolean"},
+        "first_timestamp_ms": {"type": ["number", "null"], "minimum": 0},
+        "last_timestamp_ms": {"type": ["number", "null"], "minimum": 0}
+      }
+    },
+    "fps": {
+      "type": "number",
+      "exclusiveMinimum": 0,
+      "description": "fps usado na análise (o medido na leitura)."
+    },
+    "pose_model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "weights_sha256"],
+      "properties": {
+        "name": {"type": "string", "minLength": 1},
+        "weights_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"}
+      }
+    },
+    "profile": {
+      "type": "object",
+      "description": "Perfil aprovado usado (#17). Quem aprovou fica no registro de governança, não aqui.",
+      "additionalProperties": false,
+      "required": ["key", "version", "approved_at"],
+      "properties": {
+        "key": {"type": "string", "minLength": 1},
+        "version": {"type": "integer", "minimum": 1},
+        "approved_at": {"type": "string", "minLength": 1}
+      }
+    },
+    "rules_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "flags": {
+      "type": "array",
+      "description": "Ressalvas da análise inteira. leitura_incompleta: o vídeo terminou antes do cabeçalho (V3). fps_variavel: intervalos entre frames irregulares. limites_nao_detectados / limites_parciais: Sonkyō não encontrado em uma ou nas duas pontas.",
+      "uniqueItems": true,
+      "items": {
+        "enum": ["leitura_incompleta", "fps_variavel", "limites_nao_detectados", "limites_parciais"]
+      }
+    },
+    "tracking": {
+      "type": "object",
+      "description": "Frames por origem da pose de cada combatente. Só os observados entram na análise.",
+      "additionalProperties": false,
+      "required": ["frames", "aka", "shiro"],
+      "properties": {
+        "frames": {"type": "integer", "minimum": 1},
+        "aka": {"$ref": "#/$defs/track_counts"},
+        "shiro": {"$ref": "#/$defs/track_counts"}
+      }
+    },
+    "bounds": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "initial", "final", "match_start", "match_end", "measured_frames"],
+      "properties": {
+        "status": {"enum": ["DELIMITADA", "PARCIAL", "NAO_DETECTADO"]},
+        "initial": {"$ref": "#/$defs/sonkyo_or_null"},
+        "final": {"$ref": "#/$defs/sonkyo_or_null"},
+        "match_start": {"$ref": "#/$defs/instant"},
+        "match_end": {"$ref": "#/$defs/instant"},
+        "measured_frames": {"type": "integer", "minimum": 0}
+      }
+    },
+    "strikes": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["evaluation", "context"],
+        "properties": {
+          "evaluation": {
+            "$ref": "https://senpai.local/schemas/strike-evaluation.v2.schema.json"
+          },
+          "context": {"$ref": "#/$defs/context"}
+        }
+      }
+    },
+    "undetermined": {
+      "type": "array",
+      "description": "Golpes detectados sem pontos para determinar o tipo (S2). Não são avaliados.",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["attacker_id", "frames", "timestamps_ms", "reason", "simultaneous"],
+        "properties": {
+          "attacker_id": {"$ref": "#/$defs/attacker"},
+          "frames": {"$ref": "#/$defs/span_int"},
+          "timestamps_ms": {"$ref": "#/$defs/span_num"},
+          "reason": {"type": "string", "minLength": 1},
+          "simultaneous": {"type": "boolean"}
+        }
+      }
+    },
+    "counts": {
+      "type": "object",
+      "description": "Golpes por veredito. Não é placar: não há regra de pontuação aprovada (V10).",
+      "additionalProperties": false,
+      "required": ["VALIDO", "INVALIDO", "INCONCLUSIVO", "INDETERMINADO"],
+      "properties": {
+        "VALIDO": {"type": "integer", "minimum": 0},
+        "INVALIDO": {"type": "integer", "minimum": 0},
+        "INCONCLUSIVO": {"type": "integer", "minimum": 0},
+        "INDETERMINADO": {"type": "integer", "minimum": 0}
+      }
+    }
+  },
+  "$defs": {
+    "attacker": {"enum": ["AKA", "SHIRO"]},
+    "instant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["frame", "timestamp_ms"],
+      "properties": {
+        "frame": {"type": "integer", "minimum": 0},
+        "timestamp_ms": {"type": "number", "minimum": 0}
+      }
+    },
+    "sonkyo_or_null": {
+      "oneOf": [
+        {"type": "null"},
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["start", "end", "score", "source"],
+          "properties": {
+            "start": {"$ref": "#/$defs/instant"},
+            "end": {"$ref": "#/$defs/instant"},
+            "score": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+            "source": {"enum": ["detected", "manual"]}
+          }
+        }
+      ]
+    },
+    "track_counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["observed", "persisted", "interpolated", "absent"],
+      "properties": {
+        "observed": {"type": "integer", "minimum": 0},
+        "persisted": {"type": "integer", "minimum": 0},
+        "interpolated": {"type": "integer", "minimum": 0},
+        "absent": {"type": "integer", "minimum": 0}
+      }
+    },
+    "span_int": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "impact", "end"],
+      "properties": {
+        "start": {"type": "integer", "minimum": 0},
+        "impact": {"type": "integer", "minimum": 0},
+        "end": {"type": "integer", "minimum": 0}
+      }
+    },
+    "span_num": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "impact", "end"],
+      "properties": {
+        "start": {"type": "number", "minimum": 0},
+        "impact": {"type": "number", "minimum": 0},
+        "end": {"type": "number", "minimum": 0}
+      }
+    },
+    "context": {
+      "type": "object",
+      "description": "Medidas que não são pilares, para revisão e monitoramento. null = não medido.",
+      "additionalProperties": false,
+      "required": [
+        "simultaneous",
+        "peak_wrist_displacement",
+        "maai_2d",
+        "ku_totsu_limit_2d",
+        "kensen_source",
+        "seme",
+        "counterattack",
+        "action",
+        "camera",
+        "fumikomi_offset_ms"
+      ],
+      "properties": {
+        "simultaneous": {
+          "type": "boolean",
+          "description": "Golpe do outro lutador a menos de ~533 ms (S7): os dois ficam, para revisão."
+        },
+        "peak_wrist_displacement": {"type": "number", "minimum": 0},
+        "maai_2d": {
+          "type": ["number", "null"],
+          "minimum": 0,
+          "description": "Distância horizontal entre os quadris, em fração da largura da imagem (M3)."
+        },
+        "ku_totsu_limit_2d": {
+          "type": "number",
+          "description": "Limite fixo do legado para o Maai 2D (0,52; M3, pendente de decisão)."
+        },
+        "kensen_source": {
+          "enum": ["shinai", "projetado", null],
+          "description": "Origem da ponta do shinai: rastreador ou projeção do antebraço (aproximação)."
+        },
+        "seme": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["status", "score", "reason", "displacement"],
+          "properties": {
+            "status": {"type": ["string", "null"]},
+            "score": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+            "reason": {"type": ["string", "null"]},
+            "displacement": {"type": ["number", "null"]}
+          }
+        },
+        "counterattack": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["is_counterattack", "waza_type", "reason"],
+          "properties": {
+            "is_counterattack": {"type": ["boolean", "null"]},
+            "waza_type": {"type": ["string", "null"]},
+            "reason": {"type": ["string", "null"]}
+          }
+        },
+        "action": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["rule", "max_wrist_velocity", "suppress"],
+          "properties": {
+            "rule": {"type": "string", "minLength": 1},
+            "max_wrist_velocity": {"type": "number", "minimum": 0},
+            "suppress": {"type": "boolean"}
+          }
+        },
+        "camera": {
+          "type": "object",
+          "description": "Ângulo heurístico, não calibrado (C3); compensa a postura quando medido.",
+          "additionalProperties": false,
+          "required": ["angle_deg", "category", "method", "reason", "feedback"],
+          "properties": {
+            "angle_deg": {"type": ["number", "null"]},
+            "category": {"enum": ["FRONTAL", "OBLIQUO", "LATERAL", null]},
+            "method": {"enum": ["par", "solo", null]},
+            "reason": {"type": ["string", "null"]},
+            "feedback": {"type": "array", "items": {"type": "string"}}
+          }
+        },
+        "fumikomi_offset_ms": {
+          "type": ["number", "null"],
+          "description": "Pico do pé menos o impacto da mão, em ms; null se não medido."
+        }
+      }
+    }
+  }
+}

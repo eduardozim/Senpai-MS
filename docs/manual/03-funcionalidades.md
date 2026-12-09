@@ -70,7 +70,13 @@ Legenda:
   - dá o instante real de cada frame e sinaliza fps variável;
   - aceita só arquivo local;
   - cancela a cada frame, com resultado explícito.
-- 🟡 Avaliação de ponta a ponta de um vídeo no motor novo (#25, próxima etapa); persistência das features na F05.
+- ✅ **Avaliação de ponta a ponta de um vídeo** (`ai-engine/pipeline`): vídeo → pose → rastreamento → Sonkyō → golpes → multimodal → pilares → veredito, num documento `match-analysis.v1`. O modo novo (adendo ao ADR 0001):
+  - nunca usa a pose de outro lutador (P1);
+  - exige perfil aprovado e versionado;
+  - golpe de tipo indeterminado fica numa lista própria, com o motivo;
+  - leitura incompleta e fps variável saem como ressalva;
+  - sem placar, nome de arquivo nem imagens no resultado.
+- 🟡 Análise do modo treino (#25, próxima etapa); persistência das features na F05.
 
 ### Contratos e dados
 
@@ -93,12 +99,12 @@ O inventário vem do legado v0.4.2.0 (`legacy/streamlit/app.py` e `manual.md`). 
 
 | Funcionalidade do legado | Situação no novo | Fase / issue |
 |---|---|---|
-| **Lutas:** análise de vídeo gravado (upload, YouTube, demo) com avaliação de Yūko-datotsu | Regras e biomecânica ✅; pipeline de vídeo 🟡 | F03 (#25), F06–F07 |
+| **Lutas:** análise de vídeo gravado (upload, YouTube, demo) com avaliação de Yūko-datotsu | Regras, biomecânica e pipeline de vídeo no motor ✅; interface e placar 🟡 | F03 (#25), F06–F07 |
 | **Lutas:** tempo real com 1 a 4 câmeras (webcam/RTSP) e placar Sanbon-shobu | 🟡 | F08 |
 | **Lutas:** análise de streaming (YouTube Live, Twitch, HLS, RTMP) | 🟡, depende de licença e direitos das fontes | F08 |
 | **Lutas:** VAR quadro a quadro, decisão dos Shinpans, timeline | 🟡 | F07 |
 | **Treinos:** 14 modalidades, contagem de repetições, golpes por minuto, HUD dos 3 pilares, relatório | 🟡 | F03/F07 |
-| Rituais (Sonkyō ✅), invariância de câmera ✅, Maai 3D ✅ (é 2D: não há profundidade) | ✅ no motor; integração ao pipeline de vídeo 🟡 | F03 (#25) |
+| Rituais (Sonkyō ✅), invariância de câmera ✅, Maai 3D ✅ (é 2D: não há profundidade) | ✅ no motor e no pipeline de vídeo | F03 (#25) |
 | Fusão multicâmera | 🟡 | F08 |
 | Calibração por perfil e Platt | ✅ | F03 |
 | Otimizador que reescreve perfis sozinho | ⛔ substituído por governança com aprovação | #17 |

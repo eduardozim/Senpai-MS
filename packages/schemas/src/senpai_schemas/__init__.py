@@ -2,7 +2,8 @@
 
 Fonte da verdade: os arquivos JSON Schema em ``senpai_schemas/json``. Os tipos Python
 abaixo espelham ``pose.v1`` para uso pelos serviços; ``validate`` confere qualquer
-documento contra o schema (requer o extra ``validate``).
+documento contra o schema (requer o extra ``validate``). Um schema pode referenciar outro
+pelo ``$id`` (``match-analysis.v1`` contém documentos ``strike-evaluation.v2``).
 """
 
 from __future__ import annotations
@@ -16,10 +17,12 @@ from typing import Any
 POSE_V1 = "pose.v1"
 STRIKE_EVALUATION_V1 = "strike-evaluation.v1"
 STRIKE_EVALUATION_V2 = "strike-evaluation.v2"
+MATCH_ANALYSIS_V1 = "match-analysis.v1"
 SCHEMA_FILES = {
     POSE_V1: "pose.v1.schema.json",
     STRIKE_EVALUATION_V1: "strike-evaluation.v1.schema.json",
     STRIKE_EVALUATION_V2: "strike-evaluation.v2.schema.json",
+    MATCH_ANALYSIS_V1: "match-analysis.v1.schema.json",
 }
 
 # Ordem oficial COCO-17 (mesma de legacy/streamlit/src/vision/pose_detector.py:31-49).
@@ -45,9 +48,13 @@ def validate(document: dict[str, Any], name: str | None = None) -> None:
     Lança ``jsonschema.ValidationError`` se inválido.
     """
     import jsonschema
+    from referencing import Registry, Resource
 
     schema = load_schema(name or document["schema_version"])
-    jsonschema.Draft202012Validator(schema).validate(document)
+    registry = Registry().with_resources(
+        (load_schema(n)["$id"], Resource.from_contents(load_schema(n))) for n in SCHEMA_FILES
+    )
+    jsonschema.Draft202012Validator(schema, registry=registry).validate(document)
 
 
 @dataclass(frozen=True)
@@ -147,6 +154,7 @@ class PoseFrame:
 __all__ = [
     "COCO17_KEYPOINTS",
     "Keypoint",
+    "MATCH_ANALYSIS_V1",
     "ModelInfo",
     "POSE_V1",
     "Person",
