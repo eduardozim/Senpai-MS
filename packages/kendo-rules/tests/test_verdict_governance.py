@@ -38,12 +38,42 @@ def test_all_measured_low_total_is_invalid():
     assert res["status"] == kr.INVALIDO and res["failed"] == []
 
 
-@pytest.mark.parametrize("pillar", ["target_score", "fumikomi_score", "posture_score", "zanshin_score", "hasuji_score"])
+@pytest.mark.parametrize("pillar", ["target_score", "fumikomi_score", "posture_score", "zanshin_score"])
 def test_any_unmeasured_pillar_makes_good_strike_inconclusive(pillar):
     res = ev(**{pillar: None})
     assert res["status"] == kr.INCONCLUSIVO and res["is_valid"] is False
     assert res["total_score"] is None and res["probability"] is None
     assert len(res["unmeasured"]) == 1
+
+
+# --- Adendo 2026-12-09 (M1): Hasuji opcional -------------------------------------------
+
+def test_hasuji_is_optional_and_listed_as_unmeasured():
+    assert kr.REQUIRED_PILLARS == ("target_impact", "fumikomi_sync", "posture", "zanshin")
+    assert kr.OPTIONAL_PILLARS == ("hasuji",)
+    res = ev(hasuji_score=None)
+    assert res["status"] == kr.VALIDO and res["unmeasured"] == ["hasuji"]
+    # Sem Hasuji, a nota é a base dos quatro pilares, sem a mistura de 15%.
+    old = kr.decide_strike(0.9, 0.9, 0.9, 0.9, PROFILE, strike_type="MEN", hasuji_score=None)
+    assert res["total_score"] == old["total_score"] == pytest.approx(0.9)
+
+
+def test_hasuji_without_measure_does_not_hide_other_results():
+    assert ev(hasuji_score=None, target_score=0.1)["status"] == kr.INVALIDO
+    assert ev(hasuji_score=None, posture_score=0.5, fumikomi_score=0.5, target_score=0.5, zanshin_score=0.5)["status"] == kr.INVALIDO
+
+
+def test_measured_hasuji_still_decides():
+    res = ev(hasuji_score=0.1)
+    assert res["status"] == kr.INVALIDO and "HASUJI_INCORRETO" in res["failed"]
+    blended = ev(hasuji_score=0.5)["total_score"]
+    assert blended == pytest.approx(0.9 * 0.85 + 0.5 * 0.15)
+
+
+def test_measured_hasuji_failure_counts_when_a_required_pillar_is_missing():
+    res = ev(hasuji_score=0.1, zanshin_score=None)
+    assert res["status"] == kr.INVALIDO and res["failed"] == ["HASUJI_INCORRETO"]
+    assert res["unmeasured"] == ["zanshin"]
 
 
 def test_measured_eliminatory_failure_is_decisive_even_with_gaps():

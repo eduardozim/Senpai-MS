@@ -20,6 +20,8 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 - **`ai-engine`: rastreamento do modo treino e ReID (`reid`)**, portados do legado (#25):
   - resultado idêntico, com tolerância de 1e-6 nos valores float, porque o legado varia entre execuções;
   - `scipy` passa a fazer parte do extra `vision` (versão já presente no lockfile).
+- **`ai-engine`: avaliação multimodal e câmera (`multimodal`)**, portadas do legado com resultado idêntico (#25): colisão shinai-bogu, Hasuji, Seme, contra-ataque, ângulo da câmera, Maai 3D e diagnóstico do enquadramento. O áudio simulado não foi portado.
+- **`kendo-rules`: `OPTIONAL_PILLARS`**, com o Hasuji.
 
 ### Alterado
 
@@ -41,6 +43,13 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
   - sem estimativas;
   - nenhuma imagem guardada;
   - um praticante por tentativa em cada frame.
+
+- **Veredito no modo explícito:** o Hasuji deixou de ser pilar exigido (adendo de 2026-12-09 ao ADR 0001, M1). O legado nunca o media e dava 0,75 a todo golpe. Sem medida, ele aparece em `unmeasured` e a nota total é a dos outros quatro pilares.
+- **Avaliação multimodal e câmera no modo explícito** (mesmo adendo):
+  - sem atacante ou oponente, a colisão fica não medida (o legado declarava Ku-totsu ou usava a altura do pulso na tela);
+  - só pontos observados; ponta do shinai do rastreador ou projetada e marcada como aproximação;
+  - Seme e contra-ataque com fps real e sem valores padrão;
+  - ângulo da câmera e Maai sem valores padrão; sem percentuais de confiabilidade.
 
 ### Corrigido
 

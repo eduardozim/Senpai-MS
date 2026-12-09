@@ -68,8 +68,8 @@ As funções acima continuam reproduzindo o legado. As regras novas ficam ao lad
 
 | Módulo | Regra | Issue |
 |---|---|---|
-| `verdict.evaluate_measured_strike` | Veredito VALIDO, INVALIDO ou INCONCLUSIVO; pilar não medido nunca recebe nota padrão | #15, #16 |
+| `verdict.evaluate_measured_strike` | Veredito VALIDO, INVALIDO ou INCONCLUSIVO; pilar não medido nunca recebe nota padrão. O Hasuji é opcional (`OPTIONAL_PILLARS`): sem medida, aparece em `unmeasured` mas não torna o golpe inconclusivo (adendo de 2026-12-09, M1) | #15, #16, #25 |
 | `post_rules.resolve_measured_inputs` | Entradas multimodais ausentes ficam `None` (antes eram 0,60, 0,75 e 0,70) | #15 |
 | `governance.propose` / `governance.approve` | Perfil só muda com aprovação humana e ganha nova versão | #17 |
 
-São 131 testes, com 100% de cobertura. Com todos os pilares medidos, `evaluate_measured_strike` dá a mesma decisão do legado; um teste compara 5 mil casos.
+São 138 testes, com 100% de cobertura. Com todos os pilares medidos, `evaluate_measured_strike` dá a mesma decisão do legado; um teste compara 5 mil casos.
