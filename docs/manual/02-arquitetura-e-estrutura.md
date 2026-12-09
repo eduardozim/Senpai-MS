@@ -111,6 +111,8 @@ Também oferece dataclasses Python (`PoseFrame`, `Person`, `Keypoint`, `ModelInf
 | `pose` | `Yolo26PoseEstimator`. Carregamento estrito:<br>• confere SHA-256 e arquitetura `Pose26`;<br>• exige CUDA;<br>• usa `conf=0.25`, `imgsz=640` e FP16, como o legado.<br>Devolve `pose.v1`. Qualquer falha levanta `ModelLoadError`. |
 | `legacy_adapter` | Converte `pose.v1` para os landmarks do legado e informa os pontos `synthesized`. |
 | `motion` | Biomecânica idêntica ao legado: ângulo 3D, alvo, fumikomi, postura e zanshin. |
+| `origin` | Origem de cada ponto: `observed`, `synthesized`, `carried`, `persisted` ou `interpolated`. |
+| `tracking` | Rastreamento Aka/Shiro idêntico ao legado: filtra a quadra, classifica árbitros, fundo e primeiro plano, escolhe o par e atribui Aka/Shiro (fita vermelha, barreira espacial, histerese). Também rastreia o shinai. `track()` informa a origem de cada ponto. Requer o extra `vision` (numpy, OpenCV). |
 | `measured` | Biomecânica com medição explícita:<br>• ignora pontos sintetizados;<br>• o fumikomi usa o fps real;<br>• o zanshin sai marcado como aproximação.<br>Devolve `Measurement(value, reason, approximation, detail)`. |
 
 ### `legacy/streamlit` — legado congelado
@@ -128,8 +130,8 @@ Mais detalhes em `legacy/streamlit/manual.md`.
 ### Implementado nesta versão
 
 ```
-imagem/frame ──▶ Yolo26PoseEstimator ──▶ pose.v1
-                                            │
+imagem/frame ──▶ Yolo26PoseEstimator ──▶ pose.v1 ──▶ legacy_adapter ──▶ CombatantTracker.track
+                                            │                          (Aka/Shiro + origem dos pontos)
                     ┌───────────────────────┴──────────────────────┐
                     ▼                                              ▼
         legacy_adapter + motion                          measured.observed
@@ -145,7 +147,7 @@ imagem/frame ──▶ Yolo26PoseEstimator ──▶ pose.v1
 ### Planejado (fases F03 a F08)
 
 1. Leitura de vídeo e câmeras.
-2. Rastreamento Aka/Shiro.
+2. ReID por aparência nos treinos.
 3. Detecção do instante do golpe.
 4. Avaliação multimodal: colisão, Hasuji, Seme.
 5. Fusão de até quatro câmeras.

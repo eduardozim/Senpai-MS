@@ -7,7 +7,15 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ## [Não publicado]
 
-_Nada ainda._
+### Adicionado
+
+- **`ai-engine`: rastreamento Aka/Shiro e shinai (`tracking`)**, portado do legado com resultado idêntico (#25):
+  - `track()` informa a origem de cada ponto;
+  - novo extra `vision` (numpy, opencv), com versões que já estavam no lockfile.
+
+### Alterado
+
+- **Medição explícita:** pontos copiados, projetados ou interpolados pelo rastreamento não são usados (adendo de 2026-12-09 ao ADR 0001).
 
 ## [1.0.0-alpha.1] — 2026-12-08
 

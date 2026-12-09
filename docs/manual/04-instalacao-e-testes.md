@@ -47,7 +47,7 @@ py -3.11 -m venv .venv-baseline
 |---|---|---|
 | `packages/kendo-rules` | `..\..\.venv-baseline\Scripts\python.exe -m pytest --cov` | 135 aprovados, 100% de linhas e ramos |
 | `packages/schemas` | idem | 33 aprovados, 100% |
-| `services/ai-engine` | idem (inclui testes com GPU) | 60 aprovados, 100% |
+| `services/ai-engine` | idem (inclui testes com GPU) | 450 aprovados, 100% (2026-12-09) |
 | Legado (na raiz) | `.venv-baseline\Scripts\python.exe tools\legacy\run_legacy_tests.py` | 581/581 aprovados |
 
 - **Testes do legado:** nunca rode o `run_tests.py` do legado diretamente, porque ele grava em `data/` (#9).

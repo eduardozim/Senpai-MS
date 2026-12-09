@@ -36,7 +36,13 @@ Legenda:
 - ✅ **Ku-totsu pelo Maai 3D:** limiar de 0,55 configurável por perfil, registrado como evidência e monitorado (`summarize_ku_totsu`).
 - ✅ **Perfis de calibração versionados:** proposta → aprovação com aprovador identificado. Não há reescrita automática (#17).
 - ⛔ **Detecção de Kiai e Datotsu-on por áudio:** no legado os valores eram simulados (#4). Volta só quando houver um detector real e validado.
-- 🟡 Rastreamento Aka/Shiro e ReID, detecção do instante do golpe, Action Spotting, colisão shinai-bogu, Hasuji, Seme, invariância de câmera, Sonkyo (#25).
+- ✅ **Rastreamento Aka/Shiro** idêntico ao legado (tolerância 0):
+  - filtragem da quadra e dos planos (árbitros, fundo, primeiro plano);
+  - escolha do par e atribuição pela fita vermelha, barreira espacial e histerese;
+  - shinai.
+
+  Cada ponto sai com a origem. Pontos não observados (copiados, projetados, interpolados) ficam fora da medição explícita (adendo ao ADR 0001).
+- 🟡 ReID por aparência nos treinos, detecção do instante do golpe, Action Spotting, colisão shinai-bogu, Hasuji, Seme, invariância de câmera, Sonkyo (#25).
 
 ### Contratos e dados
 

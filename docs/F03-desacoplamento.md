@@ -19,7 +19,8 @@ O critério de aceite da fase (AC-01/06/10) exige duas coisas: equivalência com
 | Pose YOLO26 (CUDA, sem fallback) | ✅ portado | `services/ai-engine`: rejeita o falso YOLO26 do legado |
 | Conversão de pose para o formato do legado | ✅ portado | diferencial em saídas reais do YOLO26 |
 | Biomecânica (alvo, fumikomi, postura, zanshin) | ✅ portado | diferencial com 4 mil históricos |
-| Rastreamento Aka/Shiro, ReID | ⏳ pendente | — |
+| Rastreamento Aka/Shiro e shinai | ✅ portado (2026-12-09) | `services/ai-engine/tracking`: diferencial com tolerância 0 e testes nos limiares |
+| ReID por aparência (treinos) | ⏳ pendente | — |
 | Detecção de golpes e Action Spotting | ⏳ pendente | — |
 | Multimodal (colisão, Hasuji, Seme) e invariância de câmera | ⏳ pendente | — |
 | Leitura de vídeo, cancelamento e persistência | ⏳ pendente | — |
@@ -52,4 +53,16 @@ Ver `docs/adr/0001-regras-kendo-medicao-explicita.md`:
 - **Perfis:** só mudam com aprovação.
 - **Áudio simulado:** não é portado.
 
-As funções que reproduzem o legado continuam disponíveis e passam nos testes de comparação. A #13 (Ku-totsu, 0,52 ou 0,55) continua pendente.
+As funções que reproduzem o legado continuam disponíveis e passam nos testes de comparação. A #13 foi decidida depois: o limiar continua 0,55, configurável e monitorado (adendo no ADR 0001).
+
+## Achados do rastreamento (2026-12-09)
+
+| # | Achado | Local |
+|---|---|---|
+| R1 | Pulso ou pé ausente é copiado do frame anterior | `combatant_tracker.py:47-74` |
+| R2 | Lutador ausente é projetado por até 60 frames e depois interpolado (até 10) | `combatant_tracker.py:97-130`, `pipeline.py:487` |
+| R3 | `px`/`py` projetados assumem 640x480 | `combatant_tracker.py:58, 72, 117` |
+| R4 | Vídeo "demo" sem detecção recebe uma pessoa fabricada (não portado) | `pipeline.py:322-345` |
+| R5 | Lutador sem os dois pulsos e com orelhas visíveis vira árbitro | `combatant_tracker.py:459, 468` |
+
+R1 e R2 foram resolvidos para a medição explícita pelo adendo de 2026-12-09 ao ADR 0001. R3 e R5 ficam preservados no modo idêntico ao legado.
