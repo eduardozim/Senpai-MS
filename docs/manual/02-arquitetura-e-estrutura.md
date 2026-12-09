@@ -113,6 +113,7 @@ Também oferece dataclasses Python (`PoseFrame`, `Person`, `Keypoint`, `ModelInf
 | `motion` | Biomecânica idêntica ao legado: ângulo 3D, alvo, fumikomi, postura e zanshin. |
 | `origin` | Origem de cada ponto: `observed`, `synthesized`, `carried`, `persisted` ou `interpolated`. |
 | `tracking` | Rastreamento Aka/Shiro idêntico ao legado: filtra a quadra, classifica árbitros, fundo e primeiro plano, escolhe o par e atribui Aka/Shiro (fita vermelha, barreira espacial, histerese). Também rastreia o shinai. `track()` informa a origem de cada ponto. Requer o extra `vision` (numpy, OpenCV). |
+| `strikes` | Detecção de golpes idêntica ao legado:<br>• picos de velocidade do pulso;<br>• filtro de falsos disparos;<br>• combinação Aka/Shiro.<br>O modo explícito (`strikes.measured`) usa o fps real, deixa o tipo indeterminado sem pontos e marca golpes simultâneos. |
 | `measured` | Biomecânica com medição explícita:<br>• ignora pontos sintetizados;<br>• o fumikomi usa o fps real;<br>• o zanshin sai marcado como aproximação.<br>Devolve `Measurement(value, reason, approximation, detail)`. |
 
 ### `legacy/streamlit` — legado congelado
@@ -148,7 +149,7 @@ imagem/frame ──▶ Yolo26PoseEstimator ──▶ pose.v1 ──▶ legacy_ad
 
 1. Leitura de vídeo e câmeras.
 2. ReID por aparência nos treinos.
-3. Detecção do instante do golpe.
+3. Detecção do Sonkyō (limites da luta).
 4. Avaliação multimodal: colisão, Hasuji, Seme.
 5. Fusão de até quatro câmeras.
 6. Persistência:

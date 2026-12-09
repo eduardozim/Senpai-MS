@@ -42,7 +42,13 @@ Legenda:
   - shinai.
 
   Cada ponto sai com a origem. Pontos não observados (copiados, projetados, interpolados) ficam fora da medição explícita (adendo ao ADR 0001).
-- 🟡 ReID por aparência nos treinos, detecção do instante do golpe, Action Spotting, colisão shinai-bogu, Hasuji, Seme, invariância de câmera, Sonkyo (#25).
+- ✅ **Detecção de golpes** idêntica ao legado (tolerância 0). O modo explícito (adendo ao ADR 0001) aplica três regras:
+  - fps real;
+  - tipo indeterminado quando faltam pontos;
+  - golpes simultâneos de Aka e Shiro mantidos e marcados.
+
+  Achado: o filtro de falsos disparos do legado nunca suprime (S10).
+- 🟡 ReID por aparência nos treinos, detecção do Sonkyō, Action Spotting, colisão shinai-bogu, Hasuji, Seme, invariância de câmera, Sonkyo (#25).
 
 ### Contratos e dados
 

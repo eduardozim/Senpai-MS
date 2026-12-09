@@ -21,7 +21,8 @@ O critério de aceite da fase (AC-01/06/10) exige duas coisas: equivalência com
 | Biomecânica (alvo, fumikomi, postura, zanshin) | ✅ portado | diferencial com 4 mil históricos |
 | Rastreamento Aka/Shiro e shinai | ✅ portado (2026-12-09) | `services/ai-engine/tracking`: diferencial com tolerância 0 e testes nos limiares |
 | ReID por aparência (treinos) | ⏳ pendente | — |
-| Detecção de golpes e Action Spotting | ⏳ pendente | — |
+| Detecção de golpes e Action Spotting | ✅ portado (2026-12-09) | `services/ai-engine/strikes`: diferencial com tolerância 0, modo explícito (S1, S2, S7) e testes nos limiares |
+| Detecção do Sonkyō (limites da luta) | ⏳ pendente | — |
 | Multimodal (colisão, Hasuji, Seme) e invariância de câmera | ⏳ pendente | — |
 | Leitura de vídeo, cancelamento e persistência | ⏳ pendente | — |
 | Equivalência ponta a ponta em vídeo de Kendo | ⏳ bloqueado | falta conjunto de vídeos autorizados (F01-03) |
@@ -66,3 +67,22 @@ As funções que reproduzem o legado continuam disponíveis e passam nos testes 
 | R5 | Lutador sem os dois pulsos e com orelhas visíveis vira árbitro | `combatant_tracker.py:459, 468` |
 
 R1 e R2 foram resolvidos para a medição explícita pelo adendo de 2026-12-09 ao ADR 0001. R3 e R5 ficam preservados no modo idêntico ao legado.
+
+## Achados da detecção de golpes (2026-12-09)
+
+| # | Achado |
+|---|---|
+| S1 | Limiares e janelas em frames de 30 fps: a 60 fps o deslocamento por frame cai pela metade e golpes deixam de ser detectados. |
+| S2 | Sem pulso, ombro ou quadril no impacto, o tipo vira "MEN"; sem cotovelo, o legado não chega a "DO". |
+| S3 | A velocidade usa o pulso direito, que pode ter sido copiado do frame anterior ou interpolado. |
+| S4 | O "Action Spotting" ("TCN/1D-CNN") é uma regra; as "probabilidades" são valores fixos. |
+| S5 | O pipeline chama o filtro sem Maai e sem contra-ataque: os ramos de Tsubazeriai e contra-ataque nunca são usados. |
+| S6 | A supressão de duplicatas do detector nunca age; `hand_y_positions` é calculada e não usada. |
+| S7 | Golpes de Aka e Shiro a menos de 16 frames: o de Shiro é descartado sempre. |
+| S8 | O filtro compara o pulso direito de um frame com o esquerdo do anterior quando um deles falta. |
+| S9 | Com espera de 0 frames entre golpes, o laço do detector não avança (o pipeline usa 35). |
+| S10 | Com o limiar padrão, o filtro de falsos disparos **nunca suprime**: a janela contém o pico (>= 0,025) e ele só suprime abaixo de 0,010. |
+
+S1, S2 e S7 foram decididos pelo responsável (adendo de 2026-12-09 ao ADR 0001). S3 segue a decisão anterior: só pontos observados. Os demais estão documentados e preservados no modo idêntico ao legado.
+
+O achado S10 importa para as próximas fases: hoje nenhum filtro descarta falsos disparos, e todo pico de velocidade acima do piso vira golpe candidato.

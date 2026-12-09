@@ -56,3 +56,16 @@ Pesos, sub-limiares, regras eliminatórias, a combinação com o Hasuji (15%), o
 - **Onde:** `tracking.CombatantTracker.track` informa a origem de cada ponto (`senpai_ai_engine.origin`). `measured.observed` e `measured.observed_track` usam só os pontos observados.
 - **Consequência:** quando um lutador some por oclusão, o golpe daquele momento fica INCONCLUSIVO em vez de ser medido sobre uma pose projetada.
 - **O que não mudou:** o modo idêntico ao legado (`associate_and_filter`, `interpolate_missing_poses`) continua devolvendo essas poses, com resultado verificado por teste diferencial.
+
+## Adendo 2026-12-09: #25, detecção de golpes
+
+**Decisões do responsável** (recomendações aprovadas):
+
+| Achado | Decisão | Onde |
+|---|---|---|
+| S1: limiares e janelas do detector em frames de 30 fps | Converter pelo fps real, como no fumikomi (#10): deslocamentos pela duração do frame e janelas em ms. Com fps = 1000/33,3 o resultado é idêntico ao do legado. | `strikes.measured.Timing` |
+| S2: tipo "MEN" quando faltam pontos no impacto | O tipo fica indeterminado (`None`), com o motivo registrado. Isso vale também para a falta de cotovelo quando a mão está na altura do tronco, caso em que o legado não consegue chegar a DO. | `strikes.measured.classify_technique` |
+| S7: golpe de Shiro descartado quando está a menos de 16 frames de um de Aka | Os dois golpes ficam, marcados como `simultaneous` para revisão. | `strikes.measured.detect_match_strikes_measured` |
+
+- **O que não mudou:** a detecção usa só pontos observados (adendo anterior). O modo idêntico ao legado (`strikes.EventSpotter`, `strikes.detect_match_strikes`) continua disponível, com resultado verificado por teste diferencial.
+- **Achado S10:** com o limiar padrão, o filtro de falsos disparos do legado nunca suprime um candidato. Ele foi portado como está; um filtro real depende de Maai e contra-ataque (S5) ou de um modelo treinado (Fase 09).

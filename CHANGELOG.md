@@ -12,10 +12,18 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 - **`ai-engine`: rastreamento Aka/Shiro e shinai (`tracking`)**, portado do legado com resultado idêntico (#25):
   - `track()` informa a origem de cada ponto;
   - novo extra `vision` (numpy, opencv), com versões que já estavam no lockfile.
+- **`ai-engine`: detecção de golpes (`strikes`)**, portada do legado com resultado idêntico (#25):
+  - detector por velocidade do pulso;
+  - filtro de falsos disparos;
+  - combinação Aka/Shiro.
 
 ### Alterado
 
 - **Medição explícita:** pontos copiados, projetados ou interpolados pelo rastreamento não são usados (adendo de 2026-12-09 ao ADR 0001).
+- **Detecção de golpes no modo explícito** (adendo de 2026-12-09 ao ADR 0001):
+  - fps real;
+  - tipo indeterminado quando faltam pontos;
+  - golpes simultâneos de Aka e Shiro mantidos e marcados para revisão.
 
 ## [1.0.0-alpha.1] — 2026-12-08
 
