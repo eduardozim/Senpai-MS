@@ -12,8 +12,9 @@ dependencies = ["senpai-schemas"]
 
 [project.optional-dependencies]
 cuda = ["numpy>=1.26", "torch>=2.4", "ultralytics>=8.4"]
-# Rastreamento (tracking): fita vermelha e shinai usam visão computacional.
-vision = ["numpy>=1.26", "opencv-python>=4.11"]
+# Rastreamento (tracking): fita vermelha e shinai usam visão computacional; o rastreador do
+# modo treino (reid) usa a associação húngara do scipy.
+vision = ["numpy>=1.26", "opencv-python>=4.11", "scipy>=1.11"]
 test = ["pytest>=8", "pytest-cov>=5", "jsonschema>=4.20"]
 
 [tool.setuptools.packages.find]

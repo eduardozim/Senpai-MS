@@ -17,6 +17,9 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
   - filtro de falsos disparos;
   - combinação Aka/Shiro.
 - **`ai-engine`: detecção do Sonkyō (`sonkyo`)**, portada do legado com resultado idêntico (#25). O perfil aprendido entra como parâmetro; nada é lido nem gravado em disco.
+- **`ai-engine`: rastreamento do modo treino e ReID (`reid`)**, portados do legado (#25):
+  - resultado idêntico, com tolerância de 1e-6 nos valores float, porque o legado varia entre execuções;
+  - `scipy` passa a fazer parte do extra `vision` (versão já presente no lockfile).
 
 ### Alterado
 
@@ -30,6 +33,14 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
   - sem estimativa de pontos ocultos;
   - fps real;
   - correção manual só para o vídeo, sem aprendizado automático.
+
+- **Modo treino no modo explícito** (adendo de 2026-12-09 ao ADR 0001):
+  - histórico alinhado ao vídeo;
+  - sem Re-ID automático, com sugestões de junção;
+  - religações registradas;
+  - sem estimativas;
+  - nenhuma imagem guardada;
+  - um praticante por tentativa em cada frame.
 
 ### Corrigido
 

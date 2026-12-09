@@ -53,7 +53,12 @@ Legenda:
   - não estima pontos ocultos;
   - usa o fps real;
   - aplica a correção manual só ao vídeo corrigido.
-- 🟡 ReID por aparência nos treinos, colisão shinai-bogu, Hasuji, Seme, invariância de câmera (#25).
+- ✅ **Rastreamento do modo treino e ReID** idênticos ao legado. O modo explícito (adendo ao ADR 0001):
+  - histórico alinhado ao vídeo;
+  - sem Re-ID automático até calibração: quem volta ganha ID novo, com sugestão de junção;
+  - religações registradas;
+  - nenhuma imagem guardada.
+- 🟡 Colisão shinai-bogu, Hasuji, Seme, invariância de câmera (#25).
 
 ### Contratos e dados
 

@@ -12,6 +12,7 @@ Motor de IA do SenpAI, independente do Streamlit. Separa o que o modelo viu (inf
 | `tracking` | Rastreamento Aka/Shiro, filtragem de planos (árbitros, fundo, primeiro plano) e shinai | numpy, opencv (extra `vision`) |
 | `strikes` | Detecção de golpes (velocidade do pulso), filtro de falsos disparos e combinação Aka/Shiro | numpy (extra `vision`) |
 | `sonkyo` | Detecção do Sonkyō e dos limites da luta | numpy (extra `vision`) |
+| `reid` | Rastreamento de vários praticantes no modo treino e assinatura de aparência | numpy, opencv, scipy (extra `vision`) |
 
 ## Carregamento do modelo: sem fallback
 
@@ -39,6 +40,8 @@ Se qualquer verificação falhar, sai `ModelLoadError`. O estimador nunca troca 
 | `src/analytics/multimodal_yuko_datotsu.py:554-660` (`TemporalActionSpotter`) | `strikes.TemporalActionSpotter` | diferencial com tolerância 0 (1.000 sequências) |
 | `src/pipeline.py:512-544` (golpes de Aka e Shiro) | `strikes.detect_match_strikes` | contra a transcrição literal do pipeline (o trecho não é uma função isolada no legado) |
 | `src/analytics/sonkyo_detector.py` | `sonkyo.SonkyoDetector`, `sonkyo.SonkyoInterval` | diferencial com tolerância 0: 80 cenas (25, 30 e 60 fps, pernas ocultas, pontos faltando, dois lutadores), 30 cenas com correção manual e aprendizado, casos de borda e 4.000 poses aleatórias. O perfil aprendido entra como parâmetro: nada é lido nem gravado em disco |
+| `src/vision/kenshi_reid.py` | `reid.KenshiReIDExtractor`, `reid.KenshiAppearanceSignature` | diferencial: funções auxiliares, 1.500 extrações (inclusive recortes fora da imagem) e 200 pares de assinaturas. IDs, inteiros e imagens com igualdade exata; valores float com tolerância de 1e-6, porque o próprio legado varia ~3e-8 entre execuções com a mesma entrada |
+| `src/vision/training_multi_tracker.py` (sem `draw_overlay`, que é interface) | `reid.TrainingMultiKenshiTracker` | idem: 24 cenas (até 5 pessoas, saídas e retornos, oclusões, pontos faltando, com e sem imagem) e casos dirigidos a cada limiar |
 | `src/vision/shinai_tracker.py` | `tracking.ShinaiTracker` | diferencial com tolerância 0, inclusive imagens com linhas cor de bambu e respostas raras do HoughLinesP |
 
 ## Limitações do legado preservadas (precisam de decisão para mudar)
@@ -52,7 +55,6 @@ O adaptador mantém o dicionário idêntico ao do legado e devolve à parte a li
 
 ## Ainda não portado (restante da Fase 03)
 
-- ReID por aparência (`kenshi_reid`), usado no rastreamento de treinos com várias pessoas (`training_multi_tracker`)
 - Avaliação multimodal (colisão shinai-bogu, Hasuji, Seme, contra-ataque) e invariância de câmera (ângulo, Maai 3D)
 - Leitura de vídeo, cancelamento e persistência
 
@@ -64,7 +66,7 @@ cd services/ai-engine
 ../../.venv-baseline/Scripts/python.exe -m pytest -m "not gpu and not legacy"  # sem GPU e sem legado
 ```
 
-- **Resultado (2026-12-09):** 1.066 testes, com 100% de cobertura em linhas e ramos.
+- **Resultado (2026-12-09):** 1.151 testes, com 100% de cobertura em linhas e ramos.
 - **Imagens de exemplo:** os testes de GPU usam `bus.jpg` e `zidane.jpg`, que vêm com o Ultralytics. Não são dados de Kendo.
 - **Teste de mutação (2026-12-08):** as 4 mutações introduzidas foram detectadas:
   - 33,3 → 33,0 ms por frame;
@@ -207,3 +209,45 @@ O detector do legado marca o início e o fim da luta; só valem golpes entre ele
 | K10 | A exigência de o Sonkyō final começar 15 frames depois do inicial nunca age entre intervalos detectados (a junção de 15 frames já os une); só age com inicial manual ou padrão. |
 
 **Teste de mutação (2026-12-09):** 32 mutações nos limiares, nos dois modos. 31 foram detectadas. A restante (`len(exemplars) > 49`) é equivalente: a lista é cortada nos últimos 50 de qualquer jeito. Quatro mutações só foram detectadas depois de acrescentar casos no limite exato (início do final após o inicial padrão, piso de 0,75, joelho a 140°).
+
+## Modo treino: rastreamento e ReID (`reid`)
+
+O rastreador do legado acompanha vários praticantes no dojo:
+1. **Quem está em cena:** associação pela posição prevista (algoritmo húngaro).
+2. **Quem sumiu há até 90 frames:** religação pela última posição.
+3. **Quem saiu e voltou:** Re-ID pela aparência (zekken, tenugui, lateral do tare, proporções do corpo).
+4. **Pessoa nova:** precisa ser vista em 3 frames seguidos para ganhar ID.
+
+**Regras aprovadas em 2026-12-09 (`reid.measured.TrainingTracker`)**, registradas como adendo ao ADR 0001:
+- **T1:** `process_frame` recebe o índice real do frame; `history` é alinhado ao vídeo e inclui os frames da confirmação; intervalos começam em 0.
+- **T2:** sem Re-ID automático por aparência até haver calibração com vídeos reais rotulados (#24, Fase 09). Quem volta ganha ID novo; `merge_suggestions` lista os pares com a nota, marcada como não calibrada, e a junção é decisão do usuário.
+- **T3:** a religação por posição continua e cada uma vira um `ReassociationEvent` (tempo sumido e distância).
+- **T4:** janelas pelo fps real; velocidade por tempo decorrido.
+- **T5:** proporções do corpo só com pontos observados e sem a altura na imagem; nuca só com orelha observada; candidato sem quadril nem nariz é descartado e contado.
+- **T6:** nenhum recorte de imagem é guardado; a assinatura é numérica.
+- **T10:** cada tentativa recebe no máximo uma pessoa por frame.
+
+**Achados:**
+
+| # | Achado | Situação |
+|---|---|---|
+| T1 | O histórico de quem entra no meio do vídeo começa na confirmação do ID: a posição *i* deixa de ser o frame *i*. Os intervalos de presença começam em 1 e incluem frames que não estão no histórico. | Confirmado: entrou no frame 50, 48 entradas em vez de 50 |
+| T2 | O Re-ID aceita qualquer um: a escala de similaridade leva correlação e cosseno de [-1, 1] para [0, 1], e aparências sem relação já dão ~0,5; o limiar é 0,46. A segunda melhor nota é calculada e não é usada. Um histograma constante (recorte liso) dá correlação 1,0 com qualquer outro. | Confirmado em cena sintética: pessoas diferentes com o mesmo bogu tiveram 0,81–0,97 (100% aceitas); a mesma pessoa, 0,96–0,99 |
+| T3 | Até 3 s depois de alguém sumir, qualquer pessoa a até 0,42 da última posição herda o ID, sem checar aparência. | Confirmado |
+| T4 | Janelas em frames processados (90 de perda, amostra a cada 6, 12 iniciais, 3 de tentativa); com `frame_step`, o contador não é o frame do vídeo. Depois de uma oclusão, a "velocidade" é o deslocamento total do período. | Leitura do código |
+| T5 | Valores estimados: sem tornozelos, altura = tronco × 2,2; sem nariz, cabeça chutada; sem orelhas, nuca chutada; sem quadril nem nariz, a pessoa vai para o centro da imagem. A "altura" do vetor biométrico é o tamanho na imagem (muda com a distância da câmera). | Leitura do código |
+| T6 | A miniatura é um recorte do zekken (nome e dojo, possivelmente de menor) e vai para o resumo, o cache em disco e o PDF. | Leitura do código |
+| T7 | Código morto: `dormant_gallery` nunca é lida; `second_score`, `finalize(total_frames)` e `mark_dormant(frame_idx)` ignorados. | Leitura do código |
+| T8 | Raio de associação de 0,44 da imagem: com vários praticantes cruzando, a troca de ID é provável. | Não verificado: depende de vídeo real |
+| T9 | A tolerância de 3 frames das tentativas nunca age: tentativa não vista num frame é descartada na hora. A confirmação rápida de tentativas nos 12 primeiros frames também não age (só há tentativas depois deles). | Confirmado por teste de mutação |
+| T10 | Duas pessoas próximas atualizam a mesma tentativa no mesmo frame: ela é confirmada por contagem dupla, continua na lista de tentativas e é confirmada de novo com outro ID. | Confirmado: cena com 4 pessoas, um praticante sob dois IDs e uma pessoa sem ID |
+
+**Teste de mutação (2026-12-09):** 37 mutações nos limiares, nos dois modos. 33 foram detectadas. As 4 restantes são equivalentes:
+- visibilidade do nariz acima de 0,45: entre 0,35 e 0,45 o resultado já é "frente" por padrão;
+- confirmação rápida de tentativas nos 12 primeiros frames (T9);
+- tolerância de 3 frames das tentativas (T9);
+- `>=` trocado por `>` no limiar do Re-ID: só difere com nota exatamente igual a 0,46.
+
+Cinco mutações só foram detectadas depois de acrescentar casos no limite exato.
+
+**Dependência:** `scipy>=1.11` no extra `vision`. A versão do lockfile (1.17.1) já estava instalada.
