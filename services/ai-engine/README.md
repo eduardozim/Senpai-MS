@@ -58,7 +58,7 @@ O adaptador mantém o dicionário idêntico ao do legado e devolve à parte a li
 
 ## Ainda não portado (restante da Fase 03)
 
-- Leitura de vídeo, cancelamento e persistência
+- Avaliação de ponta a ponta: encadear leitura de vídeo (`services/video-engine`), pose, rastreamento, Sonkyō, golpes, multimodal e veredito.
 
 ## Testes
 

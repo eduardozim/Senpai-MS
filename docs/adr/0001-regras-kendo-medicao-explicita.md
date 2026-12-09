@@ -119,3 +119,20 @@ Pesos, sub-limiares, regras eliminatórias, a combinação com o Hasuji (15%), o
 
 - **Consequência:** a nota total no modo explícito deixa de incluir os 0,75 inventados do Hasuji; com os quatro pilares medidos, ela é a nota base do legado sem a mistura de 15%.
 - **O que não mudou:** zonas de alvo, tolerâncias, limites de Ku-totsu (0,52 e 0,55), notas do Seme e do contra-ataque, tabela de ângulos do Hasuji e fórmulas da câmera. O modo idêntico ao legado (`multimodal.yuko`, `multimodal.camera`) continua disponível, verificado por teste diferencial.
+
+## Adendo 2026-12-09: #25, leitura de vídeo, cancelamento e persistência
+
+**Decisões do responsável** (recomendações aprovadas):
+
+| Achado | Decisão | Onde |
+|---|---|---|
+| V1: fps e tamanho inventados | Sem valores padrão. Instantes do decodificador ou, se não forem crescentes, do fps do arquivo; sem nenhum dos dois, o vídeo é recusado. | `video-engine/source.probe` |
+| V2/V3: vídeo truncado tratado como completo | O relatório traz os frames lidos e sai `INCOMPLETO` quando ficam abaixo do cabeçalho; erro da leitura chega a quem lê. | `video-engine/reader.VideoReader` |
+| V4: fps variável ignorado | Cada frame leva índice real e instante; o fps é medido pelos instantes e o fps variável é sinalizado. | idem |
+| V5: cancelamento por lote e resultado `None` | `CancelToken` checado a cada frame; `Cancelled` explícito; thread aguardada. | `video-engine/cancel` |
+| V6: URLs aceitas | Só arquivo local; fontes remotas na F08, com autorização. | `source.local_path` |
+| V7/V8: cache em pickle e caches sem retenção | Não portados. As features ganham um envelope JSON versionado, com SHA-256 do vídeo e do modelo, que recusa caminho e nome do arquivo. Nada é gravado em disco até a F05 definir retenção e armazenamento. | `video-engine/features` |
+| V9: identificadores em logs | O `video-engine` não registra logs; os erros não trazem caminho nem nome. | `VideoError` |
+
+- **Onde fica:** `services/video-engine`, como prevê o `TECH_STACK.md`; usa só numpy e OpenCV, já presentes no lockfile.
+- **O que não mudou:** os frames entregues são os mesmos do legado, inclusive com `frame_step` (verificado por teste diferencial).

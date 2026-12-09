@@ -20,7 +20,7 @@ py -3.11 -m venv .venv-baseline
 .venv-baseline\Scripts\python.exe -m pip install --require-hashes ^
     --extra-index-url https://download.pytorch.org/whl/cu126 ^
     -r requirements\baseline-py311-win-cu126.txt
-.venv-baseline\Scripts\python.exe -m pip install -e packages\kendo-rules -e packages\schemas -e services\ai-engine
+.venv-baseline\Scripts\python.exe -m pip install -e packages\kendo-rules -e packages\schemas -e services\ai-engine -e services\video-engine
 ```
 
 - Esse é o **único ambiente suportado**.
@@ -48,6 +48,7 @@ py -3.11 -m venv .venv-baseline
 | `packages/kendo-rules` | `..\..\.venv-baseline\Scripts\python.exe -m pytest --cov` | 138 aprovados, 100% de linhas e ramos (2026-12-09) |
 | `packages/schemas` | idem | 33 aprovados, 100% |
 | `services/ai-engine` | idem (inclui testes com GPU) | 1.209 aprovados, 100% (2026-12-09) |
+| `services/video-engine` | idem | 53 aprovados, 100% (2026-12-09) |
 | Legado (na raiz) | `.venv-baseline\Scripts\python.exe tools\legacy\run_legacy_tests.py` | 581/581 aprovados |
 
 - **Testes do legado:** nunca rode o `run_tests.py` do legado diretamente, porque ele grava em `data/` (#9).

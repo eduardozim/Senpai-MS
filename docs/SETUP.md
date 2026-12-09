@@ -13,7 +13,7 @@ py -3.11 -m venv .venv-baseline
 .venv-baseline\Scripts\python.exe -m pip install --require-hashes ^
     --extra-index-url https://download.pytorch.org/whl/cu126 ^
     -r requirements\baseline-py311-win-cu126.txt
-.venv-baseline\Scripts\python.exe -m pip install -e packages\kendo-rules -e packages\schemas -e services\ai-engine
+.venv-baseline\Scripts\python.exe -m pip install -e packages\kendo-rules -e packages\schemas -e services\ai-engine -e services\video-engine
 ```
 
 - O arquivo `requirements/baseline-py311-win-cu126.txt` fixa versão e hash SHA-256 de todos os pacotes. São 105 pacotes, idênticos ao ambiente que passou nos testes.
@@ -40,6 +40,7 @@ Os pesos não ficam no Git. Para baixá-los, siga `models/pose/yolo26/MODEL.md`.
 | Regras de Kendo | `cd packages\kendo-rules && ..\..\.venv-baseline\Scripts\python.exe -m pytest --cov` |
 | Contratos | `cd packages\schemas && ..\..\.venv-baseline\Scripts\python.exe -m pytest --cov` |
 | Motor de IA | `cd services\ai-engine && ..\..\.venv-baseline\Scripts\python.exe -m pytest --cov` |
+| Leitura de vídeo | `cd services\video-engine && ..\..\.venv-baseline\Scripts\python.exe -m pytest --cov` |
 | Legado (com proteção) | `.venv-baseline\Scripts\python.exe tools\legacy\run_legacy_tests.py [--coverage]` |
 
 **A suíte do legado só deve rodar pelo `tools/legacy/run_legacy_tests.py`.** Rodar o `run_tests.py` diretamente grava em `data/` (#9). O script faz o seguinte:

@@ -64,6 +64,13 @@ Legenda:
   - só pontos observados; ponta do shinai do rastreador, ou projetada e marcada como aproximação;
   - Seme e contra-ataque com fps real; sem dados, "não determinado";
   - ângulo da câmera sem valor padrão, marcado como heurística; sem percentuais de confiabilidade.
+- ✅ **Leitura de vídeo** (`services/video-engine`) com os mesmos frames do legado. O modo novo (adendo ao ADR 0001):
+  - não inventa fps nem tamanho;
+  - avisa quando o vídeo está truncado (o legado o analisava como completo);
+  - dá o instante real de cada frame e sinaliza fps variável;
+  - aceita só arquivo local;
+  - cancela a cada frame, com resultado explícito.
+- 🟡 Avaliação de ponta a ponta de um vídeo no motor novo (#25, próxima etapa); persistência das features na F05.
 
 ### Contratos e dados
 
