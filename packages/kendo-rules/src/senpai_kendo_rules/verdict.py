@@ -7,6 +7,11 @@ Regra aprovada em 2026-12-08 (issue #15, B5): um pilar não medido nunca recebe 
 - Com todos os pilares medidos, vale exatamente a decisão do legado (``evaluate_strike``).
 
 Também registra os pilares aproximados (issue #16, B6: zanshin).
+
+Adendo de 2026-12-09 (#25, achado M1): o Hasuji não é pilar exigido. O legado nunca o mede
+(dá 0,75 a todo golpe) e o ângulo do rastreador de shinai não é o fio da lâmina. Sem medida,
+ele aparece em ``unmeasured`` mas não torna o golpe inconclusivo; com medida, entra na nota
+(15%) e na verificação eliminatória exatamente como no legado.
 As funções de paridade com o legado (``decide_strike``, ``evaluate_strike``) não mudam.
 """
 
@@ -30,8 +35,11 @@ VALIDO = "VALIDO"
 INVALIDO = "INVALIDO"
 INCONCLUSIVO = "INCONCLUSIVO"
 
-# Pilares que entram na decisão. Seme é apenas informativo (não entra na nota).
-REQUIRED_PILLARS: tuple[str, ...] = ("target_impact", "fumikomi_sync", "posture", "zanshin", "hasuji")
+# Pilares exigidos para um veredito. Seme é apenas informativo (não entra na nota).
+REQUIRED_PILLARS: tuple[str, ...] = ("target_impact", "fumikomi_sync", "posture", "zanshin")
+# Pilares que entram na decisão quando medidos, mas cuja falta não torna o golpe inconclusivo.
+OPTIONAL_PILLARS: tuple[str, ...] = ("hasuji",)
+_ALL_PILLARS: tuple[str, ...] = REQUIRED_PILLARS + OPTIONAL_PILLARS
 DEFAULT_APPROXIMATED: tuple[str, ...] = ("zanshin",)
 
 
@@ -59,7 +67,8 @@ def evaluate_measured_strike(
         "hasuji": hasuji_score,
     }
     norm_strike = strike_type.upper().strip() if strike_type else "MEN"
-    unmeasured = [p for p in REQUIRED_PILLARS if values[p] is None]
+    unmeasured = [p for p in _ALL_PILLARS if values[p] is None]
+    missing_required = [p for p in REQUIRED_PILLARS if values[p] is None]
     eliminatory = set(profile.get("pilares_eliminatorios", DEFAULT_ELIMINATORY_PILLARS))
     sub_thresholds = profile.get("sub_thresholds", {})
 
@@ -82,7 +91,7 @@ def evaluate_measured_strike(
         "notes": notes,
     }
 
-    if not unmeasured:
+    if not missing_required:
         decision = decide_strike(
             target_score, fumikomi_score, posture_score, zanshin_score,  # type: ignore[arg-type]
             config=profile, strike_type=norm_strike, hasuji_score=hasuji_score, is_ku_totsu=is_ku_totsu,
@@ -100,7 +109,7 @@ def evaluate_measured_strike(
 
     failed: list[str] = [KU_TOTSU_CODE] if is_ku_totsu else []
     decisive = is_ku_totsu or suppressed_by is not None or not is_contact_range
-    for pillar in REQUIRED_PILLARS:
+    for pillar in _ALL_PILLARS:
         value = values[pillar]
         if value is not None and value < sub_thresholds.get(pillar, DEFAULT_SUB_THRESHOLDS[pillar]):
             failed.append(FAILURE_CODES[pillar])

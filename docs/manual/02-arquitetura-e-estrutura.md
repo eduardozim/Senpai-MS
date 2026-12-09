@@ -116,6 +116,7 @@ Também oferece dataclasses Python (`PoseFrame`, `Person`, `Keypoint`, `ModelInf
 | `strikes` | Detecção de golpes idêntica ao legado:<br>• picos de velocidade do pulso;<br>• filtro de falsos disparos;<br>• combinação Aka/Shiro.<br>O modo explícito (`strikes.measured`) usa o fps real, deixa o tipo indeterminado sem pontos e marca golpes simultâneos. |
 | `sonkyo` | Detecção do Sonkyō e dos limites da luta idêntica ao legado. O modo explícito (`sonkyo.measured`) não inventa limites, não estima pontos, usa o fps real e trata a correção manual só para o vídeo. |
 | `reid` | Rastreamento de vários praticantes no modo treino e assinatura de aparência, idênticos ao legado. O modo explícito (`reid.measured`):<br>• alinha o histórico ao vídeo;<br>• não faz Re-ID automático (sugere junções);<br>• registra religações;<br>• não guarda imagens. |
+| `multimodal` | Colisão shinai-bogu, Hasuji, Seme, contra-ataque, ângulo da câmera e Maai, idênticos ao legado (sem o áudio simulado). O modo explícito (`multimodal.measured`):<br>• não mede o Hasuji (opcional no veredito);<br>• não inventa colisão, ângulo nem Maai;<br>• usa o fps real;<br>• marca aproximações (ponta do shinai projetada, Seme, ângulo). |
 | `measured` | Biomecânica com medição explícita:<br>• ignora pontos sintetizados;<br>• o fumikomi usa o fps real;<br>• o zanshin sai marcado como aproximação.<br>Devolve `Measurement(value, reason, approximation, detail)`. |
 
 ### `legacy/streamlit` — legado congelado

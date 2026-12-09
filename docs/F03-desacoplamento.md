@@ -23,7 +23,7 @@ O critério de aceite da fase (AC-01/06/10) exige duas coisas: equivalência com
 | ReID por aparência (treinos) | ✅ portado (2026-12-09) | `services/ai-engine/reid`: diferencial (float com tolerância de 1e-6), modo explícito (T1–T6, T10) e testes nos limiares |
 | Detecção de golpes e Action Spotting | ✅ portado (2026-12-09) | `services/ai-engine/strikes`: diferencial com tolerância 0, modo explícito (S1, S2, S7) e testes nos limiares |
 | Detecção do Sonkyō (limites da luta) | ✅ portado (2026-12-09) | `services/ai-engine/sonkyo`: diferencial com tolerância 0, modo explícito (K1–K4, K6–K8) e testes nos limiares |
-| Multimodal (colisão, Hasuji, Seme) e invariância de câmera | ⏳ pendente | — |
+| Multimodal (colisão, Hasuji, Seme, contra-ataque) e invariância de câmera | ✅ portado (2026-12-09) | `services/ai-engine/multimodal`: diferencial com tolerância 0 (sem o áudio simulado), modo explícito (M1–M5, M7–M9, C1–C4) e testes nos limiares |
 | Leitura de vídeo, cancelamento e persistência | ⏳ pendente | — |
 | Equivalência ponta a ponta em vídeo de Kendo | ⏳ bloqueado | falta conjunto de vídeos autorizados (F01-03) |
 
@@ -124,3 +124,27 @@ As recomendações para K1–K4 e K6–K8 foram aprovadas pelo responsável (ade
 As recomendações para T1–T6 foram aprovadas pelo responsável (adendo de 2026-12-09 ao ADR 0001). T10 foi corrigido no modo explícito pelo mesmo critério (um praticante, um ID). T7, T8 e T9 estão documentados. T8 (raio de associação) depende de vídeo real para ser avaliado.
 
 **Re-ID calibrado:** depende de vídeos de treino autorizados e rotulados (#24) e da Fase 09. Até lá, a junção de praticantes que saem e voltam é manual, a partir das sugestões.
+
+## Achados da avaliação multimodal e da câmera (2026-12-09)
+
+| # | Achado | Situação |
+|---|---|---|
+| M1 | O pipeline não passa os dados do shinai: todo golpe recebe Hasuji 0,75, "válido" e "ângulo medido" igual ao ideal, e esse valor entra com 15% na nota total. A tabela de ângulos descreve o plano do corte; o rastreador mede a inclinação do shinai na imagem. | Confirmado |
+| M2 | Atacante sem pose no impacto vira Ku-totsu. | Confirmado |
+| M3 | Ku-totsu fixo com distância horizontal entre quadris acima de 0,52, antes do limiar do perfil (0,55); o monitoramento da #13 não vê esse limite. | Confirmado |
+| M4 | Sem oponente, a nota do alvo sai da altura absoluta do pulso na imagem. | Confirmado |
+| M5 | Ponta do shinai projetada 0,28 à frente do pulso; sem cotovelo, usa o ombro esquerdo; quadris ausentes viram 0,35/0,65. | Leitura do código |
+| M6 | Verificações de zona, `target_hit` e `multimodal_valid` sem efeito; áudio simulado chama `ffprobe`. | Leitura do código |
+| M7 | Seme alterna quadris (Seme falso), supõe oponente à direita, coluna de 8° e "Seme presente" com histórico curto. | Confirmado |
+| M8 | Contra-ataque mistura pulsos, conta mãos descendo como "subindo" e afirma "ataque direto" sem oponente. | Confirmado |
+| M9 | A supressão por Tsubazeriai age na avaliação (o motor passa o Maai ao Action Spotting). | Leitura do código |
+| C1 | Sem profundidade no YOLO26: o "Maai 3D" é 2D, em fração da imagem, e depende do zoom. | Confirmado |
+| C2 | 65° sem pose, Maai 0,40 sem oponente (mostrado como distância), quadris e ombros padrão. | Confirmado |
+| C3 | Ângulo por heurística não calibrada, um frame por golpe. | Não verificado: depende de vídeo real |
+| C4 | "Confiabilidades" por critério são fórmulas do ângulo; `weight_modifiers` não usados. | Leitura do código |
+
+As recomendações para M1–M5, M7–M9 e C1–C4 foram aprovadas pelo responsável (adendo de 2026-12-09 ao ADR 0001). A mais relevante é o M1: o Hasuji deixou de ser pilar exigido no veredito explícito, porque nunca foi medido. Uma medida real do fio depende de vídeo autorizado (#24).
+
+**Pendências registradas:**
+- O limite fixo de 0,52 (M3) continua como no legado; torná-lo parte do perfil ou removê-lo depende de decisão.
+- O Maai está em fração da imagem; normalizar pelo tamanho do corpo é mudança de regra e depende de vídeo real.

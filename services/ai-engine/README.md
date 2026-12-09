@@ -13,6 +13,7 @@ Motor de IA do SenpAI, independente do Streamlit. Separa o que o modelo viu (inf
 | `strikes` | Detecção de golpes (velocidade do pulso), filtro de falsos disparos e combinação Aka/Shiro | numpy (extra `vision`) |
 | `sonkyo` | Detecção do Sonkyō e dos limites da luta | numpy (extra `vision`) |
 | `reid` | Rastreamento de vários praticantes no modo treino e assinatura de aparência | numpy, opencv, scipy (extra `vision`) |
+| `multimodal` | Colisão shinai-bogu, Hasuji, Seme, contra-ataque, ângulo da câmera e Maai | numpy (extra `vision`) |
 
 ## Carregamento do modelo: sem fallback
 
@@ -42,6 +43,8 @@ Se qualquer verificação falhar, sai `ModelLoadError`. O estimador nunca troca 
 | `src/analytics/sonkyo_detector.py` | `sonkyo.SonkyoDetector`, `sonkyo.SonkyoInterval` | diferencial com tolerância 0: 80 cenas (25, 30 e 60 fps, pernas ocultas, pontos faltando, dois lutadores), 30 cenas com correção manual e aprendizado, casos de borda e 4.000 poses aleatórias. O perfil aprendido entra como parâmetro: nada é lido nem gravado em disco |
 | `src/vision/kenshi_reid.py` | `reid.KenshiReIDExtractor`, `reid.KenshiAppearanceSignature` | diferencial: funções auxiliares, 1.500 extrações (inclusive recortes fora da imagem) e 200 pares de assinaturas. IDs, inteiros e imagens com igualdade exata; valores float com tolerância de 1e-6, porque o próprio legado varia ~3e-8 entre execuções com a mesma entrada |
 | `src/vision/training_multi_tracker.py` (sem `draw_overlay`, que é interface) | `reid.TrainingMultiKenshiTracker` | idem: 24 cenas (até 5 pessoas, saídas e retornos, oclusões, pontos faltando, com e sem imagem) e casos dirigidos a cada limiar |
+| `src/analytics/multimodal_yuko_datotsu.py` (colisão, Hasuji, Seme, contra-ataque e motor; sem o áudio simulado) | `multimodal.yuko` | diferencial com tolerância 0: 12.000 colisões, 5.000 Hasuji, 900 históricos (Seme, contra-ataque e motor completo; o legado só difere na chave `audio`, que não é portada) |
+| `src/analytics/camera_invariance.py` | `multimodal.camera` | diferencial com tolerância 0: 9.000 pares de poses (ângulo, reconstrução 3D, Maai 3D, diagnóstico) |
 | `src/vision/shinai_tracker.py` | `tracking.ShinaiTracker` | diferencial com tolerância 0, inclusive imagens com linhas cor de bambu e respostas raras do HoughLinesP |
 
 ## Limitações do legado preservadas (precisam de decisão para mudar)
@@ -55,7 +58,6 @@ O adaptador mantém o dicionário idêntico ao do legado e devolve à parte a li
 
 ## Ainda não portado (restante da Fase 03)
 
-- Avaliação multimodal (colisão shinai-bogu, Hasuji, Seme, contra-ataque) e invariância de câmera (ângulo, Maai 3D)
 - Leitura de vídeo, cancelamento e persistência
 
 ## Testes
@@ -66,7 +68,7 @@ cd services/ai-engine
 ../../.venv-baseline/Scripts/python.exe -m pytest -m "not gpu and not legacy"  # sem GPU e sem legado
 ```
 
-- **Resultado (2026-12-09):** 1.151 testes, com 100% de cobertura em linhas e ramos.
+- **Resultado (2026-12-09):** 1.209 testes, com 100% de cobertura em linhas e ramos.
 - **Imagens de exemplo:** os testes de GPU usam `bus.jpg` e `zidane.jpg`, que vêm com o Ultralytics. Não são dados de Kendo.
 - **Teste de mutação (2026-12-08):** as 4 mutações introduzidas foram detectadas:
   - 33,3 → 33,0 ms por frame;
@@ -251,3 +253,45 @@ O rastreador do legado acompanha vários praticantes no dojo:
 Cinco mutações só foram detectadas depois de acrescentar casos no limite exato.
 
 **Dependência:** `scipy>=1.11` no extra `vision`. A versão do lockfile (1.17.1) já estava instalada.
+
+## Avaliação multimodal e câmera (`multimodal`)
+
+Para cada golpe, o pipeline do legado chama duas avaliações:
+1. **Multimodal:** contato do shinai com a zona do golpe no oponente (e Ku-totsu), Hasuji, Seme antes do golpe, contra-ataque do oponente e Action Spotting com o Maai.
+2. **Câmera:** ângulo do ponto de vista, "Maai 3D" e diagnóstico do enquadramento. O ângulo compensa a postura.
+
+`multimodal.yuko` e `multimodal.camera` reproduzem o legado. O áudio simulado não foi portado (ADR 0001, #4).
+
+**Regras aprovadas em 2026-12-09 (`multimodal.measured`)**, registradas como adendo ao ADR 0001:
+- **M1, Hasuji:** não é medido (`sem_medida_do_fio`) e deixou de ser pilar exigido no veredito (`kendo-rules`, `OPTIONAL_PILLARS`). Quando houver medida, ele entra na nota e na verificação eliminatória como antes.
+- **M2/M4:** sem atacante ou sem oponente, a colisão fica não medida.
+- **M5:** só pontos observados, pulso e cotovelo do mesmo lado. A ponta do shinai vem do rastreador (`kensen`); sem ela, é projetada pelo antebraço e a colisão é marcada como aproximação.
+- **M3:** o Maai horizontal (3 casas, como o legado repassa) e o limite fixo de 0,52 vão junto com o resultado, como evidência.
+- **M7, Seme:** ponto médio dos dois quadris em toda a janela, oponente observado, fps real. É sempre aproximação e não entra no veredito.
+- **M8, contra-ataque:** só o pulso direito do oponente e fps real; sem dados, "não determinado".
+- **M9:** supressão por Tsubazeriai com o Maai medido. Uma janela sem nenhum par de pulsos observados não suprime.
+- **C1–C4, câmera:** ângulo só com pontos observados e marcado como heurística; sem ângulo, a postura sai sem compensação (registrado no detalhe). "Maai 3D" sem os quadris não é medido. Sem reconstrução 3D e sem percentuais de confiabilidade; ficam a categoria e as dicas.
+
+Com poses completas e fps = 1000/33,3, os valores são os do legado (teste de equivalência em 600 golpes simulados).
+
+**Achados:**
+
+| # | Achado | Situação |
+|---|---|---|
+| M1 | O pipeline não passa os dados do shinai: todo golpe recebe Hasuji 0,75, "válido" e "ângulo medido" igual ao ideal, e esse valor entra com 15% na nota total. A tabela de ângulos descreve o plano do corte; o rastreador mede a inclinação do shinai na imagem. | Confirmado; com o shinai quase horizontal de um Men visto de lado, a nota seria 0,05 (eliminado) |
+| M2 | Atacante sem pose no impacto vira Ku-totsu (nota 0). | Confirmado |
+| M3 | Ku-totsu fixo com distância horizontal entre quadris acima de 0,52, antes do limiar do perfil (0,55): subir o limiar do perfil não muda esses casos, e o monitoramento da #13 não vê esse limite. | Confirmado: perfil com 0,60 e quadris a 0,53 continua Ku-totsu |
+| M4 | Sem oponente, a nota do alvo sai da altura absoluta do pulso na imagem. | Confirmado |
+| M5 | Ponta do shinai a 0,28 da imagem à frente do pulso, sem considerar o tamanho da pessoa; sem cotovelo, usa o ombro esquerdo; quadris ausentes viram 0,35 e 0,65 (Maai 0,30). | Leitura do código |
+| M6 | `x_in_range`, `y_in_range`, `target_hit` e `multimodal_valid` não têm efeito; o áudio é simulado e chama `ffprobe`. | Leitura do código |
+| M7 | O Seme alterna quadril direito e esquerdo na janela (a troca já passa do limiar de 0,015); sem oponente, ele é suposto à direita; sem coluna, 8°; histórico curto dá "Seme presente". | Confirmado: lutador parado com troca de lado observado deu `SEME_FORTE` |
+| M8 | O contra-ataque mistura pulsos; qualquer variação vertical conta como "mãos subindo" (mantido); sem oponente afirma "ataque direto" com confiança 0,85. | Confirmado (mãos descendo contam) |
+| M9 | O motor passa Maai e contra-ataque ao Action Spotting: a supressão por Tsubazeriai age aqui, na avaliação (responde em parte ao S5). | Leitura do código |
+| C1 | O YOLO26 não dá profundidade: o "Maai 3D" é a distância entre quadris na imagem e depende do zoom. | Confirmado |
+| C2 | Valores inventados: 65° sem pose, Maai 0,40 sem oponente (mostrado como distância no relatório), quadris e ombros padrão. | Confirmado |
+| C3 | Ângulo por heurística não calibrada (fator 1,5 sobre a razão dos troncos), um frame por golpe. | Não verificado: depende de vídeo real (#24) |
+| C4 | As "confiabilidades" por critério são fórmulas do ângulo; os `weight_modifiers` não são usados. | Leitura do código |
+
+**Teste de mutação (2026-12-09):** 38 mutações no modo explícito e no veredito. 37 foram detectadas. A restante é equivalente: a segunda condição de "mãos subindo" (`elevations[0] - min > 0,05`) já implica a primeira (`max - min > 0,05`). Treze mutações só foram detectadas depois de acrescentar casos no limite exato (janelas, faixas de largura dos ombros, arredondamento do Maai).
+
+**Código inalcançável:** no diagnóstico de câmera, acima de 80° a confiança de Tsuki é no máximo 56, então o teste `< 60` é sempre verdadeiro (`pragma: no branch`).

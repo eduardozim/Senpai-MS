@@ -58,7 +58,12 @@ Legenda:
   - sem Re-ID automático até calibração: quem volta ganha ID novo, com sugestão de junção;
   - religações registradas;
   - nenhuma imagem guardada.
-- 🟡 Colisão shinai-bogu, Hasuji, Seme, invariância de câmera (#25).
+- ✅ **Avaliação multimodal e câmera** (colisão shinai-bogu, Hasuji, Seme, contra-ataque, ângulo da câmera, Maai) idênticas ao legado (tolerância 0), sem o áudio simulado. O modo explícito (adendo ao ADR 0001):
+  - o Hasuji não é medido e deixou de ser pilar exigido (o legado dava 0,75 a todo golpe);
+  - sem atacante ou oponente, a colisão fica não medida;
+  - só pontos observados; ponta do shinai do rastreador, ou projetada e marcada como aproximação;
+  - Seme e contra-ataque com fps real; sem dados, "não determinado";
+  - ângulo da câmera sem valor padrão, marcado como heurística; sem percentuais de confiabilidade.
 
 ### Contratos e dados
 
@@ -86,7 +91,7 @@ O inventário vem do legado v0.4.2.0 (`legacy/streamlit/app.py` e `manual.md`). 
 | **Lutas:** análise de streaming (YouTube Live, Twitch, HLS, RTMP) | 🟡, depende de licença e direitos das fontes | F08 |
 | **Lutas:** VAR quadro a quadro, decisão dos Shinpans, timeline | 🟡 | F07 |
 | **Treinos:** 14 modalidades, contagem de repetições, golpes por minuto, HUD dos 3 pilares, relatório | 🟡 | F03/F07 |
-| Rituais (Sonkyō ✅), invariância de câmera, Maai 3D | 🟡 (o Maai 3D já é consumido pelas regras) | F03 (#25) |
+| Rituais (Sonkyō ✅), invariância de câmera ✅, Maai 3D ✅ (é 2D: não há profundidade) | ✅ no motor; integração ao pipeline de vídeo 🟡 | F03 (#25) |
 | Fusão multicâmera | 🟡 | F08 |
 | Calibração por perfil e Platt | ✅ | F03 |
 | Otimizador que reescreve perfis sozinho | ⛔ substituído por governança com aprovação | #17 |

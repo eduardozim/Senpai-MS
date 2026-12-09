@@ -100,3 +100,22 @@ Pesos, sub-limiares, regras eliminatórias, a combinação com o Hasuji (15%), o
 
 - **Também corrigido no modo explícito (T10):** cada tentativa recebe no máximo uma pessoa por frame. Isso evita o mesmo praticante sob dois IDs.
 - **O que não mudou:** os raios de associação (0,44, 0,42 e 0,32) e a nota de aparência do legado. O modo idêntico ao legado (`reid.TrainingMultiKenshiTracker`) continua disponível.
+
+## Adendo 2026-12-09: #25, avaliação multimodal e invariância de câmera
+
+**Decisões do responsável** (recomendações aprovadas):
+
+| Achado | Decisão | Onde |
+|---|---|---|
+| M1: o Hasuji nunca é medido; o legado dá 0,75 a todo golpe | O Hasuji fica não medido (`sem_medida_do_fio`) e deixa de ser pilar exigido: sem medida, aparece em `unmeasured` mas não torna o golpe inconclusivo, e a nota total é a dos outros quatro pilares. Com medida, entra na nota (15%) e na verificação eliminatória como antes. Ligar o ângulo do rastreador de shinai não foi adotado: é a inclinação na imagem, não o fio. | `kendo-rules/verdict.py` (`OPTIONAL_PILLARS`), `multimodal.measured.measure_hasuji` |
+| M2/M4: colisão sem atacante vira Ku-totsu; sem oponente, nota pela altura do pulso na tela | Colisão não medida nos dois casos. | `multimodal.measured.measure_collision` |
+| M5: pontos e ponta do shinai inventados | Só pontos observados, pulso e cotovelo do mesmo lado. A ponta vem do rastreador de shinai; sem ela, é projetada pelo antebraço (0,28, como no legado) e a colisão é marcada como aproximação, como o zanshin. | idem |
+| M3: limite fixo de 0,52 antes do limiar do perfil | O limite não muda; o Maai horizontal e o limite vão com o resultado como evidência. | `Collision.maai_2d`, `Collision.ku_totsu_limit` |
+| M7: Seme com quadris alternados e valores padrão | Ponto médio dos dois quadris observados, oponente observado, fps real; sempre aproximação; informativo (não entra no veredito). | `multimodal.measured.measure_seme` |
+| M8: contra-ataque com pulsos misturados e "ataque direto" sem oponente | Só o pulso direito do oponente, fps real; sem dados, "não determinado". A regra de "mãos subindo" não muda. | `multimodal.measured.measure_counterattack` |
+| M9: Tsubazeriai | Supressão com o Maai medido. Janela sem nenhum par de pulsos observados não suprime. | `multimodal.measured.check_action_with_maai` |
+| C1/C2/C3: ângulo e Maai com valores padrão | Só pontos observados, sem 65° nem 0,40; ângulo marcado como heurística não calibrada; sem ângulo, postura sem compensação, registrado no detalhe. O "Maai 3D" mantém o campo e o limiar de 0,55, documentado como 2D. | `measure_camera_angle`, `measure_maai_3d`, `measure_posture_with_camera` |
+| C4: confiabilidades inventadas | Sem percentuais e sem reconstrução 3D; ficam a categoria e as dicas de enquadramento. | `camera_framing` |
+
+- **Consequência:** a nota total no modo explícito deixa de incluir os 0,75 inventados do Hasuji; com os quatro pilares medidos, ela é a nota base do legado sem a mistura de 15%.
+- **O que não mudou:** zonas de alvo, tolerâncias, limites de Ku-totsu (0,52 e 0,55), notas do Seme e do contra-ataque, tabela de ângulos do Hasuji e fórmulas da câmera. O modo idêntico ao legado (`multimodal.yuko`, `multimodal.camera`) continua disponível, verificado por teste diferencial.

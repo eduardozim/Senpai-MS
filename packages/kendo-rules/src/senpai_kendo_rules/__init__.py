@@ -41,7 +41,14 @@ from .governance import (
     validate_profile,
 )
 from .monitoring import summarize_ku_totsu
-from .verdict import INCONCLUSIVO, INVALIDO, REQUIRED_PILLARS, VALIDO, evaluate_measured_strike
+from .verdict import (
+    INCONCLUSIVO,
+    INVALIDO,
+    OPTIONAL_PILLARS,
+    REQUIRED_PILLARS,
+    VALIDO,
+    evaluate_measured_strike,
+)
 from .profiles import FALLBACK_PROFILES, normalize_custom_weights, select_profile
 
 __version__ = "0.3.0"
@@ -57,6 +64,7 @@ __all__ = [
     "ProfileGovernanceError",
     "ProfileProposal",
     "ProfileVersion",
+    "OPTIONAL_PILLARS",
     "REQUIRED_PILLARS",
     "VALIDO",
     "approve",
