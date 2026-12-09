@@ -14,6 +14,7 @@ Motor de IA do SenpAI, independente do Streamlit. Separa o que o modelo viu (inf
 | `sonkyo` | Detecção do Sonkyō e dos limites da luta | numpy (extra `vision`) |
 | `reid` | Rastreamento de vários praticantes no modo treino e assinatura de aparência | numpy, opencv, scipy (extra `vision`) |
 | `multimodal` | Colisão shinai-bogu, Hasuji, Seme, contra-ataque, ângulo da câmera e Maai | numpy (extra `vision`) |
+| `pipeline` | Análise de luta de ponta a ponta: pose, rastreamento, Sonkyō, golpes, multimodal, pilares e veredito; documento `match-analysis.v1` | extra `vision`; `analyze_video` também usa o `video-engine` (extra `video`) |
 
 ## Carregamento do modelo: sem fallback
 
@@ -45,6 +46,7 @@ Se qualquer verificação falhar, sai `ModelLoadError`. O estimador nunca troca 
 | `src/vision/training_multi_tracker.py` (sem `draw_overlay`, que é interface) | `reid.TrainingMultiKenshiTracker` | idem: 24 cenas (até 5 pessoas, saídas e retornos, oclusões, pontos faltando, com e sem imagem) e casos dirigidos a cada limiar |
 | `src/analytics/multimodal_yuko_datotsu.py` (colisão, Hasuji, Seme, contra-ataque e motor; sem o áudio simulado) | `multimodal.yuko` | diferencial com tolerância 0: 12.000 colisões, 5.000 Hasuji, 900 históricos (Seme, contra-ataque e motor completo; o legado só difere na chave `audio`, que não é portada) |
 | `src/analytics/camera_invariance.py` | `multimodal.camera` | diferencial com tolerância 0: 9.000 pares de poses (ângulo, reconstrução 3D, Maai 3D, diagnóstico) |
+| `src/pipeline.py:300-360, 486-680` (`process_video`, passos 1 a 5) | `pipeline.legacy_match` (composição idêntica) e `pipeline.match` (modo explícito) | contra a transcrição dos passos 1 a 5 com as classes do legado, tolerância 0: 16 lutas sintéticas (Sonkyō, golpes dos dois lados, golpes quase simultâneos, Ku-totsu, oclusões, árbitro, pontos faltando, os três perfis reais), correção manual do Sonkyō, o caso P1, Ku-totsu pelo Maai 3D e interpolação de lacunas |
 | `src/vision/shinai_tracker.py` | `tracking.ShinaiTracker` | diferencial com tolerância 0, inclusive imagens com linhas cor de bambu e respostas raras do HoughLinesP |
 
 ## Limitações do legado preservadas (precisam de decisão para mudar)
@@ -58,7 +60,8 @@ O adaptador mantém o dicionário idêntico ao do legado e devolve à parte a li
 
 ## Ainda não portado (restante da Fase 03)
 
-- Avaliação de ponta a ponta: encadear leitura de vídeo (`services/video-engine`), pose, rastreamento, Sonkyō, golpes, multimodal e veredito.
+- Análise do modo treino (`training_analyzer`, 14 modalidades) e classificador luta × modalidade.
+- Gravação das features em disco: F05 (o envelope está em `services/video-engine`).
 
 ## Testes
 
@@ -68,7 +71,7 @@ cd services/ai-engine
 ../../.venv-baseline/Scripts/python.exe -m pytest -m "not gpu and not legacy"  # sem GPU e sem legado
 ```
 
-- **Resultado (2026-12-09):** 1.209 testes, com 100% de cobertura em linhas e ramos.
+- **Resultado (2026-12-09):** 1.271 testes, com 100% de cobertura em linhas e ramos.
 - **Imagens de exemplo:** os testes de GPU usam `bus.jpg` e `zidane.jpg`, que vêm com o Ultralytics. Não são dados de Kendo.
 - **Teste de mutação (2026-12-08):** as 4 mutações introduzidas foram detectadas:
   - 33,3 → 33,0 ms por frame;
@@ -295,3 +298,94 @@ Com poses completas e fps = 1000/33,3, os valores são os do legado (teste de eq
 **Teste de mutação (2026-12-09):** 38 mutações no modo explícito e no veredito. 37 foram detectadas. A restante é equivalente: a segunda condição de "mãos subindo" (`elevations[0] - min > 0,05`) já implica a primeira (`max - min > 0,05`). Treze mutações só foram detectadas depois de acrescentar casos no limite exato (janelas, faixas de largura dos ombros, arredondamento do Maai).
 
 **Código inalcançável:** no diagnóstico de câmera, acima de 80° a confiança de Tsuki é no máximo 56, então o teste `< 60` é sempre verdadeiro (`pragma: no branch`).
+
+## Análise de luta de ponta a ponta (`pipeline`)
+
+Encadeia as etapas na ordem do legado (`process_video`, pipeline.py:232-680):
+
+1. **`track_video`**: pose (YOLO26), adaptador e rastreamento de Aka e Shiro, lote a lote. A imagem só serve ao rastreamento (fita vermelha) e não é guardada. Cada frame mantém o índice e o instante reais do vídeo.
+2. **`analyze_tracks`**: só pontos observados. Executa:
+   - limites da luta pelo Sonkyō;
+   - golpes;
+   - avaliação multimodal e câmera;
+   - pilares com o fps real;
+   - veredito do `kendo-rules` com um perfil aprovado (`ProfileVersion`, #17).
+3. **`match_document`**: documento `match-analysis.v1`. Cada golpe sai como `strike-evaluation.v2` mais um bloco `context`, com:
+   - golpe simultâneo;
+   - Maai horizontal e limite de 0,52;
+   - origem da ponta do shinai;
+   - Seme e contra-ataque;
+   - Action Spotting;
+   - ângulo e dicas de câmera;
+   - atraso do fumikomi.
+
+   Golpes de tipo indeterminado ficam numa lista própria, com o motivo. A contagem por veredito não é placar (V10, F07).
+4. **`analyze_video(caminho, estimador, perfil)`**: lê o vídeo pelo `video-engine` e devolve o documento. Detalhes:
+   - O `source_id` padrão é o SHA-256 do arquivo; o nome do arquivo não entra no resultado.
+   - Leitura incompleta, fps variável e limites não detectados ou parciais saem em `flags`; o vídeo é analisado mesmo assim.
+   - Sem fps (um único frame num arquivo sem fps), a análise é recusada com `PipelineError("fps_indisponivel")`.
+   - O cancelamento levanta `Cancelled`.
+
+`pipeline.legacy_match` monta a mesma análise com os módulos idênticos ao legado. Ela serve para a equivalência (AC-01) e não é o resultado do produto.
+
+**Regras deste encadeamento** (aprovadas em 2026-12-09, adendo ao ADR 0001):
+
+- **P1:** sem pose observada do atacante no impacto, a postura fica sem medida (`sem_pose`). Nunca se usa a pose de outro lutador.
+  - O ângulo da câmera é da cena: o módulo `multimodal` pode estimá-lo só pelo oponente (`method: "solo"`).
+  - No fluxo atual o caso não ocorre, porque o impacto exige o pulso do atacante observado. Fica como proteção.
+- **P2:** os dois lutadores entram juntos nos limites da luta; não há lutador principal.
+- **P5:** golpe de tipo indeterminado não é avaliado; vai para `undetermined` com o motivo (S2).
+- **Aproximações por golpe:**
+  - alvo com a ponta do shinai projetada;
+  - postura compensada por ângulo heurístico;
+  - zanshin;
+  - Seme.
+
+**Fora desta etapa:**
+- **Modelos promovidos:** filtro de golpes aprendido (I3) e classificador de técnica (I9). O legado só os usa com um modelo promovido.
+- **F09:** estilo individual do praticante.
+- **F07:** curadoria ativa, vídeo anotado e placar.
+- **Rastreador de shinai:** o pipeline de luta do legado o cria e não o usa. Por isso a ponta do shinai continua projetada.
+
+**Achados:**
+
+| # | Achado | Situação |
+|---|---|---|
+| P1 | Sem pose do atacante no impacto, o legado usa a pose do lutador que mais aparece no vídeo, que pode ser o oponente, para a postura e o ângulo. | Confirmado com a transcrição do legado; inalcançável no fluxo atual (o impacto exige pulso) |
+| P2 | Para escolher o lutador principal do Sonkyō, o legado conta poses projetadas e interpoladas. | Leitura do código |
+| P3 | O estilo individual grava a inclinação da coluna do **oponente** como se fosse do atacante. | Leitura do código; não portado (F09) |
+| P4 | Sem golpes, o resumo de câmera diz "65°, LATERAL". | Leitura do código; não portado |
+| P5 | O `strike-evaluation.v2` não comporta golpe de tipo indeterminado nem o contexto (simultâneo, Maai horizontal, contra-ataque, câmera). | Resolvido com `match-analysis.v1`, sem mudar o v2 |
+| P6 | Nos três perfis versionados do legado, o sub-limiar do Hasuji é 0,76 e o Hasuji é eliminatório por padrão. Como o legado sempre dá 0,75 ao Hasuji (M1), **nenhum golpe pode ser válido** no fluxo de luta do legado com esses perfis. | Confirmado: todos os golpes das cenas de teste saem `HASUJI_INCORRETO` nos três perfis. No modo explícito o Hasuji sem medida não entra na decisão |
+
+**Equivalência:**
+- **Composição idêntica (`legacy_match`):** igual à transcrição do legado, com tolerância 0, em 16 lutas sintéticas, na correção manual do Sonkyō e no caso P1. As lutas têm:
+  - Sonkyō;
+  - golpes dos quatro tipos e dos dois lados;
+  - golpes quase simultâneos;
+  - Ku-totsu;
+  - pontos faltando, oclusões e árbitro;
+  - os três perfis reais.
+- **Modo explícito com pose completa e fps = 1000/33,3:** em 12 lutas, os seguintes resultados são iguais aos da composição:
+  - limites da luta;
+  - golpes (atacante, frame e tipo);
+  - nota do alvo, postura, zanshin e fumikomi;
+  - Ku-totsu e falhas medidas.
+
+  Diferenças esperadas:
+  - S7: o modo explícito mantém o golpe simultâneo de Shiro;
+  - M1: o Hasuji não entra na nota;
+  - pés parados: no modo explícito ficam sem medida; o legado dava nota neutra.
+- **Caminho real:** um teste com GPU passa pelo YOLO26 real um vídeo montado com `bus.jpg`. Ele verifica o caminho do vídeo até o documento, não a avaliação de golpes.
+
+**Limitação:** as lutas são sintéticas. A validação do pipeline em Kendo real depende dos vídeos autorizados (#24).
+
+**Teste de mutação (2026-12-09):** 32 mutações no `pipeline`; 31 foram detectadas.
+- **Três detectadas só depois de acrescentar casos dirigidos:**
+  - supressão por Action Spotting no modo explícito;
+  - Ku-totsu pelo Maai 3D com o Maai horizontal abaixo de 0,52;
+  - poses projetadas tratadas como observadas.
+- **Duas detectadas só depois de acrescentar casos à composição idêntica:**
+  - Maai 3D;
+  - lacuna no limite da interpolação. O `max_gap=10` do legado preenche até 9 frames faltando; o rastreador projeta a pose nas oclusões, então lacunas reais são raras.
+- **A restante é equivalente:** `>=` → `>` na escolha do lutador principal. Num empate, ela só afetaria o recurso do P1, que é inalcançável; os limites do Sonkyō do legado são simétricos entre os dois lutadores (máximo das notas e bônus de par), o que foi conferido em 40 cenas.

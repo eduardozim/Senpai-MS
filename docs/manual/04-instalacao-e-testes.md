@@ -43,11 +43,11 @@ py -3.11 -m venv .venv-baseline
 
 ## 4.5 Testes
 
-| Alvo | Comando (a partir da pasta do componente) | Resultado em 2026-12-08 |
+| Alvo | Comando (a partir da pasta do componente) | Resultado |
 |---|---|---|
 | `packages/kendo-rules` | `..\..\.venv-baseline\Scripts\python.exe -m pytest --cov` | 138 aprovados, 100% de linhas e ramos (2026-12-09) |
-| `packages/schemas` | idem | 33 aprovados, 100% |
-| `services/ai-engine` | idem (inclui testes com GPU) | 1.209 aprovados, 100% (2026-12-09) |
+| `packages/schemas` | idem | 48 aprovados, 100% (2026-12-09) |
+| `services/ai-engine` | idem (inclui testes com GPU) | 1.271 aprovados, 100% (2026-12-09) |
 | `services/video-engine` | idem | 53 aprovados, 100% (2026-12-09) |
 | Legado (na raiz) | `.venv-baseline\Scripts\python.exe tools\legacy\run_legacy_tests.py` | 581/581 aprovados |
 

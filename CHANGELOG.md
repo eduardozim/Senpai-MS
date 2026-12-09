@@ -9,6 +9,7 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Adicionado
 
+- **Registro de progresso** (`docs/PROGRESSO.md`): situação por fase, entregas da F03, testes, decisões pendentes e passagem de contexto.
 - **`ai-engine`: rastreamento Aka/Shiro e shinai (`tracking`)**, portado do legado com resultado idêntico (#25):
   - `track()` informa a origem de cada ponto;
   - novo extra `vision` (numpy, opencv), com versões que já estavam no lockfile.
@@ -22,6 +23,13 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
   - `scipy` passa a fazer parte do extra `vision` (versão já presente no lockfile).
 - **`ai-engine`: avaliação multimodal e câmera (`multimodal`)**, portadas do legado com resultado idêntico (#25): colisão shinai-bogu, Hasuji, Seme, contra-ataque, ângulo da câmera, Maai 3D e diagnóstico do enquadramento. O áudio simulado não foi portado.
 - **`kendo-rules`: `OPTIONAL_PILLARS`**, com o Hasuji.
+- **`ai-engine`: análise de luta de ponta a ponta (`pipeline`)** (#25):
+  - vídeo → pose → rastreamento → Sonkyō → golpes → multimodal → pilares → veredito;
+  - composição idêntica ao legado, verificada contra a transcrição de `process_video` com tolerância 0;
+  - modo explícito com perfil aprovado;
+  - extra `video` para ler o vídeo pelo `video-engine`;
+  - `kendo-rules` passa a ser dependência do `ai-engine`.
+- **`schemas` 0.3.0: contrato `match-analysis.v1`**, que contém documentos `strike-evaluation.v2` (referência pelo `$id`, resolvida sem rede), o contexto de cada golpe, os golpes de tipo indeterminado e a contagem por veredito. Não tem placar.
 - **`video-engine` (novo serviço)**: leitura de vídeo local com frames idênticos aos do legado, índice e instante reais de cada frame, relatório de leitura (completo ou incompleto), cancelamento explícito e envelope JSON versionado para features (#25). Usa só numpy e OpenCV, já presentes no lockfile.
 
 ### Alterado
@@ -58,6 +66,12 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
   - fps variável sinalizado;
   - só arquivo local;
   - o cache de poses em pickle não foi portado; a gravação das features fica para a F05.
+
+- **Análise de luta no modo explícito** (adendo de 2026-12-09 ao ADR 0001):
+  - nunca usa a pose de outro lutador (o legado usava a do lutador que mais aparece, P1);
+  - os dois lutadores entram juntos nos limites da luta (P2);
+  - golpe de tipo indeterminado não é avaliado e é listado com o motivo;
+  - leitura incompleta e fps variável viram ressalvas do resultado.
 
 ### Corrigido
 

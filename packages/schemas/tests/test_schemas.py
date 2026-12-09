@@ -177,3 +177,105 @@ def test_v2_evidence_optional_and_validated():
     doc["evidence"]["ku_totsu_threshold"] = 1.2
     with pytest.raises(jsonschema.ValidationError):
         s.validate(doc)
+
+
+# --- match-analysis.v1 (#25) ---------------------------------------------------------
+
+def _context() -> dict:
+    return {
+        "simultaneous": False,
+        "peak_wrist_displacement": 0.04,
+        "maai_2d": 0.31,
+        "ku_totsu_limit_2d": 0.52,
+        "kensen_source": "projetado",
+        "seme": {"status": "SEME_PRESENTE", "score": 0.8, "reason": None, "displacement": 0.05},
+        "counterattack": {"is_counterattack": False, "waza_type": "DIRECT_ATTACK", "reason": None},
+        "action": {"rule": "ATTACK", "max_wrist_velocity": 0.05, "suppress": False},
+        "camera": {"angle_deg": 72.4, "category": "LATERAL", "method": "par", "reason": None, "feedback": ["ok"]},
+        "fumikomi_offset_ms": -33.3,
+    }
+
+
+def _instant(frame: int, fps: float = 30.0) -> dict:
+    return {"frame": frame, "timestamp_ms": frame * 1000.0 / fps}
+
+
+def _match() -> dict:
+    return {
+        "schema_version": "match-analysis.v1",
+        "source_id": "video-1",
+        "video": {"sha256": SHA, "width": 1280, "height": 720},
+        "read": {
+            "status": "COMPLETO", "reason": None, "frames_kept": 300, "frames_consumed": 300,
+            "container_frame_count": 300, "frame_step": 1, "fps": 30.0, "fps_source": "instantes",
+            "container_fps": 30.0, "variable_fps": False, "first_timestamp_ms": 0.0, "last_timestamp_ms": 9966.7,
+        },
+        "fps": 30.0,
+        "pose_model": {"name": "yolo26n-pose", "weights_sha256": SHA},
+        "profile": {"key": "normal", "version": 1, "approved_at": "2026-12-09"},
+        "rules_version": "0.3.0",
+        "flags": [],
+        "tracking": {
+            "frames": 300,
+            "aka": {"observed": 290, "persisted": 6, "interpolated": 0, "absent": 4},
+            "shiro": {"observed": 280, "persisted": 10, "interpolated": 2, "absent": 8},
+        },
+        "bounds": {
+            "status": "PARCIAL",
+            "initial": {"start": _instant(0), "end": _instant(30), "score": 0.7, "source": "detected"},
+            "final": None,
+            "match_start": _instant(33),
+            "match_end": _instant(299),
+            "measured_frames": 295,
+        },
+        "strikes": [{"evaluation": _evaluation_v2("VALIDO"), "context": _context()}],
+        "undetermined": [{
+            "attacker_id": "AKA", "frames": {"start": 90, "impact": 100, "end": 125},
+            "timestamps_ms": {"start": 3000.0, "impact": 3333.3, "end": 4166.7},
+            "reason": "sem_pulso", "simultaneous": True,
+        }],
+        "counts": {"VALIDO": 1, "INVALIDO": 0, "INCONCLUSIVO": 0, "INDETERMINADO": 1},
+    }
+
+
+def test_match_analysis_valid():
+    doc = _match()
+    s.validate(doc)
+    doc["strikes"], doc["undetermined"], doc["bounds"]["initial"] = [], [], None
+    doc["video"]["sha256"] = None
+    doc["flags"] = ["leitura_incompleta", "fps_variavel", "limites_nao_detectados"]
+    s.validate(doc, s.MATCH_ANALYSIS_V1)
+
+
+@pytest.mark.parametrize(
+    "mutate",
+    [
+        lambda d: d["strikes"][0]["evaluation"]["decision"].update(status="TALVEZ"),  # v2 validado dentro
+        lambda d: d["strikes"][0]["evaluation"].update(strike_type=None),           # indeterminado não é v2
+        lambda d: d["strikes"][0]["context"].pop("camera"),
+        lambda d: d["strikes"][0]["context"]["camera"].update(confidence_pct=85),    # sem percentuais (C4)
+        lambda d: d.update(scoreboard={"aka": 1}),                                   # sem placar (V10)
+        lambda d: d["video"].update(name="luta.mp4"),                                # sem nome de arquivo
+        lambda d: d["read"].update(status="CANCELADO"),                              # cancelada não gera análise
+        lambda d: d["flags"].append("outro"),
+        lambda d: d["profile"].update(approved_by="fulano"),                         # aprovador fica na governança
+        lambda d: d["undetermined"][0].update(attacker_id="KENSHI_AKA"),
+        lambda d: d["counts"].pop("INDETERMINADO"),
+        lambda d: d["bounds"].update(status="OUTRO"),
+        lambda d: d["tracking"]["aka"].pop("absent"),
+    ],
+)
+def test_match_analysis_rejects_invalid(mutate):
+    doc = _match()
+    mutate(doc)
+    with pytest.raises(jsonschema.ValidationError):
+        s.validate(doc)
+
+
+def test_match_analysis_references_v2_by_id():
+    v1 = s.load_schema(s.MATCH_ANALYSIS_V1)
+    ref = v1["properties"]["strikes"]["items"]["properties"]["evaluation"]["$ref"]
+    assert ref == s.load_schema(s.STRIKE_EVALUATION_V2)["$id"]
+    assert {s.load_schema(n)["$id"] for n in s.SCHEMA_FILES} == {
+        f"https://senpai.local/schemas/{f}" for f in s.SCHEMA_FILES.values()
+    }

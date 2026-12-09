@@ -18,7 +18,7 @@ _Esta seção não faz parte do kit. Ela registra como o repositório aplica as 
 
 Regras permanentes, carregadas junto com este arquivo: @AGENTS.md
 
-- **Estado e decisões:** o backlog está em [docs/backlog/BACKLOG.md](docs/backlog/BACKLOG.md), espelhado nas GitHub Issues. As decisões aprovadas estão em [docs/adr/](docs/adr/).
+- **Estado e decisões:** o backlog está em [docs/backlog/BACKLOG.md](docs/backlog/BACKLOG.md), espelhado nas GitHub Issues. As decisões aprovadas estão em [docs/adr/](docs/adr/). O registro de progresso está em [docs/PROGRESSO.md](docs/PROGRESSO.md).
 - **Ambiente:** veja [docs/SETUP.md](docs/SETUP.md).
   - O ambiente Python é `.venv-baseline`, com Python 3.11.
   - O lockfile com hashes é `requirements/baseline-py311-win-cu126.txt`.

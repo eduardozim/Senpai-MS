@@ -136,3 +136,25 @@ Pesos, sub-limiares, regras eliminatórias, a combinação com o Hasuji (15%), o
 
 - **Onde fica:** `services/video-engine`, como prevê o `TECH_STACK.md`; usa só numpy e OpenCV, já presentes no lockfile.
 - **O que não mudou:** os frames entregues são os mesmos do legado, inclusive com `frame_step` (verificado por teste diferencial).
+
+## Adendo 2026-12-09: #25, análise de luta de ponta a ponta
+
+**Decisões do responsável** (recomendações aprovadas):
+
+| Achado | Decisão | Onde |
+|---|---|---|
+| Encadeamento | Pipeline de luta no modo explícito: pose → rastreamento → só pontos observados → Sonkyō → golpes → multimodal e câmera → pilares com o fps real → veredito com um perfil aprovado (`ProfileVersion`). A imagem só serve ao rastreamento e não é guardada. | `ai-engine/pipeline.match` |
+| P1: pose de outro lutador | Sem pose observada do atacante no impacto, a postura fica sem medida; nunca se usa a pose de outro lutador. | `pipeline.match.evaluate_strike_measured` |
+| P2: lutador principal | Os dois lutadores entram juntos nos limites da luta, sem lutador principal. | `pipeline.match.analyze_tracks` |
+| P5: contrato | Novo contrato `match-analysis.v1`, que contém documentos `strike-evaluation.v2` sem mudá-lo. Ele traz o contexto de cada golpe, a lista de golpes de tipo indeterminado com o motivo e a contagem por veredito. Não traz placar (V10, F07), nome de arquivo nem quem aprovou o perfil. | `packages/schemas` |
+| Leitura incompleta ou fps variável | O vídeo é analisado e o resultado sai com a ressalva (`flags`). | `pipeline.result.match_document` |
+| Equivalência (AC-01) | Composição idêntica ao legado, comparada com a transcrição de `process_video` (passos 1 a 5) com tolerância 0. | `pipeline.legacy_match` |
+| Modo treino | Fica para uma etapa separada da #25. | — |
+
+- **Fora desta etapa:**
+  - filtro de golpes aprendido e classificador de técnica, que o legado só usa com modelo promovido;
+  - estilo individual (P3, F09);
+  - curadoria, vídeo anotado e placar (F07).
+- **O que não mudou:** nenhuma fórmula, limiar ou peso. O modo explícito usa as regras já aprovadas em cada módulo.
+- **Registrado para decisão (P6):** nos perfis do legado, o sub-limiar do Hasuji (0,76) fica acima do valor fixo (0,75) e invalida todo golpe no fluxo do legado. No modo explícito, o Hasuji sem medida não entra na decisão. A aprovação da versão 1 dos perfis (#17) deve decidir esse sub-limiar.
+

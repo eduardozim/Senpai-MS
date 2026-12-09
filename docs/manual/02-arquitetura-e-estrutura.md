@@ -62,7 +62,7 @@ No Git ficam apenas **manifestos**, com nome, hash, origem e licença. As regras
 
 ```
                 ┌────────────────────┐
-                │  senpai-schemas    │  contratos: pose.v1, strike-evaluation.v1/v2
+                │  senpai-schemas    │  contratos: pose.v1, strike-evaluation.v1/v2, match-analysis.v1
                 └─────────▲──────────┘
                           │ (dependência)
 ┌──────────────┐   ┌──────┴─────────────┐        ┌───────────────────────┐
@@ -71,13 +71,13 @@ No Git ficam apenas **manifestos**, com nome, hash, origem e licença. As regras
 └──────────────┘   └────────────────────┘        └───────────────────────┘
                                 │                         │
                                 ▼                         ▼
-                        pose.v1 (keypoints)    strike-evaluation.v2 (resultado)
+                        pose.v1 (keypoints)    match-analysis.v1 (luta: golpes v2)
                                 └──────────┬──────────────┘
                                            ▼
                      backend / storage / frontend (fases futuras)
 ```
 
-O `kendo-rules` não depende de nada, nem do `schemas`. Ele recebe números e perfis e devolve decisões. O `ai-engine` depende apenas do `schemas` no núcleo. Torch e Ultralytics só são necessários com o extra `cuda`. O `video-engine` depende só de numpy e OpenCV e não conhece o motor de IA: entrega frames com índice e instante, e o pipeline os passa à inferência.
+O `kendo-rules` não depende de nada, nem do `schemas`. Ele recebe números e perfis e devolve decisões. O `ai-engine` depende do `schemas` e do `kendo-rules` (o pipeline aplica o veredito). Torch e Ultralytics só são necessários com o extra `cuda`. O `video-engine` depende só de numpy e OpenCV e não conhece o motor de IA: entrega frames com índice e instante, e o pipeline os passa à inferência.
 
 ### `packages/kendo-rules` — `senpai-kendo-rules` 0.3.0
 
@@ -94,13 +94,15 @@ Regras de decisão do Yūko-datotsu. É Python puro: sem I/O e sem visão comput
 | `governance` | Perfis versionados: `propose` → `approve`, com aprovador identificado, validação de faixas e diff. |
 | `monitoring` | `summarize_ku_totsu`: distribuição do Maai 3D em torno do limiar, para recalibração futura (#13). |
 
-### `packages/schemas` — `senpai-schemas` 0.2.0
+### `packages/schemas` — `senpai-schemas` 0.3.0
 
 | Contrato | Uso |
 |---|---|
 | `pose.v1` | Saída da inferência: frame, timestamp, pessoas, 17 keypoints COCO (x, y, confiança), modelo e hash. |
 | `strike-evaluation.v1` | Resultado no formato do legado: notas sempre preenchidas. |
 | `strike-evaluation.v2` | Resultado com medição explícita. Tem estes campos:<br>• `status` (VALIDO/INVALIDO/INCONCLUSIVO);<br>• pilares que aceitam `null`;<br>• `unmeasured`, com o motivo de cada pilar não medido;<br>• `approximated`;<br>• `fps` e `profile_version`;<br>• `evidence` opcional, com Maai 3D e limiar.<br>Não tem campo de áudio. |
+
+| `match-analysis.v1` | Análise de uma luta. Contém:<br>• SHA-256 do vídeo, sem nome de arquivo;<br>• relatório da leitura e fps usado;<br>• modelo e perfil aprovado, com versão;<br>• ressalvas (`flags`) e limites da luta;<br>• golpes como `strike-evaluation.v2` mais o contexto;<br>• golpes de tipo indeterminado;<br>• contagem por veredito.<br>Não tem placar. |
 
 Também oferece dataclasses Python (`PoseFrame`, `Person`, `Keypoint`, `ModelInfo`) e `validate()`, que valida documentos com o extra `validate` (jsonschema).
 
@@ -117,6 +119,7 @@ Também oferece dataclasses Python (`PoseFrame`, `Person`, `Keypoint`, `ModelInf
 | `sonkyo` | Detecção do Sonkyō e dos limites da luta idêntica ao legado. O modo explícito (`sonkyo.measured`) não inventa limites, não estima pontos, usa o fps real e trata a correção manual só para o vídeo. |
 | `reid` | Rastreamento de vários praticantes no modo treino e assinatura de aparência, idênticos ao legado. O modo explícito (`reid.measured`):<br>• alinha o histórico ao vídeo;<br>• não faz Re-ID automático (sugere junções);<br>• registra religações;<br>• não guarda imagens. |
 | `multimodal` | Colisão shinai-bogu, Hasuji, Seme, contra-ataque, ângulo da câmera e Maai, idênticos ao legado (sem o áudio simulado). O modo explícito (`multimodal.measured`):<br>• não mede o Hasuji (opcional no veredito);<br>• não inventa colisão, ângulo nem Maai;<br>• usa o fps real;<br>• marca aproximações (ponta do shinai projetada, Seme, ângulo). |
+| `pipeline` | Análise de luta de ponta a ponta. Há duas variantes:<br>• `legacy_match`, idêntica ao legado (para a equivalência);<br>• `match`, no modo explícito, que só usa pontos observados, exige perfil aprovado e devolve `match-analysis.v1`.<br>`analyze_video` lê o vídeo pelo `video-engine`. Nenhuma imagem é guardada. |
 | `measured` | Biomecânica com medição explícita:<br>• ignora pontos sintetizados;<br>• o fumikomi usa o fps real;<br>• o zanshin sai marcado como aproximação.<br>Devolve `Measurement(value, reason, approximation, detail)`. |
 
 ### `services/video-engine` — `senpai-video-engine` 0.1.0

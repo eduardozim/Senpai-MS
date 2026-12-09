@@ -14,8 +14,8 @@ O critério de aceite da fase (AC-01/06/10) exige duas coisas: equivalência com
 
 | Componente | Situação | Evidência |
 |---|---|---|
-| Regras de Kendo (decisão, pesos, Platt, perfis, pós-regras) | ✅ portado | `packages/kendo-rules`: 99 testes; diferencial com mais de 150 mil casos |
-| Contratos `pose.v1` e `strike-evaluation.v1` | ✅ definidos | `packages/schemas`: 20 testes |
+| Regras de Kendo (decisão, pesos, Platt, perfis, pós-regras) | ✅ portado | `packages/kendo-rules`: 138 testes; diferencial com mais de 150 mil casos |
+| Contratos `pose.v1`, `strike-evaluation.v1/v2` e `match-analysis.v1` | ✅ definidos | `packages/schemas`: 48 testes |
 | Pose YOLO26 (CUDA, sem fallback) | ✅ portado | `services/ai-engine`: rejeita o falso YOLO26 do legado |
 | Conversão de pose para o formato do legado | ✅ portado | diferencial em saídas reais do YOLO26 |
 | Biomecânica (alvo, fumikomi, postura, zanshin) | ✅ portado | diferencial com 4 mil históricos |
@@ -26,7 +26,8 @@ O critério de aceite da fase (AC-01/06/10) exige duas coisas: equivalência com
 | Multimodal (colisão, Hasuji, Seme, contra-ataque) e invariância de câmera | ✅ portado (2026-12-09) | `services/ai-engine/multimodal`: diferencial com tolerância 0 (sem o áudio simulado), modo explícito (M1–M5, M7–M9, C1–C4) e testes nos limiares |
 | Leitura de vídeo e cancelamento | ✅ portado (2026-12-09) | `services/video-engine`: frames idênticos aos do legado, modo explícito (V1–V9) e testes nos limiares |
 | Persistência das features | 🟡 envelope pronto, gravação na F05 | `video-engine/features`: JSON versionado, sem pickle; retenção e armazenamento pendentes |
-| Avaliação de ponta a ponta (pipeline) | ⏳ pendente | próxima etapa da #25 |
+| Avaliação de ponta a ponta (pipeline) | ✅ portado (2026-12-09) | `services/ai-engine/pipeline`: composição idêntica ao legado (tolerância 0 contra a transcrição de `process_video`), modo explícito (P1, P2, P5) e contrato `match-analysis.v1` |
+| Análise do modo treino (14 modalidades) | ⏳ pendente | próxima etapa da #25 |
 | Equivalência ponta a ponta em vídeo de Kendo | ⏳ bloqueado | falta conjunto de vídeos autorizados (F01-03) |
 
 ## Divergências em relação ao legado
@@ -171,3 +172,24 @@ As recomendações para V1–V9 foram aprovadas pelo responsável (adendo de 202
 **Pendências registradas:**
 - A gravação das features em disco depende da política de retenção e do armazenamento (F05).
 - Vídeo real de celular (fps variável, rotação) depende dos vídeos autorizados (#24).
+
+## Achados da análise de ponta a ponta (2026-12-09)
+
+| # | Achado | Situação |
+|---|---|---|
+| P1 | Sem pose do atacante no impacto, o legado usa a pose do lutador que mais aparece no vídeo (que pode ser o oponente) para a postura e o ângulo. | Confirmado com a transcrição do legado; inalcançável no fluxo atual, porque o impacto exige o pulso do atacante |
+| P2 | O lutador principal do Sonkyō é escolhido contando poses projetadas e interpoladas. | Leitura do código |
+| P3 | O estilo individual grava a inclinação da coluna do oponente como se fosse do atacante. | Leitura do código; não portado (F09) |
+| P4 | Sem golpes, o resumo de câmera diz "65°, LATERAL". | Leitura do código; não portado |
+| P5 | O `strike-evaluation.v2` não comporta golpe de tipo indeterminado nem o contexto do golpe. | Resolvido com o contrato `match-analysis.v1` |
+| P6 | Nos três perfis versionados do legado, o sub-limiar do Hasuji (0,76) fica acima do Hasuji fixo (0,75) e o Hasuji é eliminatório por padrão: no fluxo de luta do legado, nenhum golpe pode ser válido. | Confirmado nas cenas de teste, nos três perfis |
+
+As recomendações (pipeline no modo explícito, P1, contrato `match-analysis.v1`, composição idêntica ao legado para a equivalência e modo treino numa etapa separada) foram aprovadas pelo responsável (adendo de 2026-12-09 ao ADR 0001).
+
+**Evidência:** a composição idêntica é igual à transcrição de `process_video` (passos 1 a 5) com tolerância 0 em 16 lutas sintéticas. Com pose completa, o modo explícito coincide com ela em limites, golpes e pilares, salvo as diferenças aprovadas (S7, M1 e pés parados sem medida). O caminho real (vídeo → YOLO26 → documento) foi verificado com GPU.
+
+**Pendências registradas:**
+- **P6:** com o Hasuji sem medida no modo explícito, o sub-limiar de 0,76 não age. A aprovação da versão 1 dos perfis (#17, F05) deve decidir se ele continua.
+- **Validação:** o pipeline completo em Kendo real depende dos vídeos autorizados (#24).
+- **Modo treino:** fica para a próxima etapa da #25.
+

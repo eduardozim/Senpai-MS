@@ -8,12 +8,14 @@ Os arquivos JSON Schema (draft 2020-12) em `src/senpai_schemas/json/` são a ref
 |---|---|---|
 | `pose.v1` | `pose.v1.schema.json` | Saída bruta do estimador para um frame: fonte, índice, timestamp, dimensões da imagem, modelo (SHA-256, runtime, precisão, parâmetros) e pessoas, cada uma com os 17 keypoints COCO e a confiança. **Só pontos observados.** |
 | `strike-evaluation.v2` | `strike-evaluation.v2.schema.json` | Substitui a v1 nas regras aprovadas: `status` (VALIDO, INVALIDO ou INCONCLUSIVO), pilares que podem ser `null`, `unmeasured` com o motivo, `approximated`, `fps` e `profile_version`. Não tem campo de áudio (#4, #15, #16, #17). |
+| `match-analysis.v1` | `match-analysis.v1.schema.json` | Análise de uma luta (#25): SHA-256 do vídeo (sem nome de arquivo), relatório da leitura, fps usado, modelo, perfil aprovado e versão, ressalvas (`flags`), frames por origem da pose, limites da luta, cada golpe como documento `strike-evaluation.v2` mais um bloco `context`, golpes de tipo indeterminado com o motivo e a contagem por veredito. **Não tem placar** (V10, F07). |
 | `strike-evaluation.v1` | `strike-evaluation.v1.schema.json` | Avaliação de um golpe: identificadores, frames e timestamps de início, impacto e fim, notas dos pilares, a lista `defaulted` (pilares que não foram medidos), a decisão e a proveniência (versão das regras, perfil e SHA-256 do modelo de pose). |
 
 ## Regras de versionamento
 
 - Mudança incompatível gera um arquivo novo (`*.v2`). O `v1` continua sendo aceito até ser descontinuado.
 - `additionalProperties: false` em todos os objetos: campo novo só entra com nova versão.
+- Um contrato pode conter outro pelo `$id`: `match-analysis.v1` referencia `strike-evaluation.v2`. O `validate()` resolve essas referências sem acesso à rede.
 
 ## Testes
 
@@ -21,7 +23,7 @@ Os arquivos JSON Schema (draft 2020-12) em `src/senpai_schemas/json/` são a ref
 cd packages/schemas && ../../.venv-baseline/Scripts/python.exe -m pytest --cov
 ```
 
-São 32 testes, com 100% de cobertura. Eles verificam três coisas:
+São 48 testes, com 100% de cobertura. Eles verificam três coisas:
 - o documento sobrevive à ida e volta entre Python e JSON;
 - o schema rejeita documentos inválidos;
 - os códigos de falha do schema são os mesmos do `kendo-rules`.

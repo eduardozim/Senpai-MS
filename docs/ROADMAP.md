@@ -39,6 +39,7 @@ Para cada item, registrar evidências, issue, commit, aprovação de cada altera
 _Esta seção não faz parte do kit._
 
 O checklist acima reproduz o kit e não indica aceite de fase. A situação de cada item fica nos documentos abaixo:
+- registro de progresso: [PROGRESSO.md](PROGRESSO.md);
 - backlog: [backlog/BACKLOG.md](backlog/BACKLOG.md);
 - baseline do legado: [baseline/F01-baseline-legado.md](baseline/F01-baseline-legado.md);
 - desacoplamento do motor: [F03-desacoplamento.md](F03-desacoplamento.md);
