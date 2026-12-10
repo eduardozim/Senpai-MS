@@ -30,13 +30,12 @@ Este registro resume onde o projeto está e o que vem a seguir. Ele não substit
 | PR #32 | `video-engine`: leitura de vídeo, cancelamento e envelope de features | incorporado |
 | PR #33 | Análise de luta de ponta a ponta (`pipeline`) e contrato `match-analysis.v1` | incorporado (merge `9e780ad`) |
 | PR #35 | Análise do modo treino (`training`) e contrato `training-analysis.v1` (schemas 0.4.0) | incorporado (merge `9c1d47c`) |
-| PR da branch `feat/f03-diagnostico` | Diagnóstico pedagógico do treino e catálogo de exercícios; campo `diagnosis` no `training-analysis.v1` (schemas 0.5.0) | aberto, aguardando revisão e merge |
+| PR #37 | Diagnóstico pedagógico do treino e catálogo de exercícios; campo `diagnosis` no `training-analysis.v1` (schemas 0.5.0) | incorporado (merge `a4a11e4`) |
 
 Cada entrega tem teste diferencial contra o legado (tolerância 0, ou 1e-6 nos valores float do ReID) e o modo explícito aprovado no ADR 0001 e seus adendos.
 
 ## F03: o que falta
 
-- **Diagnóstico pedagógico e catálogo de exercícios do modo treino:** no PR da branch `feat/f03-diagnostico`, aguardando merge.
 - **Itens do treino fora da F03:** ver [Pendências futuras](#pendências-futuras).
 - **Gravação das features:** o envelope está pronto; armazenamento e retenção ficam para a F05.
 - **Equivalência em vídeo de Kendo real:** depende dos vídeos autorizados (#24).
@@ -89,7 +88,8 @@ Itens fora do escopo da F03, registrados para desenvolvimento futuro. Cada um pr
 
 ## Passagem de contexto
 
-- **Branch de trabalho:** `feat/f03-diagnostico`, criada a partir de `main` em `a703ae9` (merge do PR #36), com o diagnóstico pedagógico do treino. PR aberto, sem merge.
+- **Branch de trabalho:** nenhuma com código em andamento; `main` está em `a4a11e4` (merge do PR #37).
+- **Último commit de código:** `e84ee24` (diagnóstico pedagógico do treino).
 - **Aprovações:** regras do modo treino aprovadas em 2026-12-09 (G1 a G9 e K1); regras do diagnóstico aprovadas em 2026-12-10 (D1 a D7 e as cinco recomendações; adendos ao ADR 0001).
 - **Issue ativa:** #25.
 - **Próxima alteração proposta:** fechamento da F03: revisão do que falta na #25 e preparação do aceite da fase. Precisa de proposta e aprovação próprias.
