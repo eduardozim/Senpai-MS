@@ -190,6 +190,111 @@
       "problema": "O motor novo ainda não avalia uma luta de ponta a ponta.",
       "evidencia": "docs/F03-desacoplamento.md (componentes pendentes).",
       "proposta": "Etapas F03-03+: combatant_tracker/ReID, eventos de golpe e Action Spotting, multimodal (colisão, hasuji, seme), invariância de câmera, leitura de vídeo e persistência."
+    },
+    {
+      "id": "PF-01", "title": "[PF-01] Texto em Markdown do diagnóstico do treino",
+      "labels": ["tipo:melhoria", "fase:F04+"],
+      "problema": "O legado gera um texto em Markdown do diagnóstico (`training_feedback.diagnosis_markdown`); o motor novo entrega só o diagnóstico estruturado.",
+      "evidencia": "docs/PROGRESSO.md (Pendências futuras)",
+      "proposta": "Apresentação do diagnóstico na F07."
+    },
+    {
+      "id": "PF-02", "title": "[PF-02] Narrativa do Sensei por IA no treino",
+      "labels": ["tipo:melhoria", "fase:F04+"],
+      "problema": "A narrativa por IA do legado (`training_narrative`) não foi portada.",
+      "evidencia": "docs/PROGRESSO.md (Pendências futuras)",
+      "proposta": "Avaliar na F07, sem confundir texto gerado com medida."
+    },
+    {
+      "id": "PF-03", "title": "[PF-03] Evolução entre sessões de treino",
+      "labels": ["tipo:melhoria", "fase:F04+", "dados"],
+      "problema": "A comparação entre sessões do legado (`training_progress`) depende do histórico armazenado.",
+      "evidencia": "docs/PROGRESSO.md (Pendências futuras)",
+      "proposta": "Portar na F05, junto com o armazenamento e a política de retenção."
+    },
+    {
+      "id": "PF-04", "title": "[PF-04] Perfil cinestésico por praticante",
+      "labels": ["tipo:melhoria", "fase:F04+", "dados"],
+      "problema": "O `KinestheticProfileManager` do legado grava dados de cada pessoa.",
+      "evidencia": "docs/PROGRESSO.md (Pendências futuras)",
+      "proposta": "F09, só com autorização específica e consentimento (PR-05)."
+    },
+    {
+      "id": "PF-05", "title": "[PF-05] Princípios aprendidos e fontes da web por modalidade",
+      "labels": ["tipo:melhoria", "fase:F04+", "dados"],
+      "problema": "`TrainingAnalyzer._get_modality_knowledge` usa fontes sem licença registrada.",
+      "evidencia": "docs/PROGRESSO.md (Pendências futuras); ADR 0003",
+      "proposta": "F09, seguindo o processo de curadoria do ADR 0003."
+    },
+    {
+      "id": "PF-06", "title": "[PF-06] Edição e gravação do catálogo de exercícios com versão e aprovador",
+      "labels": ["tipo:melhoria", "fase:F04+", "regra-kendo"],
+      "problema": "O catálogo do legado é editável, mas a versão fica sempre 1 (achado D5).",
+      "evidencia": "docs/PROGRESSO.md (Pendências futuras); docs/F03-desacoplamento.md (D5)",
+      "proposta": "F05/F07: edição pelo sensei, com versão e aprovador identificados."
+    },
+    {
+      "id": "PF-07", "title": "[PF-07] Revisão do catálogo de exercícios por um sensei",
+      "labels": ["tipo:decisao", "regra-kendo"],
+      "problema": "O catálogo portado (`exercise_catalog.v1.json`) é o do legado e está marcado `reviewed: false`.",
+      "evidencia": "docs/PROGRESSO.md (Pendências futuras)",
+      "proposta": "Revisão por um sensei antes do uso com alunos."
+    },
+    {
+      "id": "PF-08", "title": "[PF-08] Filtro de exercícios por nível e equipamento do praticante",
+      "labels": ["tipo:melhoria", "fase:F04+", "regra-kendo"],
+      "problema": "O nível do exercício nunca entra na escolha; exercícios com bogu ou avançados podem ser indicados a qualquer praticante (achado D2).",
+      "evidencia": "docs/PROGRESSO.md (Pendências futuras); docs/F03-desacoplamento.md (D2)",
+      "proposta": "F04/F06, quando houver o cadastro do praticante."
+    },
+    {
+      "id": "PF-09", "title": "[PF-09] Classificador treinado de modalidade de treino",
+      "labels": ["tipo:melhoria", "fase:F04+", "dados"],
+      "problema": "Os modelos do legado foram treinados com vídeos sem licença (#7); hoje a modalidade é informada pelo usuário.",
+      "evidencia": "docs/PROGRESSO.md (Pendências futuras); ADR 0003",
+      "proposta": "F09, com dados licenciados."
+    },
+    {
+      "id": "PF-10", "title": "[PF-10] Vídeo anotado, cache, PDF, modo ao vivo e edição de nomes do treino",
+      "labels": ["tipo:melhoria", "fase:F04+"],
+      "problema": "Recursos de apresentação e operação do treino no Streamlit não fazem parte do motor.",
+      "evidencia": "docs/PROGRESSO.md (Pendências futuras)",
+      "proposta": "F05/F07."
+    },
+    {
+      "id": "AF-RT", "title": "[AF-RT] Achados preservados do rastreamento e do ReID (R3, R5, T7, T9, L3)",
+      "labels": ["tipo:decisao", "fase:F04+", "regra-kendo"],
+      "problema": "- **R3:** `px`/`py` projetados assumem 640x480.\n- **R5:** lutador sem os dois pulsos e com orelhas visíveis vira árbitro.\n- **T7:** código morto no ReID (`dormant_gallery`, `second_score`, parâmetros ignorados).\n- **T9:** a tolerância de 3 frames das tentativas e a confirmação rápida nunca agem.\n- **L3:** a extração do snapshot de aparência lê o nariz e não o usa.",
+      "evidencia": "docs/F03-desacoplamento.md (seções de rastreamento, ReID e lint); docs/F03-relatorio-aceite.md, seção 9",
+      "proposta": "Decidir, item a item, entre corrigir, remover código morto ou manter. Hoje estão preservados no modo idêntico ao legado."
+    },
+    {
+      "id": "AF-GO", "title": "[AF-GO] Achados preservados da detecção de golpes (S4, S5, S6, S9, S10)",
+      "labels": ["tipo:decisao", "fase:F04+", "regra-kendo"],
+      "problema": "- **S4:** o \"Action Spotting\" é uma regra; as \"probabilidades\" são valores fixos.\n- **S5:** os ramos de Tsubazeriai e contra-ataque do filtro nunca são usados pelo pipeline.\n- **S6:** a supressão de duplicatas nunca age; `hand_y_positions` é calculada e não usada.\n- **S9:** com espera de 0 frames, o laço do detector não avança (o pipeline usa 35).\n- **S10:** com o limiar padrão, o filtro de falsos disparos nunca suprime: todo pico acima do piso vira golpe candidato.",
+      "evidencia": "docs/F03-desacoplamento.md (detecção de golpes); docs/F03-relatorio-aceite.md, seção 9",
+      "proposta": "Priorizar o S10, que afeta o resultado. Calibrar só com os vídeos autorizados (#24)."
+    },
+    {
+      "id": "AF-SK", "title": "[AF-SK] Achados preservados do Sonkyō e da leitura de tempos (K5, K10, L4)",
+      "labels": ["tipo:decisao", "fase:F04+", "regra-kendo"],
+      "problema": "- **K5:** os limiares aprendidos de quadril e de joelho não são usados na avaliação.\n- **K10:** a exigência de o Sonkyō final começar 15 frames depois do inicial nunca age entre intervalos detectados.\n- **L4:** a leitura de tempos (`timestamp_to_frame` no Sonkyō e `parse_mmss` no treino) engole qualquer exceção e devolve 0 ou o padrão, sem avisar.",
+      "evidencia": "docs/F03-desacoplamento.md (Sonkyō e lint); docs/F03-relatorio-aceite.md, seção 9",
+      "proposta": "Decidir se o L4 passa a rejeitar tempo inválido com erro claro; K5 e K10 são regras que nunca agem."
+    },
+    {
+      "id": "AF-MM", "title": "[AF-MM] Achados preservados da avaliação multimodal e da câmera (M6, L1, L2)",
+      "labels": ["tipo:decisao", "fase:F04+", "regra-kendo"],
+      "problema": "- **M6:** verificações de zona, `target_hit` e `multimodal_valid` sem efeito.\n- **L1:** a avaliação do alvo calcula se a ponta do shinai está dentro da faixa da zona (`x_in_range`, `y_in_range`), mas a nota só usa a distância.\n- **L2:** a estimativa do ângulo da câmera calcula `dy` e não usa; a reconstrução 3D calcula `base_z` e `sin_a` sem usá-los.",
+      "evidencia": "docs/F03-desacoplamento.md (multimodal e lint); docs/F03-relatorio-aceite.md, seção 9",
+      "proposta": "L1 é mudança de regra de Yuko-datotsu: exige decisão e vídeo real (#24). L2 é limpeza com teste de equivalência."
+    },
+    {
+      "id": "AF-DG", "title": "[AF-DG] Achados preservados do diagnóstico pedagógico do treino (D3, D6, D7)",
+      "labels": ["tipo:decisao", "fase:F04+", "regra-kendo"],
+      "problema": "- **D3:** sem metadado da modalidade, o formato vira `solo_or_pair` e o filtro de formato deixa passar tudo.\n- **D6:** referências (75 a 80), gravidades (7 e 15 pontos), plano e metas são heurística sem calibração.\n- **D7:** o limite de 4 exercícios no laço de reforço nunca age.",
+      "evidencia": "docs/F03-desacoplamento.md (diagnóstico pedagógico); docs/F03-relatorio-aceite.md, seção 9",
+      "proposta": "Calibrar o D6 com sensei e vídeos autorizados; decidir D3 e D7."
     }
   ]
 }
