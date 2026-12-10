@@ -9,6 +9,8 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Adicionado
 
+- **Relatório de aceite da F03** (`docs/F03-relatorio-aceite.md`): evidências, testes não realizados, riscos, critérios AC-01/06/10 e estado consolidado de todos os achados da fase.
+- **ADR 0004:** aceite condicional da F03, pendências transferidas e tolerâncias de equivalência aprovadas.
 - **Registro de progresso** (`docs/PROGRESSO.md`): situação por fase, entregas da F03, testes, decisões pendentes e passagem de contexto.
 - **`ai-engine`: rastreamento Aka/Shiro e shinai (`tracking`)**, portado do legado com resultado idêntico (#25):
   - `track()` informa a origem de cada ponto;
