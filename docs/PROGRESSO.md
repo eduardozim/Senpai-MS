@@ -29,13 +29,13 @@ Este registro resume onde o projeto está e o que vem a seguir. Ele não substit
 | PR #31 | Avaliação multimodal e câmera | incorporado |
 | PR #32 | `video-engine`: leitura de vídeo, cancelamento e envelope de features | incorporado |
 | PR #33 | Análise de luta de ponta a ponta (`pipeline`) e contrato `match-analysis.v1` | incorporado (merge `9e780ad`) |
-| PR da branch `feat/f03-treino` | Análise do modo treino (`training`) e contrato `training-analysis.v1` (schemas 0.4.0) | aberto, aguardando revisão e merge |
+| PR #35 | Análise do modo treino (`training`) e contrato `training-analysis.v1` (schemas 0.4.0) | incorporado (merge `9c1d47c`) |
 
 Cada entrega tem teste diferencial contra o legado (tolerância 0, ou 1e-6 nos valores float do ReID) e o modo explícito aprovado no ADR 0001 e seus adendos.
 
 ## F03: o que falta
 
-- **Diagnóstico pedagógico e catálogo de exercícios do modo treino** (`training_feedback`): próxima etapa da #25. A análise do treino (modalidade, trechos, blocos, pilares e repetições, com a K1 resolvida) está no PR da branch `feat/f03-treino`.
+- **Diagnóstico pedagógico e catálogo de exercícios do modo treino** (`training_feedback`): próxima etapa da #25. A análise do treino (modalidade, trechos, blocos, pilares e repetições, com a K1 resolvida) foi incorporada no PR #35.
 - **Classificador treinado de modalidade:** fica para a F09 (os dados de treino do legado não têm licença; ADR 0003).
 - **Vídeo anotado, cache, narrativa, PDF, modo ao vivo e edição de nomes do treino:** F05/F07.
 - **Gravação das features:** o envelope está pronto; armazenamento e retenção ficam para a F05.
@@ -72,7 +72,8 @@ Outras issues abertas: #7 (vídeos do YouTube sem licença), #12 (`evaluate_hasu
 
 ## Passagem de contexto
 
-- **Branch de trabalho:** `feat/f03-treino`, criada a partir de `main` em `4075ffb` (merge do PR #34), com a análise do modo treino. PR aberto, sem merge.
+- **Branch de trabalho:** nenhuma com código em andamento; `main` está em `9c1d47c` (merge do PR #35).
+- **Último commit de código:** `7c71954` (análise do modo treino).
 - **Aprovações:** regras do modo treino aprovadas em 2026-12-09 (adendo ao ADR 0001: modalidade informada, G1 a G9 e K1).
 - **Issue ativa:** #25.
 - **Próxima alteração proposta:** diagnóstico pedagógico e catálogo de exercícios do modo treino (#25). Precisa de proposta e aprovação próprias.
