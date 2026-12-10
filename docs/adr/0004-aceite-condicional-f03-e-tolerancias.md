@@ -1,6 +1,6 @@
 # ADR 0004: aceite condicional da F03, replanejamento e tolerâncias de equivalência
 
-- **Situação:** aceita em 2026-12-10, como parte das recomendações de fechamento da F03. O aceite formal da fase continua pendente da decisão do responsável sobre o [relatório](../F03-relatorio-aceite.md).
+- **Situação:** aceita em 2026-12-10. O responsável registrou o aceite condicional da F03 no mesmo dia ([relatório](../F03-relatorio-aceite.md)).
 - **Data:** 2026-12-10
 - **Decisão de:** responsável pelo produto.
 - **Issues:** #25, #24, #6 e #12.
@@ -57,6 +57,8 @@ Estas ações só acontecem depois do aceite:
 - fechar a #25 com resumo;
 - fechar a #12: a duplicata de `evaluate_hasuji` não foi portada, e o motor novo usa um único `HasujiEvaluator` em `multimodal/yuko.py`;
 - criar as issues das pendências futuras e dos achados só documentados, agrupados por área.
+
+**Executado em 2026-12-10:** #25 e #12 fechadas; issues #42 a #51 (pendências futuras) e #52 a #56 (achados por área) criadas.
 
 ## Consequências
 

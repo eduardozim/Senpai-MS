@@ -15,7 +15,7 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | A9 | [#9](https://github.com/eduardozim/Senpai-MS/issues/9) | Testes do legado gravam em dados de produção | tipo:bug, dados, fase:F03 | closed |
 | A10 | [#10](https://github.com/eduardozim/Senpai-MS/issues/10) | Fumikomi supõe 30 fps fixos (33,3 ms por frame) | tipo:bug, regra-kendo, fase:F03 | closed |
 | A11 | [#11](https://github.com/eduardozim/Senpai-MS/issues/11) | Tornozelo inventado a partir do quadril e fumikomi medido nele | tipo:bug, regra-kendo, fase:F03 | closed |
-| A12 | [#12](https://github.com/eduardozim/Senpai-MS/issues/12) | evaluate_hasuji definido duas vezes em BiomechanicsAnalyzer | tipo:bug, fase:F03 | open |
+| A12 | [#12](https://github.com/eduardozim/Senpai-MS/issues/12) | evaluate_hasuji definido duas vezes em BiomechanicsAnalyzer | tipo:bug, fase:F03 | closed |
 | A13 | [#13](https://github.com/eduardozim/Senpai-MS/issues/13) | Limiar de Ku-totsu por Maai 3D: comentário 0,52 x código 0,55 | tipo:decisao, regra-kendo, fase:F03 | closed |
 | B4 | [#14](https://github.com/eduardozim/Senpai-MS/issues/14) | Pulso ausente é copiado do outro pulso (síntese) | tipo:decisao, regra-kendo, fase:F03 | closed |
 | B5 | [#15](https://github.com/eduardozim/Senpai-MS/issues/15) | Pilares não medidos recebem nota padrão e podem validar o golpe | tipo:bug, regra-kendo, fase:F03 | closed |
@@ -28,4 +28,19 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | T4 | [#22](https://github.com/eduardozim/Senpai-MS/issues/22) | .venv original incompleto | tipo:melhoria, infra, fase:F01 | closed |
 | T5 | [#23](https://github.com/eduardozim/Senpai-MS/issues/23) | Kit de governança ausente no repositório (AGENTS.md, CLAUDE.md, docs normativos, prompts) | tipo:melhoria, fase:F02 | closed |
 | F0103 | [#24](https://github.com/eduardozim/Senpai-MS/issues/24) | Medir baseline com YOLO26 em vídeos de Kendo autorizados | tipo:decisao, dados, fase:F01 | open |
-| F03R | [#25](https://github.com/eduardozim/Senpai-MS/issues/25) | Portar rastreamento, detecção de golpes, multimodal, câmera e persistência | tipo:melhoria, fase:F03 | open |
+| F03R | [#25](https://github.com/eduardozim/Senpai-MS/issues/25) | Portar rastreamento, detecção de golpes, multimodal, câmera e persistência | tipo:melhoria, fase:F03 | closed |
+| PF-01 | [#42](https://github.com/eduardozim/Senpai-MS/issues/42) | Texto em Markdown do diagnóstico do treino | tipo:melhoria, fase:F04+ | open |
+| PF-02 | [#43](https://github.com/eduardozim/Senpai-MS/issues/43) | Narrativa do Sensei por IA no treino | tipo:melhoria, fase:F04+ | open |
+| PF-03 | [#44](https://github.com/eduardozim/Senpai-MS/issues/44) | Evolução entre sessões de treino | tipo:melhoria, fase:F04+, dados | open |
+| PF-04 | [#45](https://github.com/eduardozim/Senpai-MS/issues/45) | Perfil cinestésico por praticante | tipo:melhoria, fase:F04+, dados | open |
+| PF-05 | [#46](https://github.com/eduardozim/Senpai-MS/issues/46) | Princípios aprendidos e fontes da web por modalidade | tipo:melhoria, fase:F04+, dados | open |
+| PF-06 | [#47](https://github.com/eduardozim/Senpai-MS/issues/47) | Edição e gravação do catálogo de exercícios com versão e aprovador | tipo:melhoria, fase:F04+, regra-kendo | open |
+| PF-07 | [#48](https://github.com/eduardozim/Senpai-MS/issues/48) | Revisão do catálogo de exercícios por um sensei | tipo:decisao, regra-kendo | open |
+| PF-08 | [#49](https://github.com/eduardozim/Senpai-MS/issues/49) | Filtro de exercícios por nível e equipamento do praticante | tipo:melhoria, fase:F04+, regra-kendo | open |
+| PF-09 | [#50](https://github.com/eduardozim/Senpai-MS/issues/50) | Classificador treinado de modalidade de treino | tipo:melhoria, fase:F04+, dados | open |
+| PF-10 | [#51](https://github.com/eduardozim/Senpai-MS/issues/51) | Vídeo anotado, cache, PDF, modo ao vivo e edição de nomes do treino | tipo:melhoria, fase:F04+ | open |
+| AF-RT | [#52](https://github.com/eduardozim/Senpai-MS/issues/52) | Achados preservados do rastreamento e do ReID (R3, R5, T7, T9, L3) | tipo:decisao, fase:F04+, regra-kendo | open |
+| AF-GO | [#53](https://github.com/eduardozim/Senpai-MS/issues/53) | Achados preservados da detecção de golpes (S4, S5, S6, S9, S10) | tipo:decisao, fase:F04+, regra-kendo | open |
+| AF-SK | [#54](https://github.com/eduardozim/Senpai-MS/issues/54) | Achados preservados do Sonkyō e da leitura de tempos (K5, K10, L4) | tipo:decisao, fase:F04+, regra-kendo | open |
+| AF-MM | [#55](https://github.com/eduardozim/Senpai-MS/issues/55) | Achados preservados da avaliação multimodal e da câmera (M6, L1, L2) | tipo:decisao, fase:F04+, regra-kendo | open |
+| AF-DG | [#56](https://github.com/eduardozim/Senpai-MS/issues/56) | Achados preservados do diagnóstico pedagógico do treino (D3, D6, D7) | tipo:decisao, fase:F04+, regra-kendo | open |

@@ -2,8 +2,7 @@
 
 - **Data:** 2026-12-10
 - **Issue:** #25
-- **Situação:** aguardando a decisão do responsável
-- **Proposta:** aceite **condicional**, com as pendências abaixo transferidas para outras fases ([ADR 0004](adr/0004-aceite-condicional-f03-e-tolerancias.md))
+- **Situação:** **aceite condicional** registrado pelo responsável em 2026-12-10, com as pendências abaixo transferidas para outras fases ([ADR 0004](adr/0004-aceite-condicional-f03-e-tolerancias.md))
 
 Este relatório segue o "Modelo de aceite da fase" do [ROADMAP](ROADMAP.md). Neste documento:
 - **Observado** é o que foi executado e medido.
@@ -173,3 +172,20 @@ Por natureza, eles se dividem assim:
 Recomendação: **concluir a F02 (#6) antes da F04.** O CI e o ambiente Docker/Kubernetes dão a revisão automatizada que o AC-10 exige e servem de base para a POC de GPU e para o WebGPU.
 
 Em paralelo, os vídeos autorizados (#24) destravam a baseline da F01 e a equivalência em Kendo real, que é a principal pendência desta fase.
+
+## 12. Decisão registrada (2026-12-10)
+
+O responsável registrou o **aceite condicional** da F03 e autorizou as ações no GitHub.
+
+- **#25:** fechada com resumo.
+- **#12:** fechada com a evidência.
+- **#42 a #51:** pendências futuras PF-01 a PF-10.
+- **#52 a #56:** os 19 achados só documentados, agrupados por área:
+
+| Issue | Área | Achados |
+|---|---|---|
+| #52 | Rastreamento e ReID | R3, R5, T7, T9, L3 |
+| #53 | Detecção de golpes | S4, S5, S6, S9, S10 |
+| #54 | Sonkyō e leitura de tempos | K5, K10, L4 |
+| #55 | Multimodal e câmera | M6, L1, L2 |
+| #56 | Diagnóstico pedagógico | D3, D6, D7 |

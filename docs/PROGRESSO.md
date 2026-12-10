@@ -11,10 +11,13 @@ Este registro resume onde o projeto está e o que vem a seguir. Ele não substit
 | F00 Engenharia reversa | Concluída: inventário, achados e issues #1–#23 | [backlog/BACKLOG.md](backlog/BACKLOG.md) |
 | F01 Baseline | Baseline dos testes do legado concluída (581/581 pelo executor seguro). **Falta** medir a baseline com YOLO26 em vídeo de Kendo autorizado (#24): os vídeos ainda não foram fornecidos. | [baseline/F01-baseline-legado.md](baseline/F01-baseline-legado.md) |
 | F02 Fundação | **Parcial:** monorepo, lockfile com hashes e kit de governança. Docker, Kubernetes, POC de GPU e CI estão bloqueados até o ambiente ser instalado (#6). | [manual/01-visao-geral.md](manual/01-visao-geral.md) |
-| F03 Motor de IA | **Aguardando aceite:** relatório entregue; proposta de aceite condicional (ADR 0004) | [F03-relatorio-aceite.md](F03-relatorio-aceite.md), [F03-desacoplamento.md](F03-desacoplamento.md) |
+| F03 Motor de IA | **Aceita de forma condicional em 2026-12-10** (ADR 0004): pendências transferidas para #24, F04, F02 (#6) e F05 | [F03-relatorio-aceite.md](F03-relatorio-aceite.md), [F03-desacoplamento.md](F03-desacoplamento.md) |
 | F04–F12 | Não iniciadas | [ROADMAP.md](ROADMAP.md) |
 
-**Aceite de fase:** nenhuma fase tem aceite formal registrado no repositório; o checklist do ROADMAP continua todo pendente.
+**Aceite de fase:**
+- **F03:** aceite condicional registrado em 2026-12-10, no [relatório](F03-relatorio-aceite.md) e no [ADR 0004](adr/0004-aceite-condicional-f03-e-tolerancias.md).
+- **Demais fases:** nenhuma tem aceite.
+- **Checklist do ROADMAP:** reproduz o kit e não é marcado.
 
 ## F03: o que já foi entregue
 
@@ -36,12 +39,13 @@ Este registro resume onde o projeto está e o que vem a seguir. Ele não substit
 
 Cada entrega tem teste diferencial contra o legado (tolerância 0, ou 1e-6 nos valores float do ReID) e o modo explícito aprovado no ADR 0001 e seus adendos.
 
-## F03: o que falta
+## F03: pendências transferidas no aceite condicional
 
-- **Itens do treino fora da F03:** ver [Pendências futuras](#pendências-futuras).
+- **Equivalência em vídeo de Kendo real:** depende dos vídeos autorizados (#24, F01). Se mostrar divergência acima das tolerâncias, a F03 volta a ficar pendente nesse ponto.
+- **Equivalência legado × WebGPU:** F04.
+- **Revisão automatizada em CI:** F02 (#6).
 - **Gravação das features:** o envelope está pronto; armazenamento e retenção ficam para a F05.
-- **Equivalência em vídeo de Kendo real:** depende dos vídeos autorizados (#24).
-- **Aceite da fase** pelo responsável: relatório em [F03-relatorio-aceite.md](F03-relatorio-aceite.md), proposta de aceite condicional no [ADR 0004](adr/0004-aceite-condicional-f03-e-tolerancias.md).
+- **Itens do treino fora da F03:** ver [Pendências futuras](#pendências-futuras).
 
 ## Testes (última execução: 2026-12-10, todos os alvos, depois do lint e dos tipos)
 
@@ -65,13 +69,13 @@ As cenas dos testes do motor são sintéticas. Nenhum resultado em vídeo de Ken
 | Maai | Normalizar pelo tamanho do corpo em vez da fração da imagem (mudança de regra; depende de vídeo real) | [F03-desacoplamento.md](F03-desacoplamento.md) |
 | S8, T8, C3 | Verificação em vídeo real | #24 |
 | V10 | Placar sanbon-shobu | F07 |
-| Achados preservados sem decisão | 19 achados só documentados (R3, R5, S4, S5, S6, S9, S10, K5, K10, T7, T9, M6, D3, D6, D7 e L1 a L4); depois do aceite, viram issues agrupadas por área | [F03-relatorio-aceite.md](F03-relatorio-aceite.md), seção 9 |
+| Achados preservados sem decisão | 19 achados só documentados (R3, R5, S4, S5, S6, S9, S10, K5, K10, T7, T9, M6, D3, D6, D7 e L1 a L4); agrupados por área nas issues #52 (rastreamento e ReID), #53 (golpes), #54 (Sonkyō e tempos), #55 (multimodal e câmera) e #56 (diagnóstico) | [F03-relatorio-aceite.md](F03-relatorio-aceite.md), seção 9 |
 | #5 | Caminho de licença do YOLO; tornar o repositório privado; LICENSE e CLA | [manual/06-governanca.md](manual/06-governanca.md) |
 | #6 | Instalar Docker Desktop, WSL2 Ubuntu e Kubernetes local | idem |
 | #8 | Tabela de pesos por Dan | idem |
 | #24 | Fornecer clipes autorizados de luta e treino | idem |
 
-Outras issues abertas: #7 (vídeos do YouTube sem licença), #12 (`evaluate_hasuji` duplicado), #18 (drift com baseline sintética), #21 (CORS/XSRF no Streamlit) e #25 (portabilidade da F03).
+Outras issues abertas: #7 (vídeos do YouTube sem licença), #18 (drift com baseline sintética), #21 (CORS/XSRF no Streamlit), #42 a #51 (pendências futuras) e #52 a #56 (achados preservados). A #12 e a #25 foram fechadas no aceite da F03.
 
 ## Pendências futuras
 
@@ -79,22 +83,22 @@ Itens fora do escopo da F03, registrados para desenvolvimento futuro. Cada um pr
 
 | Pendência | Origem no legado | Quando | Observação |
 |---|---|---|---|
-| Texto em Markdown do diagnóstico do treino | `training_feedback.diagnosis_markdown` | F07 | apresentação |
-| Narrativa do Sensei por IA | `training_narrative` | F07 | |
-| Evolução entre sessões de treino | `training_progress` | F05 | depende do histórico armazenado |
-| Perfil cinestésico por praticante | `kenshi_style_model.KinestheticProfileManager` | F09 | grava dados de cada pessoa: exige autorização específica |
-| Princípios aprendidos e fontes da web por modalidade | `TrainingAnalyzer._get_modality_knowledge` | F09 | fontes sem licença (ADR 0003) |
-| Edição e gravação do catálogo de exercícios pelo sensei, com versão e aprovador | `save_exercise_catalog` | F05/F07 | D5 |
-| Revisão do catálogo de exercícios por um sensei | `config/exercise_catalog.json` | antes do uso com alunos | hoje `reviewed: false` |
-| Filtro de exercícios por nível e equipamento do praticante | `build_diagnosis` | F04/F06 | D2: depende do cadastro do praticante |
-| Classificador treinado de modalidade | `modality_classifier` | F09 | dados licenciados (ADR 0003) |
-| Vídeo anotado, cache, PDF, modo ao vivo e edição de nomes do treino | `pipeline`, telas do Streamlit | F05/F07 | |
+| Texto em Markdown do diagnóstico do treino (#42) | `training_feedback.diagnosis_markdown` | F07 | apresentação |
+| Narrativa do Sensei por IA (#43) | `training_narrative` | F07 | |
+| Evolução entre sessões de treino (#44) | `training_progress` | F05 | depende do histórico armazenado |
+| Perfil cinestésico por praticante (#45) | `kenshi_style_model.KinestheticProfileManager` | F09 | grava dados de cada pessoa: exige autorização específica |
+| Princípios aprendidos e fontes da web por modalidade (#46) | `TrainingAnalyzer._get_modality_knowledge` | F09 | fontes sem licença (ADR 0003) |
+| Edição e gravação do catálogo de exercícios pelo sensei, com versão e aprovador (#47) | `save_exercise_catalog` | F05/F07 | D5 |
+| Revisão do catálogo de exercícios por um sensei (#48) | `config/exercise_catalog.json` | antes do uso com alunos | hoje `reviewed: false` |
+| Filtro de exercícios por nível e equipamento do praticante (#49) | `build_diagnosis` | F04/F06 | D2: depende do cadastro do praticante |
+| Classificador treinado de modalidade (#50) | `modality_classifier` | F09 | dados licenciados (ADR 0003) |
+| Vídeo anotado, cache, PDF, modo ao vivo e edição de nomes do treino (#51) | `pipeline`, telas do Streamlit | F05/F07 | |
 
 ## Passagem de contexto
 
-- **Branch de trabalho:** nenhuma com código em andamento; `main` está em `86fd6a1` (merge do PR #40).
+- **Branch de trabalho:** nenhuma com código em andamento; `main` está em `d072bbb` (merge do PR #41).
 - **Último commit de código:** `ce98945` (lint e tipos, sem mudança de comportamento).
 - **Aprovações:** regras do modo treino aprovadas em 2026-12-09 (G1 a G9 e K1); regras do diagnóstico aprovadas em 2026-12-10 (D1 a D7 e as cinco recomendações; adendos ao ADR 0001).
-- **Issue ativa:** #25.
-- **Fechamento da F03 aprovado em 2026-12-10** (cinco recomendações): aceite condicional, tolerâncias atuais, lint e tipos antes do relatório, decisões de regra adiadas e ações no GitHub só depois do aceite.
-- **Próxima alteração proposta:** depois do aceite da F03, as ações no GitHub do ADR 0004 (fechar #25 e #12, criar as issues das pendências e dos achados). A próxima fase recomendada é concluir a F02 (#6).
+- **Aceite condicional da F03 em 2026-12-10:** registrado pelo responsável. Ações no GitHub feitas no mesmo dia: #25 e #12 fechadas, issues #42 a #56 criadas e espelhadas em [backlog/BACKLOG.md](backlog/BACKLOG.md).
+- **Issue ativa:** nenhuma.
+- **Próxima alteração proposta:** concluir a F02 (#6: Docker Desktop, WSL2 Ubuntu, Kubernetes local, POC de GPU e CI). Depende da instalação do ambiente e precisa de proposta e aprovação próprias.
