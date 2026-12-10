@@ -14,14 +14,15 @@ A versão com as regras aprovadas em 2026-12-09 é ``strikes.measured.detect_mat
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Optional, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 from .spotter import EventSpotter, StrikeEvent
 
 SHIRO_MIN_POSE_FRAMES = 15
 AKA_SHIRO_DEDUP_FRAMES = 16
 
-Pose = Optional[Dict[str, Any]]
+Pose = dict[str, Any] | None
 
 
 def detect_match_strikes(
@@ -30,10 +31,10 @@ def detect_match_strikes(
     fps: float,
     start_bound: int,
     end_bound: int,
-    spotter: Optional[EventSpotter] = None,
-) -> List[StrikeEvent]:
+    spotter: EventSpotter | None = None,
+) -> list[StrikeEvent]:
     spotter = spotter or EventSpotter()
-    all_raw: List[StrikeEvent] = list(spotter.detect_strikes(
+    all_raw: list[StrikeEvent] = list(spotter.detect_strikes(
         list(aka_history), fps=fps, start_bound_frame=start_bound, end_bound_frame=end_bound,
         attacker_id="KENSHI_AKA", attacker_name="Kenshi Aka (Vermelho)", filter_out_of_bounds=True,
     ))

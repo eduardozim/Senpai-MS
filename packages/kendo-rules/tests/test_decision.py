@@ -7,7 +7,7 @@ import pytest
 import senpai_kendo_rules as kr
 from senpai_kendo_rules.decision import default_weights_by_strike_type
 
-PERFECT = dict(target_score=1.0, fumikomi_score=1.0, posture_score=1.0, zanshin_score=1.0)
+PERFECT = {"target_score": 1.0, "fumikomi_score": 1.0, "posture_score": 1.0, "zanshin_score": 1.0}
 GLOBAL_ONLY = {"weights": kr.DEFAULT_GLOBAL_WEIGHTS, "min_total_score": 0.65}
 
 

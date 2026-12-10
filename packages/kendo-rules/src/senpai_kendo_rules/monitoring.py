@@ -7,7 +7,7 @@ uma recalibração vira proposta em ``governance.propose`` e exige aprovação h
 from __future__ import annotations
 
 import statistics
-from typing import Iterable, Optional
+from collections.abc import Iterable
 
 from .post_rules import KU_TOTSU_MAAI_3D_THRESHOLD
 
@@ -15,7 +15,7 @@ DEFAULT_MARGIN = 0.05
 
 
 def summarize_ku_totsu(
-    maai_values: Iterable[Optional[float]],
+    maai_values: Iterable[float | None],
     threshold: float = KU_TOTSU_MAAI_3D_THRESHOLD,
     margin: float = DEFAULT_MARGIN,
 ) -> dict:

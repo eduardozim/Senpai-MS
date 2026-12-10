@@ -76,6 +76,7 @@ cd services/ai-engine
 ```
 
 - **Resultado (2026-12-10):** 1.361 testes, com 100% de cobertura em linhas e ramos.
+- **Lint e tipos:** `ruff check .` e `mypy` sem achados (2026-12-10). Configuração em `docs/SETUP.md`, seção 3a.
 - **Imagens de exemplo:** os testes de GPU usam `bus.jpg` e `zidane.jpg`, que vêm com o Ultralytics. Não são dados de Kendo.
 - **Teste de mutação (2026-12-08):** as 4 mutações introduzidas foram detectadas:
   - 33,3 → 33,0 ms por frame;

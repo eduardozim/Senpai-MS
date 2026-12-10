@@ -16,7 +16,8 @@ from __future__ import annotations
 
 import math
 import re
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 import numpy as np
 
@@ -24,7 +25,7 @@ from ..strikes.spotter import EventSpotter, StrikeEvent
 from .diagnosis import build_diagnosis, legacy_lists, load_catalog, modality_meta
 from .modalities import DEFAULT_CADENCE_RANGE, FUMIKOMI_MODALITIES, KIKENTAI_MIN_MEASURED_FRACTION, MODALITIES
 
-Pose = Optional[Mapping[str, Any]]
+Pose = Mapping[str, Any] | None
 History = Sequence[Pose]
 
 MANUAL_SELECT = "MANUAL_SELECT"
@@ -60,23 +61,23 @@ def parse_mmss(value: Any, default: float = 0.0) -> float:
                 return max(0.0, int(parts[0]) * 60.0 + float(parts[1]))
             elif len(parts) == 3:
                 return max(0.0, int(parts[0]) * 3600.0 + int(parts[1]) * 60.0 + float(parts[2]))
-        except Exception:
+        except Exception:  # noqa: BLE001 - fidelidade ao legado: qualquer falha vira o padrão
             return default
     clean = re.sub(r"[^\d.]", "", raw)
     try:
         return max(0.0, float(clean)) if clean else default
-    except Exception:
+    except Exception:  # noqa: BLE001 - fidelidade ao legado: qualquer falha vira o padrão
         return default
 
 
-def strike_frame_and_sec(strike: StrikeEvent, fps: float) -> Tuple[int, float]:
+def strike_frame_and_sec(strike: StrikeEvent, fps: float) -> tuple[int, float]:
     """``_extract_strike_frame_and_sec`` para golpes do detector (sempre com ``impact_frame``)."""
     fps_safe = max(1.0, float(fps or 30.0))
     f_idx = int(strike.impact_frame)
     return f_idx, round(f_idx / fps_safe, 2)
 
 
-def repetition_timeline(strikes: Sequence[StrikeEvent], fps: float) -> List[Dict[str, Any]]:
+def repetition_timeline(strikes: Sequence[StrikeEvent], fps: float) -> list[dict[str, Any]]:
     out = []
     for i, s in enumerate(strikes):
         f_idx, sec = strike_frame_and_sec(s, fps)
@@ -110,11 +111,11 @@ def movement_energy(poses: Sequence[Mapping[str, Any]], keypoints: Sequence[str]
 
 def detect_modality(
     primary: History,
-    secondary: Optional[History],
+    secondary: History | None,
     strike_types: Sequence[str],
     fps: float,
     has_sonkyo: bool = False,
-) -> Tuple[str, float]:
+) -> tuple[str, float]:
     """``detect_training_modality``: (modalidade, confiança escrita à mão, G3)."""
     valid_prim = [p for p in primary if p]
     valid_sec = [p for p in (secondary or []) if p]
@@ -154,7 +155,7 @@ def detect_modality(
 
 # --- Ki-Ken-Tai-Ichi (training_feedback.py) -------------------------------------------------
 
-def _pt(lm: Pose, *names: str) -> Optional[np.ndarray]:
+def _pt(lm: Pose, *names: str) -> np.ndarray | None:
     if not lm:
         return None
     for n in names:
@@ -164,7 +165,7 @@ def _pt(lm: Pose, *names: str) -> Optional[np.ndarray]:
     return None
 
 
-def _torso_length(lm: Pose) -> Optional[float]:
+def _torso_length(lm: Pose) -> float | None:
     sh = [p for p in (_pt(lm, "LEFT_SHOULDER"), _pt(lm, "RIGHT_SHOULDER")) if p is not None]
     hp = [p for p in (_pt(lm, "LEFT_HIP"), _pt(lm, "RIGHT_HIP")) if p is not None]
     if not sh or not hp:
@@ -173,7 +174,7 @@ def _torso_length(lm: Pose) -> Optional[float]:
     return d if d > 1e-4 else None
 
 
-def measure_kikentai(pose_history: History, impact_idx: int, fps: float = 30.0) -> Optional[Tuple[float, float]]:
+def measure_kikentai(pose_history: History, impact_idx: int, fps: float = 30.0) -> tuple[float, float] | None:
     """(diferença pé x espada em ms, nota 0-100) ou None quando não dá para medir."""
     fps = max(1.0, float(fps or 30.0))
     n = len(pose_history)
@@ -216,9 +217,9 @@ def measure_kikentai(pose_history: History, impact_idx: int, fps: float = 30.0) 
 
 # --- Pilares ------------------------------------------------------------------------------------
 
-def _pillar_dict(mov: float, prec: float, const: float, mov_sub: Dict[str, float], prec_sub: Dict[str, float],
-                 const_sub: Dict[str, float], cadence: float, std: float, reps: int,
-                 rep_details: List[Dict[str, Any]], nao_medidos: List[Dict[str, str]]) -> Dict[str, Any]:
+def _pillar_dict(mov: float, prec: float, const: float, mov_sub: dict[str, float], prec_sub: dict[str, float],
+                 const_sub: dict[str, float], cadence: float, std: float, reps: int,
+                 rep_details: list[dict[str, Any]], nao_medidos: list[dict[str, str]]) -> dict[str, Any]:
     """``TrainingPillarMetrics.to_dict`` (sem os apelidos ``forma`` e sem o diagnóstico)."""
     mov_val = mov if (mov is not None and mov > 0) else 0.0
     m = round(float(np.clip(mov_val, 0.0, 100.0)), 1)
@@ -245,9 +246,9 @@ def pillar_metrics(
     strikes: Sequence[StrikeEvent],
     modality_key: str,
     fps: float = 30.0,
-    presence_duration_seconds: Optional[float] = None,
+    presence_duration_seconds: float | None = None,
     frame_offset: int = 0,
-) -> Dict[str, Any]:
+) -> dict[str, Any]:
     """``calculate_pillar_metrics`` com as notas padrão do legado (G2)."""
     valid_poses = [p for p in pose_history if p]
     if not valid_poses:
@@ -279,11 +280,11 @@ def pillar_metrics(
         "amplitude_furikaburi": round(score_amplitude, 1),
     }
 
-    target_scores: List[float] = []
-    kikentai_scores: List[float] = []
-    center_scores: List[float] = []
-    rep_details: List[Dict[str, Any]] = []
-    nao_medidos: List[Dict[str, str]] = []
+    target_scores: list[float] = []
+    kikentai_scores: list[float] = []
+    center_scores: list[float] = []
+    rep_details: list[dict[str, Any]] = []
+    nao_medidos: list[dict[str, str]] = []
     fps_safe = max(1.0, float(fps or 30.0))
     uses_fumikomi = modality_key in FUMIKOMI_MODALITIES
     furi_window = max(3, int(round(0.6 * fps_safe)))
@@ -293,7 +294,7 @@ def pillar_metrics(
         f_impact = int(f_raw or 0) - (frame_offset or 0)
         if not (0 <= f_impact < len(pose_history)) and (0 <= int(f_raw or 0) < len(pose_history)):
             f_impact = int(f_raw or 0)
-        rep: Dict[str, Any] = {"rep": i_st + 1, "tempo_s": round(int(f_raw or 0) / fps_safe, 2)}
+        rep: dict[str, Any] = {"rep": i_st + 1, "tempo_s": round(int(f_raw or 0) / fps_safe, 2)}
         if 0 <= f_impact < len(pose_history):
             lm_imp = pose_history[f_impact]
             if lm_imp and "RIGHT_WRIST" in lm_imp and "NOSE" in lm_imp:
@@ -396,8 +397,8 @@ def pillar_metrics(
                         std_dev_sec, total_reps, rep_details, nao_medidos)
 
 
-def _profile(k_id: str, pillars: Dict[str, Any], strikes: Sequence[StrikeEvent], fps: float, presence_frames: int,
-             presence_seconds: float, intervals: Sequence[Any], reentry_count: int = 0) -> Dict[str, Any]:
+def _profile(k_id: str, pillars: dict[str, Any], strikes: Sequence[StrikeEvent], fps: float, presence_frames: int,
+             presence_seconds: float, intervals: Sequence[Any], reentry_count: int = 0) -> dict[str, Any]:
     """Campos calculados de ``KendokaTrainingProfile.to_dict``."""
     return {
         "kendoka_id": k_id,
@@ -410,7 +411,7 @@ def _profile(k_id: str, pillars: Dict[str, Any], strikes: Sequence[StrikeEvent],
     }
 
 
-def _sorted_kenshis(histories: Mapping[str, History]) -> List[str]:
+def _sorted_kenshis(histories: Mapping[str, History]) -> list[str]:
     return sorted(histories.keys(), key=lambda k: len([p for p in histories[k] if p]), reverse=True)
 
 
@@ -418,16 +419,16 @@ def _sorted_kenshis(histories: Mapping[str, History]) -> List[str]:
 
 def auto_segments(
     primary: History,
-    secondary: Optional[History],
-    indexed_strikes: Sequence[Tuple[int, float, str]],
+    secondary: History | None,
+    indexed_strikes: Sequence[tuple[int, float, str]],
     total_frames: int,
     fps: float,
     has_sonkyo: bool = False,
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     """Caso C de ``segment_training_sequence``: janelas, suavização e fusão pela regra fixa."""
     fps_safe = max(1.0, float(fps or 30.0))
     total_duration_sec = max(1.0, total_frames / fps_safe)
-    raw: List[Dict[str, Any]] = []
+    raw: list[dict[str, Any]] = []
     if total_duration_sec < 20.0:
         key, conf = detect_modality(primary, secondary, [t for _, _, t in indexed_strikes], fps_safe, has_sonkyo)
         return [{"start_frame": 0, "end_frame": total_frames, "start_seconds": 0.0,
@@ -443,10 +444,10 @@ def auto_segments(
         win_sec = 30.0
     win_frames = max(round(win_sec * fps_safe), 15)
 
-    def strikes_in(a: int, b: int) -> List[str]:
+    def strikes_in(a: int, b: int) -> list[str]:
         return [t for f_i, _, t in indexed_strikes if a <= f_i < b or (b == total_frames and f_i == total_frames)]
 
-    windows: List[Dict[str, Any]] = []
+    windows: list[dict[str, Any]] = []
     cur_f = 0
     while cur_f < total_frames:
         nxt_f = min(total_frames, cur_f + win_frames)
@@ -466,7 +467,7 @@ def auto_segments(
             if prev_mod == next_mod and windows[i]["modality_key"] != prev_mod:
                 windows[i]["modality_key"] = prev_mod
 
-    merged: List[Dict[str, Any]] = []
+    merged: list[dict[str, Any]] = []
     for w in windows:
         if not merged or merged[-1]["modality_key"] != w["modality_key"]:
             merged.append(dict(w))
@@ -485,7 +486,7 @@ def auto_segments(
                     "end_timestamp": format_mmss(ef / fps_safe), "modality_key": key, "confidence": conf,
                     "detection_method": AUTO_DETECTED})
 
-    compact: List[Dict[str, Any]] = []
+    compact: list[dict[str, Any]] = []
     for seg in raw:
         if not compact or compact[-1]["modality_key"] != seg["modality_key"]:
             compact.append(seg)
@@ -497,9 +498,9 @@ def auto_segments(
     return compact
 
 
-def _indexed(strikes_map: Mapping[str, Sequence[StrikeEvent]], fps: float) -> Tuple[Dict[str, List[Tuple[int, float, StrikeEvent]]], List[Tuple[int, float, StrikeEvent]]]:
-    by_k: Dict[str, List[Tuple[int, float, StrikeEvent]]] = {}
-    flat: List[Tuple[int, float, StrikeEvent]] = []
+def _indexed(strikes_map: Mapping[str, Sequence[StrikeEvent]], fps: float) -> tuple[dict[str, list[tuple[int, float, StrikeEvent]]], list[tuple[int, float, StrikeEvent]]]:
+    by_k: dict[str, list[tuple[int, float, StrikeEvent]]] = {}
+    flat: list[tuple[int, float, StrikeEvent]] = []
     for k_id, s_list in strikes_map.items():
         rows = [(*strike_frame_and_sec(s, fps), s) for s in s_list]
         by_k[k_id] = rows
@@ -511,10 +512,10 @@ def segment_sequence(
     histories: Mapping[str, History],
     strikes_map: Mapping[str, Sequence[StrikeEvent]],
     fps: float,
-    modality_override: Optional[str] = None,
-    segments_override: Optional[Sequence[Mapping[str, Any]]] = None,
+    modality_override: str | None = None,
+    segments_override: Sequence[Mapping[str, Any]] | None = None,
     has_sonkyo: bool = False,
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     """``segment_training_sequence`` (casos A, B e C) e a avaliação de cada praticante por sessão."""
     fps_safe = max(1.0, float(fps or 30.0))
     total_frames = max(1, max([len(h) for h in histories.values()]) if histories else 1)
@@ -524,7 +525,7 @@ def segment_sequence(
     secondary = histories.get(sorted_k[1], []) if len(sorted_k) > 1 else None
     by_k, flat = _indexed(strikes_map, fps_safe)
 
-    raw: List[Dict[str, Any]] = []
+    raw: list[dict[str, Any]] = []
     if segments_override:
         for spec in segments_override:
             if not isinstance(spec, Mapping):
@@ -571,7 +572,7 @@ def segment_sequence(
         raw = auto_segments(primary, secondary, [(f, sc, st.type) for f, sc, st in flat], total_frames, fps_safe,
                             has_sonkyo)
 
-    out: List[Dict[str, Any]] = []
+    out: list[dict[str, Any]] = []
     for idx_seg, seg in enumerate(raw, start=1):
         sf, ef = int(seg["start_frame"]), int(seg["end_frame"])
         s_sec, e_sec = float(seg["start_seconds"]), float(seg["end_seconds"])
@@ -582,9 +583,9 @@ def segment_sequence(
         for k_id in sorted_k:
             full = histories.get(k_id, [])
             if sf < len(full):
-                k_slice = list(full[sf:min(ef, len(full))])
+                k_slice: list[Pose] = list(full[sf:min(ef, len(full))])
             else:
-                k_slice = [p for p in full if p][:max(1, round(seg_dur * fps_safe))]
+                k_slice = [p for p in full if p][:max(1, round(seg_dur * fps_safe))]  # type: ignore[assignment]
             valid = [p for p in k_slice if p]
             k_strikes = [st for _, sc, st in by_k.get(k_id, [])
                          if s_sec <= sc < e_sec or (idx_seg == len(raw) and abs(sc - e_sec) <= 0.5)]
@@ -622,14 +623,14 @@ def modality_blocks(
     histories: Mapping[str, History],
     strikes_map: Mapping[str, Sequence[StrikeEvent]],
     fps: float,
-) -> List[Dict[str, Any]]:
+) -> list[dict[str, Any]]:
     """``build_modality_blocks``: sessões agrupadas por modalidade, praticante a praticante."""
     if not sub_sessions:
         return []
     fps_safe = max(1.0, float(fps or 30.0))
     sorted_k = _sorted_kenshis(histories)
     by_k, _ = _indexed(strikes_map, fps_safe)
-    grouped: Dict[str, List[Mapping[str, Any]]] = {}
+    grouped: dict[str, list[Mapping[str, Any]]] = {}
     for ss in sub_sessions:
         grouped.setdefault(ss["modality_key"], []).append(ss)
 
@@ -647,16 +648,16 @@ def modality_blocks(
         kendokas = []
         for k_id in sorted_k:
             full = histories.get(k_id, [])
-            concat: List[Pose] = []
-            k_strikes: List[StrikeEvent] = []
-            frames_iv: List[Tuple[int, int]] = []
+            concat: list[Pose] = []
+            k_strikes: list[StrikeEvent] = []
+            frames_iv: list[tuple[int, int]] = []
             pres = 0.0
             for ss in ss_list:
                 sf, ef = ss["start_frame"], ss["end_frame"]
                 if sf < len(full):
-                    sl = list(full[sf:min(ef, len(full))])
+                    sl: list[Pose] = list(full[sf:min(ef, len(full))])
                 else:
-                    sl = [p for p in full if p][:max(1, round(ss["duration_seconds"] * fps_safe))]
+                    sl = [p for p in full if p][:max(1, round(ss["duration_seconds"] * fps_safe))]  # type: ignore[assignment]
                 concat.extend(sl)
                 frames_iv.append((sf, ef))
                 valid_sl = [p for p in sl if p]
@@ -691,8 +692,8 @@ def modality_blocks(
 
 # --- Sessão inteira -----------------------------------------------------------------------------
 
-def _feedback(pillars: Mapping[str, Any], modality_key: Optional[str],
-              catalog: Sequence[Mapping[str, Any]]) -> Dict[str, Any]:
+def _feedback(pillars: Mapping[str, Any], modality_key: str | None,
+              catalog: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     """``generate_pedagogical_feedback``: as três listas do perfil e o diagnóstico completo."""
     diag = build_diagnosis(pillars, modality_key, modality_meta(modality_key), catalog)
     strengths, improvements, exercises = legacy_lists(diag)
@@ -704,11 +705,11 @@ def analyze_session_legacy(
     histories: Mapping[str, History],
     strikes_map: Mapping[str, Sequence[StrikeEvent]],
     fps: float,
-    modality_override: Optional[str] = None,
-    segments_override: Optional[Sequence[Mapping[str, Any]]] = None,
-    kenshis_metadata: Optional[Sequence[Mapping[str, Any]]] = None,
-    catalog: Optional[Sequence[Mapping[str, Any]]] = None,
-) -> Dict[str, Any]:
+    modality_override: str | None = None,
+    segments_override: Sequence[Mapping[str, Any]] | None = None,
+    kenshis_metadata: Sequence[Mapping[str, Any]] | None = None,
+    catalog: Sequence[Mapping[str, Any]] | None = None,
+) -> dict[str, Any]:
     """``analyze_multi_session`` sem classificador treinado (``model_prediction=None``).
 
     ``catalog``: exercícios do diagnóstico; padrão: o catálogo do pacote (cópia do legado).
@@ -764,22 +765,23 @@ def analyze_session_legacy(
 def analyze_training_legacy(
     histories: Mapping[str, History],
     fps: float,
-    modality_override: Optional[str] = None,
-    segments_override: Optional[Sequence[Mapping[str, Any]]] = None,
-    kenshis_metadata: Optional[Sequence[Mapping[str, Any]]] = None,
-    spotter: Optional[EventSpotter] = None,
-    catalog: Optional[Sequence[Mapping[str, Any]]] = None,
-) -> Dict[str, Any]:
+    modality_override: str | None = None,
+    segments_override: Sequence[Mapping[str, Any]] | None = None,
+    kenshis_metadata: Sequence[Mapping[str, Any]] | None = None,
+    spotter: EventSpotter | None = None,
+    catalog: Sequence[Mapping[str, Any]] | None = None,
+) -> dict[str, Any]:
     """Golpes de cada praticante e análise da sessão, como em ``_finish_training_analysis``.
 
     Devolve a análise e os golpes, em ordem de impacto (``repetitions``).
     """
     spotter = spotter or EventSpotter()
-    strikes_by: Dict[str, List[StrikeEvent]] = {}
+    strikes_by: dict[str, list[StrikeEvent]] = {}
     for k_id, hist in histories.items():
         if len([p for p in hist if p]) < MIN_VALID_POSES:
             continue
-        strikes_by[k_id] = spotter.detect_strikes(list(hist), fps=fps, attacker_id=k_id, attacker_name=k_id,
+        strikes_by[k_id] = spotter.detect_strikes(list(hist), fps=fps,  # type: ignore[arg-type]  # só leitura
+                                                  attacker_id=k_id, attacker_name=k_id,
                                                   filter_out_of_bounds=False)
     analysis = analyze_session_legacy(histories, strikes_by, fps, modality_override, segments_override,
                                       kenshis_metadata, catalog)

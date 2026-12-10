@@ -23,20 +23,17 @@ Achados preservados neste modo (veja ``reid.measured``):
   mesmo objeto sob dois IDs).
 """
 
+from typing import Any
+
 import numpy as np
-from typing import Dict, Any, List, Optional, Tuple
 from scipy.optimize import linear_sum_assignment
 
-from .signature import (
-    KenshiAppearanceSignature,
-    KenshiAppearanceSnapshot,
-    KenshiReIDExtractor
-)
+from .signature import KenshiAppearanceSignature, KenshiAppearanceSnapshot, KenshiReIDExtractor
 
 
 class TrainingTrackState:
     """Representa a máquina de estados e histórico de um Kenshi no treinamento."""
-    def __init__(self, kenshi_id: str, initial_landmarks: Dict[str, Any], initial_frame_idx: int, is_confirmed: bool = True):
+    def __init__(self, kenshi_id: str, initial_landmarks: dict[str, Any], initial_frame_idx: int, is_confirmed: bool = True):
         self.kenshi_id = kenshi_id # ex: "KENSHI_01" ou "TENTATIVE_X"
         self.display_name = f"Kenshi {kenshi_id.replace('KENSHI_', '')}" if not kenshi_id.startswith("TENTATIVE") else "Detectando..."
         self.status = "ACTIVE" # "ACTIVE", "LOST", "DORMANT"
@@ -47,8 +44,8 @@ class TrainingTrackState:
         self.last_seen_frame = initial_frame_idx
 
         # Histórico temporal alinhado ao frame do vídeo (None quando fora de cena)
-        self.history: List[Optional[Dict[str, Any]]] = []
-        self.presence_mask: List[bool] = [] # True se presente no frame, False se ausente
+        self.history: list[dict[str, Any] | None] = []
+        self.presence_mask: list[bool] = [] # True se presente no frame, False se ausente
 
         # Últimas coordenadas conhecidas
         self.last_center_x, self.last_center_y = self._get_center(initial_landmarks)
@@ -59,15 +56,15 @@ class TrainingTrackState:
         # Assinatura de Re-ID
         self.signature = KenshiAppearanceSignature(kenshi_id)
         self.reentry_count = 0
-        self.last_reentry_frame: Optional[int] = None
+        self.last_reentry_frame: int | None = None
         self.reid_match_confidence: float = 1.0
 
         # Histórico de intervalos de presença: [(frame_in, frame_out), ...]
-        self.presence_intervals: List[Tuple[int, int]] = []
-        self._current_interval_start: Optional[int] = initial_frame_idx if is_confirmed else None
+        self.presence_intervals: list[tuple[int, int]] = []
+        self._current_interval_start: int | None = initial_frame_idx if is_confirmed else None
 
     @staticmethod
-    def _get_center(landmarks: Dict[str, Any]) -> Tuple[float, float]:
+    def _get_center(landmarks: dict[str, Any]) -> tuple[float, float]:
         l_hip = landmarks.get("LEFT_HIP")
         r_hip = landmarks.get("RIGHT_HIP")
         if l_hip and r_hip:
@@ -77,7 +74,7 @@ class TrainingTrackState:
             return nose["x"], nose["y"]
         return 0.5, 0.5
 
-    def update_active(self, landmarks: Dict[str, Any], snap: Optional[KenshiAppearanceSnapshot], frame_idx: int):
+    def update_active(self, landmarks: dict[str, Any], snap: KenshiAppearanceSnapshot | None, frame_idx: int):
         """Atualiza estado ativo do Kenshi com amortecimento de velocidade para evitar picos por jitter."""
         cx, cy = self._get_center(landmarks)
         if self.last_center_x is not None:  # pragma: no branch - sempre definido no __init__
@@ -150,18 +147,18 @@ class TrainingMultiKenshiTracker:
         self.reid_threshold = reid_similarity_threshold
         self.min_hits = min_hits
 
-        self.tracks: Dict[str, TrainingTrackState] = {} # Apenas tracks confirmados (KENSHI_XX)
-        self.tentative_tracks: List[TrainingTrackState] = [] # Tracks provisórios em validação
+        self.tracks: dict[str, TrainingTrackState] = {} # Apenas tracks confirmados (KENSHI_XX)
+        self.tentative_tracks: list[TrainingTrackState] = [] # Tracks provisórios em validação
         self.next_kenshi_num = 1
         self.tentative_counter = 0
         self.frame_idx = 0
 
         # Galeria persistente de Kenshis dormentes que já passaram pelo treino
-        self.dormant_gallery: Dict[str, KenshiAppearanceSignature] = {}
+        self.dormant_gallery: dict[str, KenshiAppearanceSignature] = {}
 
         # Estatísticas da sessão
         self.total_reidentifications = 0
-        self.reidentification_events: List[Dict[str, Any]] = []
+        self.reidentification_events: list[dict[str, Any]] = []
 
     def _allocate_kenshi_id(self) -> str:
         k_id = f"KENSHI_{self.next_kenshi_num:02d}"
@@ -170,9 +167,9 @@ class TrainingMultiKenshiTracker:
 
     def process_frame(
         self,
-        candidates: List[Dict[str, Any]],
-        frame: Optional[np.ndarray] = None
-    ) -> Dict[str, Optional[Dict[str, Any]]]:
+        candidates: list[dict[str, Any]],
+        frame: np.ndarray | None = None
+    ) -> dict[str, dict[str, Any] | None]:
         """
         Processa candidatos detectados no frame atual através de cascata hierárquica:
         1. Associação espacial direta com tracks ATIVOS (Hungarian algorithm).
@@ -182,14 +179,14 @@ class TrainingMultiKenshiTracker:
         5. Atualização de históricos alinhados e desduplicação espacial.
         """
         self.frame_idx += 1
-        current_frame_results: Dict[str, Optional[Dict[str, Any]]] = {}
+        current_frame_results: dict[str, dict[str, Any] | None] = {}
 
-        cand_snapshots: List[Optional[KenshiAppearanceSnapshot]] = [None] * len(candidates)
+        cand_snapshots: list[KenshiAppearanceSnapshot | None] = [None] * len(candidates)
 
         def _get_snapshot(c_i: int) -> KenshiAppearanceSnapshot:
             if cand_snapshots[c_i] is None:
                 cand_snapshots[c_i] = KenshiReIDExtractor.extract_snapshot(frame, candidates[c_i])
-            return cand_snapshots[c_i]
+            return cand_snapshots[c_i]  # type: ignore[return-value]  # preenchido na linha acima
 
         cand_centers = [TrainingTrackState._get_center(lm) for lm in candidates]
 
@@ -296,7 +293,7 @@ class TrainingMultiKenshiTracker:
         # ---------------------------------------------------------------------
         # FASE 4: Gestão de Candidatos Não Associados & Tracks Tentative (Anti-Fantasmas)
         # ---------------------------------------------------------------------
-        new_tentatives: List[TrainingTrackState] = []
+        new_tentatives: list[TrainingTrackState] = []
         for c_idx in still_unmatched:
             cx, cy = cand_centers[c_idx]
             cand_lm = candidates[c_idx]
@@ -370,10 +367,10 @@ class TrainingMultiKenshiTracker:
         for track in self.tracks.values():
             track.finalize(total_frames)
 
-    def get_session_summary(self) -> Dict[str, Any]:
+    def get_session_summary(self) -> dict[str, Any]:
         """Gera sumário completo dos Kenshis confirmados no treinamento."""
         kenshis_data = []
-        for t_id, track in self.tracks.items():
+        for track in self.tracks.values():
             presence_frames = sum(1 for p in track.presence_mask if p)
             kenshis_data.append({
                 "kenshi_id": track.kenshi_id,

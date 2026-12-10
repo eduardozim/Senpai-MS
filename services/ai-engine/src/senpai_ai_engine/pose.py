@@ -15,9 +15,10 @@ from __future__ import annotations
 
 import hashlib
 import json
+from collections.abc import Sequence
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Sequence
+from typing import Any, cast
 
 from senpai_schemas import COCO17_KEYPOINTS, Keypoint, ModelInfo, Person, PoseFrame
 
@@ -38,7 +39,7 @@ class ModelManifest:
     head: str
 
     @classmethod
-    def load(cls, manifest_path: str | Path) -> "ModelManifest":
+    def load(cls, manifest_path: str | Path) -> ModelManifest:
         path = Path(manifest_path)
         data = json.loads(path.read_text(encoding="utf-8"))
         return cls(
@@ -98,7 +99,8 @@ def result_to_pose_frame(
             Keypoint(name, float(px) / w, float(py) / h, float(conf))
             for name, (px, py, conf) in zip(COCO17_KEYPOINTS, person)
         )
-        persons.append(Person(i, float(scores[i]), tuple(float(v) for v in xyxyn[i]), keypoints))
+        box = cast("tuple[float, float, float, float]", tuple(float(v) for v in xyxyn[i]))
+        persons.append(Person(i, float(scores[i]), box, keypoints))
     return PoseFrame(source_id, frame_index, float(timestamp_ms), int(w), int(h), model_info, tuple(persons))
 
 
@@ -135,7 +137,7 @@ class Yolo26PoseEstimator:
         verify_architecture(model, self.manifest)
         model.to(device)
         if self.half:
-            model.model.half()
+            model.model.half()  # type: ignore[union-attr]  # o ultralytics anota str | None; carregado é nn.Module
         self.model = model
         self.model(np.zeros(WARMUP_SHAPE, dtype=np.uint8), device=device, verbose=False)
 

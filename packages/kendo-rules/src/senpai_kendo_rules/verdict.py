@@ -17,7 +17,8 @@ As funções de paridade com o legado (``decide_strike``, ``evaluate_strike``) n
 
 from __future__ import annotations
 
-from typing import Any, Mapping, Optional
+from collections.abc import Mapping
+from typing import Any
 
 from .decision import (
     DEFAULT_ELIMINATORY_PILLARS,
@@ -45,17 +46,17 @@ DEFAULT_APPROXIMATED: tuple[str, ...] = ("zanshin",)
 
 def evaluate_measured_strike(
     profile: Mapping[str, Any],
-    target_score: Optional[float],
-    fumikomi_score: Optional[float],
-    posture_score: Optional[float],
-    zanshin_score: Optional[float],
-    hasuji_score: Optional[float],
-    seme_score: Optional[float] = None,
-    strike_type: Optional[str] = "MEN",
+    target_score: float | None,
+    fumikomi_score: float | None,
+    posture_score: float | None,
+    zanshin_score: float | None,
+    hasuji_score: float | None,
+    seme_score: float | None = None,
+    strike_type: str | None = "MEN",
     is_ku_totsu: bool = False,
-    suppressed_by: Optional[str] = None,
+    suppressed_by: str | None = None,
     is_contact_range: bool = True,
-    platt: Optional[PlattParams] = None,
+    platt: PlattParams | None = None,
     approximated: tuple[str, ...] = DEFAULT_APPROXIMATED,
 ) -> dict[str, Any]:
     """Avalia um golpe em que ``None`` significa "não medido"."""

@@ -18,16 +18,18 @@ Diferenças:
 
 from __future__ import annotations
 
+import itertools
 import queue
 import threading
+from collections.abc import Iterator
 from dataclasses import dataclass, field
 from statistics import median
-from typing import Any, Iterator, List, Optional, Tuple
+from typing import Any, Self
 
 import cv2
 import numpy as np
 
-from .cancel import CancelToken, Cancelled, is_cancelled
+from .cancel import Cancelled, CancelToken, is_cancelled
 from .source import (
     TIMESTAMPS_FROM_CONTAINER_FPS,
     CaptureFactory,
@@ -60,21 +62,21 @@ class Frame:
 @dataclass(frozen=True)
 class ReadReport:
     status: str                             # COMPLETO, INCOMPLETO ou CANCELADO
-    reason: Optional[str]
+    reason: str | None
     frames_kept: int                        # frames entregues
-    frames_consumed: Optional[int]          # decodificados ou pulados (inclui frame_step); None se cancelado
-    container_frame_count: Optional[int]
+    frames_consumed: int | None          # decodificados ou pulados (inclui frame_step); None se cancelado
+    container_frame_count: int | None
     frame_step: int
-    fps: Optional[float]                    # dos frames entregues; None com um frame sem fps no arquivo
-    fps_source: Optional[str]               # "instantes" ou "fps_do_arquivo"
-    container_fps: Optional[float]
+    fps: float | None                    # dos frames entregues; None com um frame sem fps no arquivo
+    fps_source: str | None               # "instantes" ou "fps_do_arquivo"
+    container_fps: float | None
     variable_fps: bool
-    first_timestamp_ms: Optional[float]
-    last_timestamp_ms: Optional[float]
+    first_timestamp_ms: float | None
+    last_timestamp_ms: float | None
 
 
-def measure_fps(timestamps: List[float], container_fps: Optional[float], frame_step: int,
-                source_kind: str) -> Tuple[Optional[float], Optional[str], bool]:
+def measure_fps(timestamps: list[float], container_fps: float | None, frame_step: int,
+                source_kind: str) -> tuple[float | None, str | None, bool]:
     """fps dos frames entregues, origem do valor e se o fps é variável."""
     if source_kind == TIMESTAMPS_FROM_CONTAINER_FPS:
         return container_fps / frame_step, "fps_do_arquivo", False  # type: ignore[operator]
@@ -82,7 +84,7 @@ def measure_fps(timestamps: List[float], container_fps: Optional[float], frame_s
         if container_fps is None:
             return None, None, False
         return container_fps / frame_step, "fps_do_arquivo", False
-    intervals = [b - a for a, b in zip(timestamps, timestamps[1:])]
+    intervals = [b - a for a, b in itertools.pairwise(timestamps)]
     mid = median(intervals)
     variable = max(abs(d - mid) for d in intervals) > VFR_TOLERANCE * mid
     fps = 1000.0 * (len(timestamps) - 1) / (timestamps[-1] - timestamps[0])
@@ -98,7 +100,7 @@ class VideoReader:
         batch_size: int = 64,
         frame_step: int = 1,
         max_queue: int = 4,
-        cancel: Optional[CancelToken] = None,
+        cancel: CancelToken | None = None,
         capture_factory: CaptureFactory = _default_capture,
     ):
         if batch_size < 1 or frame_step < 1 or max_queue < 1:
@@ -109,15 +111,15 @@ class VideoReader:
         self.batch_size = batch_size
         self.frame_step = frame_step
         self.cancel = cancel
-        self._queue: "queue.Queue[Tuple[str, Any]]" = queue.Queue(maxsize=max_queue)
+        self._queue: queue.Queue[tuple[str, Any]] = queue.Queue(maxsize=max_queue)
         self._stop = threading.Event()
-        self._thread: Optional[threading.Thread] = None
-        self._timestamps: List[float] = []
-        self.report: Optional[ReadReport] = None
+        self._thread: threading.Thread | None = None
+        self._timestamps: list[float] = []
+        self.report: ReadReport | None = None
 
     # --- thread de leitura ---------------------------------------------------------------
 
-    def _put(self, item: Tuple[str, Any]) -> None:
+    def _put(self, item: tuple[str, Any]) -> None:
         while not self._stop.is_set():
             try:
                 self._queue.put(item, timeout=QUEUE_POLL_S)
@@ -125,7 +127,7 @@ class VideoReader:
             except queue.Full:
                 continue
 
-    def _timestamp(self, cap: Any, index: int, previous: Optional[float]) -> float:
+    def _timestamp(self, cap: Any, index: int, previous: float | None) -> float:
         if self.metadata.timestamp_source == TIMESTAMPS_FROM_CONTAINER_FPS:
             return index * 1000.0 / self.metadata.container_fps  # type: ignore[operator]
         ts = float(cap.get(cv2.CAP_PROP_POS_MSEC))
@@ -138,8 +140,8 @@ class VideoReader:
         try:
             cap = open_capture(self._path, self._factory)
             index = 0
-            previous: Optional[float] = None
-            batch: List[Frame] = []
+            previous: float | None = None
+            batch: list[Frame] = []
             while not self._stop.is_set() and not is_cancelled(self.cancel):
                 ok, image = cap.read()
                 if not ok or image is None:
@@ -166,7 +168,7 @@ class VideoReader:
 
     # --- quem lê -------------------------------------------------------------------------
 
-    def _finish(self, status: str, reason: Optional[str], consumed: Optional[int]) -> None:
+    def _finish(self, status: str, reason: str | None, consumed: int | None) -> None:
         fps, fps_source, variable = measure_fps(
             self._timestamps, self.metadata.container_fps, self.frame_step, self.metadata.timestamp_source
         )
@@ -190,7 +192,7 @@ class VideoReader:
             self._finish(CANCELADO, "cancelado", None)
             raise Cancelled(len(self._timestamps))
 
-    def batches(self) -> Iterator[List[Frame]]:
+    def batches(self) -> Iterator[list[Frame]]:
         if self._thread is not None:
             raise RuntimeError("VideoReader é de uso único")
         self._thread = threading.Thread(target=self._worker, daemon=True, name="senpai-video-reader")
@@ -231,14 +233,14 @@ class VideoReader:
         if self._thread is not None:
             self._thread.join(JOIN_TIMEOUT_S)
 
-    def __enter__(self) -> "VideoReader":
+    def __enter__(self) -> Self:
         return self
 
-    def __exit__(self, *exc: Any) -> None:
+    def __exit__(self, *exc: object) -> None:
         self.close()
 
 
-def read_all(source: PathLike, **kwargs: Any) -> Tuple[List[Frame], ReadReport]:
+def read_all(source: PathLike, **kwargs: Any) -> tuple[list[Frame], ReadReport]:
     """Conveniência para vídeos curtos (testes): todos os frames e o relatório."""
     with VideoReader(source, **kwargs) as reader:
         frames = [f for batch in reader.batches() for f in batch]

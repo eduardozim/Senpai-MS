@@ -19,42 +19,41 @@ qualquer que seja a resolução do vídeo; a projeção dura até ``track_buffer
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Mapping, Sequence
-
-from ..origin import CARRIED, INTERPOLATED, OBSERVED, PERSISTED, SYNTHESIZED, is_point
+from typing import Any
 
 import cv2
 import numpy as np
-from typing import Dict, Any, List, Tuple, Optional
 
+from ..origin import CARRIED, INTERPOLATED, OBSERVED, PERSISTED, SYNTHESIZED, is_point
 from .shinai import ShinaiTracker
 
 
 class CombatantProfile:
-    def __init__(self, combatant_id: str, name: str, color_bgr: Tuple[int, int, int]):
+    def __init__(self, combatant_id: str, name: str, color_bgr: tuple[int, int, int]):
         self.id = combatant_id       # "KENSHI_AKA" ou "KENSHI_SHIRO"
         self.name = name             # "Kenshi Aka (Vermelho)" ou "Kenshi Shiro (Branco)"
         self.color_bgr = color_bgr   # (B, G, R)
-        self.last_center_x: Optional[float] = None
-        self.last_center_y: Optional[float] = None
-        self.last_bbox: Optional[Tuple[float, float, float, float]] = None # (xmin, ymin, xmax, ymax)
-        self.last_valid_landmarks: Optional[Dict[str, Any]] = None
-        self.history: List[Optional[Dict[str, Any]]] = []
-        self.shinai: Optional[Dict[str, Any]] = None
-        self.facing: Optional[str] = None
+        self.last_center_x: float | None = None
+        self.last_center_y: float | None = None
+        self.last_bbox: tuple[float, float, float, float] | None = None # (xmin, ymin, xmax, ymax)
+        self.last_valid_landmarks: dict[str, Any] | None = None
+        self.history: list[dict[str, Any] | None] = []
+        self.shinai: dict[str, Any] | None = None
+        self.facing: str | None = None
 
         # Predição de Movimento e Resiliência Temporal (Filtro Inercial / Kalman simplificado)
         self.vx: float = 0.0
         self.vy: float = 0.0
-        self.pred_x: Optional[float] = None
-        self.pred_y: Optional[float] = None
+        self.pred_x: float | None = None
+        self.pred_y: float | None = None
         self.occluded_frames: int = 0
         self.is_locked: bool = False
         # Pontos copiados do frame anterior na última atualização (não existe no legado).
-        self.last_carried: Tuple[str, ...] = ()
+        self.last_carried: tuple[str, ...] = ()
 
-    def update(self, landmarks: Optional[Dict[str, Any]]):
+    def update(self, landmarks: dict[str, Any] | None):
         self.last_carried = ()
         if landmarks:
             cx, cy, bbox = CombatantTracker.extract_bbox_and_center(landmarks)
@@ -116,7 +115,7 @@ class CombatantProfile:
                 self.pred_y = float(np.clip(self.pred_y + self.vy * 0.70, 0.0, 1.0))
             self.history.append(None)
 
-    def get_persisted_landmarks(self, max_gap: int = 6) -> Optional[Dict[str, Any]]:
+    def get_persisted_landmarks(self, max_gap: int = 6) -> dict[str, Any] | None:
         """
         Retorna landmarks persistidos/projetados inercialmente durante pequenas falhas
         temporárias de detecção (motion blur, oclusão parcial temporária de até max_gap frames).
@@ -129,7 +128,7 @@ class CombatantProfile:
             decay = 0.85 ** self.occluded_frames
             dx = self.vx * decay
             dy = self.vy * decay
-            projected: Dict[str, Any] = {}
+            projected: dict[str, Any] = {}
             for k, v in self.last_valid_landmarks.items():
                 if isinstance(v, dict) and "x" in v and "y" in v:
                     p_copy = dict(v)
@@ -159,7 +158,7 @@ class CombatantTracker:
         max_foreground_scale_ratio: float = 1.38,
         ground_line_tolerance: float = 0.14,
         invert_assignment: bool = False,
-        shiaijo_polygon: Optional[List[Tuple[float, float]]] = None,
+        shiaijo_polygon: list[tuple[float, float]] | None = None,
         min_kenshi_score: float = 0.25,
         track_buffer: int = 60,
         lock_tracks: bool = True
@@ -201,7 +200,7 @@ class CombatantTracker:
         self.ref_ground_y = 0.78
         self.ref_shoulder_width = 0.12
         # Rastreamento formal dos 3 Shinpans (Árbitros)
-        self.shinpans: Dict[str, Optional[Dict[str, Any]]] = {
+        self.shinpans: dict[str, dict[str, Any] | None] = {
             "SHINPAN_LEFT": None,
             "SHINPAN_CENTER": None,
             "SHINPAN_RIGHT": None
@@ -227,7 +226,7 @@ class CombatantTracker:
         return res >= 0
 
     @staticmethod
-    def detect_red_flag_score(frame: Optional[np.ndarray], landmarks: Optional[Dict[str, Any]]) -> float:
+    def detect_red_flag_score(frame: np.ndarray | None, landmarks: dict[str, Any] | None) -> float:
         """
         Analisa a presença da fita vermelha (Aka Tasuki) nas costas/tronco do praticante.
         Retorna score de 0.0 a 1.0 (densidade de vermelho na ROI dorsal).
@@ -282,7 +281,7 @@ class CombatantTracker:
         return score
 
     @staticmethod
-    def extract_bbox_and_center(landmarks: Optional[Dict[str, Any]]) -> Tuple[float, float, Tuple[float, float, float, float]]:
+    def extract_bbox_and_center(landmarks: dict[str, Any] | None) -> tuple[float, float, tuple[float, float, float, float]]:
         """Extrai centro (cx, cy) e bounding box normalizado (xmin, ymin, xmax, ymax)."""
         if not landmarks:
             return 0.5, 0.5, (0.4, 0.4, 0.6, 0.6)
@@ -301,9 +300,9 @@ class CombatantTracker:
 
     @staticmethod
     def interpolate_missing_poses(
-        timeline: List[Optional[Dict[str, Any]]],
+        timeline: list[dict[str, Any] | None],
         max_gap: int = 10
-    ) -> List[Optional[Dict[str, Any]]]:
+    ) -> list[dict[str, Any] | None]:
         """Interpola linearmente poses e membros ausentes em gaps temporários."""
         n = len(timeline)
         result = list(timeline)
@@ -320,7 +319,7 @@ class CombatantTracker:
                     if p1 and p2:
                         for mid in range(prev_idx + 1, next_idx):
                             alpha = (mid - prev_idx) / float(next_idx - prev_idx)
-                            interp: Dict[str, Any] = {}
+                            interp: dict[str, Any] = {}
                             all_keys = set(p1.keys()).union(set(p2.keys()))
                             for k in all_keys:
                                 pt1 = p1.get(k)
@@ -347,7 +346,7 @@ class CombatantTracker:
         return result
 
     @staticmethod
-    def get_skeleton_metrics(landmarks: Dict[str, Any]) -> Dict[str, float]:
+    def get_skeleton_metrics(landmarks: dict[str, Any]) -> dict[str, float]:
         """Calcula métricas de escala, altura, área e linha dos pés de um conjunto de landmarks."""
         _, _, (xmin, ymin, xmax, ymax) = CombatantTracker.extract_bbox_and_center(landmarks)
         w = max(0.01, xmax - xmin)
@@ -382,7 +381,7 @@ class CombatantTracker:
             "ymax": ymax
         }
 
-    def compute_kenshi_feature_score(self, landmarks: Optional[Dict[str, Any]], frame: Optional[np.ndarray] = None) -> float:
+    def compute_kenshi_feature_score(self, landmarks: dict[str, Any] | None, frame: np.ndarray | None = None) -> float:
         """
         Calcula a probabilidade (0.0 a 1.0) de um esqueleto detectado ser um Kenshi (lutador)
         em vez de um Shinpan (árbitro de Kendo segurando bandeiras) ou espectador ao fundo.
@@ -390,7 +389,7 @@ class CombatantTracker:
         if not landmarks:
             return 0.0
 
-        cx, cy, (xmin, ymin, xmax, ymax) = CombatantTracker.extract_bbox_and_center(landmarks)
+        cx, _cy, (_xmin, ymin, _xmax, ymax) = CombatantTracker.extract_bbox_and_center(landmarks)
         h = max(0.01, ymax - ymin)
         m = self.get_skeleton_metrics(landmarks)
         score = 0.35
@@ -422,9 +421,8 @@ class CombatantTracker:
 
         # 4. Elevação de braços para corte (Furikaburi / Shinai elevado)
         r_sh = landmarks.get("RIGHT_SHOULDER")
-        if r_wrist and r_sh and "y" in r_wrist and "y" in r_sh:
-            if r_wrist["y"] <= r_sh["y"]:
-                score += 0.25
+        if r_wrist and r_sh and "y" in r_wrist and "y" in r_sh and r_wrist["y"] <= r_sh["y"]:
+            score += 0.25
 
         # 5. Flexão de joelhos / Agachamento de Sonkyō
         r_hip = landmarks.get("RIGHT_HIP")
@@ -437,7 +435,7 @@ class CombatantTracker:
 
         return float(np.clip(score, 0.0, 1.0))
 
-    def calibrate_main_plane(self, candidate_poses: List[Dict[str, Any]]):
+    def calibrate_main_plane(self, candidate_poses: list[dict[str, Any]]):
         """Calibra as métricas de referência do Plano Principal com base nas poses dos dois lutadores."""
         if not candidate_poses:
             return
@@ -456,7 +454,7 @@ class CombatantTracker:
         self.ref_shoulder_width = float(np.mean([m["shoulder_width"] for m in valid_metrics]))
         self.is_calibrated = True
 
-    def classify_shinpan(self, landmarks: Optional[Dict[str, Any]], frame: Optional[np.ndarray] = None) -> Tuple[bool, str, float]:
+    def classify_shinpan(self, landmarks: dict[str, Any] | None, frame: np.ndarray | None = None) -> tuple[bool, str, float]:
         """
         Identifica se um esqueleto detectado pertence a um dos 3 Shinpans (árbitros oficiais).
         Critérios:
@@ -517,9 +515,8 @@ class CombatantTracker:
         confidence = 0.0
         # No miolo de combate central (área dos lutadores com solo normal),
         # um indivíduo só pode ser árbitro se explicitamente tiver cabeça descoberta E mãos afastadas com bandeiras
-        if (0.22 < cx < 0.78) and m["ground_y"] > 0.66:
-            if not has_exposed_ears or not is_hands_apart:
-                return False, "NONE", 0.0
+        if (0.22 < cx < 0.78) and m["ground_y"] > 0.66 and (not has_exposed_ears or not is_hands_apart):
+            return False, "NONE", 0.0
 
         if is_shinpan_zone:
             confidence += 0.35
@@ -531,9 +528,10 @@ class CombatantTracker:
             confidence += 0.20
 
         # Posição lateral típica dos 2 árbitros de borda (triângulo da FIK)
-        if (0.10 <= cx <= 0.22 or 0.78 <= cx <= 0.90):
-            if is_hands_apart and (has_exposed_ears or has_flag_colors or m["ground_y"] >= 0.80):
-                confidence = max(confidence, 0.85)
+        if (0.10 <= cx <= 0.22 or 0.78 <= cx <= 0.90) and (
+            is_hands_apart and (has_exposed_ears or has_flag_colors or m["ground_y"] >= 0.80)
+        ):
+            confidence = max(confidence, 0.85)
 
         if confidence >= 0.50:
             if is_left_perimeter:
@@ -551,7 +549,7 @@ class CombatantTracker:
         """Alias ergonômico para tracking_state."""
         return self.tracking_state
 
-    def classify_plane(self, landmarks: Optional[Dict[str, Any]], frame: Optional[np.ndarray] = None) -> Tuple[str, float, str]:
+    def classify_plane(self, landmarks: dict[str, Any] | None, frame: np.ndarray | None = None) -> tuple[str, float, str]:
         """Classifica um esqueleto em MAIN_PLANE, BACKGROUND, FOREGROUND_OCCLUDER ou SHINPAN."""
         if not landmarks:
             return "INVALID", 0.0, "Sem landmarks válidos"
@@ -600,9 +598,9 @@ class CombatantTracker:
 
     def select_best_combatant_pair(
         self,
-        candidates: List[Dict[str, Any]],
-        frame: Optional[np.ndarray] = None
-    ) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]], List[Dict[str, Any]]]:
+        candidates: list[dict[str, Any]],
+        frame: np.ndarray | None = None
+    ) -> tuple[dict[str, Any] | None, dict[str, Any] | None, list[dict[str, Any]]]:
         """Seleciona com máxima precisão o par (Kenshi_Left, Kenshi_Right) dentre múltiplos candidatos."""
         if not candidates:
             return None, None, []
@@ -711,10 +709,10 @@ class CombatantTracker:
 
     def associate_and_filter(
         self,
-        frame_landmarks_list: List[Dict[str, Any]],
-        frame: Optional[np.ndarray] = None,
+        frame_landmarks_list: list[dict[str, Any]],
+        frame: np.ndarray | None = None,
         return_persisted: bool = False
-    ) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]], List[Dict[str, Any]]]:
+    ) -> tuple[dict[str, Any] | None, dict[str, Any] | None, list[dict[str, Any]]]:
         """
         Associa os 2 Kenshis principais com imunidade a inversões e ancoragem do Shinai.
 
@@ -724,10 +722,10 @@ class CombatantTracker:
 
     def _associate(
         self,
-        frame_landmarks_list: List[Dict[str, Any]],
-        frame: Optional[np.ndarray] = None,
+        frame_landmarks_list: list[dict[str, Any]],
+        frame: np.ndarray | None = None,
         return_persisted: bool = False
-    ) -> Tuple[Optional[Dict[str, Any]], Optional[Dict[str, Any]], List[Dict[str, Any]]]:
+    ) -> tuple[dict[str, Any] | None, dict[str, Any] | None, list[dict[str, Any]]]:
         def _wrap_result(a_res, s_res, d_res):
             if not return_persisted:
                 return a_res, s_res, d_res
@@ -744,8 +742,8 @@ class CombatantTracker:
         self.shinpans = {"SHINPAN_LEFT": None, "SHINPAN_CENTER": None, "SHINPAN_RIGHT": None}
 
         # --- ETAPA 1: FILTRAGEM POR DELIMITAÇÃO DA QUADRA (SHIAI-JO ROI) ---
-        shiaijo_filtered: List[Dict[str, Any]] = []
-        discarded_items: List[Dict[str, Any]] = []
+        shiaijo_filtered: list[dict[str, Any]] = []
+        discarded_items: list[dict[str, Any]] = []
 
         for lm in frame_landmarks_list:
             m = self.get_skeleton_metrics(lm)
@@ -776,7 +774,7 @@ class CombatantTracker:
             return _wrap_result(None, None, discarded_items)
 
         # --- ETAPA 2: PRÉ-FILTRO POSTURAL E SELEÇÃO DE CANDIDATOS VÁLIDOS ---
-        main_plane_candidates: List[Dict[str, Any]] = []
+        main_plane_candidates: list[dict[str, Any]] = []
         for lm in shiaijo_filtered:
             plane_type, scale, reason = self.classify_plane(lm, frame=frame)
             if plane_type == "MAIN_PLANE":
@@ -801,8 +799,8 @@ class CombatantTracker:
                 main_plane_candidates = sorted_by_kenshi[:2]
                 discarded_items = [item for item in discarded_items if item["landmarks"] not in main_plane_candidates]
 
-        cand_left: Optional[Dict[str, Any]] = None
-        cand_right: Optional[Dict[str, Any]] = None
+        cand_left: dict[str, Any] | None = None
+        cand_right: dict[str, Any] | None = None
 
         if len(main_plane_candidates) == 0:
             self.aka.update(None)
@@ -1030,7 +1028,7 @@ class CombatantTracker:
 
         return _wrap_result(aka_lm, shiro_lm, discarded_items)
 
-    def get_summary(self) -> Dict[str, Any]:
+    def get_summary(self) -> dict[str, Any]:
         """Retorna resumo das estatísticas de rastreamento, filtragem de planos, Shiaijo e detecção de flag."""
         return {
             "is_calibrated": self.is_calibrated,
@@ -1063,10 +1061,10 @@ class CombatantTracker:
     def track(
         self,
         candidates: Sequence[Mapping[str, Any]],
-        frame: Optional[np.ndarray] = None,
-        synthesized: Optional[Sequence[Sequence[str]]] = None,
+        frame: np.ndarray | None = None,
+        synthesized: Sequence[Sequence[str]] | None = None,
         persist: bool = True,
-    ) -> "TrackFrame":
+    ) -> TrackFrame:
         """Associa um frame e informa de onde veio cada ponto de Aka e Shiro.
 
         ``synthesized[i]`` lista os pontos que o adaptador sintetizou na pessoa ``i``
@@ -1079,7 +1077,7 @@ class CombatantTracker:
         index = {id(cp): i for i, cp in enumerate(copies)}
         aka_lm, shiro_lm, discarded = self._associate(copies, frame, return_persisted=False)
 
-        def build(lm: Optional[Dict[str, Any]], profile: CombatantProfile) -> Optional[TrackedPose]:
+        def build(lm: dict[str, Any] | None, profile: CombatantProfile) -> TrackedPose | None:
             if lm is None:
                 if not persist:
                     return None
@@ -1105,7 +1103,7 @@ class CombatantTracker:
         )
 
 
-def _origins(landmarks: Mapping[str, Any], origin: str) -> Dict[str, str]:
+def _origins(landmarks: Mapping[str, Any], origin: str) -> dict[str, str]:
     return {k: origin for k, v in landmarks.items() if is_point(v)}
 
 
@@ -1117,12 +1115,12 @@ class TrackedPose:
     dá a origem de cada ponto. ``person_index`` é o índice do candidato, se observado.
     """
 
-    landmarks: Dict[str, Any]
+    landmarks: dict[str, Any]
     origin: Mapping[str, str]
-    person_index: Optional[int]
+    person_index: int | None
     source: str
 
-    def observed_landmarks(self) -> Dict[str, Any]:
+    def observed_landmarks(self) -> dict[str, Any]:
         """Só os pontos observados (mais as chaves que não são pontos, como ``SHINAI``)."""
         return {k: v for k, v in self.landmarks.items() if not is_point(v) or self.origin.get(k) == OBSERVED}
 
@@ -1137,19 +1135,19 @@ class Discarded:
 
 @dataclass(frozen=True)
 class TrackFrame:
-    aka: Optional[TrackedPose]
-    shiro: Optional[TrackedPose]
-    discarded: Tuple[Discarded, ...] = field(default_factory=tuple)
+    aka: TrackedPose | None
+    shiro: TrackedPose | None
+    discarded: tuple[Discarded, ...] = field(default_factory=tuple)
 
 
-def interpolate_track(timeline: Sequence[Optional[TrackedPose]], max_gap: int = 10) -> List[Optional[TrackedPose]]:
+def interpolate_track(timeline: Sequence[TrackedPose | None], max_gap: int = 10) -> list[TrackedPose | None]:
     """``interpolate_missing_poses`` sobre poses rastreadas, marcando o que foi interpolado.
 
     O pipeline do legado interpola lacunas de até 10 frames depois do rastreamento
     (pipeline.py:487-488).
     """
     filled = CombatantTracker.interpolate_missing_poses([tp.landmarks if tp else None for tp in timeline], max_gap)
-    out: List[Optional[TrackedPose]] = []
+    out: list[TrackedPose | None] = []
     for tp, lm in zip(timeline, filled):
         if tp is None and lm is not None:
             out.append(TrackedPose(lm, _origins(lm, INTERPOLATED), None, INTERPOLATED))

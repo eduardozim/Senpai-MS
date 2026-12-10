@@ -7,9 +7,9 @@ import shutil
 
 import numpy as np
 import pytest
-
 import senpai_schemas as s
 from conftest import LEGACY_ROOT, MANIFEST, fake_result
+
 from senpai_ai_engine.legacy_adapter import frame_to_legacy
 from senpai_ai_engine.pose import (
     LEGACY_INFERENCE_PARAMS,

@@ -16,7 +16,7 @@ PROFILE = {
     "sub_thresholds": {"target_impact": 0.4, "fumikomi_sync": 0.3, "posture": 0.3, "zanshin": 0.2, "hasuji": 0.4},
     "platt_scaling": {"a": 12.0, "b": -8.4},
 }
-GOOD = dict(target_score=0.9, fumikomi_score=0.9, posture_score=0.9, zanshin_score=0.9, hasuji_score=0.9)
+GOOD = {"target_score": 0.9, "fumikomi_score": 0.9, "posture_score": 0.9, "zanshin_score": 0.9, "hasuji_score": 0.9}
 
 
 def ev(**kw):

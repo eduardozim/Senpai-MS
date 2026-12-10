@@ -11,7 +11,9 @@ import pytest
 
 np = pytest.importorskip("numpy")
 
-from senpai_ai_engine.strikes import (  # noqa: E402
+from conftest import LEGACY_ROOT
+
+from senpai_ai_engine.strikes import (
     EventSpotter,
     TemporalActionSpotter,
     Timing,
@@ -19,9 +21,7 @@ from senpai_ai_engine.strikes import (  # noqa: E402
     detect_match_strikes_measured,
     detect_strikes_measured,
 )
-from senpai_ai_engine.strikes import measured as sm  # noqa: E402
-
-from conftest import LEGACY_ROOT  # noqa: E402
+from senpai_ai_engine.strikes import measured as sm
 
 LEGACY_FPS = 1000 / 33.3  # o legado converte frames em tempo com 33,3 ms por frame
 

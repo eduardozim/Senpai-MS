@@ -8,7 +8,6 @@ para a etapa do diagnóstico.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Dict, FrozenSet, Tuple
 
 
 @dataclass(frozen=True)
@@ -16,10 +15,10 @@ class Modality:
     key: str
     name: str
     solo_or_pair: str                      # "solo", "pair" ou "solo_or_pair"
-    expected_cadence_cpm: Tuple[int, int]
+    expected_cadence_cpm: tuple[int, int]
 
 
-MODALITIES: Dict[str, Modality] = {
+MODALITIES: dict[str, Modality] = {
     m.key: m
     for m in (
         Modality("ashi_sabaki", "Ashi-sabaki (足捌き)", "solo_or_pair", (30, 90)),
@@ -45,7 +44,7 @@ MODALITIES: Dict[str, Modality] = {
 }
 
 # Modalidades com fumikomi: só nelas o Ki-Ken-Tai-Ichi (pé x espada) é medido.
-FUMIKOMI_MODALITIES: FrozenSet[str] = frozenset({
+FUMIKOMI_MODALITIES: frozenset[str] = frozenset({
     "kihon", "kirikaeshi", "uchikomi_geiko", "kakari_geiko", "yakusoku_geiko", "waza_geiko",
     "oji_waza", "ji_geiko", "shiai_geiko", "shinsa",
 })
@@ -53,4 +52,4 @@ FUMIKOMI_MODALITIES: FrozenSet[str] = frozenset({
 KIKENTAI_MIN_MEASURED_FRACTION = 0.3
 
 # Faixa usada pelo legado quando a modalidade não está na tabela.
-DEFAULT_CADENCE_RANGE: Tuple[int, int] = (20, 60)
+DEFAULT_CADENCE_RANGE: tuple[int, int] = (20, 60)

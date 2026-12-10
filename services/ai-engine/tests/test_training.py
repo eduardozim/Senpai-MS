@@ -16,15 +16,16 @@ np = pytest.importorskip("numpy")
 cv2 = pytest.importorskip("cv2")
 pytest.importorskip("scipy")
 
-import senpai_schemas as schemas  # noqa: E402
-from senpai_schemas import COCO17_KEYPOINTS, Keypoint, Person, PoseFrame  # noqa: E402
+import senpai_schemas as schemas
+from conftest import LEGACY_ROOT
+from match_scene import MODEL
+from senpai_schemas import COCO17_KEYPOINTS, Keypoint, Person, PoseFrame
+from training_scene import Kenshi, Phase, pose_at, random_scene
 
-from conftest import LEGACY_ROOT  # noqa: E402
-from match_scene import MODEL  # noqa: E402
-from senpai_ai_engine.measured import Measurement  # noqa: E402
-from senpai_ai_engine.pipeline import PipelineError  # noqa: E402
-from senpai_ai_engine.strikes.measured import ActionCheck, DetectedStrike  # noqa: E402
-from senpai_ai_engine.training import (  # noqa: E402
+from senpai_ai_engine.measured import Measurement
+from senpai_ai_engine.pipeline import PipelineError
+from senpai_ai_engine.strikes.measured import ActionCheck, DetectedStrike
+from senpai_ai_engine.training import (
     MODALITIES,
     Segment,
     analyze_training,
@@ -37,9 +38,8 @@ from senpai_ai_engine.training import (  # noqa: E402
     training_document,
     validate_segments,
 )
-from senpai_ai_engine.training import legacy as tl  # noqa: E402
-from senpai_ai_engine.training import measured as tm  # noqa: E402
-from training_scene import Kenshi, Phase, pose_at, random_scene  # noqa: E402
+from senpai_ai_engine.training import legacy as tl
+from senpai_ai_engine.training import measured as tm
 
 LEGACY_FPS = 1000 / 33.3
 W, H = 320, 240

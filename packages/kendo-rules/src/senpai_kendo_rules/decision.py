@@ -8,7 +8,8 @@ Portado sem alteração de regra, de ordem de operações ou de valores padrão.
 from __future__ import annotations
 
 import copy
-from typing import Any, Mapping
+from collections.abc import Mapping
+from typing import Any
 
 # --- Pesos -----------------------------------------------------------------
 

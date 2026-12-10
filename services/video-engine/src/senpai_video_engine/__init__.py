@@ -1,6 +1,6 @@
 """Leitura de vídeo do SenpAI, independente do motor de IA (TECH_STACK: services/video-engine)."""
 
-from .cancel import CancelToken, Cancelled
+from .cancel import Cancelled, CancelToken
 from .features import ENVELOPE_VERSION, FeatureError, FeatureKey, decode, encode, file_sha256
 from .reader import CANCELADO, COMPLETO, INCOMPLETO, Frame, ReadReport, VideoReader, read_all
 from .source import VideoError, VideoMetadata, probe

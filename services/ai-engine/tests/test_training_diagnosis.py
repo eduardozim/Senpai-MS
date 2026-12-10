@@ -14,10 +14,21 @@ pytest.importorskip("numpy")
 pytest.importorskip("cv2")
 pytest.importorskip("scipy")
 
-import senpai_schemas as schemas  # noqa: E402
+import senpai_schemas as schemas
+from conftest import LEGACY_ROOT
+from test_training import (  # noqa: F401
+    LEGACY_FPS,
+    FakeEstimator,
+    _batches,
+    _scene_for_video,
+    _strike,
+    legacy_training,
+    pose_frames,
+    same,
+)
+from training_scene import random_scene
 
-from conftest import LEGACY_ROOT  # noqa: E402
-from senpai_ai_engine.training import (  # noqa: E402
+from senpai_ai_engine.training import (
     MODALITIES,
     analyze_training,
     analyze_training_legacy,
@@ -28,18 +39,7 @@ from senpai_ai_engine.training import (  # noqa: E402
     track_training,
     training_document,
 )
-from senpai_ai_engine.training import diagnosis as td  # noqa: E402
-from test_training import (  # noqa: E402,F401
-    LEGACY_FPS,
-    FakeEstimator,
-    _batches,
-    _scene_for_video,
-    _strike,
-    legacy_training,
-    pose_frames,
-    same,
-)
-from training_scene import random_scene  # noqa: E402
+from senpai_ai_engine.training import diagnosis as td
 
 CATALOG = load_catalog()
 LEGACY_CATALOG = LEGACY_ROOT / "config" / "exercise_catalog.json"
@@ -94,7 +94,7 @@ def _random_exercise(rng, i):
 
 
 @pytest.mark.legacy
-def test_catalog_helpers_match_legacy(legacy_training):
+def test_catalog_helpers_match_legacy(legacy_training):  # noqa: F811 - fixture do pytest
     ltf = legacy_training.ltf
     rng = random.Random(7)
     for i in range(400):
@@ -142,7 +142,7 @@ def _random_pillars(rng):
 
 
 @pytest.mark.legacy
-def test_build_diagnosis_matches_legacy(legacy_training):
+def test_build_diagnosis_matches_legacy(legacy_training):  # noqa: F811 - fixture do pytest
     """Pilares, repetições, modalidades e catálogos aleatórios: diagnóstico e listas idênticos."""
     L = legacy_training
     rng = random.Random(25)
@@ -190,7 +190,7 @@ def test_diagnose_equals_legacy_when_the_same_things_are_measured():
         new = analyze_training(scene.histories, scene.fps, modality_key=key)
         for o, n in zip(old["kendokas"], new.kenshis):
             legacy_values = {name: v for g in GROUPS for name, v in o["pillars"][g].items()}
-            reps = [{k: v for k, v in td._rep_dict(i, r, lambda p: p / scene.fps).items() if k != "_pos"}
+            reps = [{k: v for k, v in td._rep_dict(i, r, lambda p, fps=scene.fps: p / fps).items() if k != "_pos"}
                     for i, r in enumerate(n.repetitions)]
             if legacy_values != _values(n) or reps != o["pillars"]["rep_details"]:
                 continue   # G2, G5 ou G6b mudaram alguma medida

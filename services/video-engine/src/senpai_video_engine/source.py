@@ -15,11 +15,13 @@ Diferenças em relação ao legado (``AsyncVideoBatchReader.__init__``, pipeline
 
 from __future__ import annotations
 
+import itertools
 import os
 import re
+from collections.abc import Callable
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Any, Callable, Optional, Union
+from typing import Any, Union
 
 import cv2
 
@@ -54,8 +56,8 @@ class VideoError(Exception):
 class VideoMetadata:
     width: int
     height: int
-    container_fps: Optional[float]          # None se o arquivo não informa
-    container_frame_count: Optional[int]    # estimativa do cabeçalho; None se não informa
+    container_fps: float | None          # None se o arquivo não informa
+    container_frame_count: int | None    # estimativa do cabeçalho; None se não informa
     timestamp_source: str                   # TIMESTAMPS_FROM_DECODER ou TIMESTAMPS_FROM_CONTAINER_FPS
     backend: str
 
@@ -77,7 +79,7 @@ def local_path(source: PathLike) -> str:
     return text
 
 
-def _positive(value: float) -> Optional[float]:
+def _positive(value: float) -> float | None:
     return float(value) if value and value > 0 else None
 
 
@@ -115,7 +117,7 @@ def probe(source: PathLike, capture_factory: CaptureFactory = _default_capture) 
         raise VideoError("sem_frames")
     if width <= 0 or height <= 0:
         height, width = int(first_shape[0]), int(first_shape[1])
-    if len(stamps) >= 2 and all(b > a for a, b in zip(stamps, stamps[1:])) and stamps[0] >= 0:
+    if len(stamps) >= 2 and all(b > a for a, b in itertools.pairwise(stamps)) and stamps[0] >= 0:
         source_kind = TIMESTAMPS_FROM_DECODER
     elif container_fps is not None:
         source_kind = TIMESTAMPS_FROM_CONTAINER_FPS

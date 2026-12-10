@@ -242,3 +242,16 @@ As recomendações foram aprovadas pelo responsável (adendo de 2026-12-10 ao AD
 - **F05/F07:** edição e gravação do catálogo pelo sensei, com versão e aprovador.
 - **Revisão do catálogo** por um sensei, antes do uso com alunos.
 - **D2:** filtro por nível e equipamento, quando houver o cadastro do praticante (F04/F06).
+
+## Achados do lint e da checagem de tipos (2026-12-10)
+
+O ruff e o mypy acharam código do legado que calcula valores e não os usa. Ficou como está, com `noqa` e motivo: removê-lo seria mudança de comportamento em potencial (algumas dessas linhas podem lançar exceção) e precisa de decisão.
+
+| # | Achado | Onde | Situação |
+|---|---|---|---|
+| L1 | A avaliação do alvo calcula se a ponta do shinai está dentro da faixa da zona (`x_in_range`, `y_in_range`), mas a nota não usa esse resultado: só a distância conta. | `multimodal/yuko.py`, `TargetImpactEvaluator.evaluate_target_collision` | Leitura do código e ruff (F841) |
+| L2 | A estimativa do ângulo da câmera calcula a diferença de altura (`dy`) e não a usa. A reconstrução 3D lê o quadril esquerdo e calcula `base_z` e `sin_a` sem usá-los. | `multimodal/camera.py`, `estimate_camera_angle` e `reconstruct_3d_landmarks` | Leitura do código e ruff (F841) |
+| L3 | A extração do snapshot de aparência lê o nariz e não o usa. | `reid/signature.py`, `extract_snapshot` | Leitura do código e ruff (F841) |
+| L4 | A leitura de tempos (`timestamp_to_frame` no Sonkyō e `parse_mmss` no treino) engole qualquer exceção e devolve 0 ou o padrão, sem avisar. | `sonkyo/detector.py`, `training/legacy.py` | Leitura do código e ruff (BLE001) |
+
+**Evidência de que nada mudou:** depois das correções, as quatro suítes passaram com 100% de cobertura (kendo-rules 138, schemas 89, video-engine 53, ai-engine 1.361 com GPU) e o legado passou 581/581 pelo executor seguro, em 2026-12-10.

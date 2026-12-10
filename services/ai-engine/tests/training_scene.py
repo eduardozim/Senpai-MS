@@ -9,7 +9,6 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Tuple
 
 KINDS = ("suburi", "pair", "ashi", "idle")
 TARGETS = ("MEN", "KOTE", "DO", "TSUKI")
@@ -29,13 +28,13 @@ class Phase:
 class Kenshi:
     cx: float
     cy: float
-    phases: List[Phase]
-    present: Tuple[int, int]
+    phases: list[Phase]
+    present: tuple[int, int]
     lean: float = 0.0
     tilt: float = 0.0
     drop_rate: float = 0.03
     partial_rate: float = 0.05
-    partial_sets: Tuple[Tuple[str, ...], ...] = (
+    partial_sets: tuple[tuple[str, ...], ...] = (
         ("LEFT_ANKLE", "RIGHT_ANKLE"), ("NOSE",), ("LEFT_SHOULDER",), ("LEFT_HIP",), ("RIGHT_WRIST",),
     )
     rng_seed: int = 0
@@ -45,14 +44,14 @@ class Kenshi:
 class TrainingScene:
     fps: float
     n_frames: int
-    histories: Dict[str, List[Optional[dict]]] = field(default_factory=dict)
+    histories: dict[str, list[dict | None]] = field(default_factory=dict)
 
 
 def _p(x: float, y: float, v: float = 0.9) -> dict:
     return {"x": x, "y": y, "visibility": v}
 
 
-def _strike_wrist(phase: Phase, f: int, cy: float) -> Tuple[float, float, float]:
+def _strike_wrist(phase: Phase, f: int, cy: float) -> tuple[float, float, float]:
     """(dx, y do pulso, dx do cotovelo) dentro de um ciclo de golpe."""
     k = (f - phase.start) % phase.period
     raise_len = max(4, int(phase.period * 0.55))
@@ -74,7 +73,7 @@ def _impact_frame(phase: Phase, f: int) -> int:
     return f - k + raise_len + 2
 
 
-def pose_at(ks: Kenshi, f: int, rng: random.Random) -> Optional[dict]:
+def pose_at(ks: Kenshi, f: int, rng: random.Random) -> dict | None:
     if not (ks.present[0] <= f < ks.present[1]) or rng.random() < ks.drop_rate:
         return None
     phase = next((ph for ph in ks.phases if ph.start <= f < ph.end), None)
@@ -97,7 +96,7 @@ def pose_at(ks: Kenshi, f: int, rng: random.Random) -> Optional[dict]:
         right_ankle_dx = 0.08 * ((t % 1.0) - 0.5)
         cx += 0.05 * ((t % 1.0) - 0.5)
         left_ankle_dy = 0.02 * ((t % 2.0) - 1.0)
-    j = lambda: rng.gauss(0.0, 0.002)  # noqa: E731
+    j = lambda: rng.gauss(0.0, 0.002)
     lm = {
         "NOSE": _p(cx + j(), cy - 0.35 + j()),
         "LEFT_EAR": _p(cx - 0.02 + j(), cy - 0.36 + j()),
@@ -121,7 +120,7 @@ def pose_at(ks: Kenshi, f: int, rng: random.Random) -> Optional[dict]:
     return lm
 
 
-def random_phases(rng: random.Random, start: int, end: int, fps: float, pair: bool) -> List[Phase]:
+def random_phases(rng: random.Random, start: int, end: int, fps: float, pair: bool) -> list[Phase]:
     phases, f = [], start
     while f < end:
         length = rng.randint(int(4 * fps), int(25 * fps))
@@ -132,7 +131,7 @@ def random_phases(rng: random.Random, start: int, end: int, fps: float, pair: bo
     return phases
 
 
-def random_scene(seed: int, fps: float = 30.0, n_frames: Optional[int] = None, n_kenshi: Optional[int] = None,
+def random_scene(seed: int, fps: float = 30.0, n_frames: int | None = None, n_kenshi: int | None = None,
                  aligned: bool = True, complete: bool = False) -> TrainingScene:
     """Cena aleatória. ``aligned=False`` imita o legado (T1): quem entra depois tem histórico mais curto.
     ``complete=True``: todos em cena o tempo todo, sem frames vazios nem pontos ausentes."""

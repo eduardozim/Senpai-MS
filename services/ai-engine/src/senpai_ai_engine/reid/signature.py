@@ -15,12 +15,13 @@ Achados preservados neste modo (veja ``reid.measured``):
   com qualquer outro.
 """
 
+from typing import Any
+
 import cv2
 import numpy as np
-from typing import Dict, Any, List, Optional, Tuple
 
 
-def _crop_safe(image: np.ndarray, xmin: int, ymin: int, xmax: int, ymax: int) -> Optional[np.ndarray]:
+def _crop_safe(image: np.ndarray, xmin: int, ymin: int, xmax: int, ymax: int) -> np.ndarray | None:
     """Recorta uma região da imagem com verificação estrita de limites."""
     if image is None or image.size == 0:
         return None
@@ -35,7 +36,7 @@ def _crop_safe(image: np.ndarray, xmin: int, ymin: int, xmax: int, ymax: int) ->
     return crop if crop.size > 0 else None
 
 
-def _extract_color_histogram(crop: np.ndarray, bins: Tuple[int, int] = (16, 16)) -> Optional[np.ndarray]:
+def _extract_color_histogram(crop: np.ndarray, bins: tuple[int, int] = (16, 16)) -> np.ndarray | None:
     """Extrai histograma 2D H-S normalizado."""
     if crop is None or crop.size < 36:
         return None
@@ -45,7 +46,7 @@ def _extract_color_histogram(crop: np.ndarray, bins: Tuple[int, int] = (16, 16))
     return hist.flatten()
 
 
-def _compare_histograms(hist1: Optional[np.ndarray], hist2: Optional[np.ndarray]) -> float:
+def _compare_histograms(hist1: np.ndarray | None, hist2: np.ndarray | None) -> float:
     """Calcula similaridade de correlação de histogramas (0.0 a 1.0)."""
     if hist1 is None or hist2 is None or len(hist1) != len(hist2):
         return 0.0
@@ -56,7 +57,7 @@ def _compare_histograms(hist1: Optional[np.ndarray], hist2: Optional[np.ndarray]
     return float(np.clip((val + 1.0) / 2.0, 0.0, 1.0))
 
 
-def _extract_texture_edge_profile(crop: np.ndarray) -> Optional[np.ndarray]:
+def _extract_texture_edge_profile(crop: np.ndarray) -> np.ndarray | None:
     """Extrai perfil de gradiente/densidade de bordas (característico de inscrições em tecido/zekken)."""
     if crop is None or crop.size < 36:
         return None
@@ -71,7 +72,7 @@ def _extract_texture_edge_profile(crop: np.ndarray) -> Optional[np.ndarray]:
     return np.array(blocks, dtype=np.float32)
 
 
-def _compare_feature_vectors(v1: Optional[np.ndarray], v2: Optional[np.ndarray]) -> float:
+def _compare_feature_vectors(v1: np.ndarray | None, v2: np.ndarray | None) -> float:
     """Similaridade por cosseno entre vetores (0.0 a 1.0)."""
     if v1 is None or v2 is None or len(v1) == 0:
         return 0.0
@@ -88,15 +89,15 @@ class KenshiAppearanceSnapshot:
     def __init__(
         self,
         orientation: str = "UNKNOWN", # "FRONT", "BACK", "SIDE_LEFT", "SIDE_RIGHT"
-        zekken_hist: Optional[np.ndarray] = None,
-        zekken_texture: Optional[np.ndarray] = None,
-        tenugui_hist: Optional[np.ndarray] = None,
-        tenugui_texture: Optional[np.ndarray] = None,
-        side_tare_hist: Optional[np.ndarray] = None,
-        side_tare_texture: Optional[np.ndarray] = None,
-        biometric_vector: Optional[np.ndarray] = None,
+        zekken_hist: np.ndarray | None = None,
+        zekken_texture: np.ndarray | None = None,
+        tenugui_hist: np.ndarray | None = None,
+        tenugui_texture: np.ndarray | None = None,
+        side_tare_hist: np.ndarray | None = None,
+        side_tare_texture: np.ndarray | None = None,
+        biometric_vector: np.ndarray | None = None,
         quality_score: float = 0.5,
-        best_crop: Optional[np.ndarray] = None
+        best_crop: np.ndarray | None = None
     ):
         self.orientation = orientation
         self.zekken_hist = zekken_hist
@@ -120,15 +121,15 @@ class KenshiAppearanceSignature:
         self.sample_count = 0
 
         # Médias acumuladas das pistas
-        self.zekken_hist: Optional[np.ndarray] = None
-        self.zekken_texture: Optional[np.ndarray] = None
-        self.tenugui_hist: Optional[np.ndarray] = None
-        self.tenugui_texture: Optional[np.ndarray] = None
-        self.side_tare_hist: Optional[np.ndarray] = None
-        self.side_tare_texture: Optional[np.ndarray] = None
-        self.biometric_vector: Optional[np.ndarray] = None
+        self.zekken_hist: np.ndarray | None = None
+        self.zekken_texture: np.ndarray | None = None
+        self.tenugui_hist: np.ndarray | None = None
+        self.tenugui_texture: np.ndarray | None = None
+        self.side_tare_hist: np.ndarray | None = None
+        self.side_tare_texture: np.ndarray | None = None
+        self.biometric_vector: np.ndarray | None = None
 
-        self.best_thumbnail: Optional[np.ndarray] = None
+        self.best_thumbnail: np.ndarray | None = None
         self.best_quality: float = 0.0
 
     def update(self, snap: KenshiAppearanceSnapshot):
@@ -138,7 +139,7 @@ class KenshiAppearanceSignature:
 
         alpha = 0.35 if self.sample_count > 0 else 1.0
 
-        def blend_vec(curr: Optional[np.ndarray], new_v: Optional[np.ndarray]) -> Optional[np.ndarray]:
+        def blend_vec(curr: np.ndarray | None, new_v: np.ndarray | None) -> np.ndarray | None:
             if new_v is None:
                 return curr
             if curr is None:
@@ -166,7 +167,7 @@ class KenshiAppearanceSignature:
 
         self.sample_count += 1
 
-    def compute_similarity(self, candidate: "KenshiAppearanceSignature") -> Tuple[float, Dict[str, float]]:
+    def compute_similarity(self, candidate: "KenshiAppearanceSignature") -> tuple[float, dict[str, float]]:
         """
         Calcula a similaridade multimodal ponderada entre a assinatura acumulada e um candidato.
         Renormaliza os pesos dinamicamente com base nas pistas disponíveis no momento.
@@ -228,7 +229,7 @@ class KenshiReIDExtractor:
     Extrator de assinaturas visuais e biométricas a partir de um frame e landmarks de pose.
     """
     @staticmethod
-    def determine_orientation(landmarks: Dict[str, Any]) -> str:
+    def determine_orientation(landmarks: dict[str, Any]) -> str:
         """Determina se o kenshi está de frente, de costas ou de perfil."""
         nose = landmarks.get("NOSE")
         l_ear = landmarks.get("LEFT_EAR")
@@ -247,14 +248,15 @@ class KenshiReIDExtractor:
             return "FRONT"
 
         # Se orelhas visíveis e nariz não -> Costas
-        if (l_ear and l_ear.get("visibility", 0) > 0.4) or (r_ear and r_ear.get("visibility", 0) > 0.4):
-            if not nose or nose.get("visibility", 0) < 0.35:
-                return "BACK"
+        if ((l_ear and l_ear.get("visibility", 0) > 0.4) or (r_ear and r_ear.get("visibility", 0) > 0.4)) and (
+            not nose or nose.get("visibility", 0) < 0.35
+        ):
+            return "BACK"
 
         return "FRONT" # Default neutro
 
     @staticmethod
-    def extract_biometrics(landmarks: Dict[str, Any]) -> Optional[np.ndarray]:
+    def extract_biometrics(landmarks: dict[str, Any]) -> np.ndarray | None:
         """
         Extrai vetor biométrico invariante à escala normalizada do Kenshi:
         [proporção_tronco_pernas, largura_ombros_relativa, largura_quadril_relativa, altura_estimada]
@@ -304,8 +306,8 @@ class KenshiReIDExtractor:
     @classmethod
     def extract_snapshot(
         cls,
-        frame: Optional[np.ndarray],
-        landmarks: Dict[str, Any]
+        frame: np.ndarray | None,
+        landmarks: dict[str, Any]
     ) -> KenshiAppearanceSnapshot:
         """Extrai todos os descritores visuais e biométricos para um dado frame."""
         orientation = cls.determine_orientation(landmarks)
@@ -320,7 +322,7 @@ class KenshiReIDExtractor:
         r_sh = landmarks.get("RIGHT_SHOULDER")
         l_hip = landmarks.get("LEFT_HIP")
         r_hip = landmarks.get("RIGHT_HIP")
-        nose = landmarks.get("NOSE")
+        nose = landmarks.get("NOSE")  # noqa: F841 - fidelidade ao legado: calculada e não usada (achado F03)
         l_ear = landmarks.get("LEFT_EAR")
         r_ear = landmarks.get("RIGHT_EAR")
 

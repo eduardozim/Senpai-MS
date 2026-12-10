@@ -19,18 +19,6 @@ from .decision import (
     resolve_weights,
 )
 from .evaluation import evaluate_strike
-from .platt import PlattParams, platt_for_profile, predict_proba
-from .post_rules import (
-    KU_TOTSU_MAAI_3D_THRESHOLD,
-    PILLAR_DEFAULTS,
-    MeasuredPillarInputs,
-    PROFILE_KU_TOTSU_KEY,
-    PillarInputs,
-    apply_post_rules,
-    ku_totsu_threshold,
-    resolve_measured_inputs,
-    resolve_pillar_inputs,
-)
 from .governance import (
     ProfileGovernanceError,
     ProfileProposal,
@@ -41,6 +29,19 @@ from .governance import (
     validate_profile,
 )
 from .monitoring import summarize_ku_totsu
+from .platt import PlattParams, platt_for_profile, predict_proba
+from .post_rules import (
+    KU_TOTSU_MAAI_3D_THRESHOLD,
+    PILLAR_DEFAULTS,
+    PROFILE_KU_TOTSU_KEY,
+    MeasuredPillarInputs,
+    PillarInputs,
+    apply_post_rules,
+    ku_totsu_threshold,
+    resolve_measured_inputs,
+    resolve_pillar_inputs,
+)
+from .profiles import FALLBACK_PROFILES, normalize_custom_weights, select_profile
 from .verdict import (
     INCONCLUSIVO,
     INVALIDO,
@@ -49,30 +50,11 @@ from .verdict import (
     VALIDO,
     evaluate_measured_strike,
 )
-from .profiles import FALLBACK_PROFILES, normalize_custom_weights, select_profile
 
 __version__ = "0.3.0"
 RULES_SOURCE = "legacy/streamlit@v0.4.2.0-legacy (f05c345)"
 
 __all__ = [
-    "PROFILE_KU_TOTSU_KEY",
-    "ku_totsu_threshold",
-    "summarize_ku_totsu",
-    "INCONCLUSIVO",
-    "INVALIDO",
-    "MeasuredPillarInputs",
-    "ProfileGovernanceError",
-    "ProfileProposal",
-    "ProfileVersion",
-    "OPTIONAL_PILLARS",
-    "REQUIRED_PILLARS",
-    "VALIDO",
-    "approve",
-    "diff_configs",
-    "evaluate_measured_strike",
-    "propose",
-    "resolve_measured_inputs",
-    "validate_profile",
     "DEFAULT_ELIMINATORY_PILLARS",
     "DEFAULT_GLOBAL_WEIGHTS",
     "DEFAULT_MIN_TOTAL_SCORE",
@@ -82,19 +64,37 @@ __all__ = [
     "FALLBACK_PROFILES",
     "FIK_STRICT_ELIMINATORY_PILLARS",
     "HASUJI_BLEND",
+    "INCONCLUSIVO",
+    "INVALIDO",
     "KU_TOTSU_MAAI_3D_THRESHOLD",
     "LENIENT_ELIMINATORY_PILLARS",
+    "OPTIONAL_PILLARS",
     "PILLAR_DEFAULTS",
+    "PROFILE_KU_TOTSU_KEY",
+    "REQUIRED_PILLARS",
+    "RULES_SOURCE",
+    "VALIDO",
+    "MeasuredPillarInputs",
     "PillarInputs",
     "PlattParams",
-    "RULES_SOURCE",
+    "ProfileGovernanceError",
+    "ProfileProposal",
+    "ProfileVersion",
     "apply_post_rules",
+    "approve",
     "decide_strike",
+    "diff_configs",
+    "evaluate_measured_strike",
     "evaluate_strike",
+    "ku_totsu_threshold",
     "normalize_custom_weights",
     "platt_for_profile",
     "predict_proba",
+    "propose",
+    "resolve_measured_inputs",
     "resolve_pillar_inputs",
     "resolve_weights",
     "select_profile",
+    "summarize_ku_totsu",
+    "validate_profile",
 ]

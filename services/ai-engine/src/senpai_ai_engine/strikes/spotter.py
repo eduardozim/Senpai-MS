@@ -15,10 +15,12 @@ Limitações do legado preservadas aqui:
 """
 
 
+from typing import Any
+
 import numpy as np
-from typing import List, Dict, Any, Optional
 
 from .action import TemporalActionSpotter
+
 
 class StrikeEvent:
     def __init__(
@@ -53,7 +55,7 @@ class StrikeEvent:
     def timestamp(self) -> str:
         return self.timestamp_impact
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "type": self.type,
             "start_frame": self.start_frame,
@@ -73,14 +75,14 @@ class EventSpotter:
 
     def detect_strikes(
         self,
-        pose_history: List[Optional[Dict[str, Any]]],
+        pose_history: list[dict[str, Any] | None],
         fps: float = 30.0,
         start_bound_frame: int = 0,
-        end_bound_frame: Optional[int] = None,
+        end_bound_frame: int | None = None,
         attacker_id: str = "KENSHI_AKA",
         attacker_name: str = "Kenshi Aka",
         filter_out_of_bounds: bool = True
-    ) -> List[StrikeEvent]:
+    ) -> list[StrikeEvent]:
         """
         Escaneia a história de poses frame a frame e retorna uma lista de StrikeEvents detectados.
         Se filter_out_of_bounds for True, descarta os golpes fora da janela delimitada pelo Sonkyō.
@@ -115,7 +117,7 @@ class EventSpotter:
                 velocities.append(dist)
 
         # 2. Identificar picos de velocidade (impactos) com limiar adaptativo
-        events: List[StrikeEvent] = []
+        events: list[StrikeEvent] = []
         n_frames = len(pose_history)
         
         valid_vels = [v for v in velocities if v > 0]
@@ -195,7 +197,7 @@ class EventSpotter:
         # 3. Supressão Temporal de Duplicatas (Non-Maximum Suppression)
         # Garante que oscilações na subida/descida do mesmo ataque não gerem múltiplos golpes
         if len(events) > 1:
-            filtered_events: List[StrikeEvent] = []
+            filtered_events: list[StrikeEvent] = []
             for ev in events:
                 if not filtered_events:
                     filtered_events.append(ev)
@@ -213,7 +215,7 @@ class EventSpotter:
 
         return events
 
-    def _classify_technique(self, pose_history: List[Optional[Dict[str, Any]]], start_f: int, impact_f: int) -> str:
+    def _classify_technique(self, pose_history: list[dict[str, Any] | None], start_f: int, impact_f: int) -> str:
         """
         Classifica a técnica (MEN, KOTE, DO, TSUKI) analisando a trajetória da mão e ombro no momento do impacto.
         """

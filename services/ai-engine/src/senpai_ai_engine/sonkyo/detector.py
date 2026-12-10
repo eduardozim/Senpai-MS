@@ -30,11 +30,11 @@ from __future__ import annotations
 
 import copy
 import time
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, cast
 
 import numpy as np
 
-DEFAULT_SONKYO_LEARNED_PROFILE: Dict[str, Any] = {
+DEFAULT_SONKYO_LEARNED_PROFILE: dict[str, Any] = {
     "samples_count": 0,
     "learned_rel_height_threshold": 0.82,
     "learned_hip_drop_threshold": 0.08,
@@ -61,7 +61,7 @@ class SonkyoInterval:
     def duration_seconds(self) -> float:
         return max(0.0, (self.end_frame - self.start_frame) / self.fps)
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self) -> dict[str, Any]:
         return {
             "interval_type": self.interval_type,
             "start_frame": self.start_frame,
@@ -96,11 +96,11 @@ class SonkyoInterval:
             else:
                 total_sec = float(ts)
             return max(0, int(round(total_sec * fps)))
-        except Exception:
+        except Exception:  # noqa: BLE001 - fidelidade ao legado: qualquer falha vira frame 0
             return 0
 
 
-def _height_and_hip(p: Dict[str, Any]) -> Tuple[Optional[float], Optional[float]]:
+def _height_and_hip(p: dict[str, Any]) -> tuple[float | None, float | None]:
     all_ys = [pt["y"] for pt in p.values() if isinstance(pt, dict) and "y" in pt]
     height = (max(all_ys) - min(all_ys)) if all_ys else None
     hip = None
@@ -109,7 +109,7 @@ def _height_and_hip(p: Dict[str, Any]) -> Tuple[Optional[float], Optional[float]
     return height, hip
 
 
-def _standing_baseline(history: List[Optional[Dict[str, Any]]]) -> Tuple[float, float]:
+def _standing_baseline(history: list[dict[str, Any] | None]) -> tuple[float, float]:
     valid_heights = []
     valid_hip_ys = []
     for p in history:
@@ -131,14 +131,14 @@ class SonkyoDetector:
         hip_drop_ratio_threshold: float = 0.48,
         knee_angle_max_threshold: float = 120.0,
         spine_tilt_max_threshold: float = 40.0,
-        learned_profile: Optional[Dict[str, Any]] = None,
+        learned_profile: dict[str, Any] | None = None,
     ):
         self.min_sonkyo_duration_frames = min_sonkyo_duration_frames
         self.hip_drop_ratio_threshold = hip_drop_ratio_threshold
         self.knee_angle_max_threshold = knee_angle_max_threshold
         self.spine_tilt_max_threshold = spine_tilt_max_threshold
 
-        self.learned_profile: Dict[str, Any] = copy.deepcopy(DEFAULT_SONKYO_LEARNED_PROFILE)
+        self.learned_profile: dict[str, Any] = copy.deepcopy(DEFAULT_SONKYO_LEARNED_PROFILE)
         if learned_profile:
             self.learned_profile.update(copy.deepcopy(learned_profile))
         self._apply_learned_profile()
@@ -149,7 +149,7 @@ class SonkyoDetector:
             self.knee_angle_max_threshold = self.learned_profile.get("learned_knee_angle_threshold", self.knee_angle_max_threshold)
             self.min_sonkyo_duration_frames = self.learned_profile.get("learned_min_duration_frames", self.min_sonkyo_duration_frames)
 
-    def get_learned_stats(self) -> Dict[str, Any]:
+    def get_learned_stats(self) -> dict[str, Any]:
         return {
             "samples_count": self.learned_profile.get("samples_count", 0),
             "learned_rel_height_threshold": self.learned_profile.get("learned_rel_height_threshold", 0.82),
@@ -168,12 +168,12 @@ class SonkyoDetector:
 
     def learn_from_annotation(
         self,
-        pose_history: List[Optional[Dict[str, Any]]],
+        pose_history: list[dict[str, Any] | None],
         start_frame: int,
         end_frame: int,
         fps: float = 30.0,
         interval_type: str = "INITIAL",
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """Atualiza ``self.learned_profile`` com as medidas do intervalo anotado (sem gravar)."""
         if not pose_history:
             return {"status": "warning", "message": "Histórico de poses vazio para aprendizado."}
@@ -181,7 +181,7 @@ class SonkyoDetector:
         start_f = max(0, min(len(pose_history) - 1, start_frame))
         end_f = max(start_f, min(len(pose_history) - 1, end_frame))
 
-        annotated_poses = [pose_history[i] for i in range(start_f, end_f + 1) if i < len(pose_history) and pose_history[i]]
+        annotated_poses = cast("list[dict[str, Any]]", [pose_history[i] for i in range(start_f, end_f + 1) if i < len(pose_history) and pose_history[i]])
         if not annotated_poses:
             return {
                 "status": "warning",
@@ -205,7 +205,7 @@ class SonkyoDetector:
             observed_knee_angles.append(m["knee_angle"])
             observed_spine_tilts.append(m["spine_tilt"])
 
-            height, hip = _height_and_hip(p)
+            height, _hip = _height_and_hip(p)
             if height is not None and standing_height > 0.05:
                 observed_rel_heights.append(height / standing_height)
             hip_ys = [p[k]["y"] for k in ["RIGHT_HIP", "LEFT_HIP"] if k in p]
@@ -280,7 +280,7 @@ class SonkyoDetector:
         cosine_angle = np.clip(cosine_angle, -1.0, 1.0)
         return float(np.degrees(np.arccos(cosine_angle)))
 
-    def evaluate_sonkyo_pose(self, landmarks: Optional[Dict[str, Any]]) -> Tuple[bool, float, Dict[str, float]]:
+    def evaluate_sonkyo_pose(self, landmarks: dict[str, Any] | None) -> tuple[bool, float, dict[str, float]]:
         """Devolve (é Sonkyō, confiança 0-1, medidas intermediárias)."""
         default = {"hip_ratio": 1.0, "torso_ratio": 0.35, "knee_angle": 180.0, "spine_tilt": 0.0}
         if not landmarks:
@@ -350,7 +350,7 @@ class SonkyoDetector:
         }
         return is_sonkyo, float(confidence), metrics
 
-    def frame_probabilities(self, history: List[Optional[Dict[str, Any]]], total_frames: int) -> np.ndarray:
+    def frame_probabilities(self, history: list[dict[str, Any] | None], total_frames: int) -> np.ndarray:
         """Nota de Sonkyō por frame de um lutador (``compute_combatant_sonkyo_probs`` no legado)."""
         learned_rel_h = self.learned_profile.get("learned_rel_height_threshold", 0.82)
         learned_hip_drop = self.learned_profile.get("learned_hip_drop_threshold", 0.08)
@@ -384,12 +384,12 @@ class SonkyoDetector:
 
     def detect_match_boundaries(
         self,
-        pose_history: List[Optional[Dict[str, Any]]],
+        pose_history: list[dict[str, Any] | None],
         fps: float = 30.0,
-        secondary_pose_history: Optional[List[Optional[Dict[str, Any]]]] = None,
-        initial_sonkyo_override: Optional[Dict[str, Any]] = None,
-        final_sonkyo_override: Optional[Dict[str, Any]] = None,
-    ) -> Dict[str, Any]:
+        secondary_pose_history: list[dict[str, Any] | None] | None = None,
+        initial_sonkyo_override: dict[str, Any] | None = None,
+        final_sonkyo_override: dict[str, Any] | None = None,
+    ) -> dict[str, Any]:
         """Limites da luta. As correções manuais (overrides) atualizam ``self.learned_profile``."""
         total_frames = len(pose_history)
         if total_frames < self.min_sonkyo_duration_frames:
@@ -442,7 +442,7 @@ class SonkyoDetector:
                     binary_mask[gap_start:i] = True
 
         # 3. Intervalos
-        raw_intervals: List[Tuple[int, int, float]] = []
+        raw_intervals: list[tuple[int, int, float]] = []
         in_block = False
         block_start = 0
         for f_idx in range(total_frames):
@@ -456,7 +456,7 @@ class SonkyoDetector:
         if in_block and total_frames - block_start >= self.min_sonkyo_duration_frames:
             raw_intervals.append((block_start, total_frames - 1, float(np.mean(smoothed[block_start:total_frames]))))
 
-        merged_intervals: List[SonkyoInterval] = []
+        merged_intervals: list[SonkyoInterval] = []
         for s_f, e_f, c in raw_intervals:
             if merged_intervals and s_f - merged_intervals[-1].end_frame <= 15:
                 last_it = merged_intervals[-1]
@@ -543,7 +543,7 @@ class SonkyoDetector:
         }
 
     @staticmethod
-    def _override_frames(override: Dict[str, Any], total_frames: int, fps: float) -> Tuple[int, int]:
+    def _override_frames(override: dict[str, Any], total_frames: int, fps: float) -> tuple[int, int]:
         s_f = override.get("start_frame")
         if s_f is None:
             s_f = SonkyoInterval.timestamp_to_frame(override.get("start_timestamp", "00:00.000"), fps)

@@ -14,7 +14,8 @@ Limitações do legado mantidas e documentadas (não corrigidas sem aprovação)
 from __future__ import annotations
 
 import math
-from typing import Any, Mapping, Optional, Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 Landmarks = Mapping[str, Mapping[str, Any]]
 
@@ -55,7 +56,7 @@ def _normalize_strike_type(strike_type: str) -> str:
     return st.strip().upper()
 
 
-def evaluate_target_impact(strike_type: str, landmarks: Optional[Landmarks]) -> float:
+def evaluate_target_impact(strike_type: str, landmarks: Landmarks | None) -> float:
     """Precisão geométrica do alvo, sem oponente (biomechanics.py:54-94).
 
     O ramo com oponente do legado delega à avaliação multimodal, ainda não portada.
@@ -95,14 +96,14 @@ def evaluate_target_impact(strike_type: str, landmarks: Optional[Landmarks]) -> 
     return _clip(score, 0.0, 1.0)
 
 
-def _foot(lm: Landmarks) -> Optional[Mapping[str, Any]]:
+def _foot(lm: Landmarks) -> Mapping[str, Any] | None:
     pt = lm.get("RIGHT_FOOT_INDEX") or lm.get("RIGHT_ANKLE") or lm.get("LEFT_FOOT_INDEX") or lm.get("LEFT_ANKLE")
     if not pt or "x" not in pt or "y" not in pt:
         return None
     return pt
 
 
-def evaluate_fumikomi_sync(pose_history: Sequence[Optional[Landmarks]], impact_frame: int) -> tuple[float, float]:
+def evaluate_fumikomi_sync(pose_history: Sequence[Landmarks | None], impact_frame: int) -> tuple[float, float]:
     """Sincronia pé-mão (Ki-Ken-Tai-Ichi). Devolve (nota, offset_ms) (biomechanics.py:137-183)."""
     if impact_frame >= len(pose_history) or impact_frame < FUMIKOMI_WINDOW:
         return 0.5, 0.0
@@ -115,7 +116,7 @@ def evaluate_fumikomi_sync(pose_history: Sequence[Optional[Landmarks]], impact_f
         if foot is None or f == start or not pose_history[f - 1]:
             velocities.append(0.0)
             continue
-        prev = _foot(pose_history[f - 1])
+        prev = _foot(pose_history[f - 1])  # type: ignore[arg-type]  # mypy não estreita item de lista; a guarda acima exclui None
         if prev is None:
             velocities.append(0.0)
             continue
@@ -129,7 +130,7 @@ def evaluate_fumikomi_sync(pose_history: Sequence[Optional[Landmarks]], impact_f
     return max(0.0, 1.0 - abs(offset_ms) / FUMIKOMI_TOLERANCE_MS), offset_ms
 
 
-def evaluate_posture(landmarks: Optional[Landmarks], camera_angle_deg: Optional[float] = None) -> float:
+def evaluate_posture(landmarks: Landmarks | None, camera_angle_deg: float | None = None) -> float:
     """Verticalidade da coluna, com compensação de perspectiva (biomechanics.py:185-227)."""
     if not landmarks:
         return 0.0
@@ -150,7 +151,7 @@ def evaluate_posture(landmarks: Optional[Landmarks], camera_angle_deg: Optional[
     return _clip(score, 0.0, 1.0)
 
 
-def evaluate_zanshin(pose_history: Sequence[Optional[Landmarks]], impact_frame: int, end_frame: int) -> float:
+def evaluate_zanshin(pose_history: Sequence[Landmarks | None], impact_frame: int, end_frame: int) -> float:
     """Média da postura nos frames entre o impacto e o fim (biomechanics.py:229-247)."""
     if end_frame >= len(pose_history) or impact_frame >= end_frame:
         return 0.5

@@ -19,9 +19,9 @@ Achados preservados aqui:
 """
 
 import math
-import numpy as np
-from typing import Dict, List, Any, Optional, Tuple, Sequence
+from typing import Any
 
+import numpy as np
 
 
 class CombatVectorEstimator:
@@ -34,9 +34,9 @@ class CombatVectorEstimator:
     @classmethod
     def estimate_camera_angle(
         cls,
-        aka_landmarks: Optional[Dict[str, Any]],
-        shiro_landmarks: Optional[Dict[str, Any]]
-    ) -> Dict[str, Any]:
+        aka_landmarks: dict[str, Any] | None,
+        shiro_landmarks: dict[str, Any] | None
+    ) -> dict[str, Any]:
         """
         Determina o ângulo de visão da câmera em graus [0..90°]:
           - 0° a 30°: Câmera Frontal (vetor de combate perpendicular à lente)
@@ -62,7 +62,7 @@ class CombatVectorEstimator:
         sz = (shiro_hip_r.get("z", 0.0) + shiro_hip_l.get("z", 0.0)) / 2.0
 
         dx = abs(sx - ax)  # Dispersão lateral na tela
-        dy = abs(sy - ay)  # Diferença de altura na imagem (revela perspectiva em profundidade)
+        dy = abs(sy - ay)  # Diferença de altura na imagem (revela perspectiva em profundidade)  # noqa: F841 - fidelidade ao legado: calculada e não usada (achado F03)
 
         # Diferença de escala aparente dos torsos indica profundidade relativa
         aka_torso = cls._get_torso_height(aka_landmarks)
@@ -100,7 +100,7 @@ class CombatVectorEstimator:
         }
 
     @classmethod
-    def _estimate_solo_angle(cls, landmarks: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    def _estimate_solo_angle(cls, landmarks: dict[str, Any] | None) -> dict[str, Any]:
         """Estima o ângulo a partir da abertura de ombros e quadris de um único praticante."""
         if not landmarks:
             return {
@@ -136,7 +136,7 @@ class CombatVectorEstimator:
         }
 
     @staticmethod
-    def _get_torso_height(lm: Dict[str, Any]) -> float:
+    def _get_torso_height(lm: dict[str, Any]) -> float:
         sh = (lm.get("RIGHT_SHOULDER", {}).get("y", 0.4) + lm.get("LEFT_SHOULDER", {}).get("y", 0.4)) / 2.0
         hp = (lm.get("RIGHT_HIP", {}).get("y", 0.65) + lm.get("LEFT_HIP", {}).get("y", 0.65)) / 2.0
         return abs(hp - sh) or 0.25
@@ -153,9 +153,9 @@ class MonocularDepthEstimator:
     @classmethod
     def reconstruct_3d_landmarks(
         cls,
-        landmarks: Dict[str, Any],
+        landmarks: dict[str, Any],
         camera_angle_deg: float = 65.0
-    ) -> Dict[str, Dict[str, float]]:
+    ) -> dict[str, dict[str, float]]:
         """
         Reconstrói o esqueleto com coordenadas (x, y, z) 3D normalizadas.
         Compensa o achatamento da imagem 2D gerando profundidade consistente.
@@ -163,17 +163,17 @@ class MonocularDepthEstimator:
         if not landmarks:
             return {}
 
-        landmarks_3d: Dict[str, Dict[str, float]] = {}
+        landmarks_3d: dict[str, dict[str, float]] = {}
 
         # 1. Âncora de profundidade Z baseada no quadril
         r_hip = landmarks.get("RIGHT_HIP", {})
-        l_hip = landmarks.get("LEFT_HIP", {})
-        base_z = float(r_hip.get("z", 0.0))
+        l_hip = landmarks.get("LEFT_HIP", {})  # noqa: F841 - fidelidade ao legado: calculada e não usada (achado F03)
+        base_z = float(r_hip.get("z", 0.0))  # noqa: F841 - fidelidade ao legado: calculada e não usada (achado F03)
 
         # 2. Estimativa de profundidade relativa para cada membro
         rad = math.radians(camera_angle_deg)
         cos_a = math.cos(rad)  # Projeção no eixo óptico Z
-        sin_a = math.sin(rad)  # Projeção no eixo X da tela
+        sin_a = math.sin(rad)  # Projeção no eixo X da tela  # noqa: F841 - fidelidade ao legado: calculada e não usada (achado F03)
 
         for name, pt in landmarks.items():
             if not isinstance(pt, dict) or "x" not in pt or "y" not in pt:
@@ -215,8 +215,8 @@ class MonocularDepthEstimator:
     @classmethod
     def calculate_3d_maai(
         cls,
-        attacker_3d: Dict[str, Dict[str, float]],
-        defender_3d: Dict[str, Dict[str, float]]
+        attacker_3d: dict[str, dict[str, float]],
+        defender_3d: dict[str, dict[str, float]]
     ) -> float:
         """
         Calcula a distância euclidiana tridimensional real (Maai 3D) entre Atacante e Defensor.
@@ -243,7 +243,7 @@ class CameraQualityDiagnostic:
     """
 
     @classmethod
-    def diagnose_camera_angle(cls, angle_deg: float) -> Dict[str, Any]:
+    def diagnose_camera_angle(cls, angle_deg: float) -> dict[str, Any]:
         """
         Emite nota de confiabilidade por critério e gera matriz de compensação de pesos.
         """
@@ -328,9 +328,9 @@ class CameraInvarianceEngine:
 
     def process_frame_spatial_invariance(
         self,
-        aka_landmarks: Optional[Dict[str, Any]],
-        shiro_landmarks: Optional[Dict[str, Any]]
-    ) -> Dict[str, Any]:
+        aka_landmarks: dict[str, Any] | None,
+        shiro_landmarks: dict[str, Any] | None
+    ) -> dict[str, Any]:
         """
         Executa a normalização espacial completa para o par de combatentes.
         """

@@ -17,8 +17,9 @@ import gzip
 import hashlib
 import json
 import re
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any, Dict, Mapping, Optional
+from typing import Any
 
 from .cancel import CancelToken
 from .source import PathLike, local_path
@@ -35,7 +36,7 @@ class FeatureError(Exception):
         self.code = code
 
 
-def file_sha256(source: PathLike, cancel: Optional[CancelToken] = None) -> str:
+def file_sha256(source: PathLike, cancel: CancelToken | None = None) -> str:
     """SHA-256 do arquivo inteiro, lido em blocos de 1 MB (cancelável entre blocos)."""
     digest = hashlib.sha256()
     with open(local_path(source), "rb") as fh:
@@ -63,7 +64,7 @@ class FeatureKey:
         if not self.code_version:
             raise ValueError("code_version é obrigatório")
 
-    def as_dict(self) -> Dict[str, Any]:
+    def as_dict(self) -> dict[str, Any]:
         return {
             "video_sha256": self.video_sha256,
             "model_sha256": self.model_sha256,
@@ -99,7 +100,7 @@ def encode(key: FeatureKey, payload: Mapping[str, Any]) -> bytes:
     return gzip.compress(raw.encode("utf-8"), compresslevel=6, mtime=0)
 
 
-def decode(data: bytes, expected: FeatureKey) -> Dict[str, Any]:
+def decode(data: bytes, expected: FeatureKey) -> dict[str, Any]:
     """Abre o envelope e confere versão e chave. Envelope de outra chave é recusado."""
     try:
         doc = json.loads(gzip.decompress(data).decode("utf-8"))

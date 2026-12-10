@@ -45,13 +45,15 @@ py -3.11 -m venv .venv-baseline
 
 | Alvo | Comando (a partir da pasta do componente) | Resultado |
 |---|---|---|
-| `packages/kendo-rules` | `..\..\.venv-baseline\Scripts\python.exe -m pytest --cov` | 138 aprovados, 100% de linhas e ramos (2026-12-09; sem mudança desde então) |
+| `packages/kendo-rules` | `..\..\.venv-baseline\Scripts\python.exe -m pytest --cov` | 138 aprovados, 100% de linhas e ramos (2026-12-10) |
 | `packages/schemas` | idem | 89 aprovados, 100% (2026-12-10) |
 | `services/ai-engine` | idem (inclui testes com GPU) | 1.361 aprovados, 100% (2026-12-10) |
-| `services/video-engine` | idem | 53 aprovados, 100% (2026-12-09) |
-| Legado (na raiz) | `.venv-baseline\Scripts\python.exe tools\legacy\run_legacy_tests.py` | 581/581 aprovados |
+| `services/video-engine` | idem | 53 aprovados, 100% (2026-12-10) |
+| Legado (na raiz) | `.venv-baseline\Scripts\python.exe tools\legacy\run_legacy_tests.py` | 581/581 aprovados (2026-12-10) |
+| Lint e tipos (em cada componente) | `..\..\.venv-baseline\Scripts\ruff.exe check .` e `..\..\.venv-baseline\Scripts\mypy.exe` | sem achados nos quatro componentes (2026-12-10) |
 
 - **Testes do legado:** nunca rode o `run_tests.py` do legado diretamente, porque ele grava em `data/` (#9).
+- **Lint e tipos:** configuração e regras em SETUP.md, seção 3a.
 - **Cobertura mínima:** cada pacote novo exige **100%** (`fail_under = 100`). O kit exige no mínimo 80% geral e 100% das regras críticas.
 - **Marcadores de teste:**
   - `legacy`: teste diferencial que importa o código legado.

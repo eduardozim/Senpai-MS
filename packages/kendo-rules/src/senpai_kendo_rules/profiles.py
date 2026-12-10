@@ -7,7 +7,8 @@ de perfis fica fora deste pacote (persistência); aqui só as regras.
 from __future__ import annotations
 
 import copy
-from typing import Any, Mapping
+from collections.abc import Mapping
+from typing import Any
 
 from .decision import default_weights_by_strike_type
 from .platt import PlattParams

@@ -30,15 +30,16 @@ nos pontos corrigidos acima.
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Mapping, Optional, Sequence, Tuple
+from typing import Any
 
 import numpy as np
 
 from ..strikes.measured import Timing
 from .detector import SonkyoDetector
 
-Pose = Optional[Mapping[str, Any]]
+Pose = Mapping[str, Any] | None
 
 FOOT_POINTS = ("RIGHT_ANKLE", "LEFT_ANKLE", "RIGHT_FOOT_INDEX", "LEFT_FOOT_INDEX", "RIGHT_HEEL", "LEFT_HEEL")
 
@@ -69,18 +70,18 @@ class SonkyoParams:
 class StandingBaseline:
     """Altura e quadril do lutador em pé; ``None`` quando não há frames suficientes."""
 
-    height: Optional[float]
-    hip_y: Optional[float]
+    height: float | None
+    hip_y: float | None
 
 
 @dataclass(frozen=True)
 class FrameScore:
-    score: Optional[float]           # None: frame não medido
-    pose_score: Optional[float]
-    relative_score: Optional[float]
+    score: float | None           # None: frame não medido
+    pose_score: float | None
+    relative_score: float | None
     is_sonkyo_pose: bool
-    pose_reason: Optional[str]       # por que a nota de postura não foi medida
-    relative_reason: Optional[str]   # por que a comparação com o lutador em pé não foi medida
+    pose_reason: str | None       # por que a nota de postura não foi medida
+    relative_reason: str | None   # por que a comparação com o lutador em pé não foi medida
 
 
 @dataclass(frozen=True)
@@ -93,7 +94,7 @@ class ManualInterval:
 class SonkyoSpan:
     start_frame: int
     end_frame: int                   # último frame do Sonkyō (inclusivo)
-    score: Optional[float]           # média da nota suavizada; None quando manual
+    score: float | None           # média da nota suavizada; None quando manual
     source: str                      # "detected" ou "manual"
 
 
@@ -101,11 +102,11 @@ class SonkyoSpan:
 class MatchBounds:
     fps: float
     total_frames: int
-    initial: Optional[SonkyoSpan]
-    final: Optional[SonkyoSpan]
+    initial: SonkyoSpan | None
+    final: SonkyoSpan | None
     match_start_frame: int
     match_end_frame: int
-    intervals: Tuple[SonkyoSpan, ...]
+    intervals: tuple[SonkyoSpan, ...]
     measured_frames: int             # frames com nota medida em pelo menos um lutador
 
     @property
@@ -128,7 +129,7 @@ class MatchBounds:
         return frame * 1000.0 / self.fps
 
 
-def _mean(lm: Mapping[str, Any], keys: Sequence[str], axis: str) -> Optional[float]:
+def _mean(lm: Mapping[str, Any], keys: Sequence[str], axis: str) -> float | None:
     vals = [lm[k][axis] for k in keys if k in lm]
     return float(np.mean(vals)) if vals else None
 
@@ -142,7 +143,7 @@ def _height(lm: Mapping[str, Any]) -> float:
     return max(ys) - min(ys)
 
 
-def pose_score(lm: Pose, params: SonkyoParams = SonkyoParams()) -> Tuple[Optional[float], bool, Optional[str]]:
+def pose_score(lm: Pose, params: SonkyoParams = SonkyoParams()) -> tuple[float | None, bool, str | None]:
     """Nota de postura do legado (``evaluate_sonkyo_pose``) só com pontos medidos.
 
     Devolve (nota ou None, é Sonkyō, motivo de não medição).
@@ -167,12 +168,13 @@ def pose_score(lm: Pose, params: SonkyoParams = SonkyoParams()) -> Tuple[Optiona
     ankle_y = float(max(lm[k]["y"] for k in FOOT_POINTS if k in lm))
     top_y = lm["NOSE"]["y"]
 
-    hip_ratio = max(0.0, ankle_y - hip_y) / max(0.08, ankle_y - top_y)
-    torso_ratio = max(0.04, hip_y - shoulder_y) / max(0.08, ankle_y - shoulder_y)
+    # Quadris e ombros já foram exigidos acima: _mean não devolve None aqui.
+    hip_ratio = max(0.0, ankle_y - hip_y) / max(0.08, ankle_y - top_y)  # type: ignore[operator]
+    torso_ratio = max(0.04, hip_y - shoulder_y) / max(0.08, ankle_y - shoulder_y)  # type: ignore[operator]
     pts = [np.array([lm[f"{side}_{j}"]["x"], lm[f"{side}_{j}"]["y"]]) for j in ("HIP", "KNEE", "ANKLE")]
     knee_angle = SonkyoDetector.calculate_angle_2d(*pts)
 
-    spine_vec = np.array([shoulder_x - hip_x, shoulder_y - hip_y])
+    spine_vec = np.array([shoulder_x - hip_x, shoulder_y - hip_y])  # type: ignore[operator]
     norm_spine = np.linalg.norm(spine_vec)
     spine_tilt = 0.0
     if norm_spine > 0:
@@ -193,11 +195,11 @@ def standing_baseline(history: Sequence[Pose]) -> StandingBaseline:
     heights = [_height(p) for p in history if p and _has_head_and_foot(p)]
     hips = [_mean(p, ("RIGHT_HIP", "LEFT_HIP"), "y") for p in history if p and ("RIGHT_HIP" in p or "LEFT_HIP" in p)]
     height = float(np.percentile(heights, 85)) if len(heights) >= BASELINE_MIN_SAMPLES else None
-    hip_y = float(np.percentile(hips, 15)) if len(hips) >= BASELINE_MIN_SAMPLES else None
+    hip_y = float(np.percentile(hips, 15)) if len(hips) >= BASELINE_MIN_SAMPLES else None  # type: ignore[arg-type]  # o filtro garante quadril: _mean não é None
     return StandingBaseline(height, hip_y)
 
 
-def relative_score(lm: Pose, baseline: StandingBaseline, params: SonkyoParams = SonkyoParams()) -> Tuple[Optional[float], Optional[str]]:
+def relative_score(lm: Pose, baseline: StandingBaseline, params: SonkyoParams = SonkyoParams()) -> tuple[float | None, str | None]:
     """Encolhimento e descida do quadril em relação ao lutador em pé; as duas medidas são exigidas."""
     if not lm:
         return None, "sem_pose"
@@ -222,7 +224,7 @@ def frame_scores(history: Sequence[Pose], params: SonkyoParams = SonkyoParams())
         measured = [s for s in (p_score, r_score) if s is not None]
         score = max(measured) if measured else None
         if is_s:
-            score = max(score, POSE_FLOOR)
+            score = max(score, POSE_FLOOR)  # type: ignore[type-var]  # is_s implica p_score medido
         out.append(FrameScore(score, p_score, r_score, is_s, p_reason, r_reason))
     return out
 
@@ -252,8 +254,8 @@ def _intervals(smoothed: np.ndarray, timing: Timing) -> list[SonkyoSpan]:
                 mask[gap_start:i] = True
 
     min_len = timing.frames(MIN_DURATION)
-    raw: list[Tuple[int, int, float]] = []
-    start: Optional[int] = None
+    raw: list[tuple[int, int, float]] = []
+    start: int | None = None
     for f in range(len(mask) + 1):
         on = f < len(mask) and mask[f]
         if on and start is None:
@@ -282,11 +284,11 @@ def _manual(interval: ManualInterval, total: int) -> SonkyoSpan:
 
 def detect_match_bounds(
     aka_history: Sequence[Pose],
-    shiro_history: Optional[Sequence[Pose]],
+    shiro_history: Sequence[Pose] | None,
     fps: float,
     params: SonkyoParams = SonkyoParams(),
-    initial_manual: Optional[ManualInterval] = None,
-    final_manual: Optional[ManualInterval] = None,
+    initial_manual: ManualInterval | None = None,
+    final_manual: ManualInterval | None = None,
 ) -> MatchBounds:
     timing = Timing.for_fps(fps)
     total = len(aka_history)
@@ -295,7 +297,7 @@ def detect_match_bounds(
     if shiro_history and len(shiro_history) != total:
         raise ValueError("históricos de Aka e Shiro com tamanhos diferentes")
 
-    def as_array(history: Sequence[Pose]) -> Tuple[np.ndarray, np.ndarray]:
+    def as_array(history: Sequence[Pose]) -> tuple[np.ndarray, np.ndarray]:
         scores = frame_scores(history, params)
         return (np.array([s.score or 0.0 for s in scores], dtype=np.float32),
                 np.array([s.score is not None for s in scores]))
@@ -315,16 +317,17 @@ def detect_match_bounds(
 
     initial = _manual(initial_manual, total) if initial_manual else next((it for it in intervals if it.start_frame <= half), None)
     min_final_start = initial.end_frame + 1 + timing.frames(FINAL_AFTER_INITIAL) if initial else 0
+    final: SonkyoSpan | None
     if final_manual:
         final = _manual(final_manual, total)
     else:
         late = [it for it in intervals if it.end_frame >= half and it.start_frame >= min_final_start]
         final = late[-1] if late else None
 
-    def start_of(span: Optional[SonkyoSpan]) -> int:
+    def start_of(span: SonkyoSpan | None) -> int:
         return min(total - 1, span.end_frame + 1 + margin) if span else 0
 
-    def end_of(span: Optional[SonkyoSpan]) -> int:
+    def end_of(span: SonkyoSpan | None) -> int:
         return span.start_frame - margin if span else total - 1
 
     if end_of(final) < start_of(initial):

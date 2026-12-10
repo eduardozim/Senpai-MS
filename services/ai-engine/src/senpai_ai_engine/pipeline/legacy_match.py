@@ -18,7 +18,8 @@ Fora desta composição, como no legado com a configuração padrão:
 
 from __future__ import annotations
 
-from typing import Any, Dict, List, Mapping, Optional, Sequence
+from collections.abc import Mapping, Sequence
+from typing import Any
 
 import senpai_kendo_rules as kr
 
@@ -30,7 +31,7 @@ from ..strikes.match import detect_match_strikes
 from ..strikes.spotter import StrikeEvent
 from ..tracking.combatant import CombatantTracker
 
-Pose = Optional[Dict[str, Any]]
+Pose = dict[str, Any] | None
 INTERPOLATION_MAX_GAP = 10
 
 
@@ -45,9 +46,9 @@ def evaluate_event_legacy(
     primary_history: Sequence[Pose],
     fps: float,
     profile: Mapping[str, Any],
-    multimodal: Optional[MultimodalYukoDatotsuEngine] = None,
-    camera: Optional[CameraInvarianceEngine] = None,
-) -> Dict[str, Any]:
+    multimodal: MultimodalYukoDatotsuEngine | None = None,
+    camera: CameraInvarianceEngine | None = None,
+) -> dict[str, Any]:
     """Passo 5 do legado para um golpe (pipeline.py:578-680)."""
     multimodal = multimodal or MultimodalYukoDatotsuEngine()
     camera = camera or CameraInvarianceEngine()
@@ -119,10 +120,10 @@ def analyze_histories_legacy(
     shiro_raw: Sequence[Pose],
     fps: float,
     profile: Mapping[str, Any],
-    sonkyo_detector: Optional[SonkyoDetector] = None,
-    initial_sonkyo_override: Optional[Dict[str, Any]] = None,
-    final_sonkyo_override: Optional[Dict[str, Any]] = None,
-) -> Dict[str, Any]:
+    sonkyo_detector: SonkyoDetector | None = None,
+    initial_sonkyo_override: dict[str, Any] | None = None,
+    final_sonkyo_override: dict[str, Any] | None = None,
+) -> dict[str, Any]:
     """Passos 2 a 5 do legado (pipeline.py:486-680) sobre as poses associadas, sem interpolar."""
     aka_history = CombatantTracker.interpolate_missing_poses(list(aka_raw), max_gap=INTERPOLATION_MAX_GAP)
     shiro_history = CombatantTracker.interpolate_missing_poses(list(shiro_raw), max_gap=INTERPOLATION_MAX_GAP)
@@ -140,7 +141,7 @@ def analyze_histories_legacy(
     )
     strikes = detect_match_strikes(aka_history, shiro_history, fps, sonkyo["match_start_frame"], sonkyo["match_end_frame"])
     multimodal, camera = MultimodalYukoDatotsuEngine(), CameraInvarianceEngine()
-    events: List[Dict[str, Any]] = [
+    events: list[dict[str, Any]] = [
         evaluate_event_legacy(ev, aka_history, shiro_history, primary, fps, profile, multimodal, camera)
         for ev in strikes
     ]

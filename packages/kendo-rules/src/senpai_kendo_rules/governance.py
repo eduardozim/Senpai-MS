@@ -8,8 +8,9 @@ humana registrada, que gera uma nova versão imutável. Persistência fica no ba
 from __future__ import annotations
 
 import copy
+from collections.abc import Mapping
 from dataclasses import dataclass, field
-from typing import Any, Mapping
+from typing import Any
 
 WEIGHT_KEYS = ("target_impact", "fumikomi_sync", "posture", "zanshin")
 WEIGHT_SUM_TOLERANCE = 0.01

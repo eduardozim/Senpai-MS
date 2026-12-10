@@ -12,8 +12,9 @@ nos trechos); os exercícios são referidos pelo ``id`` do catálogo, identifica
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Callable, Dict, Iterable, List, Mapping, Optional, Sequence, Tuple
+from typing import Any
 
 from senpai_schemas import TRAINING_ANALYSIS_V1, ModelInfo, PoseFrame
 
@@ -36,12 +37,12 @@ class TrackedTraining:
     width: int
     height: int
     model: ModelInfo
-    frame_indices: Tuple[int, ...]
-    timestamps_ms: Tuple[float, ...]
-    histories: Mapping[str, Tuple[Optional[Mapping[str, Any]], ...]]
-    summary: Tuple[KenshiSummary, ...]
-    reassociations: Tuple[ReassociationEvent, ...]
-    merge_suggestions: Tuple[MergeSuggestion, ...]
+    frame_indices: tuple[int, ...]
+    timestamps_ms: tuple[float, ...]
+    histories: Mapping[str, tuple[Mapping[str, Any] | None, ...]]
+    summary: tuple[KenshiSummary, ...]
+    reassociations: tuple[ReassociationEvent, ...]
+    merge_suggestions: tuple[MergeSuggestion, ...]
     unpositioned_candidates: int
 
     def __len__(self) -> int:
@@ -53,14 +54,14 @@ def track_training(
     estimator: PoseEstimator,
     source_id: str,
     fps: float,
-    cancel: Optional[CancelLike] = None,
-    progress: Optional[Callable[[int], None]] = None,
+    cancel: CancelLike | None = None,
+    progress: Callable[[int], None] | None = None,
 ) -> TrackedTraining:
     """Pose, adaptador (só pontos observados) e rastreamento de vários praticantes, lote a lote."""
     tracker = TrainingTracker(fps)
-    indices: List[int] = []
-    stamps: List[float] = []
-    first: Optional[PoseFrame] = None
+    indices: list[int] = []
+    stamps: list[float] = []
+    first: PoseFrame | None = None
     for batch in batches:
         if cancel is not None:
             cancel.raise_if_cancelled(len(indices))
@@ -95,20 +96,20 @@ def track_training(
 
 # --- Documento ------------------------------------------------------------------------------------
 
-def _instant(tracked: TrackedTraining, position: int) -> Dict[str, Any]:
+def _instant(tracked: TrackedTraining, position: int) -> dict[str, Any]:
     return {"frame": tracked.frame_indices[position], "timestamp_ms": tracked.timestamps_ms[position]}
 
 
-def _measurement(m: Measurement) -> Dict[str, Any]:
+def _measurement(m: Measurement) -> dict[str, Any]:
     return {"value": m.value, "reason": m.reason}
 
 
-def _pillar(p: Pillar) -> Dict[str, Any]:
+def _pillar(p: Pillar) -> dict[str, Any]:
     return {"score": p.score, "reason": p.reason,
             "submetrics": {name: _measurement(m) for name, m in p.submetrics.items()}}
 
 
-def _diagnosis(tracked: TrackedTraining, d: Diagnosis) -> Dict[str, Any]:
+def _diagnosis(tracked: TrackedTraining, d: Diagnosis) -> dict[str, Any]:
     return {
         "findings": [{
             "metric": f.metric, "label": f.label, "pillar": f.pillar, "value": f.value, "reference": f.reference,
@@ -131,7 +132,7 @@ def _diagnosis(tracked: TrackedTraining, d: Diagnosis) -> Dict[str, Any]:
     }
 
 
-def _kenshi(tracked: TrackedTraining, k: KenshiTraining, diagnosis: Optional[Diagnosis] = None) -> Dict[str, Any]:
+def _kenshi(tracked: TrackedTraining, k: KenshiTraining, diagnosis: Diagnosis | None = None) -> dict[str, Any]:
     extra = {"diagnosis": _diagnosis(tracked, diagnosis)} if diagnosis is not None else {}
     return {
         **extra,
@@ -157,7 +158,7 @@ def _kenshi(tracked: TrackedTraining, k: KenshiTraining, diagnosis: Optional[Dia
     }
 
 
-def _flags(analysis: TrainingAnalysis, read: Any) -> List[str]:
+def _flags(analysis: TrainingAnalysis, read: Any) -> list[str]:
     flags = []
     if read.status == "INCOMPLETO":
         flags.append("leitura_incompleta")
@@ -169,7 +170,7 @@ def _flags(analysis: TrainingAnalysis, read: Any) -> List[str]:
 
 
 def training_document(analysis: TrainingAnalysis, tracked: TrackedTraining, read: Any,
-                      video_sha256: Optional[str], catalog: Optional[Catalog] = None) -> Dict[str, Any]:
+                      video_sha256: str | None, catalog: Catalog | None = None) -> dict[str, Any]:
     """Documento ``training-analysis.v1``. ``read`` é o ``ReadReport`` da leitura do vídeo.
 
     ``catalog``: exercícios do diagnóstico; padrão: o catálogo do pacote (cópia do legado).
@@ -179,10 +180,11 @@ def training_document(analysis: TrainingAnalysis, tracked: TrackedTraining, read
     def time_s(position: int) -> float:
         return tracked.timestamps_ms[position] / 1000.0
 
-    def diagnosed(k: KenshiTraining, modality_key: Optional[str]) -> Dict[str, Any]:
+    def diagnosed(k: KenshiTraining, modality_key: str | None) -> dict[str, Any]:
         return _kenshi(tracked, k, diagnose(k, modality_key, catalog, analysis.fps, time_s))
 
     segments = analysis.segments
+    modality: dict[str, str | None]
     if analysis.modality_key is not None:
         modality = {"key": analysis.modality_key, "source": MANUAL if len(segments) == 1 else "POR_TRECHO"}
     elif any(s.segment.modality_key for s in segments):
@@ -246,15 +248,15 @@ def analyze_training_video(
     path: Any,
     estimator: PoseEstimator,
     *,
-    modality_key: Optional[str] = None,
-    segments_ms: Optional[Sequence[Tuple[float, float, str]]] = None,
-    source_id: Optional[str] = None,
+    modality_key: str | None = None,
+    segments_ms: Sequence[tuple[float, float, str]] | None = None,
+    source_id: str | None = None,
     batch_size: int = 16,
     frame_step: int = 1,
-    cancel: Optional[CancelLike] = None,
-    progress: Optional[Callable[[int], None]] = None,
-    capture_factory: Optional[Callable[..., Any]] = None,
-    catalog: Optional[Catalog] = None,
+    cancel: CancelLike | None = None,
+    progress: Callable[[int], None] | None = None,
+    capture_factory: Callable[..., Any] | None = None,
+    catalog: Catalog | None = None,
 ) -> dict:
     """Lê o vídeo, analisa o treino e devolve o documento ``training-analysis.v1``.
 
