@@ -62,10 +62,12 @@ def legacy_training():
     for mod in (lta, lyk):  # nada vai para o log do legado
         mp.setattr(mod, "log_event", lambda *a, **k: None)
 
+    # O diagnóstico lê o catálogo congelado do legado (só leitura); o conhecimento aprendido lê data/.
+    mp.setattr(ltf, "CATALOG_PATH", str(LEGACY_ROOT / "config" / "exercise_catalog.json"))
+    mp.setattr(ltf, "_catalog_cache", None)
+
     def analyzer():
         an = lta.TrainingAnalyzer()
-        # O diagnóstico pedagógico (etapa seguinte) e o conhecimento aprendido leem config/ e data/.
-        an.generate_pedagogical_feedback = lambda *a, **k: ([], [], [])
         an._get_modality_knowledge = lambda *a, **k: ([], [])
         return an
 
@@ -73,9 +75,8 @@ def legacy_training():
     mp.undo()
 
 
-DROP_KENDOKA = {"default_name", "custom_name", "display_name", "role", "strengths", "improvements",
-                "recommended_exercises", "kinesthetic_deviations", "kinesthetic_insights", "modality_breakdown",
-                "diagnosis"}
+DROP_KENDOKA = {"default_name", "custom_name", "display_name", "role", "kinesthetic_deviations",
+                "kinesthetic_insights", "modality_breakdown"}
 DROP_SESSION = {"modality_name", "modality_category", "justification"}
 DROP_BLOCK = DROP_SESSION | {"description", "focus_areas", "learned_principles", "web_sources", "intervals_label"}
 

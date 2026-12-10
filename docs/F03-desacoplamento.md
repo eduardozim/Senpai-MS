@@ -15,7 +15,7 @@ O critério de aceite da fase (AC-01/06/10) exige duas coisas: equivalência com
 | Componente | Situação | Evidência |
 |---|---|---|
 | Regras de Kendo (decisão, pesos, Platt, perfis, pós-regras) | ✅ portado | `packages/kendo-rules`: 138 testes; diferencial com mais de 150 mil casos |
-| Contratos `pose.v1`, `strike-evaluation.v1/v2` e `match-analysis.v1` | ✅ definidos | `packages/schemas`: 69 testes |
+| Contratos `pose.v1`, `strike-evaluation.v1/v2`, `match-analysis.v1` e `training-analysis.v1` | ✅ definidos | `packages/schemas`: 89 testes |
 | Pose YOLO26 (CUDA, sem fallback) | ✅ portado | `services/ai-engine`: rejeita o falso YOLO26 do legado |
 | Conversão de pose para o formato do legado | ✅ portado | diferencial em saídas reais do YOLO26 |
 | Biomecânica (alvo, fumikomi, postura, zanshin) | ✅ portado | diferencial com 4 mil históricos |
@@ -28,7 +28,7 @@ O critério de aceite da fase (AC-01/06/10) exige duas coisas: equivalência com
 | Persistência das features | 🟡 envelope pronto, gravação na F05 | `video-engine/features`: JSON versionado, sem pickle; retenção e armazenamento pendentes |
 | Avaliação de ponta a ponta (pipeline) | ✅ portado (2026-12-09) | `services/ai-engine/pipeline`: composição idêntica ao legado (tolerância 0 contra a transcrição de `process_video`), modo explícito (P1, P2, P5) e contrato `match-analysis.v1` |
 | Análise do modo treino (14 modalidades) | ✅ portado (2026-12-09) | `services/ai-engine/training`: composição idêntica ao legado (tolerância 0 contra o `TrainingAnalyzer`), modo explícito (G1–G6, G8, G9, K1) e contrato `training-analysis.v1` |
-| Diagnóstico pedagógico e catálogo de exercícios do treino | ⏳ pendente | próxima etapa da #25 |
+| Diagnóstico pedagógico e catálogo de exercícios do treino | ✅ portado (2026-12-10) | `services/ai-engine/training.diagnosis`: `build_diagnosis` e composição completa idênticos ao legado (tolerância 0), modo explícito (D1, D4, D5) e campo `diagnosis` no `training-analysis.v1` |
 | Equivalência ponta a ponta em vídeo de Kendo | ⏳ bloqueado | falta conjunto de vídeos autorizados (F01-03) |
 
 ## Divergências em relação ao legado
@@ -215,5 +215,30 @@ As recomendações foram aprovadas pelo responsável (adendo de 2026-12-09 ao AD
 
 **Pendências registradas:**
 - **Calibração:** fórmulas, pesos e faixas de cadência são heurística do legado; dependem de vídeos de treino autorizados (#24).
-- **Diagnóstico pedagógico e catálogo de exercícios:** próxima etapa da #25.
+- **Diagnóstico pedagógico e catálogo de exercícios:** portados em 2026-12-10 (seção seguinte).
 - **Classificador de modalidade:** F09, com dados licenciados (ADR 0003).
+
+## Achados do diagnóstico pedagógico do modo treino (2026-12-10)
+
+| # | Achado | Situação |
+|---|---|---|
+| D1 | As notas padrão dos pilares (G2) entram no diagnóstico: um histórico sem ombros vira "ponto forte" em ritmo e linha central. | Confirmado por teste |
+| D2 | O nível do exercício (iniciante a avançado) nunca entra na escolha; exercícios com bogu ou avançados (por exemplo, kakari-geiko curto) podem ser indicados a qualquer praticante. | Leitura do código |
+| D3 | Sem metadado da modalidade, o formato vira `solo_or_pair` e o filtro de formato deixa passar tudo. Só acontece com modalidade desconhecida. | Leitura do código |
+| D4 (= G7) | Se o diagnóstico falha, o legado cai em silêncio nas regras antigas, com notas padrão 0 ou 100. | Leitura do código |
+| D5 | O catálogo é editável, mas a `versao` fica sempre 1: o resultado não diz com qual catálogo foi calculado. | Leitura do código |
+| D6 | Referências (75 a 80), gravidades (7 e 15 pontos), plano e metas são heurística sem calibração. | Leitura do código |
+| D7 | O limite de 4 exercícios no laço de reforço nunca age: antes dele há no máximo 3 corretivos. | Confirmado pela cobertura (linha inalcançável) |
+
+As recomendações foram aprovadas pelo responsável (adendo de 2026-12-10 ao ADR 0001): só o que foi medido entra no diagnóstico (D1); diagnóstico no vídeo inteiro e nos blocos; sem modalidade, sem exercícios; catálogo do legado versionado pelo SHA-256 e marcado como não revisado (D5); exercícios referidos pelo `id`; D2 mantido como pendência; sem recurso silencioso às regras antigas (D4).
+
+**Evidência:** `build_diagnosis` é igual ao do legado com tolerância 0 em 600 combinações aleatórias de pilares, repetições, modalidades e catálogos (o real e catálogos montados à mão, com os quatro tipos de exercício). A composição completa do treino, agora com o diagnóstico verdadeiro do legado, continua igual ao `TrainingAnalyzer` com tolerância 0 (230 diagnósticos nas 30 cenas). No modo explícito, quando as medidas são as mesmas dos dois modos (9 praticantes em 80 cenas), o diagnóstico é o mesmo. Teste de mutação (2026-12-10): 30 mutações, todas detectadas (2 depois de casos dirigidos).
+
+**Pendências futuras** (fora desta etapa):
+- **F07:** texto em Markdown do diagnóstico e narrativa por IA (`training_narrative`).
+- **F05:** evolução entre sessões (`training_progress`), que depende do histórico armazenado.
+- **F09, com autorização:** perfil cinestésico por praticante (`KinestheticProfileManager`), que grava dados de cada pessoa.
+- **F09, ADR 0003:** princípios aprendidos e fontes da web (`_get_modality_knowledge`).
+- **F05/F07:** edição e gravação do catálogo pelo sensei, com versão e aprovador.
+- **Revisão do catálogo** por um sensei, antes do uso com alunos.
+- **D2:** filtro por nível e equipamento, quando houver o cadastro do praticante (F04/F06).

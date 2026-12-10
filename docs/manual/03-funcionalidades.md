@@ -81,7 +81,11 @@ Legenda:
   - golpes do treino são repetições, sem veredito;
   - pilares sem nota padrão: o que não foi medido fica sem valor, com o motivo;
   - fps real e só pontos observados.
-- 🟡 Diagnóstico pedagógico e catálogo de exercícios do treino (#25, próxima etapa); classificador treinado de modalidade na F09; persistência das features na F05.
+- ✅ **Diagnóstico pedagógico do treino** (`ai-engine/training.diagnosis`): achados com gravidade, onde aconteceram e causas, pontos fortes, exercícios do catálogo do legado, plano da semana e metas, idênticos ao legado com tolerância 0. O modo novo (adendo ao ADR 0001):
+  - só o que foi medido entra; o resto aparece como não medido, com o motivo;
+  - sem modalidade informada, não há exercícios;
+  - o catálogo é identificado pela versão e pelo SHA-256 e ainda não foi revisado por um sensei.
+- 🟡 Pendências futuras do treino (Markdown, narrativa, evolução, perfil cinestésico, edição do catálogo) e classificador treinado de modalidade (F09): ver [PROGRESSO.md](../PROGRESSO.md#pendências-futuras). Persistência das features na F05.
 
 ### Contratos e dados
 
@@ -108,7 +112,7 @@ O inventário vem do legado v0.4.2.0 (`legacy/streamlit/app.py` e `manual.md`). 
 | **Lutas:** tempo real com 1 a 4 câmeras (webcam/RTSP) e placar Sanbon-shobu | 🟡 | F08 |
 | **Lutas:** análise de streaming (YouTube Live, Twitch, HLS, RTMP) | 🟡, depende de licença e direitos das fontes | F08 |
 | **Lutas:** VAR quadro a quadro, decisão dos Shinpans, timeline | 🟡 | F07 |
-| **Treinos:** 14 modalidades, contagem de repetições, golpes por minuto, HUD dos 3 pilares, relatório | Análise no motor ✅; diagnóstico 🟡; HUD, relatório e interface 🟡 | F03 (#25), F05, F07 |
+| **Treinos:** 14 modalidades, contagem de repetições, golpes por minuto, HUD dos 3 pilares, relatório | Análise e diagnóstico no motor ✅; HUD, relatório e interface 🟡 | F03 (#25), F05, F07 |
 | Rituais (Sonkyō ✅), invariância de câmera ✅, Maai 3D ✅ (é 2D: não há profundidade) | ✅ no motor e no pipeline de vídeo | F03 (#25) |
 | Fusão multicâmera | 🟡 | F08 |
 | Calibração por perfil e Platt | ✅ | F03 |

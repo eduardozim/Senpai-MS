@@ -94,7 +94,7 @@ Regras de decisão do Yūko-datotsu. É Python puro: sem I/O e sem visão comput
 | `governance` | Perfis versionados: `propose` → `approve`, com aprovador identificado, validação de faixas e diff. |
 | `monitoring` | `summarize_ku_totsu`: distribuição do Maai 3D em torno do limiar, para recalibração futura (#13). |
 
-### `packages/schemas` — `senpai-schemas` 0.4.0
+### `packages/schemas` — `senpai-schemas` 0.5.0
 
 | Contrato | Uso |
 |---|---|
@@ -103,7 +103,7 @@ Regras de decisão do Yūko-datotsu. É Python puro: sem I/O e sem visão comput
 | `strike-evaluation.v2` | Resultado com medição explícita. Tem estes campos:<br>• `status` (VALIDO/INVALIDO/INCONCLUSIVO);<br>• pilares que aceitam `null`;<br>• `unmeasured`, com o motivo de cada pilar não medido;<br>• `approximated`;<br>• `fps` e `profile_version`;<br>• `evidence` opcional, com Maai 3D e limiar.<br>Não tem campo de áudio. |
 
 | `match-analysis.v1` | Análise de uma luta. Contém:<br>• SHA-256 do vídeo, sem nome de arquivo;<br>• relatório da leitura e fps usado;<br>• modelo e perfil aprovado, com versão;<br>• ressalvas (`flags`) e limites da luta;<br>• golpes como `strike-evaluation.v2` mais o contexto;<br>• golpes de tipo indeterminado;<br>• contagem por veredito.<br>Não tem placar. |
-| `training-analysis.v1` | Análise de um treino. Contém:<br>• SHA-256 do vídeo, leitura, fps e modelo (mesmos blocos do `match-analysis.v1`);<br>• modalidade e sua origem (informada, por trecho ou não informada);<br>• sugestão da regra fixa do legado, marcada como não calibrada;<br>• trechos e blocos por modalidade;<br>• por praticante: presença, repetições, cadência e pilares (Movimentação, Precisão, Constância) com valores `null` e motivo quando não medidos.<br>Não tem veredito nem Ippon. |
+| `training-analysis.v1` | Análise de um treino. Contém:<br>• SHA-256 do vídeo, leitura, fps e modelo (mesmos blocos do `match-analysis.v1`);<br>• modalidade e sua origem (informada, por trecho ou não informada);<br>• sugestão da regra fixa do legado, marcada como não calibrada;<br>• trechos e blocos por modalidade;<br>• por praticante: presença, repetições, cadência e pilares (Movimentação, Precisão, Constância) com valores `null` e motivo quando não medidos;<br>• diagnóstico pedagógico opcional (vídeo inteiro e blocos), com exercícios referidos ao catálogo identificado em `diagnosis_rules`.<br>Não tem veredito nem Ippon. |
 
 Também oferece dataclasses Python (`PoseFrame`, `Person`, `Keypoint`, `ModelInfo`) e `validate()`, que valida documentos com o extra `validate` (jsonschema).
 
@@ -121,7 +121,7 @@ Também oferece dataclasses Python (`PoseFrame`, `Person`, `Keypoint`, `ModelInf
 | `reid` | Rastreamento de vários praticantes no modo treino e assinatura de aparência, idênticos ao legado. O modo explícito (`reid.measured`):<br>• alinha o histórico ao vídeo;<br>• não faz Re-ID automático (sugere junções);<br>• registra religações;<br>• não guarda imagens. |
 | `multimodal` | Colisão shinai-bogu, Hasuji, Seme, contra-ataque, ângulo da câmera e Maai, idênticos ao legado (sem o áudio simulado). O modo explícito (`multimodal.measured`):<br>• não mede o Hasuji (opcional no veredito);<br>• não inventa colisão, ângulo nem Maai;<br>• usa o fps real;<br>• marca aproximações (ponta do shinai projetada, Seme, ângulo). |
 | `pipeline` | Análise de luta de ponta a ponta. Há duas variantes:<br>• `legacy_match`, idêntica ao legado (para a equivalência);<br>• `match`, no modo explícito, que só usa pontos observados, exige perfil aprovado e devolve `match-analysis.v1`.<br>`analyze_video` lê o vídeo pelo `video-engine`. Nenhuma imagem é guardada. |
-| `training` | Análise do modo treino. Há duas variantes:<br>• `training.legacy`, idêntica ao `TrainingAnalyzer` do legado (para a equivalência);<br>• `training.measured`, no modo explícito: modalidade informada pelo usuário, repetições sem veredito, pilares sem nota padrão e fps real.<br>`analyze_training_video` lê o vídeo pelo `video-engine` e devolve `training-analysis.v1`. Nenhuma imagem é guardada. |
+| `training` | Análise do modo treino. Há duas variantes:<br>• `training.legacy`, idêntica ao `TrainingAnalyzer` do legado (para a equivalência);<br>• `training.measured`, no modo explícito: modalidade informada pelo usuário, repetições sem veredito, pilares sem nota padrão e fps real;<br>• `training.diagnosis`: diagnóstico pedagógico com o catálogo de exercícios do legado, só com o que foi medido.<br>`analyze_training_video` lê o vídeo pelo `video-engine` e devolve `training-analysis.v1`. Nenhuma imagem é guardada. |
 | `measured` | Biomecânica com medição explícita:<br>• ignora pontos sintetizados;<br>• o fumikomi usa o fps real;<br>• o zanshin sai marcado como aproximação.<br>Devolve `Measurement(value, reason, approximation, detail)`. |
 
 ### `services/video-engine` — `senpai-video-engine` 0.1.0

@@ -8,7 +8,7 @@ O SenpAI tem **uma versão de sistema** e várias **versões de componentes**. E
 |---|---|---|---|
 | **Sistema** | `VERSION` (raiz) + tag Git | SemVer 2.0 | `1.0.0-alpha.1` |
 | Pacote de regras | `packages/kendo-rules/pyproject.toml` e `__version__` | SemVer | `0.3.0` |
-| Pacote de contratos | `packages/schemas/pyproject.toml` | SemVer | `0.4.0` |
+| Pacote de contratos | `packages/schemas/pyproject.toml` | SemVer | `0.5.0` |
 | Motor de IA | `services/ai-engine/pyproject.toml` e `__version__` | SemVer | `0.1.0` |
 | Contrato de dados | nome do schema | `nome.vN` | `pose.v1`, `strike-evaluation.v2`, `training-analysis.v1` |
 | Perfil de calibração | `governance.ProfileVersion.version` | inteiro crescente | `profile_version` no resultado |

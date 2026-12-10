@@ -6,6 +6,8 @@ numérica de aparência (sugestões de junção) e não é guardada. Cada posiç
 instante reais do frame.
 
 O documento ``training-analysis.v1`` não tem nome de arquivo, imagens, nomes de pessoas nem veredito.
+O diagnóstico pedagógico vai em cada praticante do vídeo inteiro e de cada bloco de modalidade (não
+nos trechos); os exercícios são referidos pelo ``id`` do catálogo, identificado em ``diagnosis_rules``.
 """
 
 from __future__ import annotations
@@ -20,6 +22,7 @@ from ..measured import Measurement, observed
 from ..pipeline.match import CancelLike, FrameLike, PipelineError, PoseEstimator
 from ..pipeline.result import READ_FIELDS
 from ..reid.measured import KenshiSummary, MergeSuggestion, ReassociationEvent, TrainingTracker
+from .diagnosis import DIAGNOSIS_RULES, Catalog, Diagnosis, diagnose, load_catalog
 from .measured import MANUAL, KenshiTraining, Pillar, TrainingAnalysis, analyze_training, segments_from_ms
 
 PILLAR_RULES = "legado v0.4.2.0"
@@ -105,8 +108,33 @@ def _pillar(p: Pillar) -> Dict[str, Any]:
             "submetrics": {name: _measurement(m) for name, m in p.submetrics.items()}}
 
 
-def _kenshi(tracked: TrackedTraining, k: KenshiTraining) -> Dict[str, Any]:
+def _diagnosis(tracked: TrackedTraining, d: Diagnosis) -> Dict[str, Any]:
     return {
+        "findings": [{
+            "metric": f.metric, "label": f.label, "pillar": f.pillar, "value": f.value, "reference": f.reference,
+            "severity": f.severity, "what": f.what, "where": f.where,
+            "moments": [{"at": _instant(tracked, m.position), "value": m.value, "detail": m.detail}
+                        for m in f.moments],
+            "why": f.why, "causes": list(f.causes),
+        } for f in d.findings],
+        "strengths": [{"metric": s.metric, "label": s.label, "value": s.value, "reference": s.reference,
+                       "text": s.text} for s in d.strengths],
+        "unmeasured": [{"metric": u.metric, "label": u.label, "reason": u.reason} for u in d.unmeasured],
+        "exercises": [{"id": e.exercise_id, "kind": e.kind, "reason": e.reason, "severity": e.severity,
+                       "dose": e.dose, "format": e.format, "level": e.level, "target": e.target}
+                      for e in d.exercises],
+        "exercises_reason": d.exercises_reason,
+        "plan": list(d.plan),
+        "goals": [{"metric": g.metric, "label": g.label, "current": g.current, "target": g.target, "text": g.text}
+                  for g in d.goals],
+        "repetitions_analyzed": d.repetitions_analyzed,
+    }
+
+
+def _kenshi(tracked: TrackedTraining, k: KenshiTraining, diagnosis: Optional[Diagnosis] = None) -> Dict[str, Any]:
+    extra = {"diagnosis": _diagnosis(tracked, diagnosis)} if diagnosis is not None else {}
+    return {
+        **extra,
         "kenshi_id": k.kenshi_id,
         "observed_frames": k.observed_frames,
         "presence_s": k.presence_s,
@@ -141,8 +169,19 @@ def _flags(analysis: TrainingAnalysis, read: Any) -> List[str]:
 
 
 def training_document(analysis: TrainingAnalysis, tracked: TrackedTraining, read: Any,
-                      video_sha256: Optional[str]) -> Dict[str, Any]:
-    """Documento ``training-analysis.v1``. ``read`` é o ``ReadReport`` da leitura do vídeo."""
+                      video_sha256: Optional[str], catalog: Optional[Catalog] = None) -> Dict[str, Any]:
+    """Documento ``training-analysis.v1``. ``read`` é o ``ReadReport`` da leitura do vídeo.
+
+    ``catalog``: exercícios do diagnóstico; padrão: o catálogo do pacote (cópia do legado).
+    """
+    catalog = catalog or load_catalog()
+
+    def time_s(position: int) -> float:
+        return tracked.timestamps_ms[position] / 1000.0
+
+    def diagnosed(k: KenshiTraining, modality_key: Optional[str]) -> Dict[str, Any]:
+        return _kenshi(tracked, k, diagnose(k, modality_key, catalog, analysis.fps, time_s))
+
     segments = analysis.segments
     if analysis.modality_key is not None:
         modality = {"key": analysis.modality_key, "source": MANUAL if len(segments) == 1 else "POR_TRECHO"}
@@ -158,6 +197,10 @@ def training_document(analysis: TrainingAnalysis, tracked: TrackedTraining, read
         "fps": analysis.fps,
         "pose_model": {"name": tracked.model.name, "weights_sha256": tracked.model.weights_sha256},
         "pillar_rules": {"source": PILLAR_RULES, "calibrated": False},
+        "diagnosis_rules": {
+            "source": DIAGNOSIS_RULES, "calibrated": False, "language": "pt-BR",
+            "catalog": {"version": catalog.version, "sha256": catalog.sha256, "reviewed": catalog.reviewed},
+        },
         "flags": _flags(analysis, read),
         "modality": modality,
         "suggestion": {
@@ -179,7 +222,7 @@ def training_document(analysis: TrainingAnalysis, tracked: TrackedTraining, read
                                   for m in tracked.merge_suggestions],
             "unpositioned_candidates": tracked.unpositioned_candidates,
         },
-        "kenshis": [_kenshi(tracked, k) for k in analysis.kenshis],
+        "kenshis": [diagnosed(k, analysis.modality_key) for k in analysis.kenshis],
         "segments": [{
             "index": i,
             "start": _instant(tracked, s.segment.start),
@@ -192,7 +235,7 @@ def training_document(analysis: TrainingAnalysis, tracked: TrackedTraining, read
             "modality_key": b.modality_key,
             "segment_indexes": list(b.segment_indexes),
             "frames": b.frames,
-            "kenshis": [_kenshi(tracked, k) for k in b.kenshis],
+            "kenshis": [diagnosed(k, b.modality_key) for k in b.kenshis],
         } for b in analysis.blocks],
     }
 
@@ -211,12 +254,14 @@ def analyze_training_video(
     cancel: Optional[CancelLike] = None,
     progress: Optional[Callable[[int], None]] = None,
     capture_factory: Optional[Callable[..., Any]] = None,
+    catalog: Optional[Catalog] = None,
 ) -> dict:
     """Lê o vídeo, analisa o treino e devolve o documento ``training-analysis.v1``.
 
     ``segments_ms``: trechos ``(início, fim, modalidade)`` em ms do vídeo. O rastreador usa o fps
-    do arquivo dividido pelo passo de leitura (como o legado); a análise usa o fps medido nos frames entregues. Cancelamento
-    levanta ``senpai_video_engine.Cancelled``.
+    do arquivo dividido pelo passo de leitura (como o legado); a análise usa o fps medido nos frames
+    entregues. ``catalog``: exercícios do diagnóstico (padrão: o do pacote). Cancelamento levanta
+    ``senpai_video_engine.Cancelled``.
     """
     from senpai_video_engine import VideoReader, file_sha256
 
@@ -236,4 +281,4 @@ def analyze_training_video(
         raise PipelineError("sem_praticantes", "nenhuma pessoa foi rastreada no vídeo")
     segments = segments_from_ms(tracked.timestamps_ms, segments_ms) if segments_ms else None
     analysis = analyze_training(tracked.histories, report.fps, modality_key, segments)
-    return training_document(analysis, tracked, report, sha)
+    return training_document(analysis, tracked, report, sha, catalog)

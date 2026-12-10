@@ -30,14 +30,14 @@ Este registro resume onde o projeto está e o que vem a seguir. Ele não substit
 | PR #32 | `video-engine`: leitura de vídeo, cancelamento e envelope de features | incorporado |
 | PR #33 | Análise de luta de ponta a ponta (`pipeline`) e contrato `match-analysis.v1` | incorporado (merge `9e780ad`) |
 | PR #35 | Análise do modo treino (`training`) e contrato `training-analysis.v1` (schemas 0.4.0) | incorporado (merge `9c1d47c`) |
+| PR da branch `feat/f03-diagnostico` | Diagnóstico pedagógico do treino e catálogo de exercícios; campo `diagnosis` no `training-analysis.v1` (schemas 0.5.0) | aberto, aguardando revisão e merge |
 
 Cada entrega tem teste diferencial contra o legado (tolerância 0, ou 1e-6 nos valores float do ReID) e o modo explícito aprovado no ADR 0001 e seus adendos.
 
 ## F03: o que falta
 
-- **Diagnóstico pedagógico e catálogo de exercícios do modo treino** (`training_feedback`): próxima etapa da #25. A análise do treino (modalidade, trechos, blocos, pilares e repetições, com a K1 resolvida) foi incorporada no PR #35.
-- **Classificador treinado de modalidade:** fica para a F09 (os dados de treino do legado não têm licença; ADR 0003).
-- **Vídeo anotado, cache, narrativa, PDF, modo ao vivo e edição de nomes do treino:** F05/F07.
+- **Diagnóstico pedagógico e catálogo de exercícios do modo treino:** no PR da branch `feat/f03-diagnostico`, aguardando merge.
+- **Itens do treino fora da F03:** ver [Pendências futuras](#pendências-futuras).
 - **Gravação das features:** o envelope está pronto; armazenamento e retenção ficam para a F05.
 - **Equivalência em vídeo de Kendo real:** depende dos vídeos autorizados (#24).
 - **Aceite da fase** pelo responsável.
@@ -47,8 +47,8 @@ Cada entrega tem teste diferencial contra o legado (tolerância 0, ou 1e-6 nos v
 | Alvo | Resultado |
 |---|---|
 | `packages/kendo-rules` | 138 aprovados, 100% de linhas e ramos |
-| `packages/schemas` | 69 aprovados, 100% |
-| `services/ai-engine` | 1.349 aprovados, 100% (inclui testes com GPU); mutação do `training`: 36 de 36 detectadas |
+| `packages/schemas` | 89 aprovados, 100% |
+| `services/ai-engine` | 1.361 aprovados, 100% (inclui testes com GPU); mutação do `training`: 36 de 36 detectadas; do diagnóstico: 30 de 30 |
 | `services/video-engine` | 53 aprovados, 100% |
 | Legado (`tools/legacy/run_legacy_tests.py`) | 581/581 aprovados |
 
@@ -70,10 +70,26 @@ As cenas dos testes do motor são sintéticas. Nenhum resultado em vídeo de Ken
 
 Outras issues abertas: #7 (vídeos do YouTube sem licença), #12 (`evaluate_hasuji` duplicado), #18 (drift com baseline sintética), #21 (CORS/XSRF no Streamlit) e #25 (portabilidade da F03).
 
+## Pendências futuras
+
+Itens fora do escopo da F03, registrados para desenvolvimento futuro. Cada um precisa de proposta e aprovação próprias.
+
+| Pendência | Origem no legado | Quando | Observação |
+|---|---|---|---|
+| Texto em Markdown do diagnóstico do treino | `training_feedback.diagnosis_markdown` | F07 | apresentação |
+| Narrativa do Sensei por IA | `training_narrative` | F07 | |
+| Evolução entre sessões de treino | `training_progress` | F05 | depende do histórico armazenado |
+| Perfil cinestésico por praticante | `kenshi_style_model.KinestheticProfileManager` | F09 | grava dados de cada pessoa: exige autorização específica |
+| Princípios aprendidos e fontes da web por modalidade | `TrainingAnalyzer._get_modality_knowledge` | F09 | fontes sem licença (ADR 0003) |
+| Edição e gravação do catálogo de exercícios pelo sensei, com versão e aprovador | `save_exercise_catalog` | F05/F07 | D5 |
+| Revisão do catálogo de exercícios por um sensei | `config/exercise_catalog.json` | antes do uso com alunos | hoje `reviewed: false` |
+| Filtro de exercícios por nível e equipamento do praticante | `build_diagnosis` | F04/F06 | D2: depende do cadastro do praticante |
+| Classificador treinado de modalidade | `modality_classifier` | F09 | dados licenciados (ADR 0003) |
+| Vídeo anotado, cache, PDF, modo ao vivo e edição de nomes do treino | `pipeline`, telas do Streamlit | F05/F07 | |
+
 ## Passagem de contexto
 
-- **Branch de trabalho:** nenhuma com código em andamento; `main` está em `9c1d47c` (merge do PR #35).
-- **Último commit de código:** `7c71954` (análise do modo treino).
-- **Aprovações:** regras do modo treino aprovadas em 2026-12-09 (adendo ao ADR 0001: modalidade informada, G1 a G9 e K1).
+- **Branch de trabalho:** `feat/f03-diagnostico`, criada a partir de `main` em `a703ae9` (merge do PR #36), com o diagnóstico pedagógico do treino. PR aberto, sem merge.
+- **Aprovações:** regras do modo treino aprovadas em 2026-12-09 (G1 a G9 e K1); regras do diagnóstico aprovadas em 2026-12-10 (D1 a D7 e as cinco recomendações; adendos ao ADR 0001).
 - **Issue ativa:** #25.
-- **Próxima alteração proposta:** diagnóstico pedagógico e catálogo de exercícios do modo treino (#25). Precisa de proposta e aprovação próprias.
+- **Próxima alteração proposta:** fechamento da F03: revisão do que falta na #25 e preparação do aceite da fase. Precisa de proposta e aprovação próprias.

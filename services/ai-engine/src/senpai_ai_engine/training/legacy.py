@@ -2,8 +2,9 @@
 
 Transcrição de ``TrainingAnalyzer`` (training_analyzer.py:774-2357), ``measure_kikentai``
 (training_feedback.py:131-199) e do trecho de ``_finish_training_analysis`` (pipeline.py:1214-1270)
-que detecta os golpes de cada praticante. Ficam de fora textos e apresentação: justificativas,
-nomes, papéis, princípios, fontes, diagnóstico pedagógico (etapa seguinte), vídeo anotado e cache.
+que detecta os golpes de cada praticante, com o diagnóstico pedagógico de ``generate_pedagogical_feedback``
+(``diagnosis.build_diagnosis``). Ficam de fora textos e apresentação: justificativas, nomes, papéis,
+princípios, fontes, perfil cinestésico, vídeo anotado e cache.
 
 Os achados G1-G9 (docs/F03-desacoplamento.md) são reproduzidos aqui de propósito, inclusive o
 "válido, nota 85" de todo golpe (G1): ele não entra no resultado porque é texto fixo, sem cálculo.
@@ -20,6 +21,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 import numpy as np
 
 from ..strikes.spotter import EventSpotter, StrikeEvent
+from .diagnosis import build_diagnosis, legacy_lists, load_catalog, modality_meta
 from .modalities import DEFAULT_CADENCE_RANGE, FUMIKOMI_MODALITIES, KIKENTAI_MIN_MEASURED_FRACTION, MODALITIES
 
 Pose = Optional[Mapping[str, Any]]
@@ -689,6 +691,15 @@ def modality_blocks(
 
 # --- Sessão inteira -----------------------------------------------------------------------------
 
+def _feedback(pillars: Mapping[str, Any], modality_key: Optional[str],
+              catalog: Sequence[Mapping[str, Any]]) -> Dict[str, Any]:
+    """``generate_pedagogical_feedback``: as três listas do perfil e o diagnóstico completo."""
+    diag = build_diagnosis(pillars, modality_key, modality_meta(modality_key), catalog)
+    strengths, improvements, exercises = legacy_lists(diag)
+    return {"strengths": strengths, "improvements": improvements, "recommended_exercises": exercises,
+            "diagnosis": diag}
+
+
 def analyze_session_legacy(
     histories: Mapping[str, History],
     strikes_map: Mapping[str, Sequence[StrikeEvent]],
@@ -696,8 +707,13 @@ def analyze_session_legacy(
     modality_override: Optional[str] = None,
     segments_override: Optional[Sequence[Mapping[str, Any]]] = None,
     kenshis_metadata: Optional[Sequence[Mapping[str, Any]]] = None,
+    catalog: Optional[Sequence[Mapping[str, Any]]] = None,
 ) -> Dict[str, Any]:
-    """``analyze_multi_session`` sem classificador treinado (``model_prediction=None``)."""
+    """``analyze_multi_session`` sem classificador treinado (``model_prediction=None``).
+
+    ``catalog``: exercícios do diagnóstico; padrão: o catálogo do pacote (cópia do legado).
+    """
+    exercises = load_catalog().exercises if catalog is None else catalog
     meta_by_id = {m.get("kenshi_id"): m for m in (kenshis_metadata or [])}
     total_frames = max([len(h) for h in histories.values()]) if histories else 1
     duration_sec = max(1.0, total_frames / max(1.0, fps))
@@ -720,11 +736,15 @@ def analyze_session_legacy(
         presence_sec = max(0.1, presence_frames / max(1.0, fps))
         k_strikes = strikes_map.get(k_id, [])
         pillars = pillar_metrics(hist, k_strikes, modality_key, fps, presence_sec)
-        kendokas.append(_profile(k_id, pillars, k_strikes, fps, presence_frames, presence_sec,
-                                 meta.get("presence_intervals", []), meta.get("reentry_count", 0)))
+        kendokas.append({**_profile(k_id, pillars, k_strikes, fps, presence_frames, presence_sec,
+                                    meta.get("presence_intervals", []), meta.get("reentry_count", 0)),
+                         **_feedback(pillars, modality_key, exercises)})
 
     sub_sessions = segment_sequence(histories, strikes_map, fps, modality_override, segments_override, has_sonkyo=False)
     blocks = modality_blocks(sub_sessions, histories, strikes_map, fps)
+    for container in (*sub_sessions, *blocks):
+        for kendoka in container["kendokas"]:
+            kendoka.update(_feedback(kendoka["pillars"], container["modality_key"], exercises))
     if blocks and not is_override:
         modality_key = max(blocks, key=lambda b: b["total_duration_seconds"])["modality_key"]
 
@@ -748,6 +768,7 @@ def analyze_training_legacy(
     segments_override: Optional[Sequence[Mapping[str, Any]]] = None,
     kenshis_metadata: Optional[Sequence[Mapping[str, Any]]] = None,
     spotter: Optional[EventSpotter] = None,
+    catalog: Optional[Sequence[Mapping[str, Any]]] = None,
 ) -> Dict[str, Any]:
     """Golpes de cada praticante e análise da sessão, como em ``_finish_training_analysis``.
 
@@ -761,6 +782,6 @@ def analyze_training_legacy(
         strikes_by[k_id] = spotter.detect_strikes(list(hist), fps=fps, attacker_id=k_id, attacker_name=k_id,
                                                   filter_out_of_bounds=False)
     analysis = analyze_session_legacy(histories, strikes_by, fps, modality_override, segments_override,
-                                      kenshis_metadata)
+                                      kenshis_metadata, catalog)
     repetitions = sorted((s for s_list in strikes_by.values() for s in s_list), key=lambda s: s.impact_frame)
     return {**analysis, "repetitions": repetitions}

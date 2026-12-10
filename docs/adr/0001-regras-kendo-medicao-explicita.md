@@ -180,3 +180,23 @@ Pesos, sub-limiares, regras eliminatórias, a combinação com o Hasuji (15%), o
 - **Equivalência (AC-01):** composição idêntica ao legado (`training.legacy`), comparada com o `TrainingAnalyzer` do legado com tolerância 0.
 - **O que não mudou:** fórmulas, pesos, faixas de cadência e a regra de presença de 70% do trecho. Elas são heurística não calibrada; a calibração depende de vídeos autorizados (#24).
 - **Fora desta etapa:** o diagnóstico pedagógico e o catálogo de exercícios (próxima etapa da #25); o vídeo anotado, a narrativa, o PDF, o modo ao vivo e a edição de nomes (F05 e F07).
+
+## Adendo 2026-12-10: #25, diagnóstico pedagógico do modo treino
+
+**Decisões do responsável** (recomendações aprovadas):
+
+| Achado ou ponto | Decisão | Onde |
+|---|---|---|
+| D1: as notas padrão (G2) viravam achados e pontos fortes; um pilar nunca medido podia aparecer como "ponto forte" | Só o que foi medido entra no diagnóstico; o resto vai para `unmeasured`, com o motivo. | `ai-engine/training.diagnosis.diagnose` |
+| Onde o diagnóstico aparece | Em cada praticante do vídeo inteiro e de cada bloco de modalidade, sem repetir por trecho. | `training.video.training_document` |
+| Modalidade não informada | Achados e pontos fortes, sem exercícios (o formato solo, dupla ou bogu é desconhecido), com o motivo em `exercises_reason`. | `diagnose` |
+| D5: catálogo editável sem versão efetiva | O catálogo do legado vai no pacote, como cópia idêntica, identificado pela versão e pelo SHA-256 do conteúdo canônico, e marcado `reviewed: false` até a revisão de um sensei. | `training/data/exercise_catalog.v1.json`, `diagnosis_rules` |
+| Exercícios no documento | Referidos pelo `id` do catálogo, com motivo, gravidade e dose; passos e textos completos ficam no catálogo. | `training-analysis.v1` |
+| D2: o nível e o equipamento do exercício não entram na escolha | Mantido como no legado; registrado como pendência (depende do nível do praticante, F04/F06). | — |
+| D4 (= G7): recurso silencioso às regras antigas quando o diagnóstico falha | Não portado: o erro aparece. | — |
+| D6: referências, gravidades, plano e metas sem calibração | Mantidos e marcados `calibrated: false`. | `diagnosis_rules` |
+
+- **Contrato:** campo opcional `diagnosis` em cada praticante e bloco `diagnosis_rules` no `training-analysis.v1` (`schemas` 0.5.0, mudança compatível pela regra do manual 05).
+- **Equivalência (AC-01):** `build_diagnosis` e a composição completa comparados com o legado com tolerância 0.
+- **O que não mudou:** textos, referências, gravidades, escolha de exercícios, plano e metas do legado.
+- **Pendências futuras** (fora desta etapa): texto em Markdown e narrativa por IA (F07); evolução entre sessões (F05); perfil cinestésico por praticante (F09, com autorização, porque grava dados de cada pessoa); princípios aprendidos e fontes da web (F09, ADR 0003); edição e gravação do catálogo pelo sensei (F05/F07); revisão do catálogo por um sensei; filtro por nível e equipamento (D2).
