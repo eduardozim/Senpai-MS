@@ -102,4 +102,5 @@ Itens fora do escopo da F03, registrados para desenvolvimento futuro. Cada um pr
 - **Aceite condicional da F03 em 2026-12-10:** registrado pelo responsável. Ações no GitHub feitas no mesmo dia: #25 e #12 fechadas, issues #42 a #56 criadas e espelhadas em [backlog/BACKLOG.md](backlog/BACKLOG.md).
 - **Issue ativa:** nenhuma.
 - **F02 em andamento:** ambiente instalado pelo responsável e validado em 2026-12-10 (etapa F02-01, ADR 0005).
-- **Próxima alteração proposta:** etapa F02-02, com o lockfile para Linux e a imagem do motor de IA. Precisa de proposta e aprovação próprias.
+- **F02-02 (imagem do motor) em revisão:** branch `feat/f02-imagem-motor`, issue #59.
+- **Próxima alteração proposta:** etapa F02-03 (Compose com os perfis Core, AI e Full). Precisa de proposta e aprovação próprias.

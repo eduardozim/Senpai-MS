@@ -9,7 +9,7 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | A3 | [#3](https://github.com/eduardozim/Senpai-MS/issues/3) | GPU real tem 6 GB de VRAM (planejamento assumia 32 GB) | tipo:decisao, infra, fase:F02 | closed |
 | A4 | [#4](https://github.com/eduardozim/Senpai-MS/issues/4) | Detecção de Kiai/Datotsu-on por áudio devolve valores simulados fixos | tipo:bug, regra-kendo, fase:F03 | closed |
 | A5 | [#5](https://github.com/eduardozim/Senpai-MS/issues/5) | Conflito de licenças: GPLv3 x "todos os direitos reservados" x Ultralytics AGPL-3.0 | tipo:decisao, dados, fase:F04+ | open |
-| A6 | [#6](https://github.com/eduardozim/Senpai-MS/issues/6) | Ambiente local sem Docker, Kubernetes e WSL2 Ubuntu | infra, fase:F02 | open |
+| A6 | [#6](https://github.com/eduardozim/Senpai-MS/issues/6) | Ambiente local sem Docker, Kubernetes e WSL2 Ubuntu | infra, fase:F02 | closed |
 | A7 | [#7](https://github.com/eduardozim/Senpai-MS/issues/7) | 774 vídeos do YouTube sem licença registrada alimentam rótulos e treino | tipo:decisao, dados | open |
 | A8 | [#8](https://github.com/eduardozim/Senpai-MS/issues/8) | Dados de treino desbalanceados e Golden Benchmark sintético | tipo:decisao, dados, fase:F01 | open |
 | A9 | [#9](https://github.com/eduardozim/Senpai-MS/issues/9) | Testes do legado gravam em dados de produção | tipo:bug, dados, fase:F03 | closed |
@@ -44,3 +44,4 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | AF-SK | [#54](https://github.com/eduardozim/Senpai-MS/issues/54) | Achados preservados do Sonkyō e da leitura de tempos (K5, K10, L4) | tipo:decisao, fase:F04+, regra-kendo | open |
 | AF-MM | [#55](https://github.com/eduardozim/Senpai-MS/issues/55) | Achados preservados da avaliação multimodal e da câmera (M6, L1, L2) | tipo:decisao, fase:F04+, regra-kendo | open |
 | AF-DG | [#56](https://github.com/eduardozim/Senpai-MS/issues/56) | Achados preservados do diagnóstico pedagógico do treino (D3, D6, D7) | tipo:decisao, fase:F04+, regra-kendo | open |
+| F02 | [#59](https://github.com/eduardozim/Senpai-MS/issues/59) | Fundação: imagem do motor, Compose, GPU no Kubernetes e CI | tipo:melhoria, infra, fase:F02 | open |

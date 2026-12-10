@@ -1,0 +1,25 @@
+# Contexto de build das imagens (raiz do repositório).
+# Só entra o que os Dockerfiles copiam explicitamente; o resto fica de fora.
+**
+
+!requirements/engine-py311-linux-cu126.txt
+!packages/kendo-rules/
+!packages/schemas/
+!services/video-engine/
+!services/ai-engine/
+!infrastructure/docker/
+!legacy/streamlit/config/calibration_profiles.json
+!legacy/streamlit/config/exercise_catalog.json
+
+# Nunca enviar ao build, mesmo dentro das pastas acima.
+**/__pycache__/
+**/*.py[cod]
+**/.pytest_cache/
+**/.mypy_cache/
+**/.ruff_cache/
+**/build/
+**/*.egg-info/
+**/.coverage*
+**/*.pt
+**/.env
+**/.env.*
