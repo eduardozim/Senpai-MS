@@ -30,6 +30,11 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
   - extra `video` para ler o vídeo pelo `video-engine`;
   - `kendo-rules` passa a ser dependência do `ai-engine`.
 - **`schemas` 0.3.0: contrato `match-analysis.v1`**, que contém documentos `strike-evaluation.v2` (referência pelo `$id`, resolvida sem rede), o contexto de cada golpe, os golpes de tipo indeterminado e a contagem por veredito. Não tem placar.
+- **`ai-engine`: análise do modo treino (`training`)** (#25):
+  - composição idêntica ao `TrainingAnalyzer` do legado, verificada com tolerância 0;
+  - modo explícito com modalidade informada pelo usuário, para o vídeo todo ou por trecho;
+  - `analyze_training_video` lê o vídeo pelo `video-engine`.
+- **`schemas` 0.4.0: contrato `training-analysis.v1`**, com modalidade e origem, sugestão não calibrada, trechos, blocos, pilares por praticante e repetições. Não tem veredito.
 - **`video-engine` (novo serviço)**: leitura de vídeo local com frames idênticos aos do legado, índice e instante reais de cada frame, relatório de leitura (completo ou incompleto), cancelamento explícito e envelope JSON versionado para features (#25). Usa só numpy e OpenCV, já presentes no lockfile.
 
 ### Alterado
@@ -72,6 +77,13 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
   - os dois lutadores entram juntos nos limites da luta (P2);
   - golpe de tipo indeterminado não é avaliado e é listado com o motivo;
   - leitura incompleta e fps variável viram ressalvas do resultado.
+
+- **Análise do modo treino no modo explícito** (adendo de 2026-12-09 ao ADR 0001):
+  - a modalidade é informada pelo usuário; a regra fixa do legado é só sugestão, sem confiança, e passa a usar o Sonkyō real (K1);
+  - o classificador treinado de modalidade não foi portado (dados sem licença; volta na F09);
+  - golpes do treino são repetições, sem veredito (G1);
+  - pilares sem nota padrão: valor não medido fica `null`, com o motivo (G2);
+  - fps real nas janelas e na fadiga (G6); amplitude do furikaburi limitada a 100 (G5).
 
 ### Corrigido
 
