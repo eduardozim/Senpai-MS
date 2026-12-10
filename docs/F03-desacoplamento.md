@@ -1,8 +1,12 @@
 # Fase 03: desacoplamento do motor de IA (andamento)
 
+> O [relatório de aceite](F03-relatorio-aceite.md) consolida as evidências e o estado de todos os achados abaixo.
+
 O critério de aceite da fase (AC-01/06/10) exige duas coisas: equivalência com o legado dentro da tolerância aprovada e nenhuma regra crítica perdida.
 
-## Tolerâncias usadas (sujeitas a aprovação)
+## Tolerâncias usadas (aprovadas em 2026-12-10, [ADR 0004](adr/0004-aceite-condicional-f03-e-tolerancias.md))
+
+A tabela completa, com todas as camadas, está no ADR 0004.
 
 | Camada | Tolerância | Motivo |
 |---|---|---|

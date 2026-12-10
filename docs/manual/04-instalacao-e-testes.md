@@ -73,11 +73,14 @@ py -3.11 -m venv .venv-baseline
 
 ### Tolerâncias aprovadas para equivalência
 
+Aprovadas em 2026-12-10 ([ADR 0004](../adr/0004-aceite-condicional-f03-e-tolerancias.md)).
+
 | Camada | Tolerância |
 |---|---|
-| Regras de decisão | 0 (idêntico) |
+| Regras de decisão, rastreamento, golpes, Sonkyō, multimodal, leitura de vídeo, luta de ponta a ponta, treino e diagnóstico | 0 (idêntico; no treino, NaN igual a NaN) |
 | Biomecânica | 1e-9 absoluto |
 | Coordenadas normalizadas | 1e-6 absoluto |
+| ReID | 1e-6 absoluto nos valores float; 0 no resto |
 
 ## 4.6 Limitações conhecidas desta versão
 

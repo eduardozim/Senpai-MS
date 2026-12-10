@@ -11,7 +11,7 @@ Este registro resume onde o projeto está e o que vem a seguir. Ele não substit
 | F00 Engenharia reversa | Concluída: inventário, achados e issues #1–#23 | [backlog/BACKLOG.md](backlog/BACKLOG.md) |
 | F01 Baseline | Baseline dos testes do legado concluída (581/581 pelo executor seguro). **Falta** medir a baseline com YOLO26 em vídeo de Kendo autorizado (#24): os vídeos ainda não foram fornecidos. | [baseline/F01-baseline-legado.md](baseline/F01-baseline-legado.md) |
 | F02 Fundação | **Parcial:** monorepo, lockfile com hashes e kit de governança. Docker, Kubernetes, POC de GPU e CI estão bloqueados até o ambiente ser instalado (#6). | [manual/01-visao-geral.md](manual/01-visao-geral.md) |
-| F03 Motor de IA | **Em andamento, perto do fim** (ver abaixo) | [F03-desacoplamento.md](F03-desacoplamento.md) |
+| F03 Motor de IA | **Aguardando aceite:** relatório entregue; proposta de aceite condicional (ADR 0004) | [F03-relatorio-aceite.md](F03-relatorio-aceite.md), [F03-desacoplamento.md](F03-desacoplamento.md) |
 | F04–F12 | Não iniciadas | [ROADMAP.md](ROADMAP.md) |
 
 **Aceite de fase:** nenhuma fase tem aceite formal registrado no repositório; o checklist do ROADMAP continua todo pendente.
@@ -31,6 +31,7 @@ Este registro resume onde o projeto está e o que vem a seguir. Ele não substit
 | PR #33 | Análise de luta de ponta a ponta (`pipeline`) e contrato `match-analysis.v1` | incorporado (merge `9e780ad`) |
 | PR #35 | Análise do modo treino (`training`) e contrato `training-analysis.v1` (schemas 0.4.0) | incorporado (merge `9c1d47c`) |
 | PR #37 | Diagnóstico pedagógico do treino e catálogo de exercícios; campo `diagnosis` no `training-analysis.v1` (schemas 0.5.0) | incorporado (merge `a4a11e4`) |
+| PR #39 | Lint (ruff) e tipos (mypy), sem mudança de comportamento | aguarda autorização de merge |
 
 Cada entrega tem teste diferencial contra o legado (tolerância 0, ou 1e-6 nos valores float do ReID) e o modo explícito aprovado no ADR 0001 e seus adendos.
 
@@ -39,7 +40,7 @@ Cada entrega tem teste diferencial contra o legado (tolerância 0, ou 1e-6 nos v
 - **Itens do treino fora da F03:** ver [Pendências futuras](#pendências-futuras).
 - **Gravação das features:** o envelope está pronto; armazenamento e retenção ficam para a F05.
 - **Equivalência em vídeo de Kendo real:** depende dos vídeos autorizados (#24).
-- **Aceite da fase** pelo responsável.
+- **Aceite da fase** pelo responsável: relatório em [F03-relatorio-aceite.md](F03-relatorio-aceite.md), proposta de aceite condicional no [ADR 0004](adr/0004-aceite-condicional-f03-e-tolerancias.md).
 
 ## Testes (última execução: 2026-12-10, todos os alvos, depois do lint e dos tipos)
 
@@ -63,6 +64,7 @@ As cenas dos testes do motor são sintéticas. Nenhum resultado em vídeo de Ken
 | Maai | Normalizar pelo tamanho do corpo em vez da fração da imagem (mudança de regra; depende de vídeo real) | [F03-desacoplamento.md](F03-desacoplamento.md) |
 | S8, T8, C3 | Verificação em vídeo real | #24 |
 | V10 | Placar sanbon-shobu | F07 |
+| Achados preservados sem decisão | 19 achados só documentados (R3, R5, S4, S5, S6, S9, S10, K5, K10, T7, T9, M6, D3, D6, D7 e L1 a L4); depois do aceite, viram issues agrupadas por área | [F03-relatorio-aceite.md](F03-relatorio-aceite.md), seção 9 |
 | #5 | Caminho de licença do YOLO; tornar o repositório privado; LICENSE e CLA | [manual/06-governanca.md](manual/06-governanca.md) |
 | #6 | Instalar Docker Desktop, WSL2 Ubuntu e Kubernetes local | idem |
 | #8 | Tabela de pesos por Dan | idem |
@@ -89,9 +91,11 @@ Itens fora do escopo da F03, registrados para desenvolvimento futuro. Cada um pr
 
 ## Passagem de contexto
 
-- **Branch de trabalho:** `chore/f03-lint-tipos` (lint e tipos, sem mudança de comportamento), a partir de `main` em `a05c78a`.
+- **Branches de trabalho:**
+  - `chore/f03-lint-tipos` (PR #39, commit `ce98945`), a partir de `main` em `a05c78a`;
+  - `docs/f03-aceite` (relatório de aceite e ADR 0004), a partir da anterior.
 - **Último commit de código:** `e84ee24` (diagnóstico pedagógico do treino).
 - **Aprovações:** regras do modo treino aprovadas em 2026-12-09 (G1 a G9 e K1); regras do diagnóstico aprovadas em 2026-12-10 (D1 a D7 e as cinco recomendações; adendos ao ADR 0001).
 - **Issue ativa:** #25.
 - **Fechamento da F03 aprovado em 2026-12-10** (cinco recomendações): aceite condicional, tolerâncias atuais, lint e tipos antes do relatório, decisões de regra adiadas e ações no GitHub só depois do aceite.
-- **Próxima alteração proposta:** relatório de aceite da F03 (`docs/F03-relatorio-aceite.md`) e ADR 0004 (replanejamento e tolerâncias), na branch `docs/f03-aceite`.
+- **Próxima alteração proposta:** depois do aceite da F03, as ações no GitHub do ADR 0004 (fechar #25 e #12, criar as issues das pendências e dos achados). A próxima fase recomendada é concluir a F02 (#6).
