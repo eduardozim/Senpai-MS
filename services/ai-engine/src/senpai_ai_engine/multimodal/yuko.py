@@ -27,8 +27,10 @@ Achados preservados aqui (o modo explícito fica em ``multimodal.measured``):
 """
 
 import math
+from collections.abc import Sequence
+from typing import Any, ClassVar
+
 import numpy as np
-from typing import Dict, List, Any, Optional, Tuple, Union, Sequence
 
 from ..strikes.action import TemporalActionSpotter
 
@@ -45,7 +47,7 @@ class TargetImpactEvaluator:
     """
 
     # Dimensões aproximadas normalizadas das zonas de impacto no Bogu
-    TARGET_REGIONS = {
+    TARGET_REGIONS: ClassVar[dict[str, dict[str, Any]]] = {
         "MEN": {"y_range": (-0.18, 0.08), "x_tolerance": 0.14, "ref_landmark": "NOSE"},
         "KOTE": {"y_range": (-0.10, 0.12), "x_tolerance": 0.16, "ref_landmark": "RIGHT_WRIST"},
         "DO": {"y_range": (-0.05, 0.22), "x_tolerance": 0.20, "ref_landmark": "RIGHT_HIP"},
@@ -59,10 +61,10 @@ class TargetImpactEvaluator:
     def evaluate_target_collision(
         cls,
         strike_type: str,
-        attacker_landmarks: Optional[Dict[str, Any]],
-        defender_landmarks: Optional[Dict[str, Any]],
-        shinai_data: Optional[Dict[str, Any]] = None
-    ) -> Dict[str, Any]:
+        attacker_landmarks: dict[str, Any] | None,
+        defender_landmarks: dict[str, Any] | None,
+        shinai_data: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
         """
         Determina se houve contato real entre o Shinai do atacante e a zona regulamentar do defensor.
         Retorna dicionário com collision_score [0..1], is_ku_totsu (bool), target_zone e maai_distance.
@@ -130,8 +132,8 @@ class TargetImpactEvaluator:
         y_min, y_max = zone_info["y_range"]
         x_tol = zone_info["x_tolerance"]
 
-        x_in_range = delta_x <= x_tol
-        y_in_range = (y_min <= delta_y <= y_max)
+        x_in_range = delta_x <= x_tol  # noqa: F841 - fidelidade ao legado: calculada e não usada (achado F03)
+        y_in_range = (y_min <= delta_y <= y_max)  # noqa: F841 - fidelidade ao legado: calculada e não usada (achado F03)
 
         if st_clean == "MEN":
             # Men: Kensen deve incidir próximo ao topo da cabeça / máscara (Men-gane)
@@ -170,7 +172,7 @@ class TargetImpactEvaluator:
         }
 
     @classmethod
-    def _fallback_solo_target(cls, st: str, landmarks: Dict[str, Any], shinai_data: Optional[Dict[str, Any]]) -> Dict[str, Any]:
+    def _fallback_solo_target(cls, st: str, landmarks: dict[str, Any], shinai_data: dict[str, Any] | None) -> dict[str, Any]:
         """Avaliação anatômica individual quando não há oponente em cena (ex: treino solo)."""
         r_w = landmarks.get("RIGHT_WRIST") or landmarks.get("LEFT_WRIST") or {}
         wy = float(r_w.get("y", 0.5))
@@ -206,7 +208,7 @@ class HasujiEvaluator:
       - KOTE: Diagonal descendente moderada (15° a 35°)
     """
 
-    HASUJI_TARGET_ANGLES = {
+    HASUJI_TARGET_ANGLES: ClassVar[dict[str, dict[str, float]]] = {
         "MEN": {"ideal_deg": 90.0, "max_tolerance_deg": 15.0, "cutoff_deg": 25.0},
         "DO": {"ideal_deg": 45.0, "max_tolerance_deg": 18.0, "cutoff_deg": 35.0},
         "TSUKI": {"ideal_deg": 0.0, "max_tolerance_deg": 10.0, "cutoff_deg": 20.0},
@@ -217,9 +219,9 @@ class HasujiEvaluator:
     def evaluate_hasuji(
         cls,
         strike_type: str,
-        blade_angle_deg: Optional[float],
-        shinai_data: Optional[Dict[str, Any]] = None
-    ) -> Dict[str, Any]:
+        blade_angle_deg: float | None,
+        shinai_data: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
         """
         Calcula o hasuji_score [0..1] e o desvio angular em graus da lâmina.
         Retorna:
@@ -306,11 +308,11 @@ class SemeDetector:
     @classmethod
     def evaluate_seme(
         cls,
-        attacker_pose_history: Sequence[Optional[Dict[str, Any]]],
-        defender_pose_history: Optional[Sequence[Optional[Dict[str, Any]]]],
+        attacker_pose_history: Sequence[dict[str, Any] | None],
+        defender_pose_history: Sequence[dict[str, Any] | None] | None,
         impact_frame: int,
         window_frames: int = 25
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         Avalia a pressão do Seme nos frames anteriores ao impacto.
         Retorna seme_score [0..1], is_seme_present (bool) e detalhes cinemáticos.
@@ -326,7 +328,7 @@ class SemeDetector:
         for f in range(start_f, end_f):
             if f < len(attacker_pose_history) and attacker_pose_history[f]:
                 lm = attacker_pose_history[f]
-                hip = lm.get("RIGHT_HIP") or lm.get("LEFT_HIP") or {}
+                hip = lm.get("RIGHT_HIP") or lm.get("LEFT_HIP") or {}  # type: ignore[union-attr]  # a guarda acima exclui None
                 if "x" in hip:
                     x_positions.append(float(hip["x"]))
 
@@ -341,7 +343,7 @@ class SemeDetector:
         # Determinar direção do oponente
         opp_x = 0.65
         if defender_pose_history and impact_frame < len(defender_pose_history) and defender_pose_history[impact_frame]:
-            d_hip = defender_pose_history[impact_frame].get("RIGHT_HIP") or {}
+            d_hip = defender_pose_history[impact_frame].get("RIGHT_HIP") or {}  # type: ignore[union-attr]
             if "x" in d_hip:
                 opp_x = float(d_hip["x"])
 
@@ -354,8 +356,8 @@ class SemeDetector:
         for f in range(start_f, end_f):
             if f < len(attacker_pose_history) and attacker_pose_history[f]:
                 lm = attacker_pose_history[f]
-                sh = lm.get("RIGHT_SHOULDER") or {}
-                hp = lm.get("RIGHT_HIP") or {}
+                sh = lm.get("RIGHT_SHOULDER") or {}  # type: ignore[union-attr]  # mypy não estreita item de lista; a guarda acima exclui None
+                hp = lm.get("RIGHT_HIP") or {}  # type: ignore[union-attr]
                 if "x" in sh and "x" in hp:
                     dx_s = float(sh["x"]) - float(hp["x"])
                     dy_s = float(sh["y"]) - float(hp["y"])
@@ -410,11 +412,11 @@ class CounterattackDetector:
     @classmethod
     def detect_counterattack(
         cls,
-        attacker_pose_history: Sequence[Optional[Dict[str, Any]]],
-        defender_pose_history: Optional[Sequence[Optional[Dict[str, Any]]]],
+        attacker_pose_history: Sequence[dict[str, Any] | None],
+        defender_pose_history: Sequence[dict[str, Any] | None] | None,
         impact_frame: int,
         window_frames: int = 15
-    ) -> Dict[str, Any]:
+    ) -> dict[str, Any]:
         """
         Determina se a ação foi uma técnica de contrataque (Oji-waza) ou iniciativa direta.
         """
@@ -436,11 +438,11 @@ class CounterattackDetector:
         for f in range(start_f, impact_frame):
             if f < len(defender_pose_history) and defender_pose_history[f]:
                 lm = defender_pose_history[f]
-                w_pt = lm.get("RIGHT_WRIST") or lm.get("LEFT_WRIST") or {}
+                w_pt = lm.get("RIGHT_WRIST") or lm.get("LEFT_WRIST") or {}  # type: ignore[union-attr]  # mypy não estreita item de lista; a guarda acima exclui None
                 if "y" in w_pt:
                     opp_wrist_elevations.append(float(w_pt["y"]))
                 if f > start_f and defender_pose_history[f - 1]:
-                    prev_w = defender_pose_history[f - 1].get("RIGHT_WRIST") or {}
+                    prev_w = defender_pose_history[f - 1].get("RIGHT_WRIST") or {}  # type: ignore[union-attr]
                     if "x" in w_pt and "x" in prev_w:
                         v = math.hypot(float(w_pt["x"]) - float(prev_w["x"]), float(w_pt["y"]) - float(prev_w["y"]))
                         opp_velocities.append(v)
@@ -509,11 +511,11 @@ class MultimodalYukoDatotsuEngine:
     def evaluate_complete_strike(
         self,
         strike_type: str,
-        attacker_history: Sequence[Optional[Dict[str, Any]]],
-        defender_history: Optional[Sequence[Optional[Dict[str, Any]]]],
+        attacker_history: Sequence[dict[str, Any] | None],
+        defender_history: Sequence[dict[str, Any] | None] | None,
         impact_frame: int,
-        shinai_data: Optional[Dict[str, Any]] = None
-    ) -> Dict[str, Any]:
+        shinai_data: dict[str, Any] | None = None
+    ) -> dict[str, Any]:
         """
         Executa a avaliação multimodal completa de Yuko-Datotsu com todos os critérios do Eixo 3:
         1. Colisão Shinai-Alvo no Bogu & Ku-totsu

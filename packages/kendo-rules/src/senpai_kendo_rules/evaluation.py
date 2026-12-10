@@ -7,7 +7,8 @@ ativo e os parâmetros de Platt, em vez de ler um arquivo e guardar estado.
 
 from __future__ import annotations
 
-from typing import Any, Mapping
+from collections.abc import Mapping
+from typing import Any
 
 from .decision import decide_strike
 from .platt import PlattParams, platt_for_profile, predict_proba

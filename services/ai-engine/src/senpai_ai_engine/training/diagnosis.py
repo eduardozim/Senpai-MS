@@ -23,9 +23,10 @@ import hashlib
 import json
 import re
 import unicodedata
+from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass
 from importlib import resources
-from typing import TYPE_CHECKING, Any, Callable, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import TYPE_CHECKING, Any
 
 import numpy as np
 
@@ -51,7 +52,7 @@ NO_EXERCISES = "modalidade não informada: o formato dos exercícios (solo, dupl
 
 # Cada métrica: rótulo, pilar, referência ("boa a partir de"), o que significa estar abaixo, por que importa,
 # causas prováveis, o que dizer quando está forte e qual valor por repetição mostra "onde" aconteceu.
-METRICS: Dict[str, Dict[str, Any]] = {
+METRICS: dict[str, dict[str, Any]] = {
     "verticalidade_coluna": {
         "label": "Verticalidade da coluna (Shisei)", "pilar": "movimentacao", "ref": 80.0, "rep_key": "postura",
         "abaixo": "O tronco se inclina à frente nos golpes.",
@@ -146,7 +147,7 @@ class Catalog:
     version: int
     sha256: str
     reviewed: bool               # revisado por um sensei; o do legado não foi (pendência)
-    exercises: Tuple[Mapping[str, Any], ...]
+    exercises: tuple[Mapping[str, Any], ...]
 
 
 def catalog_sha256(document: Mapping[str, Any]) -> str:
@@ -181,7 +182,7 @@ def slugify(text: str) -> str:
     return re.sub(r"[^a-z0-9]+", "_", t).strip("_") or "exercicio"
 
 
-def validate_exercise(ex: Mapping[str, Any]) -> List[str]:
+def validate_exercise(ex: Mapping[str, Any]) -> list[str]:
     """Problemas que impedem gravar um exercício (lista vazia = válido)."""
     errs = []
     if not str(ex.get("id", "")).strip():
@@ -207,7 +208,7 @@ def validate_exercise(ex: Mapping[str, Any]) -> List[str]:
     return errs
 
 
-def catalog_coverage(exercises: Sequence[Mapping[str, Any]]) -> List[Dict[str, Any]]:
+def catalog_coverage(exercises: Sequence[Mapping[str, Any]]) -> list[dict[str, Any]]:
     """Quantos exercícios corrigem e reforçam cada métrica (métrica sem corretivo nunca recebe exercício)."""
     return [{"metrica": k, "label": spec["label"],
              "corrige": sum(1 for e in exercises if k in (e.get("corrige") or [])),
@@ -227,7 +228,7 @@ def _modality_ok(exercise: Mapping[str, Any], modality_key: str) -> bool:
     return not mods or modality_key in mods
 
 
-def modality_meta(modality_key: Optional[str]) -> Dict[str, Any]:
+def modality_meta(modality_key: str | None) -> dict[str, Any]:
     """Os campos de ``TRAINING_MODALITIES_METADATA`` que o diagnóstico lê."""
     m = MODALITIES.get(modality_key)  # type: ignore[arg-type]
     if m is None:
@@ -237,14 +238,14 @@ def modality_meta(modality_key: Optional[str]) -> Dict[str, Any]:
 
 # --- Diagnóstico (composição idêntica ao legado) -------------------------------------------------
 
-def fmt_time(sec: Optional[float]) -> str:
+def fmt_time(sec: float | None) -> str:
     if sec is None:
         return "—"
     sec = max(0.0, float(sec))
     return f"{int(sec // 60):02d}:{int(sec % 60):02d}"
 
 
-def _severity(value: float, ref: float) -> Optional[str]:
+def _severity(value: float, ref: float) -> str | None:
     gap = ref - value
     if gap <= 0:
         return None
@@ -255,7 +256,7 @@ def _severity(value: float, ref: float) -> Optional[str]:
     return "leve"
 
 
-def _where(metric: str, spec: Mapping[str, Any], reps: List[Dict[str, Any]]) -> Tuple[List[Dict[str, Any]], str]:
+def _where(metric: str, spec: Mapping[str, Any], reps: list[dict[str, Any]]) -> tuple[list[dict[str, Any]], str]:
     """Piores momentos de uma métrica. Cada momento leva a repetição de origem em ``_rep``."""
     if not reps:
         return [], ""
@@ -295,11 +296,11 @@ def _where(metric: str, spec: Mapping[str, Any], reps: List[Dict[str, Any]]) -> 
                     "detalhe": f"{'pausa' if g > med else 'aceleração'}: {g:.1f}s entre golpes (o normal é {med:.1f}s)"}
                    for g, t, r in sorted(worst_gaps, key=lambda g: g[1])]
         return moments, "Maiores quebras de ritmo: " + ", ".join(
-            f"{fmt_time(o['tempo_s'])} ({o['detalhe']})" for o in moments)
+            f"{fmt_time(o['tempo_s'])} ({o['detalhe']})" for o in moments)  # type: ignore[arg-type]
     return [], ""
 
 
-def _kikentai_cause(reps: List[Dict[str, Any]]) -> Optional[str]:
+def _kikentai_cause(reps: list[dict[str, Any]]) -> str | None:
     offs = [r["kikentai_ms"] for r in reps if r.get("kikentai_ms") is not None]
     if len(offs) < 2:
         return None
@@ -313,11 +314,11 @@ def _kikentai_cause(reps: List[Dict[str, Any]]) -> Optional[str]:
     return None
 
 
-def _diagnosis(p: Mapping[str, Any], modality_key: Optional[str], meta: Mapping[str, Any],
-               catalog: Sequence[Mapping[str, Any]]) -> Dict[str, Any]:
+def _diagnosis(p: Mapping[str, Any], modality_key: str | None, meta: Mapping[str, Any],
+               catalog: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     solo_or_pair = meta.get("solo_or_pair", "solo_or_pair")
     reps = list(p.get("rep_details") or [])
-    values: Dict[str, float] = {}
+    values: dict[str, float] = {}
     for group in ("movimentacao_submetrics", "precisao_submetrics", "constancia_submetrics"):
         for k, v in (p.get(group) or {}).items():
             if k in METRICS and isinstance(v, (int, float)):
@@ -355,7 +356,7 @@ def _diagnosis(p: Mapping[str, Any], modality_key: Optional[str], meta: Mapping[
     strengths.sort(key=lambda s: -(s["valor"] - s["ref"]))
 
     # Exercícios: corretivos para as prioridades, um de reforço para o ponto mais forte, específico da modalidade
-    exercises: List[Dict[str, Any]] = []
+    exercises: list[dict[str, Any]] = []
     used = set()
 
     def pick(match: Callable[[Mapping[str, Any]], bool], kind: str, reason_metric: Mapping[str, Any],
@@ -373,11 +374,11 @@ def _diagnosis(p: Mapping[str, Any], modality_key: Optional[str], meta: Mapping[
     for f in findings:
         if sum(1 for e in exercises if e["tipo"] == "corretivo") >= MAX_CORRECTIVE:
             break
-        pick(lambda e, m=f["metrica"]: m in e.get("corrige", []), "corretivo", f, f["gravidade"])
+        pick(lambda e, m=f["metrica"]: m in e.get("corrige", []), "corretivo", f, f["gravidade"])  # type: ignore[misc]
     for s in strengths:
         if len(exercises) >= MAX_EXERCISES:  # pragma: no cover - D7: inalcançável (no máximo 3 corretivos)
             break
-        if pick(lambda e, m=s["metrica"]: m in e.get("reforca", []), "reforco", s, "moderada"):
+        if pick(lambda e, m=s["metrica"]: m in e.get("reforca", []), "reforco", s, "moderada"):  # type: ignore[misc]
             break
     if len(exercises) < MAX_EXERCISES:
         pick(lambda e: bool(e.get("modalidades")), "modalidade", {"label": meta.get("name", modality_key)}, "moderada")
@@ -409,8 +410,8 @@ def _diagnosis(p: Mapping[str, Any], modality_key: Optional[str], meta: Mapping[
     }
 
 
-def build_diagnosis(pillars: Mapping[str, Any], modality_key: Optional[str],
-                    meta: Optional[Mapping[str, Any]], catalog: Sequence[Mapping[str, Any]]) -> Dict[str, Any]:
+def build_diagnosis(pillars: Mapping[str, Any], modality_key: str | None,
+                    meta: Mapping[str, Any] | None, catalog: Sequence[Mapping[str, Any]]) -> dict[str, Any]:
     """``build_diagnosis`` do legado, com o catálogo explícito (``pillars`` no formato ``to_dict``)."""
     diag = _diagnosis(pillars, modality_key, meta or {}, catalog)
     for f in diag["achados"]:
@@ -420,7 +421,7 @@ def build_diagnosis(pillars: Mapping[str, Any], modality_key: Optional[str],
     return diag
 
 
-def _exercise_entry(ex: Mapping[str, Any], kind: str, reason: Mapping[str, Any], severity: str) -> Dict[str, Any]:
+def _exercise_entry(ex: Mapping[str, Any], kind: str, reason: Mapping[str, Any], severity: str) -> dict[str, Any]:
     dose = (ex.get("dose") or {}).get(severity) or (ex.get("dose") or {}).get("moderada", "")
     if kind == "corretivo":
         motivo = f"Corrige: {reason['label']} ({reason['valor']:.0f}%, referência {reason['ref']:.0f}%)"
@@ -440,7 +441,7 @@ def _exercise_entry(ex: Mapping[str, Any], kind: str, reason: Mapping[str, Any],
     }
 
 
-def _weekly_plan(exercises: List[Dict[str, Any]], findings: List[Dict[str, Any]]) -> List[str]:
+def _weekly_plan(exercises: list[dict[str, Any]], findings: list[dict[str, Any]]) -> list[str]:
     if not exercises:
         return []
     corr = [e for e in exercises if e["tipo"] == "corretivo"]
@@ -458,7 +459,7 @@ def _weekly_plan(exercises: List[Dict[str, Any]], findings: List[Dict[str, Any]]
     return plan
 
 
-def legacy_lists(diag: Mapping[str, Any]) -> Tuple[List[str], List[str], List[Dict[str, Any]]]:
+def legacy_lists(diag: Mapping[str, Any]) -> tuple[list[str], list[str], list[dict[str, Any]]]:
     """Pontos fortes, pontos de atenção e exercícios no formato de lista do perfil do praticante."""
     strengths = [f"{s['label']} ({s['valor']:.0f}%): {s['texto']}" for s in diag.get("pontos_fortes", [])]
     improvements = []
@@ -475,7 +476,7 @@ def legacy_lists(diag: Mapping[str, Any]) -> Tuple[List[str], List[str], List[Di
 @dataclass(frozen=True)
 class Moment:
     position: int                    # posição da repetição de origem (frame entregue)
-    value: Optional[float]
+    value: float | None
     detail: str
 
 
@@ -489,9 +490,9 @@ class Finding:
     severity: str
     what: str
     where: str
-    moments: Tuple[Moment, ...]
+    moments: tuple[Moment, ...]
     why: str
-    causes: Tuple[str, ...]
+    causes: tuple[str, ...]
 
 
 @dataclass(frozen=True)
@@ -533,20 +534,20 @@ class Goal:
 
 @dataclass(frozen=True)
 class Diagnosis:
-    findings: Tuple[Finding, ...]
-    strengths: Tuple[Strength, ...]
-    unmeasured: Tuple[Unmeasured, ...]
-    exercises: Tuple[Exercise, ...]
-    exercises_reason: Optional[str]  # por que não há exercícios, quando não há
-    plan: Tuple[str, ...]
-    goals: Tuple[Goal, ...]
+    findings: tuple[Finding, ...]
+    strengths: tuple[Strength, ...]
+    unmeasured: tuple[Unmeasured, ...]
+    exercises: tuple[Exercise, ...]
+    exercises_reason: str | None  # por que não há exercícios, quando não há
+    plan: tuple[str, ...]
+    goals: tuple[Goal, ...]
     repetitions_analyzed: int
 
 
-def _rep_dict(index: int, rep: "Repetition", time_s: Callable[[int], float]) -> Dict[str, Any]:
+def _rep_dict(index: int, rep: Repetition, time_s: Callable[[int], float]) -> dict[str, Any]:
     """A repetição no formato ``rep_details`` do legado, com a posição em ``_pos``."""
     pos = rep.strike.impact_frame
-    out: Dict[str, Any] = {"rep": index + 1, "tempo_s": round(time_s(pos), 2), "_pos": pos}
+    out: dict[str, Any] = {"rep": index + 1, "tempo_s": round(time_s(pos), 2), "_pos": pos}
     for key, value in (("centro", rep.center), ("alvo", rep.target), ("postura", rep.posture),
                        ("furikaburi", rep.furikaburi)):
         if value is not None:
@@ -556,8 +557,8 @@ def _rep_dict(index: int, rep: "Repetition", time_s: Callable[[int], float]) -> 
     return out
 
 
-def diagnose(kenshi: "KenshiTraining", modality_key: Optional[str], catalog: Catalog, fps: float,
-             time_s: Optional[Callable[[int], float]] = None) -> Diagnosis:
+def diagnose(kenshi: KenshiTraining, modality_key: str | None, catalog: Catalog, fps: float,
+             time_s: Callable[[int], float] | None = None) -> Diagnosis:
     """Diagnóstico de um praticante só com o que foi medido.
 
     ``time_s(posição)`` dá o instante da repetição no vídeo (padrão: posição / fps).
@@ -565,7 +566,7 @@ def diagnose(kenshi: "KenshiTraining", modality_key: Optional[str], catalog: Cat
     clock = time_s or (lambda pos: pos / fps)
     measurements = {name: m for pillar in (kenshi.movimentacao, kenshi.precisao, kenshi.constancia)
                     for name, m in pillar.submetrics.items()}
-    groups: Dict[str, Dict[str, float]] = {f"{pillar}_submetrics": {} for pillar in ("movimentacao", "precisao",
+    groups: dict[str, dict[str, float]] = {f"{pillar}_submetrics": {} for pillar in ("movimentacao", "precisao",
                                                                                     "constancia")}
     unmeasured = []
     for name, spec in METRICS.items():

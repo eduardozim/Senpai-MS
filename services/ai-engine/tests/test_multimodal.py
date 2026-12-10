@@ -11,15 +11,14 @@ import pytest
 
 np = pytest.importorskip("numpy")
 
-import senpai_kendo_rules as kr  # noqa: E402
+import senpai_kendo_rules as kr
+from conftest import LEGACY_ROOT
 
-from senpai_ai_engine import motion  # noqa: E402
-from senpai_ai_engine.multimodal import camera as cam  # noqa: E402
-from senpai_ai_engine.multimodal import measured as mm  # noqa: E402
-from senpai_ai_engine.multimodal import yuko  # noqa: E402
-from senpai_ai_engine.strikes.measured import Timing  # noqa: E402
-
-from conftest import LEGACY_ROOT  # noqa: E402
+from senpai_ai_engine import motion
+from senpai_ai_engine.multimodal import camera as cam
+from senpai_ai_engine.multimodal import measured as mm
+from senpai_ai_engine.multimodal import yuko
+from senpai_ai_engine.strikes.measured import Timing
 
 LEGACY_FPS = 1000 / 33.3
 T30 = Timing.for_fps(LEGACY_FPS)

@@ -6,7 +6,7 @@ Só dados de análise: sem nome de arquivo, imagens, nomes de pessoas ou quem ap
 from __future__ import annotations
 
 from collections import Counter
-from typing import Any, Dict, Optional
+from typing import Any
 
 import senpai_kendo_rules as kr
 from senpai_schemas import MATCH_ANALYSIS_V1, STRIKE_EVALUATION_V2
@@ -24,7 +24,7 @@ READ_FIELDS = (
 )
 
 
-def _instant(analysis: MatchAnalysis, position: int) -> Dict[str, Any]:
+def _instant(analysis: MatchAnalysis, position: int) -> dict[str, Any]:
     return {"frame": analysis.frame(position), "timestamp_ms": analysis.timestamp_ms(position)}
 
 
@@ -40,7 +40,7 @@ def evaluation_id(source_id: str, strike: DetectedStrike, frame_index: int) -> s
     return f"{source_id}:{ATTACKERS[strike.attacker_id]}:{frame_index}"
 
 
-def strike_document(analysis: MatchAnalysis, item: StrikeAnalysis) -> Dict[str, Any]:
+def strike_document(analysis: MatchAnalysis, item: StrikeAnalysis) -> dict[str, Any]:
     """Documento ``strike-evaluation.v2`` de um golpe avaliado."""
     mm, verdict = item.multimodal, item.verdict
     frames, stamps = _spans(analysis, item.strike)
@@ -85,7 +85,7 @@ def strike_document(analysis: MatchAnalysis, item: StrikeAnalysis) -> Dict[str, 
     }
 
 
-def strike_context(item: StrikeAnalysis) -> Dict[str, Any]:
+def strike_context(item: StrikeAnalysis) -> dict[str, Any]:
     """Medidas que não são pilares (S7, M3, M5, M7, contra-ataque, Action Spotting, câmera)."""
     mm = item.multimodal
     return {
@@ -121,7 +121,7 @@ def strike_context(item: StrikeAnalysis) -> Dict[str, Any]:
     }
 
 
-def _span(analysis: MatchAnalysis, span: Optional[SonkyoSpan]) -> Optional[Dict[str, Any]]:
+def _span(analysis: MatchAnalysis, span: SonkyoSpan | None) -> dict[str, Any] | None:
     if span is None:
         return None
     return {
@@ -146,7 +146,7 @@ def _flags(analysis: MatchAnalysis, read: Any) -> list:
     return flags
 
 
-def match_document(analysis: MatchAnalysis, read: Any, video_sha256: Optional[str]) -> Dict[str, Any]:
+def match_document(analysis: MatchAnalysis, read: Any, video_sha256: str | None) -> dict[str, Any]:
     """Documento ``match-analysis.v1``. ``read`` é o ``ReadReport`` da leitura do vídeo."""
     tracked, bounds = analysis.tracked, analysis.bounds
     strikes = [{"evaluation": strike_document(analysis, s), "context": strike_context(s)} for s in analysis.strikes]

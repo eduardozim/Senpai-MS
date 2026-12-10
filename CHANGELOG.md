@@ -44,6 +44,10 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Alterado
 
+- **Lint e tipos** (ruff 0.17.7 e mypy 2.4.1, licença MIT, no lockfile junto com as dependências do mypy: `mypy-extensions`, `librt`, `ast-serialize`, MIT, e `pathspec`, MPL-2.0):
+  - os quatro componentes passam sem achados;
+  - as correções não mudam comportamento: anotações modernas (`X | None`, `dict`), imports ordenados, `ClassVar`, `if` aninhados unidos e `cast` ou `type: ignore` com motivo onde o mypy não acompanha uma guarda;
+  - variáveis mortas e `except Exception` amplo do legado foram mantidos, com `noqa` e motivo (achados L1 a L4 em `docs/F03-desacoplamento.md`).
 - **Medição explícita:** pontos copiados, projetados ou interpolados pelo rastreamento não são usados (adendo de 2026-12-09 ao ADR 0001).
 - **Detecção de golpes no modo explícito** (adendo de 2026-12-09 ao ADR 0001):
   - fps real;

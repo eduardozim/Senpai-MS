@@ -19,8 +19,9 @@ Fórmulas, limiares e pesos não mudam: quando há medida, as funções de ``mot
 from __future__ import annotations
 
 import math
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Iterable, Mapping, Optional, Sequence
+from typing import Any
 
 from . import motion
 from .origin import OBSERVED, is_point
@@ -34,10 +35,10 @@ _FOOT_KEYS = ("RIGHT_FOOT_INDEX", "RIGHT_ANKLE", "LEFT_FOOT_INDEX", "LEFT_ANKLE"
 
 @dataclass(frozen=True)
 class Measurement:
-    value: Optional[float]
-    reason: Optional[str] = None
+    value: float | None
+    reason: str | None = None
     approximation: bool = False
-    detail: Optional[Mapping[str, Any]] = None
+    detail: Mapping[str, Any] | None = None
 
     @property
     def measured(self) -> bool:
@@ -49,10 +50,10 @@ def _unmeasured(reason: str, approximation: bool = False) -> Measurement:
 
 
 def observed(
-    landmarks: Optional[Landmarks],
+    landmarks: Landmarks | None,
     synthesized: Iterable[str] = (),
-    origin: Optional[Mapping[str, str]] = None,
-) -> Optional[dict[str, Any]]:
+    origin: Mapping[str, str] | None = None,
+) -> dict[str, Any] | None:
     """Remove os pontos não observados; devolve None para frame sem pose.
 
     ``synthesized`` lista pontos inventados pelo adaptador. ``origin`` (do rastreamento) dá a
@@ -69,7 +70,7 @@ def observed(
     }
 
 
-def observed_track(tracked: Any) -> Optional[dict[str, Any]]:
+def observed_track(tracked: Any) -> dict[str, Any] | None:
     """Pontos observados de uma pose rastreada (``tracking.TrackedPose``).
 
     Pose projetada ou interpolada não foi observada neste frame: devolve None ("sem pose").
@@ -79,7 +80,7 @@ def observed_track(tracked: Any) -> Optional[dict[str, Any]]:
     return observed(tracked.landmarks, origin=tracked.origin)
 
 
-def measure_target(strike_type: str, landmarks: Optional[Landmarks]) -> Measurement:
+def measure_target(strike_type: str, landmarks: Landmarks | None) -> Measurement:
     """Alvo geométrico sem oponente. Exige pulso e o ponto de referência do golpe."""
     if not landmarks:
         return _unmeasured("sem_pose")
@@ -105,7 +106,7 @@ def measure_target(strike_type: str, landmarks: Optional[Landmarks]) -> Measurem
     return Measurement(motion.evaluate_target_impact(strike_type, landmarks))
 
 
-def _foot(lm: Optional[Landmarks]) -> Optional[Mapping[str, Any]]:
+def _foot(lm: Landmarks | None) -> Mapping[str, Any] | None:
     if not lm:
         return None
     for key in _FOOT_KEYS:
@@ -115,7 +116,7 @@ def _foot(lm: Optional[Landmarks]) -> Optional[Mapping[str, Any]]:
     return None
 
 
-def measure_fumikomi(pose_history: Sequence[Optional[Landmarks]], impact_frame: int, fps: float) -> Measurement:
+def measure_fumikomi(pose_history: Sequence[Landmarks | None], impact_frame: int, fps: float) -> Measurement:
     """Sincronia pé-mão com o fps real. Devolve offset em ``detail['offset_ms']``."""
     if fps <= 0:
         raise ValueError("fps deve ser positivo")
@@ -147,7 +148,7 @@ def measure_fumikomi(pose_history: Sequence[Optional[Landmarks]], impact_frame: 
     return Measurement(score, detail={"offset_ms": offset_ms, "fps": fps, "window_frames": window})
 
 
-def measure_posture(landmarks: Optional[Landmarks], camera_angle_deg: Optional[float] = None) -> Measurement:
+def measure_posture(landmarks: Landmarks | None, camera_angle_deg: float | None = None) -> Measurement:
     if not landmarks:
         return _unmeasured("sem_pose")
     shoulder = landmarks.get("RIGHT_SHOULDER") or landmarks.get("LEFT_SHOULDER")
@@ -159,7 +160,7 @@ def measure_posture(landmarks: Optional[Landmarks], camera_angle_deg: Optional[f
     return Measurement(motion.evaluate_posture(landmarks, camera_angle_deg))
 
 
-def measure_zanshin(pose_history: Sequence[Optional[Landmarks]], impact_frame: int, end_frame: int) -> Measurement:
+def measure_zanshin(pose_history: Sequence[Landmarks | None], impact_frame: int, end_frame: int) -> Measurement:
     """Média da postura medida após o impacto. Sempre marcada como aproximação (#16)."""
     if end_frame >= len(pose_history) or impact_frame >= end_frame:
         return _unmeasured("fora_da_janela", approximation=True)

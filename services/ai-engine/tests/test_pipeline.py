@@ -20,14 +20,16 @@ import pytest
 np = pytest.importorskip("numpy")
 cv2 = pytest.importorskip("cv2")
 
-import senpai_kendo_rules as kr  # noqa: E402
-import senpai_schemas as schemas  # noqa: E402
+import senpai_kendo_rules as kr
+import senpai_schemas as schemas
+from conftest import LEGACY_ROOT
+from match_scene import LEGACY_FPS, MODEL, H, Scene, Strike, W, build, random_scene
 
-from senpai_ai_engine import motion  # noqa: E402
-from senpai_ai_engine.legacy_adapter import frame_to_legacy  # noqa: E402
-from senpai_ai_engine.measured import observed_track  # noqa: E402
-from senpai_ai_engine.origin import INTERPOLATED, OBSERVED, PERSISTED  # noqa: E402
-from senpai_ai_engine.pipeline import (  # noqa: E402
+from senpai_ai_engine import motion
+from senpai_ai_engine.legacy_adapter import frame_to_legacy
+from senpai_ai_engine.measured import observed_track
+from senpai_ai_engine.origin import INTERPOLATED, OBSERVED, PERSISTED
+from senpai_ai_engine.pipeline import (
     PipelineError,
     TrackedVideo,
     analyze_histories_legacy,
@@ -39,14 +41,11 @@ from senpai_ai_engine.pipeline import (  # noqa: E402
     track_counts,
     track_video,
 )
-from senpai_ai_engine.pipeline import match as pm  # noqa: E402
-from senpai_ai_engine.sonkyo import DEFAULT_SONKYO_LEARNED_PROFILE, ManualInterval  # noqa: E402
-from senpai_ai_engine.strikes import StrikeEvent  # noqa: E402
-from senpai_ai_engine.strikes.measured import AKA, SHIRO, ActionCheck, DetectedStrike  # noqa: E402
-from senpai_ai_engine.tracking import CombatantTracker, TrackedPose  # noqa: E402
-
-from conftest import LEGACY_ROOT  # noqa: E402
-from match_scene import H, LEGACY_FPS, MODEL, W, Scene, Strike, build, random_scene  # noqa: E402
+from senpai_ai_engine.pipeline import match as pm
+from senpai_ai_engine.sonkyo import DEFAULT_SONKYO_LEARNED_PROFILE, ManualInterval
+from senpai_ai_engine.strikes import StrikeEvent
+from senpai_ai_engine.strikes.measured import AKA, SHIRO, ActionCheck, DetectedStrike
+from senpai_ai_engine.tracking import CombatantTracker, TrackedPose
 
 pytestmark = pytest.mark.vision
 
@@ -113,7 +112,7 @@ def legacy_track(L, frames, images):
     aka_history, shiro_history = [], []
     for pf, frame_in_batch in zip(frames, images):
         candidates = [c.landmarks for c in frame_to_legacy(pf)]
-        aka_lm, shiro_lm, discarded = combatant_tracker.associate_and_filter(
+        aka_lm, shiro_lm, _discarded = combatant_tracker.associate_and_filter(
             candidates, frame=frame_in_batch, return_persisted=True
         )
         aka_history.append(aka_lm)
@@ -361,7 +360,7 @@ def test_p6_versioned_profiles_reject_every_strike_through_hasuji(profiles):
     invalid = 0
     for seed in (1, 4, 9):
         tracked = track(random_scene(seed, complete=True))
-        for name, config in profiles.items():
+        for config in profiles.values():
             assert config["sub_thresholds"]["hasuji"] > 0.75
             for ev in analyze_histories_legacy(landmarks(tracked.aka), landmarks(tracked.shiro), LEGACY_FPS,
                                                config)["events"]:

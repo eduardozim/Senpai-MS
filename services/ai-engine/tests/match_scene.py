@@ -8,10 +8,8 @@ from __future__ import annotations
 
 import random
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Tuple
 
 import numpy as np
-
 from senpai_schemas import COCO17_KEYPOINTS, Keypoint, ModelInfo, Person, PoseFrame
 
 W, H = 320, 180
@@ -43,17 +41,17 @@ class Strike:
 class Scene:
     n: int
     fps: float
-    sonkyo: List[Tuple[int, int]]
-    strikes: List[Strike]
+    sonkyo: list[tuple[int, int]]
+    strikes: list[Strike]
     drop: float = 0.0
     absent: float = 0.0
     extra: float = 0.0
     noise: float = 0.002
-    gap: Optional[Tuple[int, int, int]] = None      # (lutador, início, fim): some do vídeo
+    gap: tuple[int, int, int] | None = None      # (lutador, início, fim): some do vídeo
     spread: float = 0.40                             # distância entre os lutadores (fração da largura)
     seed: int = 0
-    frames: List[PoseFrame] = field(default_factory=list)
-    images: List[Optional[np.ndarray]] = field(default_factory=list)
+    frames: list[PoseFrame] = field(default_factory=list)
+    images: list[np.ndarray | None] = field(default_factory=list)
 
 
 def _ramp(t: float, a: float, b: float, width: float = 4.0) -> float:
@@ -76,14 +74,14 @@ def _strike_k(t: float, impact: int) -> float:
 
 
 def fighter_points(cx: float, ground: float, height: float, facing: int, crouch: float = 0.0,
-                   k: float = 0.0, wrist_end: Optional[Tuple[float, float]] = None, elbow_back: float = 0.14,
-                   advance: float = 0.0, step: float = 0.0, lean: float = 0.0) -> Dict[str, Tuple[float, float]]:
+                   k: float = 0.0, wrist_end: tuple[float, float] | None = None, elbow_back: float = 0.14,
+                   advance: float = 0.0, step: float = 0.0, lean: float = 0.0) -> dict[str, tuple[float, float]]:
     f = facing
     top = ground - height
     drop = 0.25 * crouch
     cx = cx + advance * f
 
-    def P(dx: float, dy: float) -> Tuple[float, float]:
+    def P(dx: float, dy: float) -> tuple[float, float]:
         return (cx + dx * height, top + dy * height)
 
     head = 0.06 + drop
@@ -119,8 +117,8 @@ def fighter_points(cx: float, ground: float, height: float, facing: int, crouch:
     return pts
 
 
-def _person(rng: random.Random, idx: int, pts: Dict[str, Tuple[float, float]], scene: Scene,
-            hidden: Tuple[str, ...] = ()) -> Person:
+def _person(rng: random.Random, idx: int, pts: dict[str, tuple[float, float]], scene: Scene,
+            hidden: tuple[str, ...] = ()) -> Person:
     kps = []
     for name in COCO17_KEYPOINTS:
         x, y = pts[name]
@@ -132,7 +130,7 @@ def _person(rng: random.Random, idx: int, pts: Dict[str, Tuple[float, float]], s
     return Person(idx, 0.9, (min(xs), min(ys), max(xs), max(ys)), tuple(kps))
 
 
-def _image(rng: random.Random, aka: Optional[Dict[str, Tuple[float, float]]]) -> Optional[np.ndarray]:
+def _image(rng: random.Random, aka: dict[str, tuple[float, float]] | None) -> np.ndarray | None:
     if rng.random() < 0.2:
         return None
     img = np.full((H, W, 3), 70, dtype=np.uint8)
@@ -151,7 +149,7 @@ def build(scene: Scene) -> Scene:
     scene.frames, scene.images = [], []
     for t in range(scene.n):
         crouch = max((_ramp(t, a, b) for a, b in scene.sonkyo), default=0.0)
-        persons: List[Person] = []
+        persons: list[Person] = []
         aka_pts = None
         for fi, (cx, ground, height, facing) in enumerate(bases):
             k, end, back, lean, adv, step, hidden = 0.0, None, 0.14, 0.0, 0.0, 0.0, ()
@@ -196,7 +194,7 @@ def random_scene(seed: int, complete: bool = False, fps: float = LEGACY_FPS) -> 
     if rng.random() < 0.7:
         a = n - rng.randint(46, 56)
         sonkyo.append((a, a + rng.randint(24, 34)))
-    strikes: List[Strike] = []
+    strikes: list[Strike] = []
     t = rng.randint(70, 90)
     while t < n - 80:
         fighter = rng.randint(0, 1)

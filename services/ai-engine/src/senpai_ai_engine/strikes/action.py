@@ -13,7 +13,7 @@ anterior quando um deles falta.
 """
 
 import math
-from typing import Any, Dict, List, Optional
+from typing import Any, ClassVar
 
 import numpy as np
 
@@ -35,7 +35,7 @@ class TemporalActionSpotter:
     Elimina disparos falsos durante movimentações de guarda, fintas e clinch (Tsubazeriai).
     """
 
-    ACTION_CLASSES = [
+    ACTION_CLASSES: ClassVar[list[str]] = [
         "IDLE_KAMAE", "TSUBAZERIAI", "SEME_ADVANCE",
         "MEN_ATTACK", "KOTE_ATTACK", "DO_ATTACK", "TSUKI_ATTACK",
         "DEFENSE_BLOCK", "COUNTERATTACK", "ZANSHIN_RETREAT"
@@ -46,11 +46,11 @@ class TemporalActionSpotter:
 
     def classify_sequence(
         self,
-        pose_sequence: List[Optional[Dict[str, Any]]],
-        strike_type_hint: Optional[str] = None,
+        pose_sequence: list[dict[str, Any] | None],
+        strike_type_hint: str | None = None,
         is_counterattack: bool = False,
-        maai_distance: Optional[float] = None
-    ) -> Dict[str, Any]:
+        maai_distance: float | None = None
+    ) -> dict[str, Any]:
         """
         Classifica a janela temporal de 30 frames de poses na classe correspondente.
         Aplica convolução cinemática 1D sobre acelerações dos pulsos, elevação e distância.

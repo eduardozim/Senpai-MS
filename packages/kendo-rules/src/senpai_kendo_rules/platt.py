@@ -8,8 +8,9 @@ O ajuste (``fit``, scipy) é treinamento e não pertence a este pacote.
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping
 from dataclasses import dataclass
-from typing import Any, Mapping
+from typing import Any
 
 DEFAULT_A = 12.0
 DEFAULT_B = -8.0
@@ -25,7 +26,7 @@ class PlattParams:
     is_fitted: bool = False
 
     @classmethod
-    def from_dict(cls, data: Mapping[str, Any]) -> "PlattParams":
+    def from_dict(cls, data: Mapping[str, Any]) -> PlattParams:
         return cls(
             a=float(data.get("a", DEFAULT_A)),
             b=float(data.get("b", DEFAULT_B)),
@@ -35,7 +36,7 @@ class PlattParams:
     def to_dict(self) -> dict[str, Any]:
         return {"a": round(self.a, 4), "b": round(self.b, 4), "is_fitted": self.is_fitted}
 
-    def recentered(self, min_total_score: float) -> "PlattParams":
+    def recentered(self, min_total_score: float) -> PlattParams:
         """Recentraliza ``b`` para 50% de probabilidade em ``min_total_score`` (calibrator.py:191-192)."""
         return PlattParams(a=self.a, b=-self.a * min_total_score, is_fitted=self.is_fitted)
 

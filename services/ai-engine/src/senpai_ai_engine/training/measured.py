@@ -21,8 +21,9 @@ Entrada: históricos só com pontos observados e do mesmo tamanho (posição *i*
 from __future__ import annotations
 
 import math
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any, cast
 
 import numpy as np
 
@@ -32,7 +33,7 @@ from ..strikes.measured import DetectedStrike, Timing, detect_strikes_measured
 from .legacy import auto_segments, measure_kikentai
 from .modalities import FUMIKOMI_MODALITIES, KIKENTAI_MIN_MEASURED_FRACTION, MODALITIES
 
-Pose = Optional[Mapping[str, Any]]
+Pose = Mapping[str, Any] | None
 
 MANUAL = "MANUAL"
 NOT_INFORMED = "NAO_INFORMADA"
@@ -55,26 +56,26 @@ PARTIAL_MODALITY = "modalidade informada só em parte do vídeo"
 class Segment:
     start: int                       # posição inicial (inclusiva)
     end: int                         # posição final (exclusiva)
-    modality_key: Optional[str]
+    modality_key: str | None
     source: str                      # MANUAL ou NAO_INFORMADA
 
 
 @dataclass(frozen=True)
 class Pillar:
-    score: Optional[float]           # 0-100; None se faltar submétrica obrigatória
+    score: float | None           # 0-100; None se faltar submétrica obrigatória
     submetrics: Mapping[str, Measurement]
-    reason: Optional[str] = None
+    reason: str | None = None
 
 
 @dataclass(frozen=True)
 class Repetition:
     strike: DetectedStrike
-    center: Optional[float]          # 0-100
-    target: Optional[float]
-    posture: Optional[float]
-    furikaburi: Optional[float]
-    kikentai_ms: Optional[float]
-    kikentai: Optional[float]
+    center: float | None          # 0-100
+    target: float | None
+    posture: float | None
+    furikaburi: float | None
+    kikentai_ms: float | None
+    kikentai: float | None
 
 
 @dataclass(frozen=True)
@@ -82,27 +83,27 @@ class KenshiTraining:
     kenshi_id: str
     observed_frames: int
     presence_s: float
-    repetitions: Tuple[Repetition, ...]
+    repetitions: tuple[Repetition, ...]
     cadence_cpm: float
-    interval_std_s: Optional[float]
+    interval_std_s: float | None
     movimentacao: Pillar
     precisao: Pillar
     constancia: Pillar
-    overall: Optional[float]         # como no legado: dos pilares arredondados a 1 casa
+    overall: float | None         # como no legado: dos pilares arredondados a 1 casa
 
 
 @dataclass(frozen=True)
 class SegmentResult:
     segment: Segment
-    kenshis: Tuple[KenshiTraining, ...]
+    kenshis: tuple[KenshiTraining, ...]
 
 
 @dataclass(frozen=True)
 class Block:
     modality_key: str
-    segment_indexes: Tuple[int, ...]
+    segment_indexes: tuple[int, ...]
     frames: int
-    kenshis: Tuple[KenshiTraining, ...]
+    kenshis: tuple[KenshiTraining, ...]
 
 
 @dataclass(frozen=True)
@@ -110,18 +111,18 @@ class Suggestion:
     """Sugestão de modalidade pela regra fixa do legado: heurística, confiança não medida."""
 
     has_sonkyo: bool
-    segments: Tuple[Tuple[int, int, str], ...]
+    segments: tuple[tuple[int, int, str], ...]
 
 
 @dataclass(frozen=True)
 class TrainingAnalysis:
     fps: float
     frames: int
-    modality_key: Optional[str]      # do vídeo inteiro, quando há uma só
-    strikes: Mapping[str, Tuple[DetectedStrike, ...]]
-    kenshis: Tuple[KenshiTraining, ...]
-    segments: Tuple[SegmentResult, ...]
-    blocks: Tuple[Block, ...]
+    modality_key: str | None      # do vídeo inteiro, quando há uma só
+    strikes: Mapping[str, tuple[DetectedStrike, ...]]
+    kenshis: tuple[KenshiTraining, ...]
+    segments: tuple[SegmentResult, ...]
+    blocks: tuple[Block, ...]
     suggestion: Suggestion
 
 
@@ -139,7 +140,7 @@ def validate_segments(segments: Sequence[Segment], frames: int) -> None:
         previous_end = seg.end
 
 
-def segments_from_ms(timestamps_ms: Sequence[float], specs: Sequence[Tuple[float, float, str]]) -> List[Segment]:
+def segments_from_ms(timestamps_ms: Sequence[float], specs: Sequence[tuple[float, float, str]]) -> list[Segment]:
     """Trechos em ms do vídeo -> posições: entra o frame com instante em ``[início, fim)``."""
     out = []
     for start_ms, end_ms, key in specs:
@@ -154,15 +155,15 @@ def segments_from_ms(timestamps_ms: Sequence[float], specs: Sequence[Tuple[float
 
 # --- Pilares ------------------------------------------------------------------------------------
 
-def _mean_score(values: List[float], reason: str) -> Measurement:
+def _mean_score(values: list[float], reason: str) -> Measurement:
     return Measurement(float(np.mean(values)) * 100.0) if values else Measurement(None, reason)
 
 
-def _weighted(subs: Mapping[str, Measurement], weights: Sequence[Tuple[str, float]], divisor: float = 1.0) -> Pillar:
+def _weighted(subs: Mapping[str, Measurement], weights: Sequence[tuple[str, float]], divisor: float = 1.0) -> Pillar:
     missing = [name for name, _ in weights if not subs[name].measured]
     if missing:
         return Pillar(None, subs, "submétrica obrigatória sem medida: " + ", ".join(missing))
-    total = sum(subs[name].value * w for name, w in weights) / divisor  # type: ignore[operator]
+    total = sum(subs[name].value * w for name, w in weights) / divisor  # type: ignore[operator, misc]
     return Pillar(float(np.clip(total, 0.0, 100.0)), subs)
 
 
@@ -177,23 +178,24 @@ def _presence(observed: int, span: int, fps: float, span_rule: bool) -> float:
 def kenshi_training(
     kenshi_id: str,
     history: Sequence[Pose],
-    spans: Sequence[Tuple[int, int]],
+    spans: Sequence[tuple[int, int]],
     strikes: Sequence[DetectedStrike],
-    modality_key: Optional[str],
+    modality_key: str | None,
     fps: float,
     modality_reason: str = NO_MODALITY,
     span_rule: bool = True,
-) -> Optional[KenshiTraining]:
+) -> KenshiTraining | None:
     """Pilares de um praticante nos trechos ``spans``; None se ele não aparece neles."""
     timing = Timing.for_fps(fps)
     positions = [p for a, b in spans for p in range(a, b)]
-    valid = [history[p] for p in positions if history[p]]
+    valid = cast("list[Mapping[str, Any]]", [history[p] for p in positions if history[p]])
     if not valid:
         return None
     presence_s = sum(_presence(sum(1 for p in range(a, b) if history[p]), b - a, fps, span_rule) for a, b in spans)
     in_spans = [s for s in strikes if any(a <= s.impact_frame < b for a, b in spans)]
 
     posture, shoulders, heels, furi = [], [], [], []
+    lm: Pose
     for lm in valid:
         if "LEFT_SHOULDER" in lm and "LEFT_HIP" in lm:
             posture.append(max(0.0, 1.0 - abs(lm["LEFT_SHOULDER"]["x"] - lm["LEFT_HIP"]["x"]) * 4.0))
@@ -212,7 +214,7 @@ def kenshi_training(
 
     uses_fumikomi = modality_key in FUMIKOMI_MODALITIES
     furi_window = max(3, int(round(0.6 * fps)))
-    reps: List[Repetition] = []
+    reps: list[Repetition] = []
     centers, targets, kikentai = [], [], []
     for st in in_spans:
         p = st.impact_frame
@@ -262,7 +264,7 @@ def kenshi_training(
         prec = _weighted(prec_subs, (("trajetoria_alvo", 0.40), ("controle_linha_centro", 0.25)), divisor=0.65)
 
     cadence = len(in_spans) / max(CADENCE_MIN_MINUTES, presence_s / 60.0)
-    std_s: Optional[float] = None
+    std_s: float | None = None
     if len(in_spans) >= 3:
         intervals = [(in_spans[i].impact_frame - in_spans[i - 1].impact_frame) / fps for i in range(1, len(in_spans))]
         std_s = float(np.std(intervals))
@@ -299,7 +301,7 @@ def kenshi_training(
 
 # --- Sessão --------------------------------------------------------------------------------------
 
-def _by_presence(histories: Mapping[str, Sequence[Pose]]) -> List[str]:
+def _by_presence(histories: Mapping[str, Sequence[Pose]]) -> list[str]:
     return sorted(histories, key=lambda k: sum(1 for p in histories[k] if p), reverse=True)
 
 
@@ -324,8 +326,8 @@ def suggest_modality(
 def analyze_training(
     histories: Mapping[str, Sequence[Pose]],
     fps: float,
-    modality_key: Optional[str] = None,
-    segments: Optional[Sequence[Segment]] = None,
+    modality_key: str | None = None,
+    segments: Sequence[Segment] | None = None,
 ) -> TrainingAnalysis:
     """Repetições, trechos, blocos e pilares de cada praticante."""
     if not histories:
@@ -343,7 +345,7 @@ def analyze_training(
     timing = Timing.for_fps(fps)
     order = _by_presence(histories)
 
-    strikes: Dict[str, Tuple[DetectedStrike, ...]] = {}
+    strikes: dict[str, tuple[DetectedStrike, ...]] = {}
     for k in order:
         if sum(1 for p in histories[k] if p) >= timing.frames(MIN_VALID_POSES):
             strikes[k] = tuple(detect_strikes_measured(histories[k], fps, attacker_id=k))
@@ -367,14 +369,14 @@ def analyze_training(
     else:
         whole_reason = PARTIAL_MODALITY
 
-    def evaluate(spans: Sequence[Tuple[int, int]], key: Optional[str], reason: str = NO_MODALITY,
-                 span_rule: bool = True) -> Tuple[KenshiTraining, ...]:
+    def evaluate(spans: Sequence[tuple[int, int]], key: str | None, reason: str = NO_MODALITY,
+                 span_rule: bool = True) -> tuple[KenshiTraining, ...]:
         out = [kenshi_training(k, histories[k], spans, strikes[k], key, fps, reason, span_rule) for k in order]
         return tuple(r for r in out if r is not None)
 
     seg_results = tuple(SegmentResult(s, evaluate([(s.start, s.end)], s.modality_key)) for s in segs)
-    blocks: List[Block] = []
-    grouped: Dict[str, List[int]] = {}
+    blocks: list[Block] = []
+    grouped: dict[str, list[int]] = {}
     for i, s in enumerate(segs):
         if s.modality_key is not None:
             grouped.setdefault(s.modality_key, []).append(i)

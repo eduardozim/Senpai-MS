@@ -23,8 +23,9 @@ Diferenças em relação ao legado, além das já aprovadas em cada módulo:
 
 from __future__ import annotations
 
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Callable, Iterable, List, Mapping, Optional, Protocol, Sequence, Tuple
+from typing import Any, Protocol
 
 import senpai_kendo_rules as kr
 from senpai_schemas import ModelInfo, PoseFrame
@@ -50,13 +51,16 @@ class PipelineError(ValueError):
 class PoseEstimator(Protocol):
     def predict(
         self, frames: Sequence[Any], source_id: str, frame_indices: Sequence[int], timestamps_ms: Sequence[float]
-    ) -> List[PoseFrame]: ...
+    ) -> list[PoseFrame]: ...
 
 
 class FrameLike(Protocol):
-    index: int
-    timestamp_ms: float
-    image: Any
+    @property
+    def index(self) -> int: ...
+    @property
+    def timestamp_ms(self) -> float: ...
+    @property
+    def image(self) -> Any: ...
 
 
 class CancelLike(Protocol):
@@ -73,10 +77,10 @@ class TrackedVideo:
     width: int
     height: int
     model: ModelInfo
-    frame_indices: Tuple[int, ...]
-    timestamps_ms: Tuple[float, ...]
-    aka: Tuple[Optional[TrackedPose], ...]
-    shiro: Tuple[Optional[TrackedPose], ...]
+    frame_indices: tuple[int, ...]
+    timestamps_ms: tuple[float, ...]
+    aka: tuple[TrackedPose | None, ...]
+    shiro: tuple[TrackedPose | None, ...]
 
     def __len__(self) -> int:
         return len(self.frame_indices)
@@ -86,17 +90,17 @@ def track_video(
     batches: Iterable[Sequence[FrameLike]],
     estimator: PoseEstimator,
     source_id: str,
-    cancel: Optional[CancelLike] = None,
-    progress: Optional[Callable[[int], None]] = None,
-    tracker: Optional[CombatantTracker] = None,
+    cancel: CancelLike | None = None,
+    progress: Callable[[int], None] | None = None,
+    tracker: CombatantTracker | None = None,
 ) -> TrackedVideo:
     """Pose, adaptador e rastreamento (pipeline.py:300-360), lote a lote."""
     tracker = tracker or CombatantTracker()
-    indices: List[int] = []
-    stamps: List[float] = []
-    aka: List[Optional[TrackedPose]] = []
-    shiro: List[Optional[TrackedPose]] = []
-    first: Optional[PoseFrame] = None
+    indices: list[int] = []
+    stamps: list[float] = []
+    aka: list[TrackedPose | None] = []
+    shiro: list[TrackedPose | None] = []
+    first: PoseFrame | None = None
     for batch in batches:
         if cancel is not None:
             cancel.raise_if_cancelled(len(indices))
@@ -138,7 +142,7 @@ class StrikeAnalysis:
     fumikomi: Measurement
     posture: Measurement
     zanshin: Measurement
-    approximated: Tuple[str, ...]
+    approximated: tuple[str, ...]
     verdict: Mapping[str, Any]
 
 
@@ -148,8 +152,8 @@ class MatchAnalysis:
     fps: float
     profile: kr.ProfileVersion
     bounds: MatchBounds
-    strikes: Tuple[StrikeAnalysis, ...]
-    undetermined: Tuple[DetectedStrike, ...]
+    strikes: tuple[StrikeAnalysis, ...]
+    undetermined: tuple[DetectedStrike, ...]
 
     def frame(self, position: int) -> int:
         return self.tracked.frame_indices[position]
@@ -158,8 +162,8 @@ class MatchAnalysis:
         return self.tracked.timestamps_ms[position]
 
 
-def _approximated(mm: MultimodalResult, posture: Measurement, zanshin: Measurement) -> Tuple[str, ...]:
-    out: List[str] = []
+def _approximated(mm: MultimodalResult, posture: Measurement, zanshin: Measurement) -> tuple[str, ...]:
+    out: list[str] = []
     if mm.collision.measured and mm.collision.approximation:
         out.append("target_impact")  # ponta do shinai projetada pelo antebraço (M5)
     if posture.measured and posture.detail and posture.detail.get("compensated"):
@@ -173,8 +177,8 @@ def _approximated(mm: MultimodalResult, posture: Measurement, zanshin: Measureme
 
 def evaluate_strike_measured(
     strike: DetectedStrike,
-    attacker: Sequence[Optional[Mapping[str, Any]]],
-    defender: Sequence[Optional[Mapping[str, Any]]],
+    attacker: Sequence[Mapping[str, Any] | None],
+    defender: Sequence[Mapping[str, Any] | None],
     fps: float,
     profile: kr.ProfileVersion,
 ) -> StrikeAnalysis:
@@ -210,8 +214,8 @@ def analyze_tracks(
     tracked: TrackedVideo,
     fps: float,
     profile: kr.ProfileVersion,
-    initial_manual: Optional[ManualInterval] = None,
-    final_manual: Optional[ManualInterval] = None,
+    initial_manual: ManualInterval | None = None,
+    final_manual: ManualInterval | None = None,
 ) -> MatchAnalysis:
     """Limites, golpes e vereditos a partir das poses rastreadas (só pontos observados)."""
     if not isinstance(profile, kr.ProfileVersion):
@@ -223,8 +227,8 @@ def analyze_tracks(
     shiro = [observed_track(tp) for tp in tracked.shiro]
     bounds = detect_match_bounds(aka, shiro, fps, initial_manual=initial_manual, final_manual=final_manual)
     detected = detect_match_strikes_measured(aka, shiro, fps, bounds.match_start_frame, bounds.match_end_frame)
-    strikes: List[StrikeAnalysis] = []
-    undetermined: List[DetectedStrike] = []
+    strikes: list[StrikeAnalysis] = []
+    undetermined: list[DetectedStrike] = []
     for strike in detected:
         if strike.strike_type is None:
             undetermined.append(strike)
@@ -234,7 +238,7 @@ def analyze_tracks(
     return MatchAnalysis(tracked, fps, profile, bounds, tuple(strikes), tuple(undetermined))
 
 
-def track_counts(timeline: Sequence[Optional[TrackedPose]]) -> dict:
+def track_counts(timeline: Sequence[TrackedPose | None]) -> dict:
     """Frames por origem da pose, depois da interpolação de lacunas que o legado faz."""
     filled = interpolate_track(timeline)
     counts = {"observed": 0, "persisted": 0, "interpolated": 0, "absent": 0}
@@ -251,14 +255,14 @@ def analyze_video(
     estimator: PoseEstimator,
     profile: kr.ProfileVersion,
     *,
-    source_id: Optional[str] = None,
+    source_id: str | None = None,
     batch_size: int = 16,
     frame_step: int = 1,
-    cancel: Optional[CancelLike] = None,
-    progress: Optional[Callable[[int], None]] = None,
-    initial_manual: Optional[ManualInterval] = None,
-    final_manual: Optional[ManualInterval] = None,
-    capture_factory: Optional[Callable[..., Any]] = None,
+    cancel: CancelLike | None = None,
+    progress: Callable[[int], None] | None = None,
+    initial_manual: ManualInterval | None = None,
+    final_manual: ManualInterval | None = None,
+    capture_factory: Callable[..., Any] | None = None,
 ) -> dict:
     """Lê o vídeo, analisa e devolve o documento ``match-analysis.v1``.
 

@@ -24,14 +24,16 @@ fica para quando houver Maai e contra-ataque (S5) ou um modelo treinado (Fase 09
 
 from __future__ import annotations
 
+import itertools
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
-from typing import Any, Dict, List, Mapping, Optional, Sequence
+from typing import Any
 
 import numpy as np
 
 from ..measured import LEGACY_MS_PER_FRAME
 
-Pose = Optional[Mapping[str, Any]]
+Pose = Mapping[str, Any] | None
 
 # Constantes do legado, em frames de 30 fps (33,3 ms) ou em deslocamento por frame de 30 fps.
 VELOCITY_THRESHOLD = 0.025
@@ -62,7 +64,7 @@ class Timing:
     displacement_scale: float  # deslocamento por frame real / deslocamento por frame de 30 fps
 
     @classmethod
-    def for_fps(cls, fps: float) -> "Timing":
+    def for_fps(cls, fps: float) -> Timing:
         if fps <= 0:
             raise ValueError("fps deve ser positivo")
         return cls(fps, (1000.0 / fps) / LEGACY_MS_PER_FRAME)
@@ -89,8 +91,8 @@ class DetectedStrike:
     impact_frame: int
     end_frame: int
     fps: float
-    strike_type: Optional[str]          # None = indeterminado (S2)
-    type_reason: Optional[str]
+    strike_type: str | None          # None = indeterminado (S2)
+    type_reason: str | None
     peak_velocity: float                # deslocamento do pulso no frame de impacto
     action: ActionCheck
     within_bounds: bool
@@ -101,13 +103,13 @@ class DetectedStrike:
         return self.impact_frame * 1000.0 / self.fps
 
 
-def _wrist(lm: Pose) -> Optional[Mapping[str, Any]]:
+def _wrist(lm: Pose) -> Mapping[str, Any] | None:
     return lm.get("RIGHT_WRIST") if lm else None
 
 
-def wrist_velocities(history: Sequence[Pose]) -> List[float]:
+def wrist_velocities(history: Sequence[Pose]) -> list[float]:
     """Deslocamento do pulso direito entre frames consecutivos (0 sem os dois pontos)."""
-    out: List[float] = []
+    out: list[float] = []
     for idx, lm in enumerate(history):
         cur = _wrist(lm)
         prev = _wrist(history[idx - 1]) if idx > 0 else None
@@ -118,7 +120,7 @@ def wrist_velocities(history: Sequence[Pose]) -> List[float]:
     return out
 
 
-def classify_technique(lm: Pose) -> tuple[Optional[str], Optional[str]]:
+def classify_technique(lm: Pose) -> tuple[str | None, str | None]:
     """Tipo do golpe pela altura da mão (regra do legado), sem tipo padrão (S2)."""
     if not lm:
         return None, "sem_pose_no_impacto"
@@ -148,7 +150,7 @@ def check_action(window: Sequence[Pose], timing: Timing) -> ActionCheck:
         # O legado devolve IDLE_KAMAE sem a chave de supressão: o candidato é mantido.
         return ActionCheck("INSUFFICIENT_FRAMES", 0.0, False)
     vels = []
-    for prev, cur in zip(window, window[1:]):
+    for prev, cur in itertools.pairwise(window):
         if cur and prev:
             cw = cur.get("RIGHT_WRIST") or cur.get("LEFT_WRIST") or {}
             pw = prev.get("RIGHT_WRIST") or prev.get("LEFT_WRIST") or {}
@@ -166,9 +168,9 @@ def detect_strikes_measured(
     history: Sequence[Pose],
     fps: float,
     start_bound: int = 0,
-    end_bound: Optional[int] = None,
+    end_bound: int | None = None,
     attacker_id: str = AKA,
-) -> List[DetectedStrike]:
+) -> list[DetectedStrike]:
     """Golpes de um combatente dentro dos limites da luta (``EventSpotter.detect_strikes``)."""
     t = Timing.for_fps(fps)
     n = len(history)
@@ -186,7 +188,7 @@ def detect_strikes_measured(
         return []
     threshold = max(floor, min(mean_v + 1.0 * std_v, max_v * 0.65))
 
-    events: List[DetectedStrike] = []
+    events: list[DetectedStrike] = []
     i = t.frames(SCAN_START)
     while i < n - t.frames(SCAN_END_MARGIN):
         if vel[i] < threshold * TRIGGER_FRACTION:
@@ -229,11 +231,11 @@ def detect_match_strikes_measured(
     fps: float,
     start_bound: int,
     end_bound: int,
-) -> List[DetectedStrike]:
+) -> list[DetectedStrike]:
     """Golpes de Aka e Shiro; golpes próximos dos dois são mantidos e marcados (S7)."""
     t = Timing.for_fps(fps)
     aka = detect_strikes_measured(aka_history, fps, start_bound, end_bound, AKA)
-    shiro: List[DetectedStrike] = []
+    shiro: list[DetectedStrike] = []
     if len([p for p in shiro_history if p]) >= t.frames(SHIRO_MIN_POSE_FRAMES):
         shiro = detect_strikes_measured(shiro_history, fps, start_bound, end_bound, SHIRO)
     gap = t.frames(AKA_SHIRO_DEDUP)

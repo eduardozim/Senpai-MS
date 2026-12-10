@@ -14,12 +14,13 @@ import pytest
 
 np = pytest.importorskip("numpy")
 
-from senpai_ai_engine.sonkyo import (  # noqa: E402
+from conftest import LEGACY_ROOT
+
+from senpai_ai_engine.sonkyo import (
     DEFAULT_SONKYO_LEARNED_PROFILE,
     ManualInterval,
     SonkyoDetector,
     SonkyoInterval,
-    SonkyoParams,
     StandingBaseline,
     detect_match_bounds,
     frame_scores,
@@ -27,10 +28,8 @@ from senpai_ai_engine.sonkyo import (  # noqa: E402
     relative_score,
     standing_baseline,
 )
-from senpai_ai_engine.sonkyo import measured as km  # noqa: E402
-from senpai_ai_engine.strikes import Timing  # noqa: E402
-
-from conftest import LEGACY_ROOT  # noqa: E402
+from senpai_ai_engine.sonkyo import measured as km
+from senpai_ai_engine.strikes import Timing
 
 LEGACY_FPS = 1000 / 33.3
 
@@ -105,14 +104,14 @@ def random_scene(rng, fps, duration=None):
     if rng.random() < 0.8:
         b = duration - rng.choice([0.0, rng.uniform(0.0, 1.0)])
         spans.append((b - rng.uniform(0.1, 1.5), b))
-    kw = dict(
-        jitter=rng.choice([0.0, 0.004, 0.02]),
-        missing=rng.choice([0.0, 0.05, 0.3]),
-        drop=rng.choice([0.0, 0.1, 0.4]),
-        legs_hidden=rng.choice([0.0, 0.5, 1.0]),
-        flicker=rng.choice([0.0, 0.0, 0.1]),
-        ramp=rng.choice([0.05, 0.3]),
-    )
+    kw = {
+        "jitter": rng.choice([0.0, 0.004, 0.02]),
+        "missing": rng.choice([0.0, 0.05, 0.3]),
+        "drop": rng.choice([0.0, 0.1, 0.4]),
+        "legs_hidden": rng.choice([0.0, 0.5, 1.0]),
+        "flicker": rng.choice([0.0, 0.0, 0.1]),
+        "ramp": rng.choice([0.05, 0.3]),
+    }
     return history(rng, fps, duration, spans, **kw)
 
 

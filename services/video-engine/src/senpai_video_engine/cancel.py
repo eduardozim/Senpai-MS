@@ -8,7 +8,6 @@ cancelamento é um ``CancelToken`` (seguro entre threads) e o resultado é a exc
 from __future__ import annotations
 
 import threading
-from typing import Optional
 
 
 class Cancelled(Exception):
@@ -35,5 +34,5 @@ class CancelToken:
             raise Cancelled(frames_read)
 
 
-def is_cancelled(token: Optional[CancelToken]) -> bool:
+def is_cancelled(token: CancelToken | None) -> bool:
     return token is not None and token.cancelled

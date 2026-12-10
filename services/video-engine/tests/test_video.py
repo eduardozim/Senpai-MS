@@ -387,7 +387,7 @@ SHA_B = "b" * 64
 
 
 def key(**kw):
-    base = dict(video_sha256=SHA_A, model_sha256=SHA_B, code_version="0.1.0", params={"frame_step": 1})
+    base = {"video_sha256": SHA_A, "model_sha256": SHA_B, "code_version": "0.1.0", "params": {"frame_step": 1}}
     base.update(kw)
     return ve.FeatureKey(**base)
 

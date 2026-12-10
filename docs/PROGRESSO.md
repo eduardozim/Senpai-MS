@@ -41,7 +41,7 @@ Cada entrega tem teste diferencial contra o legado (tolerância 0, ou 1e-6 nos v
 - **Equivalência em vídeo de Kendo real:** depende dos vídeos autorizados (#24).
 - **Aceite da fase** pelo responsável.
 
-## Testes (última execução: 2026-12-10 para `schemas` e `ai-engine`; 2026-12-09 para os demais, sem mudança desde então)
+## Testes (última execução: 2026-12-10, todos os alvos, depois do lint e dos tipos)
 
 | Alvo | Resultado |
 |---|---|
@@ -50,6 +50,7 @@ Cada entrega tem teste diferencial contra o legado (tolerância 0, ou 1e-6 nos v
 | `services/ai-engine` | 1.361 aprovados, 100% (inclui testes com GPU); mutação do `training`: 36 de 36 detectadas; do diagnóstico: 30 de 30 |
 | `services/video-engine` | 53 aprovados, 100% |
 | Legado (`tools/legacy/run_legacy_tests.py`) | 581/581 aprovados |
+| Lint e tipos (ruff e mypy, nos quatro componentes) | sem achados |
 
 As cenas dos testes do motor são sintéticas. Nenhum resultado em vídeo de Kendo real foi medido ainda.
 
@@ -88,8 +89,9 @@ Itens fora do escopo da F03, registrados para desenvolvimento futuro. Cada um pr
 
 ## Passagem de contexto
 
-- **Branch de trabalho:** nenhuma com código em andamento; `main` está em `a4a11e4` (merge do PR #37).
+- **Branch de trabalho:** `chore/f03-lint-tipos` (lint e tipos, sem mudança de comportamento), a partir de `main` em `a05c78a`.
 - **Último commit de código:** `e84ee24` (diagnóstico pedagógico do treino).
 - **Aprovações:** regras do modo treino aprovadas em 2026-12-09 (G1 a G9 e K1); regras do diagnóstico aprovadas em 2026-12-10 (D1 a D7 e as cinco recomendações; adendos ao ADR 0001).
 - **Issue ativa:** #25.
-- **Próxima alteração proposta:** fechamento da F03: revisão do que falta na #25 e preparação do aceite da fase. Precisa de proposta e aprovação próprias.
+- **Fechamento da F03 aprovado em 2026-12-10** (cinco recomendações): aceite condicional, tolerâncias atuais, lint e tipos antes do relatório, decisões de regra adiadas e ações no GitHub só depois do aceite.
+- **Próxima alteração proposta:** relatório de aceite da F03 (`docs/F03-relatorio-aceite.md`) e ADR 0004 (replanejamento e tolerâncias), na branch `docs/f03-aceite`.

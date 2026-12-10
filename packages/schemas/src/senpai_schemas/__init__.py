@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import json
 from dataclasses import dataclass, field
-from functools import lru_cache
+from functools import cache
 from importlib import resources
 from typing import Any
 
@@ -37,7 +37,7 @@ COCO17_KEYPOINTS: tuple[str, ...] = (
 )
 
 
-@lru_cache(maxsize=None)
+@cache
 def load_schema(name: str) -> dict[str, Any]:
     """Carrega o JSON Schema de um contrato (ex.: ``"pose.v1"``)."""
     filename = SCHEMA_FILES[name]
@@ -131,7 +131,7 @@ class PoseFrame:
         }
 
     @classmethod
-    def from_dict(cls, data: dict[str, Any]) -> "PoseFrame":
+    def from_dict(cls, data: dict[str, Any]) -> PoseFrame:
         if data.get("schema_version") != POSE_V1:
             raise ValueError(f"schema_version inesperada: {data.get('schema_version')!r}")
         m = data["model"]
@@ -156,16 +156,16 @@ class PoseFrame:
 
 __all__ = [
     "COCO17_KEYPOINTS",
-    "Keypoint",
     "MATCH_ANALYSIS_V1",
-    "ModelInfo",
     "POSE_V1",
-    "Person",
-    "PoseFrame",
     "SCHEMA_FILES",
     "STRIKE_EVALUATION_V1",
     "STRIKE_EVALUATION_V2",
     "TRAINING_ANALYSIS_V1",
+    "Keypoint",
+    "ModelInfo",
+    "Person",
+    "PoseFrame",
     "load_schema",
     "validate",
 ]

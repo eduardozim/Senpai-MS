@@ -12,7 +12,9 @@ np = pytest.importorskip("numpy")
 cv2 = pytest.importorskip("cv2")
 pytest.importorskip("scipy")
 
-from senpai_ai_engine.reid import (  # noqa: E402
+from conftest import LEGACY_ROOT
+
+from senpai_ai_engine.reid import (
     KenshiAppearanceSignature,
     KenshiAppearanceSnapshot,
     KenshiReIDExtractor,
@@ -21,10 +23,8 @@ from senpai_ai_engine.reid import (  # noqa: E402
     measured_biometrics,
     measured_snapshot,
 )
-from senpai_ai_engine.reid import measured as rm  # noqa: E402
-from senpai_ai_engine.reid import signature as rs  # noqa: E402
-
-from conftest import LEGACY_ROOT  # noqa: E402
+from senpai_ai_engine.reid import measured as rm
+from senpai_ai_engine.reid import signature as rs
 
 pytestmark = pytest.mark.vision
 
@@ -87,13 +87,13 @@ def random_scene(rng: random.Random, n_frames: int, n_people: int, images: bool,
             out = rng.randrange(start + 20, n_frames)
             back = out + rng.choice([20, 60, 95, 140])
             spans = [(start, out)] + ([(back, n_frames)] if back < n_frames else [])
-        people.append(dict(
-            x0=0.12 + 0.76 * i / max(1, n_people - 1) if n_people > 1 else 0.5,
-            amp=rng.uniform(0.0, amp_max), w=rng.uniform(0.02, 0.08), ph=rng.uniform(0, 6),
-            sw=rng.uniform(0.8, 1.3), legs=rng.uniform(0.85, 1.15), seed=rng.randrange(10_000),
-            view=rng.choice(["FRONT", "FRONT", "BACK", "SIDE_LEFT", "SIDE_RIGHT"]),
-            spans=spans,
-        ))
+        people.append({
+            "x0": 0.12 + 0.76 * i / max(1, n_people - 1) if n_people > 1 else 0.5,
+            "amp": rng.uniform(0.0, amp_max), "w": rng.uniform(0.02, 0.08), "ph": rng.uniform(0, 6),
+            "sw": rng.uniform(0.8, 1.3), "legs": rng.uniform(0.85, 1.15), "seed": rng.randrange(10_000),
+            "view": rng.choice(["FRONT", "FRONT", "BACK", "SIDE_LEFT", "SIDE_RIGHT"]),
+            "spans": spans,
+        })
     noise = np.random.default_rng(rng.randrange(10_000))
     frames = []
     for f in range(n_frames):
@@ -286,7 +286,7 @@ def test_training_tracker_matches_legacy(legacy_reid, seed):
     _, trk = legacy_reid
     rng = random.Random(seed)
     frames = random_scene(rng, rng.choice([120, 260, 400]), rng.randint(1, 5), images=seed % 2 == 0)
-    kw = {} if seed % 3 else dict(max_lost_frames=30, spatial_dist_threshold=0.2, reid_similarity_threshold=0.95, min_hits=2)
+    kw = {} if seed % 3 else {"max_lost_frames": 30, "spatial_dist_threshold": 0.2, "reid_similarity_threshold": 0.95, "min_hits": 2}
     run_both(trk, frames, **kw)
 
 

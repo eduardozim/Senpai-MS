@@ -6,7 +6,6 @@ import pytest
 
 import senpai_kendo_rules as kr
 
-
 # --- Platt --------------------------------------------------------------------
 
 def test_platt_midpoint_is_50_percent():

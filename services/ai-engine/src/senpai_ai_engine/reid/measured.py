@@ -31,8 +31,9 @@ Os candidatos devem conter só pontos observados.
 
 from __future__ import annotations
 
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any
 
 import numpy as np
 from scipy.optimize import linear_sum_assignment
@@ -76,7 +77,7 @@ class MergeSuggestion:
     earlier_id: str
     later_id: str
     score: float                     # nota de aparência do legado (não calibrada, T2)
-    details: Dict[str, float]
+    details: dict[str, float]
     gap_ms: float
     calibrated: bool = False
 
@@ -91,7 +92,7 @@ class KenshiSummary:
     left_scene: bool                 # passou mais de ~3 s sem ser visto
 
 
-def center(lm: Landmarks) -> Optional[Tuple[float, float]]:
+def center(lm: Landmarks) -> tuple[float, float] | None:
     """Centro do quadril, ou o nariz; ``None`` sem nenhum dos dois (o legado usa 0,5, 0,5)."""
     l_hip, r_hip = lm.get("LEFT_HIP"), lm.get("RIGHT_HIP")
     if l_hip and r_hip:
@@ -102,7 +103,7 @@ def center(lm: Landmarks) -> Optional[Tuple[float, float]]:
     return None
 
 
-def measured_biometrics(lm: Landmarks) -> Optional[np.ndarray]:
+def measured_biometrics(lm: Landmarks) -> np.ndarray | None:
     """[tronco/perna, ombros/tronco, quadril/tronco] só com pontos observados (sem a altura na imagem)."""
     l_sh, r_sh = lm.get("LEFT_SHOULDER"), lm.get("RIGHT_SHOULDER")
     l_hip, r_hip = lm.get("LEFT_HIP"), lm.get("RIGHT_HIP")
@@ -122,13 +123,16 @@ def measured_biometrics(lm: Landmarks) -> Optional[np.ndarray]:
     ], dtype=np.float32)
 
 
-def _cues(crop: Optional[np.ndarray]) -> Tuple[Optional[np.ndarray], Optional[np.ndarray], bool]:
+Cues = tuple[np.ndarray | None, np.ndarray | None, bool]
+
+
+def _cues(crop: np.ndarray | None) -> Cues:
     if crop is None:
         return None, None, False
     return _extract_color_histogram(crop), _extract_texture_edge_profile(crop), True
 
 
-def measured_snapshot(frame: Optional[np.ndarray], lm: Landmarks) -> KenshiAppearanceSnapshot:
+def measured_snapshot(frame: np.ndarray | None, lm: Landmarks) -> KenshiAppearanceSnapshot:
     """Recortes do legado (zekken, nuca, lateral do tare) sem estimativas e sem guardar imagem."""
     orientation = KenshiReIDExtractor.determine_orientation(dict(lm))
     bio = measured_biometrics(lm)
@@ -141,21 +145,25 @@ def measured_snapshot(frame: Optional[np.ndarray], lm: Landmarks) -> KenshiAppea
     ears = [e for e in (lm.get("LEFT_EAR"), lm.get("RIGHT_EAR")) if e]
     torso_ok = bool(l_hip and r_hip and l_sh and r_sh)
     quality = 0.5
+    zekken: Cues
+    tenugui: Cues
+    side: Cues
     zekken = tenugui = side = (None, None, False)
 
     if torso_ok:
-        hip_mid_x = (l_hip["x"] + r_hip["x"]) / 2.0
-        hip_mid_y = (l_hip["y"] + r_hip["y"]) / 2.0
-        torso_h = abs(hip_mid_y - (l_sh["y"] + r_sh["y"]) / 2.0)
+        # torso_ok garante os quatro pontos; mypy não estreita por meio do bool.
+        hip_mid_x = (l_hip["x"] + r_hip["x"]) / 2.0  # type: ignore[index]
+        hip_mid_y = (l_hip["y"] + r_hip["y"]) / 2.0  # type: ignore[index]
+        torso_h = abs(hip_mid_y - (l_sh["y"] + r_sh["y"]) / 2.0)  # type: ignore[index]
         if orientation in ("FRONT", "SIDE_LEFT", "SIDE_RIGHT"):
-            zw = max(18, int(abs(l_hip["x"] - r_hip["x"]) * w * 0.90))
+            zw = max(18, int(abs(l_hip["x"] - r_hip["x"]) * w * 0.90))  # type: ignore[index]
             zh = max(18, int(torso_h * h * 0.55))
             zx1, zy1 = int(hip_mid_x * w - zw // 2), int(hip_mid_y * h)
             zekken = _cues(_crop_safe(frame, zx1, zy1, zx1 + zw, zy1 + zh))
         if orientation in ("SIDE_LEFT", "SIDE_RIGHT"):
             chosen = l_hip if orientation == "SIDE_LEFT" else r_hip
             sw, sh_box = int(0.14 * w), int(torso_h * h * 0.45)
-            sx1, sy1 = int(chosen["x"] * w - sw // 2), int(hip_mid_y * h)
+            sx1, sy1 = int(chosen["x"] * w - sw // 2), int(hip_mid_y * h)  # type: ignore[index]
             side = _cues(_crop_safe(frame, sx1, sy1, sx1 + sw, sy1 + sh_box))
 
     if orientation in ("BACK", "SIDE_LEFT", "SIDE_RIGHT") and ears:
@@ -176,21 +184,21 @@ def measured_snapshot(frame: Optional[np.ndarray], lm: Landmarks) -> KenshiAppea
 
 
 class _Track:
-    def __init__(self, kenshi_id: str, lm: Landmarks, xy: Tuple[float, float], frame_index: int):
+    def __init__(self, kenshi_id: str, lm: Landmarks, xy: tuple[float, float], frame_index: int):
         self.kenshi_id = kenshi_id
         self.status = "ACTIVE"           # "ACTIVE", "LOST" ou "DORMANT"
         self.hits = 1
         self.first_frame = frame_index
         self.last_seen = frame_index
-        self.last_sample: Optional[int] = None
+        self.last_sample: int | None = None
         self.cx, self.cy = xy
         self.vx = self.vy = 0.0
-        self.observations: Dict[int, Landmarks] = {frame_index: lm}
+        self.observations: dict[int, Landmarks] = {frame_index: lm}
         self.signature = KenshiAppearanceSignature(kenshi_id)
         self.reassociations = 0
 
-    def update(self, lm: Landmarks, xy: Tuple[float, float], frame_index: int, scale: float,
-               snap: Optional[KenshiAppearanceSnapshot]) -> None:
+    def update(self, lm: Landmarks, xy: tuple[float, float], frame_index: int, scale: float,
+               snap: KenshiAppearanceSnapshot | None) -> None:
         dt = (frame_index - self.last_seen) * scale
         for axis, pos in (("x", xy[0]), ("y", xy[1])):
             raw = (pos - getattr(self, f"c{axis}")) / dt
@@ -210,12 +218,12 @@ class TrainingTracker:
     def __init__(self, fps: float):
         self.timing = Timing.for_fps(fps)
         self.fps = fps
-        self.tracks: Dict[str, _Track] = {}
-        self.tentatives: List[_Track] = []
-        self.reassociation_events: List[ReassociationEvent] = []
+        self.tracks: dict[str, _Track] = {}
+        self.tentatives: list[_Track] = []
+        self.reassociation_events: list[ReassociationEvent] = []
         self.unpositioned_candidates = 0
         self._next_num = 1
-        self._last_frame: Optional[int] = None
+        self._last_frame: int | None = None
 
     def _new_id(self) -> str:
         k_id = f"KENSHI_{self._next_num:02d}"
@@ -227,7 +235,7 @@ class TrainingTracker:
                 or frame_index - track.last_sample >= self.timing.frames(SNAPSHOT_EVERY))
 
     def process_frame(self, candidates: Sequence[Landmarks], frame_index: int,
-                      frame: Optional[np.ndarray] = None) -> Dict[str, Optional[Landmarks]]:
+                      frame: np.ndarray | None = None) -> dict[str, Landmarks | None]:
         if self._last_frame is not None and frame_index <= self._last_frame:
             raise ValueError("frame_index deve ser crescente")
         if frame_index < 0:
@@ -243,9 +251,9 @@ class TrainingTracker:
         def snap_for(j: int) -> KenshiAppearanceSnapshot:
             return measured_snapshot(frame, candidates[j])
 
-        results: Dict[str, Optional[Landmarks]] = {}
+        results: dict[str, Landmarks | None] = {}
 
-        def assign(ids: List[str], radius: float, predict: bool) -> List[Tuple[str, int, float]]:
+        def assign(ids: list[str], radius: float, predict: bool) -> list[tuple[str, int, float]]:
             if not ids or not free:
                 return []
             cost = np.zeros((len(ids), len(free)), dtype=np.float32)
@@ -279,7 +287,7 @@ class TrainingTracker:
 
         # 3. Pessoas novas: confirmação (sem Re-ID por aparência, T2)
         early = frame_index < t.frames(EARLY_FRAMES)
-        kept: List[_Track] = []
+        kept: list[_Track] = []
         for j in free:
             xy = centers[j]
             best, best_d = None, TENTATIVE_RADIUS
@@ -327,20 +335,20 @@ class TrainingTracker:
                 tr.status = "DORMANT"
         return results
 
-    def history(self, kenshi_id: str, total_frames: int) -> List[Optional[Landmarks]]:
+    def history(self, kenshi_id: str, total_frames: int) -> list[Landmarks | None]:
         """Poses do praticante; a posição *i* é o frame *i* do vídeo."""
         obs = self.tracks[kenshi_id].observations
         return [obs.get(f) for f in range(total_frames)]
 
-    def presence_intervals(self, kenshi_id: str) -> List[Tuple[int, int]]:
+    def presence_intervals(self, kenshi_id: str) -> list[tuple[int, int]]:
         tr = self.tracks[kenshi_id]
         return [(tr.first_frame, tr.last_seen)]
 
-    def summary(self) -> List[KenshiSummary]:
+    def summary(self) -> list[KenshiSummary]:
         return [KenshiSummary(k, tr.first_frame, tr.last_seen, len(tr.observations), tr.reassociations,
                               tr.status == "DORMANT") for k, tr in self.tracks.items()]
 
-    def merge_suggestions(self) -> List[MergeSuggestion]:
+    def merge_suggestions(self) -> list[MergeSuggestion]:
         """Pares (quem saiu, quem entrou depois), da maior para a menor nota de aparência."""
         out = []
         for a in self.tracks.values():

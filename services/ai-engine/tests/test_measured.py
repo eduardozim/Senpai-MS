@@ -5,13 +5,13 @@ from __future__ import annotations
 import random
 
 import pytest
-
 from conftest import fake_result
+from senpai_schemas import COCO17_KEYPOINTS, ModelInfo
+
 from senpai_ai_engine import measured as ms
 from senpai_ai_engine import motion
 from senpai_ai_engine.legacy_adapter import frame_to_legacy
 from senpai_ai_engine.pose import result_to_pose_frame
-from senpai_schemas import COCO17_KEYPOINTS, ModelInfo
 
 LEGACY_FPS = 1000.0 / 33.3  # fps em que a regra nova coincide com o legado
 
@@ -147,13 +147,14 @@ def test_measured_values_equal_legacy_when_measured(legacy):
     for _ in range(4000):
         hist = [None if rng.random() < 0.1 else {n: pt(rng.random(), rng.random()) for n in NAMES if rng.random() < 0.8}
                 for _ in range(rng.randint(1, 25))]
-        impact, end = rng.randint(0, len(hist)), rng.randint(0, len(hist) + 1)
+        impact, _end = rng.randint(0, len(hist)), rng.randint(0, len(hist) + 1)
         lm = rng.choice(hist)
         strike = rng.choice(["MEN", "KOTE", "DO", "TSUKI"])
+        # As lambdas são chamadas nesta mesma iteração: capturar as variáveis do laço é seguro (B023).
         checks = [
-            (ms.measure_fumikomi(hist, impact, LEGACY_FPS), lambda: bio.evaluate_fumikomi_sync(hist, impact)[0]),
-            (ms.measure_posture(lm, 50.0), lambda: bio.evaluate_posture(lm, 50.0)),
-            (ms.measure_target(strike, lm), lambda: bio.evaluate_target_impact(strike, lm)),
+            (ms.measure_fumikomi(hist, impact, LEGACY_FPS), lambda: bio.evaluate_fumikomi_sync(hist, impact)[0]),  # noqa: B023
+            (ms.measure_posture(lm, 50.0), lambda: bio.evaluate_posture(lm, 50.0)),  # noqa: B023
+            (ms.measure_target(strike, lm), lambda: bio.evaluate_target_impact(strike, lm)),  # noqa: B023
         ]
         for new, old in checks:
             if new.measured:

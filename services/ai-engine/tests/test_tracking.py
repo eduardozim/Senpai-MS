@@ -11,16 +11,16 @@ import pytest
 np = pytest.importorskip("numpy")
 cv2 = pytest.importorskip("cv2")
 
-from senpai_ai_engine import measured  # noqa: E402
-from senpai_ai_engine.origin import CARRIED, INTERPOLATED, OBSERVED, PERSISTED, SYNTHESIZED  # noqa: E402
-from senpai_ai_engine.tracking import (  # noqa: E402
+from conftest import LEGACY_ROOT
+
+from senpai_ai_engine import measured
+from senpai_ai_engine.origin import CARRIED, INTERPOLATED, OBSERVED, PERSISTED, SYNTHESIZED
+from senpai_ai_engine.tracking import (
     CombatantTracker,
     ShinaiTracker,
     TrackedPose,
     interpolate_track,
 )
-
-from conftest import LEGACY_ROOT  # noqa: E402
 
 pytestmark = pytest.mark.vision
 
@@ -91,7 +91,7 @@ def scene(rng: random.Random, n_frames: int):
         yield cands
 
 
-def make_frame(rng: random.Random, cands) -> "np.ndarray | None":
+def make_frame(rng: random.Random, cands) -> np.ndarray | None:
     if rng.random() < 0.3:
         return None
     img = np.full((H, W, 3), rng.randint(20, 90), dtype=np.uint8)

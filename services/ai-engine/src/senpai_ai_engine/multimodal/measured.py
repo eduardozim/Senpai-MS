@@ -34,9 +34,11 @@ Com fps = 1000/33,3 e poses completas, os valores são os do legado.
 
 from __future__ import annotations
 
+import itertools
 import math
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
+from typing import Any
 
 import numpy as np
 
@@ -45,7 +47,7 @@ from ..strikes.measured import ActionCheck, Timing, check_action
 from .camera import CameraQualityDiagnostic
 from .yuko import HasujiEvaluator, TargetImpactEvaluator
 
-Pose = Optional[Mapping[str, Mapping[str, Any]]]
+Pose = Mapping[str, Mapping[str, Any]] | None
 
 # Constantes do legado (multimodal_yuko_datotsu.py, camera_invariance.py), em frames de 30 fps
 # quando são janelas.
@@ -72,7 +74,7 @@ SOLO_LATERAL_WIDTH = 0.09
 STRIKE_TYPES = ("MEN", "KOTE", "DO", "TSUKI")
 
 
-def _pt(lm: Pose, key: str) -> Optional[Mapping[str, Any]]:
+def _pt(lm: Pose, key: str) -> Mapping[str, Any] | None:
     if not lm:
         return None
     p = lm.get(key)
@@ -81,7 +83,7 @@ def _pt(lm: Pose, key: str) -> Optional[Mapping[str, Any]]:
     return None
 
 
-def _first(lm: Pose, *keys: str) -> Optional[Mapping[str, Any]]:
+def _first(lm: Pose, *keys: str) -> Mapping[str, Any] | None:
     for key in keys:
         p = _pt(lm, key)
         if p is not None:
@@ -89,17 +91,17 @@ def _first(lm: Pose, *keys: str) -> Optional[Mapping[str, Any]]:
     return None
 
 
-def _both(lm: Pose, right: str, left: str) -> Optional[Tuple[Mapping[str, Any], Mapping[str, Any]]]:
+def _both(lm: Pose, right: str, left: str) -> tuple[Mapping[str, Any], Mapping[str, Any]] | None:
     r, lf = _pt(lm, right), _pt(lm, left)
     return (r, lf) if r is not None and lf is not None else None
 
 
-def _hip_mid_x(lm: Pose) -> Optional[float]:
+def _hip_mid_x(lm: Pose) -> float | None:
     hips = _both(lm, "RIGHT_HIP", "LEFT_HIP")
     return None if hips is None else (float(hips[0]["x"]) + float(hips[1]["x"])) / 2.0
 
 
-def normalize_strike_type(strike_type: Optional[str]) -> Optional[str]:
+def normalize_strike_type(strike_type: str | None) -> str | None:
     """Tira o prefixo em katakana do legado; tipo desconhecido ou ausente vira ``None``."""
     if strike_type is None:
         return None
@@ -111,13 +113,13 @@ def normalize_strike_type(strike_type: Optional[str]) -> Optional[str]:
 
 @dataclass(frozen=True)
 class Collision:
-    score: Optional[float]
-    reason: Optional[str] = None
-    is_ku_totsu: Optional[bool] = None      # None: não determinado
-    maai_2d: Optional[float] = None         # |x do quadril do atacante - x do oponente|, 3 casas
-    kensen_source: Optional[str] = None     # "shinai" (rastreador) ou "projetado" (antebraço)
-    tip: Optional[Tuple[float, float]] = None
-    target_center: Optional[Tuple[float, float]] = None
+    score: float | None
+    reason: str | None = None
+    is_ku_totsu: bool | None = None      # None: não determinado
+    maai_2d: float | None = None         # |x do quadril do atacante - x do oponente|, 3 casas
+    kensen_source: str | None = None     # "shinai" (rastreador) ou "projetado" (antebraço)
+    tip: tuple[float, float] | None = None
+    target_center: tuple[float, float] | None = None
     ku_totsu_limit: float = KU_TOTSU_HIP_DISTANCE
 
     @property
@@ -129,7 +131,7 @@ class Collision:
         return self.kensen_source == "projetado"
 
 
-def _kensen(attacker: Pose, kensen: Optional[Tuple[float, float]]) -> Tuple[Optional[Tuple[float, float]], Optional[str], Optional[str]]:
+def _kensen(attacker: Pose, kensen: tuple[float, float] | None) -> tuple[tuple[float, float] | None, str | None, str | None]:
     """Ponta do shinai: do rastreador ou projetada pelo antebraço observado (mesmo lado)."""
     if kensen is not None:
         return (float(kensen[0]), float(kensen[1])), "shinai", None
@@ -147,10 +149,10 @@ def _kensen(attacker: Pose, kensen: Optional[Tuple[float, float]]) -> Tuple[Opti
 
 
 def measure_collision(
-    strike_type: Optional[str],
+    strike_type: str | None,
     attacker: Pose,
     defender: Pose,
-    kensen: Optional[Tuple[float, float]] = None,
+    kensen: tuple[float, float] | None = None,
 ) -> Collision:
     """Contato do shinai com a zona do golpe no oponente (``TargetImpactEvaluator``)."""
     st = normalize_strike_type(strike_type)
@@ -217,11 +219,11 @@ HASUJI_TABLE = HasujiEvaluator.HASUJI_TARGET_ANGLES  # documentação: plano do 
 
 @dataclass(frozen=True)
 class Seme:
-    score: Optional[float]
-    status: Optional[str] = None
-    reason: Optional[str] = None
-    displacement: Optional[float] = None
-    avg_tilt_deg: Optional[float] = None
+    score: float | None
+    status: str | None = None
+    reason: str | None = None
+    displacement: float | None = None
+    avg_tilt_deg: float | None = None
     approximation: bool = True
 
     @property
@@ -229,11 +231,11 @@ class Seme:
         return self.score is not None
 
     @property
-    def is_present(self) -> Optional[bool]:
+    def is_present(self) -> bool | None:
         return None if self.score is None else self.score >= 0.60
 
 
-def _tilt(lm: Pose) -> Optional[float]:
+def _tilt(lm: Pose) -> float | None:
     for sh_key, hp_key in (("RIGHT_SHOULDER", "RIGHT_HIP"), ("LEFT_SHOULDER", "LEFT_HIP")):
         sh, hp = _pt(lm, sh_key), _pt(lm, hp_key)
         if sh is not None and hp is not None:
@@ -243,7 +245,7 @@ def _tilt(lm: Pose) -> Optional[float]:
 
 def measure_seme(
     attacker_history: Sequence[Pose],
-    defender_history: Optional[Sequence[Pose]],
+    defender_history: Sequence[Pose] | None,
     impact_frame: int,
     timing: Timing,
 ) -> Seme:
@@ -286,14 +288,14 @@ def measure_seme(
 
 @dataclass(frozen=True)
 class Counterattack:
-    is_counterattack: Optional[bool]        # None: não determinado
-    waza_type: Optional[str] = None         # DEBANA_WAZA, KAESHI_OU_NUKI_WAZA ou DIRECT_ATTACK
-    reason: Optional[str] = None
-    opponent_max_velocity: Optional[float] = None
+    is_counterattack: bool | None        # None: não determinado
+    waza_type: str | None = None         # DEBANA_WAZA, KAESHI_OU_NUKI_WAZA ou DIRECT_ATTACK
+    reason: str | None = None
+    opponent_max_velocity: float | None = None
 
 
 def measure_counterattack(
-    defender_history: Optional[Sequence[Pose]],
+    defender_history: Sequence[Pose] | None,
     impact_frame: int,
     timing: Timing,
 ) -> Counterattack:
@@ -303,8 +305,8 @@ def measure_counterattack(
     if impact_frame < timing.frames(COUNTER_MIN_IMPACT):
         return Counterattack(None, reason="historico_curto")
     start = max(0, impact_frame - timing.frames(COUNTER_WINDOW))
-    elevations: List[float] = []
-    velocities: List[float] = []
+    elevations: list[float] = []
+    velocities: list[float] = []
     for f in range(start, impact_frame):
         if f >= len(defender_history):
             break
@@ -334,7 +336,7 @@ def check_action_with_maai(
     attacker_history: Sequence[Pose],
     impact_frame: int,
     timing: Timing,
-    maai_2d: Optional[float],
+    maai_2d: float | None,
 ) -> ActionCheck:
     """Regra do ``TemporalActionSpotter`` como o motor multimodal a chama: janela de ±15 frames
     (30 fps) em volta do impacto, com a supressão por Tsubazeriai quando o Maai foi medido."""
@@ -343,7 +345,7 @@ def check_action_with_maai(
     action = check_action(window, timing)
     if action.rule != "INSUFFICIENT_FRAMES" and not any(
         _first(prev, "RIGHT_WRIST", "LEFT_WRIST") is not None and _first(cur, "RIGHT_WRIST", "LEFT_WRIST") is not None
-        for prev, cur in zip(window, window[1:])
+        for prev, cur in itertools.pairwise(window)
     ):
         # Sem nenhum par de pulsos observados, o legado conclui "guarda parada" e suprime.
         return ActionCheck("SEM_PULSO_OBSERVADO", 0.0, False)
@@ -361,10 +363,10 @@ def check_action_with_maai(
 
 @dataclass(frozen=True)
 class CameraAngle:
-    angle_deg: Optional[float]
-    category: Optional[str] = None          # FRONTAL, OBLIQUO ou LATERAL
-    reason: Optional[str] = None
-    method: Optional[str] = None            # "par" (dois lutadores) ou "solo" (largura dos ombros)
+    angle_deg: float | None
+    category: str | None = None          # FRONTAL, OBLIQUO ou LATERAL
+    reason: str | None = None
+    method: str | None = None            # "par" (dois lutadores) ou "solo" (largura dos ombros)
     approximation: bool = True              # heurística não calibrada (C3)
 
     @property
@@ -380,7 +382,7 @@ def _category(angle: float) -> str:
     return "LATERAL"
 
 
-def _torso(lm: Pose) -> Optional[float]:
+def _torso(lm: Pose) -> float | None:
     sh = _both(lm, "RIGHT_SHOULDER", "LEFT_SHOULDER")
     hp = _both(lm, "RIGHT_HIP", "LEFT_HIP")
     if sh is None or hp is None:
@@ -437,7 +439,7 @@ def measure_maai_3d(attacker: Pose, defender: Pose) -> Measurement:
     return Measurement(dist, detail={"unidade": "fracao_da_imagem_2d"})
 
 
-def camera_framing(angle: CameraAngle) -> Dict[str, Any]:
+def camera_framing(angle: CameraAngle) -> dict[str, Any]:
     """Categoria e dicas de enquadramento, sem percentuais de confiabilidade (C4)."""
     if not angle.measured:
         return {"category": None, "feedback": [], "reason": angle.reason}
@@ -457,7 +459,7 @@ def measure_posture_with_camera(landmarks: Pose, angle: CameraAngle) -> Measurem
 
 @dataclass(frozen=True)
 class MultimodalResult:
-    strike_type: Optional[str]
+    strike_type: str | None
     collision: Collision
     hasuji: Measurement
     seme: Seme
@@ -465,9 +467,9 @@ class MultimodalResult:
     action: ActionCheck
     camera_angle: CameraAngle
     maai_3d: Measurement
-    framing: Dict[str, Any] = field(default_factory=dict)
+    framing: dict[str, Any] = field(default_factory=dict)
 
-    def pillar_inputs(self) -> Dict[str, Any]:
+    def pillar_inputs(self) -> dict[str, Any]:
         """Entrada de ``kendo_rules.resolve_measured_inputs`` (``None`` = não medido)."""
         return {
             "collision_score": self.collision.score,
@@ -478,12 +480,12 @@ class MultimodalResult:
 
 
 def evaluate_multimodal(
-    strike_type: Optional[str],
+    strike_type: str | None,
     attacker_history: Sequence[Pose],
-    defender_history: Optional[Sequence[Pose]],
+    defender_history: Sequence[Pose] | None,
     impact_frame: int,
     fps: float,
-    kensen: Optional[Tuple[float, float]] = None,
+    kensen: tuple[float, float] | None = None,
 ) -> MultimodalResult:
     """Avaliação multimodal de um golpe, com fps real e só pontos observados."""
     if impact_frame < 0:

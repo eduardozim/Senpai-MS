@@ -11,9 +11,10 @@ Limitações do legado preservadas:
 """
 
 
+from typing import Any
+
 import cv2
 import numpy as np
-from typing import Dict, Any, Tuple, Optional, List
 
 
 class ShinaiTracker:
@@ -25,11 +26,11 @@ class ShinaiTracker:
 
     def track_shinai(
         self,
-        frame: Optional[np.ndarray],
-        landmarks: Optional[Dict[str, Any]],
-        prev_state: Optional[Dict[str, Any]] = None,
-        expected_facing: Optional[str] = None
-    ) -> Optional[Dict[str, Any]]:
+        frame: np.ndarray | None,
+        landmarks: dict[str, Any] | None,
+        prev_state: dict[str, Any] | None = None,
+        expected_facing: str | None = None
+    ) -> dict[str, Any] | None:
         """
         Rastreia e mapeia o Shinai (base, lâmina e ponta/Kensen) a partir dos landmarks das mãos
         e das características visuais (bambu/linhas retas) presentes no frame.
@@ -65,8 +66,8 @@ class ShinaiTracker:
             by = 0.65 * float(r_w["y"]) + 0.35 * float(l_w["y"])
         else:
             main_w = r_w if r_w else l_w
-            bx = float(main_w["x"])
-            by = float(main_w["y"])
+            bx = float(main_w["x"])  # type: ignore[index]  # o retorno acima garante uma das mãos
+            by = float(main_w["y"])  # type: ignore[index]
 
         b_px = (int(np.clip(bx * w, 0, w - 1)), int(np.clip(by * h, 0, h - 1)))
 
@@ -158,9 +159,7 @@ class ShinaiTracker:
                         align = float(dir_unit[0] * forearm_vec[0] + dir_unit[1] * forearm_vec[1])
                         score += align * 35.0
 
-                        if expected_facing == "RIGHT" and dir_unit[0] > 0.1:
-                            score += 25.0
-                        elif expected_facing == "LEFT" and dir_unit[0] < -0.1:
+                        if expected_facing == "RIGHT" and dir_unit[0] > 0.1 or expected_facing == "LEFT" and dir_unit[0] < -0.1:
                             score += 25.0
 
                         if score > best_score:
@@ -223,7 +222,7 @@ class ShinaiTracker:
             "is_visual": is_visual
         }
 
-    def estimate_shinai_tip(self, landmarks: Dict[str, Any]) -> Optional[Tuple[float, float, float]]:
+    def estimate_shinai_tip(self, landmarks: dict[str, Any]) -> tuple[float, float, float] | None:
         """
         Estima as coordenadas 3D (x, y, z) do Kensen (ponta do Shinai) a partir da posição dos pulsos e cotovelos.
         Mantido para retrocompatibilidade.
@@ -239,7 +238,7 @@ class ShinaiTracker:
         return None
 
     @staticmethod
-    def get_target_zones(landmarks: Dict[str, Any]) -> Dict[str, Tuple[float, float, float]]:
+    def get_target_zones(landmarks: dict[str, Any]) -> dict[str, tuple[float, float, float]]:
         """
         Mapeia os alvos anatômicos válidos de Kendo a partir das articulações do praticante.
         - Men: Topo do capacete / Cabeça
@@ -247,7 +246,7 @@ class ShinaiTracker:
         - Do: Lateral do tronco (flanco direito/esquerdo)
         - Tsuki: Garganta (Abaixo do queixo, centro das clavículas)
         """
-        targets = {}
+        targets: dict[str, tuple[float, float, float]] = {}
         if not landmarks:
             return targets
 

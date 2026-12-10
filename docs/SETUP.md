@@ -48,6 +48,20 @@ Os pesos não ficam no Git. Para baixá-los, siga `models/pose/yolo26/MODEL.md`.
 - gera o vídeo demo sintético que dois testes exigem (#20);
 - salva o relatório em `D:\Projetos\Senpai-MS\test-runs\`.
 
+## 3a. Lint e tipos
+
+Rode na pasta de cada componente (`packages\kendo-rules`, `packages\schemas`, `services\ai-engine`, `services\video-engine`). A configuração fica no `pyproject.toml` de cada um.
+
+```
+..\..\.venv-baseline\Scripts\ruff.exe check .
+..\..\.venv-baseline\Scripts\mypy.exe
+```
+
+- **ruff 0.17.7:** regras padrão, `target-version = "py311"`, linhas de até 120 caracteres. Só a regra `RUF046` fica desligada: o legado usa `int(round(x))` com escalares do numpy, e tirar o `int()` mudaria o tipo do resultado.
+- **mypy 2.4.1:** confere `src/`. No `ai-engine`, o `mypy_path` aponta para os outros pacotes do repositório; `scipy` e `jsonschema` não têm tipos e são ignorados.
+- **Rode na pasta do componente.** Rodado da raiz com `--config`, o ruff classifica os imports de outro jeito.
+- **`noqa` e `type: ignore`:** cada um tem o código da regra e o motivo. No código transcrito do legado, eles marcam variáveis mortas e `except Exception` amplo, mantidos por fidelidade, e pontos em que o mypy não acompanha uma guarda feita antes.
+
 ## 4. GitHub
 
 O backlog fica em GitHub Issues. Para publicar novos itens a partir de `docs/backlog/issues.json`:
