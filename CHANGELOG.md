@@ -9,6 +9,10 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Adicionado
 
+- **Docker Compose (F02-03):** `infrastructure/docker/compose.yaml`:
+  - perfis `core` (vazio até a F05/F06), `ai`, `full` e `test`;
+  - GPU reservada pelo Compose;
+  - modelo montado como volume somente leitura.
 - **Imagem do motor de IA (F02-02):**
   - `infrastructure/docker/ai-engine` com os estágios `runtime` e `test`, teste rápido do YOLO26 em CUDA e suíte no contêiner;
   - lockfile de Linux `requirements/engine-py311-linux-cu126.txt`, com as mesmas versões do ambiente de referência;

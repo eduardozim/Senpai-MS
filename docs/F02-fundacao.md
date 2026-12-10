@@ -14,8 +14,8 @@ Decisões do ambiente: [ADR 0005](adr/0005-ambiente-local-de-conteineres.md).
 | Etapa | Conteúdo | Situação |
 |---|---|---|
 | F02-01 | Registro do ambiente: ADR 0005, SETUP e evidências | concluída (PR #58) |
-| F02-02 | Lockfile para Linux e imagem do motor de IA, com teste rápido do YOLO26 em modo estrito | em revisão |
-| F02-03 | Docker Compose com os perfis Core, AI e Full | proposta pendente |
+| F02-02 | Lockfile para Linux e imagem do motor de IA, com teste rápido do YOLO26 em modo estrito | concluída (PR #60) |
+| F02-03 | Docker Compose com os perfis Core, AI e Full | em revisão |
 | F02-04 | Kubernetes: manifests, plugin de GPU da NVIDIA e job de teste | proposta pendente |
 | F02-05 | CI no GitHub Actions: ruff, mypy e testes sem GPU | proposta pendente |
 | F02-06 | Ambientes, modelo de variáveis sem segredos, plano de capacidade, relatório e aceite | proposta pendente |
@@ -71,3 +71,16 @@ Cada etapa tem proposta e aprovação próprias.
 | E7 | O disco virtual do Docker chegou a 26,6 GB: cerca de 13,7 GB de imagens e 11,9 GB de cache de build. O D: ficou com 29,3 GB livres. | Limpeza do cache só com autorização |
 | E8 | O pytest e o pytest-cov entram também no estágio `runtime`, porque o lockfile é único. | Separar no endurecimento da F06 |
 | E9 | A suíte não roda numa única chamada do pytest para os quatro pacotes: cada um tem marcas próprias e precisa da sua configuração. | Resolvido com `run-tests.sh`, um pacote por vez |
+
+## Docker Compose (F02-03, observado em 2026-12-10)
+
+| Verificação | Resultado |
+|---|---|
+| `docker compose config --quiet` (Compose v5.8.1) | arquivo válido |
+| Serviços por perfil | `core`: nenhum; `ai` e `full`: `ai-engine-smoke`; `test`: `ai-engine-tests`; sem perfil: nenhum |
+| Volume do modelo | bind somente leitura `models/pose/yolo26` → `/app/models/pose/yolo26` |
+| `ai-engine-smoke`, com GPU reservada pelo Compose | RTX 4050, CUDA 12.6, YOLO26 estrito (SHA `eb3bb826…`), FP16; 4 pessoas |
+| `ai-engine-tests` | kendo-rules 97, schemas 89, video-engine 47, ai-engine 379 aprovados; 1 pulado (A1). Igual ao `docker run` da F02-02 |
+| Limpeza | o `run` deixa a rede `senpai_default`; o `down` a remove |
+
+**Achado E10:** o perfil `core` está vazio. O kit pede os perfis Core, AI e Full, mas o ADR 0005 proíbe subir serviços sem necessidade comprovada. O `core` recebe os serviços na F05/F06.
