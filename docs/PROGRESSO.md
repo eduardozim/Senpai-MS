@@ -31,7 +31,8 @@ Este registro resume onde o projeto está e o que vem a seguir. Ele não substit
 | PR #33 | Análise de luta de ponta a ponta (`pipeline`) e contrato `match-analysis.v1` | incorporado (merge `9e780ad`) |
 | PR #35 | Análise do modo treino (`training`) e contrato `training-analysis.v1` (schemas 0.4.0) | incorporado (merge `9c1d47c`) |
 | PR #37 | Diagnóstico pedagógico do treino e catálogo de exercícios; campo `diagnosis` no `training-analysis.v1` (schemas 0.5.0) | incorporado (merge `a4a11e4`) |
-| PR #39 | Lint (ruff) e tipos (mypy), sem mudança de comportamento | aguarda autorização de merge |
+| PR #39 | Lint (ruff) e tipos (mypy), sem mudança de comportamento | incorporado (merge `b0a933a`) |
+| PR #40 | Relatório de aceite da F03 e ADR 0004 | incorporado (merge `86fd6a1`) |
 
 Cada entrega tem teste diferencial contra o legado (tolerância 0, ou 1e-6 nos valores float do ReID) e o modo explícito aprovado no ADR 0001 e seus adendos.
 
@@ -91,10 +92,8 @@ Itens fora do escopo da F03, registrados para desenvolvimento futuro. Cada um pr
 
 ## Passagem de contexto
 
-- **Branches de trabalho:**
-  - `chore/f03-lint-tipos` (PR #39, commit `ce98945`), a partir de `main` em `a05c78a`;
-  - `docs/f03-aceite` (relatório de aceite e ADR 0004), a partir da anterior.
-- **Último commit de código:** `e84ee24` (diagnóstico pedagógico do treino).
+- **Branch de trabalho:** nenhuma com código em andamento; `main` está em `86fd6a1` (merge do PR #40).
+- **Último commit de código:** `ce98945` (lint e tipos, sem mudança de comportamento).
 - **Aprovações:** regras do modo treino aprovadas em 2026-12-09 (G1 a G9 e K1); regras do diagnóstico aprovadas em 2026-12-10 (D1 a D7 e as cinco recomendações; adendos ao ADR 0001).
 - **Issue ativa:** #25.
 - **Fechamento da F03 aprovado em 2026-12-10** (cinco recomendações): aceite condicional, tolerâncias atuais, lint e tipos antes do relatório, decisões de regra adiadas e ações no GitHub só depois do aceite.
