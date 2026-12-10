@@ -15,8 +15,8 @@ Decisões do ambiente: [ADR 0005](adr/0005-ambiente-local-de-conteineres.md).
 |---|---|---|
 | F02-01 | Registro do ambiente: ADR 0005, SETUP e evidências | concluída (PR #58) |
 | F02-02 | Lockfile para Linux e imagem do motor de IA, com teste rápido do YOLO26 em modo estrito | concluída (PR #60) |
-| F02-03 | Docker Compose com os perfis Core, AI e Full | em revisão |
-| F02-04 | Kubernetes: manifests, plugin de GPU da NVIDIA e job de teste | proposta pendente |
+| F02-03 | Docker Compose com os perfis Core, AI e Full | concluída (PR #61) |
+| F02-04 | Kubernetes: manifests, plugin de GPU da NVIDIA e job de teste | em revisão; GPU no Kubernetes bloqueada (E12) |
 | F02-05 | CI no GitHub Actions: ruff, mypy e testes sem GPU | proposta pendente |
 | F02-06 | Ambientes, modelo de variáveis sem segredos, plano de capacidade, relatório e aceite | proposta pendente |
 
@@ -84,3 +84,28 @@ Cada etapa tem proposta e aprovação próprias.
 | Limpeza | o `run` deixa a rede `senpai_default`; o `down` a remove |
 
 **Achado E10:** o perfil `core` está vazio. O kit pede os perfis Core, AI e Full, mas o ADR 0005 proíbe subir serviços sem necessidade comprovada. O `core` recebe os serviços na F05/F06.
+
+## Kubernetes (F02-04, observado em 2026-12-10)
+
+Os manifests ficam em `infrastructure/kubernetes/`. Rodam no Kubernetes do Docker Desktop, com o `kubectl` do Ubuntu.
+
+| Verificação | Resultado |
+|---|---|
+| `kubectl apply --dry-run` dos cinco manifests | válidos |
+| Volume do modelo (`yolo26-model`, 100Mi, classe `hostpath`) | `Bound`. Pesos copiados com `kubectl cp`; SHA-256 igual dentro e fora do cluster (`eb3bb826…22a9`) |
+| Job `ai-engine-tests-cpu` (sem root, raiz só de leitura, sem capacidades) | `Complete` em 95 s: kendo-rules 97, schemas 89, video-engine 47, ai-engine 370 aprovados. Os testes `gpu` do ai-engine ficam de fora |
+| Plugin de GPU da NVIDIA v0.20.2 (runtime padrão `runc`) | `CrashLoopBackOff`: `Failed to initialize NVML: ERROR_LIBRARY_NOT_FOUND`; plataforma detectada como `unknown` |
+| O mesmo plugin, com o runtime padrão do Docker trocado para `nvidia` pelo responsável | mesma falha |
+| Pod de diagnóstico `nvidia/cuda` com `NVIDIA_VISIBLE_DEVICES=all` | sem `nvidia-smi`, sem `/usr/lib/wsl/lib` e sem `/dev/dxg`: o driver não é injetado no pod |
+| O mesmo contêiner via `docker run`, sem `--gpus`, com runtime padrão `nvidia` | vê a RTX 4050 |
+| Recurso `nvidia.com/gpu` no nó | ausente; o Job `ai-engine-smoke-gpu` não foi executado |
+| Limpeza | plugin e pods auxiliares removidos |
+
+## Achados do Kubernetes
+
+| # | Achado | Situação |
+|---|---|---|
+| E11 | O kendo-rules e o video-engine não declaram a marca `gpu`. Com `--strict-markers`, o pytest recusa `-m "not gpu"` nesses pacotes. | Resolvido no Job: `not gpu` só no ai-engine |
+| E12 | A GPU não chega aos pods do Kubernetes do Docker Desktop no WSL. Mesmo com o runtime padrão `nvidia`, o driver não é injetado no pod, e o plugin da NVIDIA não encontra a NVML. A GPU funciona no Docker e no Compose. | **Bloqueio explícito** (gate AC-08/10). O plugin e o Job de GPU ficam no repositório para um cluster com GPU (F06/F07) |
+| E13 | O D: do Windows não aparece no nó do Kubernetes por `hostPath`. | Pesos copiados para um volume do cluster |
+| E14 | As imagens não estão em registro: os Jobs usam `imagePullPolicy: Never` e dependem do build local. | Registro de imagens fica para a F06/F07 |

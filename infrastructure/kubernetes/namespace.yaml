@@ -1,0 +1,9 @@
+# Namespace de desenvolvimento local do SenpAI (Kubernetes do Docker Desktop, ADR 0005).
+# Remover tudo: kubectl delete namespace senpai-dev
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: senpai-dev
+  labels:
+    app.kubernetes.io/part-of: senpai
+    senpai/ambiente: dev

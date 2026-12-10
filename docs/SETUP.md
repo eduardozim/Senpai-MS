@@ -178,3 +178,24 @@ docker compose -f $F --profile ai --profile test down        # remove a rede cri
 - **Modelo:** `models/pose/yolo26` é montado como volume somente leitura. Nenhuma variável secreta é usada.
 - **Healthcheck:** ainda não há serviço contínuo. O teste rápido faz esse papel até a API da F06.
 - **Build:** `docker compose ... build` gera as mesmas imagens da seção 6.
+
+## 8. Kubernetes local
+
+Os manifests ficam em `infrastructure/kubernetes/`. Os comandos são rodados no Ubuntu, na raiz do repositório, com `KUBECONFIG=/mnt/c/Users/<usuário>/.kube/config`. As imagens da seção 6 precisam estar construídas: o cluster usa o mesmo Docker e não baixa imagens (`imagePullPolicy: Never`).
+
+```
+K=infrastructure/kubernetes
+M=models/pose/yolo26
+kubectl apply -f $K/namespace.yaml -f $K/model-pvc.yaml
+kubectl -n senpai-dev wait --for=condition=Ready pod/model-loader --timeout=120s
+kubectl -n senpai-dev cp $M/manifest.json   model-loader:/model/manifest.json
+kubectl -n senpai-dev cp $M/yolo26n-pose.pt model-loader:/model/yolo26n-pose.pt
+kubectl -n senpai-dev delete pod model-loader
+kubectl apply -f $K/job-tests-cpu.yaml                       # suíte sem GPU e sem legado
+kubectl -n senpai-dev logs -f job/ai-engine-tests-cpu
+kubectl delete namespace senpai-dev                          # remove tudo, inclusive os pesos copiados
+```
+
+- **GPU:** não funciona no Kubernetes do Docker Desktop no WSL (achado E12 em `docs/F02-fundacao.md`). Não aplique `nvidia-device-plugin.yml` nem `job-smoke-gpu.yaml` neste ambiente: o plugin entra em loop de reinício e o Job fica `Pending`. Para validar a GPU, use o Compose (seção 7).
+- **Pesos:** o D: não é visível ao cluster. A cópia vai para um volume local do Docker Desktop. O SHA-256 é conferido na carga do modelo.
+- **Runtime padrão do Docker:** não precisa ser `nvidia`. A troca não resolveu a GPU no Kubernetes.
