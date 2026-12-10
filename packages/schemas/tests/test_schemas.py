@@ -385,3 +385,79 @@ def test_training_analysis_reuses_match_blocks_by_id():
 def test_training_modality_keys_are_the_14_modalities():
     keys = s.load_schema(s.TRAINING_ANALYSIS_V1)["$defs"]["modality_key"]["enum"]
     assert len(keys) == len(set(keys)) == 14
+
+
+def _diagnosis() -> dict:
+    return {
+        "findings": [{
+            "metric": "resistencia_fadiga", "label": "Resistência à fadiga", "pillar": "constancia", "value": 60.0,
+            "reference": 75.0, "severity": "prioritaria", "what": "A postura cai no fim da sessão.",
+            "where": "A queda aparece a partir de 00:05.",
+            "moments": [{"at": _instant(150), "value": None, "detail": "início do último terço"}],
+            "why": "A técnica precisa se manter até o último golpe.", "causes": ["Condicionamento físico"],
+        }],
+        "strengths": [{"metric": "verticalidade_coluna", "label": "Verticalidade da coluna (Shisei)", "value": 82.5,
+                       "reference": 80.0, "text": "Coluna ereta e estável."}],
+        "unmeasured": [{"metric": "trajetoria_alvo", "label": "Trajetória no alvo (Datotsu-bui)",
+                        "reason": "nenhuma repetição"}],
+        "exercises": [{"id": "haya_suburi", "kind": "corretivo", "reason": "Corrige: Resistência à fadiga (60%)",
+                       "severity": "prioritaria", "dose": "3 séries de 30", "format": "solo",
+                       "level": "intermediario", "target": "Resistência à fadiga"}],
+        "exercises_reason": None,
+        "plan": ["Aquecimento (5 min)."],
+        "goals": [{"metric": "resistencia_fadiga", "label": "Resistência à fadiga", "current": 60.0, "target": 70.0,
+                   "text": "Resistência à fadiga: de 60% para 70% ou mais"}],
+        "repetitions_analyzed": 1,
+    }
+
+
+def _training_with_diagnosis() -> dict:
+    doc = _training()
+    doc["diagnosis_rules"] = {"source": "legado v0.4.2.0", "calibrated": False, "language": "pt-BR",
+                              "catalog": {"version": 1, "sha256": SHA, "reviewed": False}}
+    doc["kenshis"][0]["diagnosis"] = _diagnosis()
+    doc["blocks"][0]["kenshis"][0]["diagnosis"] = _diagnosis()
+    return doc
+
+
+def test_training_analysis_with_diagnosis_valid():
+    doc = _training_with_diagnosis()
+    s.validate(doc)
+    d = doc["kenshis"][0]["diagnosis"]
+    d.update(exercises=[], plan=[], exercises_reason="modalidade não informada", findings=[], strengths=[])
+    s.validate(doc, s.TRAINING_ANALYSIS_V1)
+
+
+@pytest.mark.parametrize(
+    "mutate",
+    [
+        lambda d: d["diagnosis_rules"].update(calibrated=True),                       # heurística (D6)
+        lambda d: d["diagnosis_rules"].update(language="en"),
+        lambda d: d["diagnosis_rules"]["catalog"].update(sha256="xyz"),
+        lambda d: d["diagnosis_rules"]["catalog"].pop("reviewed"),                    # revisão explícita
+        lambda d: d["diagnosis_rules"]["catalog"].update(version=0),
+        lambda d: d["kenshis"][0]["diagnosis"]["findings"][0].update(metric="forma"),
+        lambda d: d["kenshis"][0]["diagnosis"]["findings"][0].update(severity="grave"),
+        lambda d: d["kenshis"][0]["diagnosis"]["findings"][0].update(value=None),     # só o que foi medido (D1)
+        lambda d: d["kenshis"][0]["diagnosis"]["findings"][0].update(value=120.0),
+        lambda d: d["kenshis"][0]["diagnosis"]["findings"][0]["moments"][0].update(tempo_s=5.0),
+        lambda d: d["kenshis"][0]["diagnosis"]["findings"][0]["moments"].extend([{}] * 3),
+        lambda d: d["kenshis"][0]["diagnosis"]["exercises"][0].update(kind="outro"),
+        lambda d: d["kenshis"][0]["diagnosis"]["exercises"][0].update(format="online"),
+        lambda d: d["kenshis"][0]["diagnosis"]["exercises"][0].update(passos=["..."]),  # texto fica no catálogo
+        lambda d: d["kenshis"][0]["diagnosis"]["unmeasured"][0].update(reason=""),
+        lambda d: d["kenshis"][0]["diagnosis"].pop("exercises_reason"),
+        lambda d: d["kenshis"][0]["diagnosis"].update(narrative="..."),                # narrativa: F07
+        lambda d: d["kenshis"][0]["diagnosis"].update(kinesthetic={}),                  # perfil cinestésico: F09
+    ],
+)
+def test_training_diagnosis_rejects_invalid(mutate):
+    doc = _training_with_diagnosis()
+    mutate(doc)
+    with pytest.raises(jsonschema.ValidationError):
+        s.validate(doc)
+
+
+def test_training_diagnosis_metrics_are_the_ten_submetrics():
+    t = s.load_schema(s.TRAINING_ANALYSIS_V1)
+    assert len(set(t["$defs"]["metric"]["enum"])) == 10

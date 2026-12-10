@@ -14,7 +14,7 @@ Motor de IA do SenpAI, independente do Streamlit. Separa o que o modelo viu (inf
 | `sonkyo` | Detecção do Sonkyō e dos limites da luta | numpy (extra `vision`) |
 | `reid` | Rastreamento de vários praticantes no modo treino e assinatura de aparência | numpy, opencv, scipy (extra `vision`) |
 | `multimodal` | Colisão shinai-bogu, Hasuji, Seme, contra-ataque, ângulo da câmera e Maai | numpy (extra `vision`) |
-| `training` | Análise do modo treino: modalidade (informada pelo usuário ou sugerida), trechos, blocos, pilares por praticante e repetições; documento `training-analysis.v1` | extra `vision`; `analyze_training_video` também usa o `video-engine` (extra `video`) |
+| `training` | Análise do modo treino: modalidade (informada pelo usuário ou sugerida), trechos, blocos, pilares por praticante, repetições e diagnóstico pedagógico (achados, pontos fortes, exercícios do catálogo, plano e metas); documento `training-analysis.v1` | extra `vision`; `analyze_training_video` também usa o `video-engine` (extra `video`) |
 | `pipeline` | Análise de luta de ponta a ponta: pose, rastreamento, Sonkyō, golpes, multimodal, pilares e veredito; documento `match-analysis.v1` | extra `vision`; `analyze_video` também usa o `video-engine` (extra `video`) |
 
 ## Carregamento do modelo: sem fallback
@@ -49,6 +49,7 @@ Se qualquer verificação falhar, sai `ModelLoadError`. O estimador nunca troca 
 | `src/analytics/camera_invariance.py` | `multimodal.camera` | diferencial com tolerância 0: 9.000 pares de poses (ângulo, reconstrução 3D, Maai 3D, diagnóstico) |
 | `src/pipeline.py:300-360, 486-680` (`process_video`, passos 1 a 5) | `pipeline.legacy_match` (composição idêntica) e `pipeline.match` (modo explícito) | contra a transcrição dos passos 1 a 5 com as classes do legado, tolerância 0: 16 lutas sintéticas (Sonkyō, golpes dos dois lados, golpes quase simultâneos, Ku-totsu, oclusões, árbitro, pontos faltando, os três perfis reais), correção manual do Sonkyō, o caso P1, Ku-totsu pelo Maai 3D e interpolação de lacunas |
 | `src/analytics/training_analyzer.py`, `training_feedback.measure_kikentai`, `src/pipeline.py:1214-1270` (`_finish_training_analysis`) | `training.legacy` (composição idêntica) e `training.measured` (modo explícito) | contra o `TrainingAnalyzer` do legado, tolerância 0: 30 cenas sintéticas de treino (1 a 3 praticantes), vídeo de mais de 6 minutos, bordas das janelas automáticas, modalidade e trechos informados, metadados, casos vazios e as funções isoladas (regra fixa em todos os ramos, Ki-Ken-Tai-Ichi, pilares) |
+| `src/analytics/training_feedback.py` (`build_diagnosis`, `legacy_lists`, `validate_exercise`, `catalog_coverage`) e `config/exercise_catalog.json` | `training.diagnosis` (composição idêntica e `diagnose`, no modo explícito) e `training/data/exercise_catalog.v1.json` (cópia idêntica) | tolerância 0: 600 combinações aleatórias de pilares, repetições, modalidades e catálogos, e a composição completa do treino com o diagnóstico verdadeiro do legado |
 | `src/vision/shinai_tracker.py` | `tracking.ShinaiTracker` | diferencial com tolerância 0, inclusive imagens com linhas cor de bambu e respostas raras do HoughLinesP |
 
 ## Limitações do legado preservadas (precisam de decisão para mudar)
@@ -62,7 +63,7 @@ O adaptador mantém o dicionário idêntico ao do legado e devolve à parte a li
 
 ## Ainda não portado (restante da Fase 03)
 
-- Diagnóstico pedagógico e catálogo de exercícios do modo treino (`training_feedback`, exceto o Ki-Ken-Tai-Ichi, já portado): próxima etapa da #25.
+- Itens do modo treino fora da F03 (Markdown e narrativa, evolução, perfil cinestésico, conhecimento aprendido, edição do catálogo): ver as pendências futuras em [docs/PROGRESSO.md](../../docs/PROGRESSO.md).
 - Classificador treinado de modalidade e classificador luta × modalidade: F09 (os dados de treino do legado não têm licença; ADR 0003).
 - Gravação das features em disco: F05 (o envelope está em `services/video-engine`).
 
@@ -74,7 +75,7 @@ cd services/ai-engine
 ../../.venv-baseline/Scripts/python.exe -m pytest -m "not gpu and not legacy"  # sem GPU e sem legado
 ```
 
-- **Resultado (2026-12-10):** 1.349 testes, com 100% de cobertura em linhas e ramos.
+- **Resultado (2026-12-10):** 1.361 testes, com 100% de cobertura em linhas e ramos.
 - **Imagens de exemplo:** os testes de GPU usam `bus.jpg` e `zidane.jpg`, que vêm com o Ultralytics. Não são dados de Kendo.
 - **Teste de mutação (2026-12-08):** as 4 mutações introduzidas foram detectadas:
   - 33,3 → 33,0 ms por frame;
@@ -422,3 +423,25 @@ Regras aprovadas em 2026-12-09 e registradas no adendo do [ADR 0001](../../docs/
   - sobra da última janela automática (40%) e modalidade informada junto com trechos informados, no legado.
 
 **Limitação:** as cenas são sintéticas, e os pesos e faixas de cadência não foram calibrados com Kendo real (#24).
+
+## Diagnóstico pedagógico do treino (`training.diagnosis`)
+
+Regras aprovadas em 2026-12-10 e registradas no adendo do [ADR 0001](../../docs/adr/0001-regras-kendo-medicao-explicita.md). Os achados D1 a D7 estão em [F03-desacoplamento.md](../../docs/F03-desacoplamento.md).
+
+- **Composição idêntica:** `build_diagnosis` transcreve o legado, com o catálogo como parâmetro. Nada é lido nem gravado em `config/`. `training.legacy` passa a incluir pontos fortes, pontos de atenção, exercícios e diagnóstico em cada perfil, como o `TrainingAnalyzer`.
+- **Modo explícito (`diagnose`):**
+  - só o que foi medido vira achado ou ponto forte; o resto vai para `unmeasured`, com o motivo (D1);
+  - sem modalidade informada, não há exercícios (`exercises_reason`);
+  - cada momento aponta a repetição de origem, com o instante real do vídeo;
+  - não há recurso silencioso às regras antigas (D4).
+- **Catálogo:** `data/exercise_catalog.v1.json` é cópia idêntica do catálogo do legado (19 exercícios). O documento o identifica pela versão e pelo SHA-256 do JSON canônico, que não depende do fim de linha, e o marca `reviewed: false` até a revisão de um sensei.
+- **Documento:** `diagnosis` em cada praticante do vídeo inteiro e de cada bloco de modalidade; `diagnosis_rules` com a origem, `calibrated: false`, o idioma e o catálogo.
+- **Equivalência:** quando as medidas são as mesmas nos dois modos (9 praticantes em 80 cenas), o diagnóstico do modo explícito é o mesmo do legado.
+
+**Teste de mutação (2026-12-10):** 30 mutações no diagnóstico, no documento e na composição; todas foram detectadas.
+- **2 detectadas só depois de acrescentar casos dirigidos:**
+  - arredondamento a 1 casa antes de comparar com a referência (79,96 vira 80,0, ponto forte), como no legado;
+  - cada bloco diagnosticado com a sua modalidade, num vídeo com duas.
+- **Linha inalcançável (D7):** o limite de 4 exercícios no laço de reforço nunca age, porque antes dele há no máximo 3 corretivos. Ela fica na transcrição, marcada para a cobertura.
+
+**Limitação:** referências, gravidades, doses e o próprio catálogo não foram validados por um sensei nem calibrados com Kendo real (#24).

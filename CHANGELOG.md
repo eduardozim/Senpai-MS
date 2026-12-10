@@ -35,6 +35,11 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
   - modo explícito com modalidade informada pelo usuário, para o vídeo todo ou por trecho;
   - `analyze_training_video` lê o vídeo pelo `video-engine`.
 - **`schemas` 0.4.0: contrato `training-analysis.v1`**, com modalidade e origem, sugestão não calibrada, trechos, blocos, pilares por praticante e repetições. Não tem veredito.
+- **`ai-engine`: diagnóstico pedagógico do treino (`training.diagnosis`)** (#25):
+  - composição idêntica ao `build_diagnosis` do legado, verificada com tolerância 0;
+  - catálogo de exercícios do legado no pacote, identificado pelo SHA-256 do conteúdo e marcado como não revisado;
+  - diagnóstico no documento, em cada praticante do vídeo inteiro e dos blocos.
+- **`schemas` 0.5.0:** campo opcional `diagnosis` e bloco `diagnosis_rules` no `training-analysis.v1`.
 - **`video-engine` (novo serviço)**: leitura de vídeo local com frames idênticos aos do legado, índice e instante reais de cada frame, relatório de leitura (completo ou incompleto), cancelamento explícito e envelope JSON versionado para features (#25). Usa só numpy e OpenCV, já presentes no lockfile.
 
 ### Alterado
@@ -84,6 +89,12 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
   - golpes do treino são repetições, sem veredito (G1);
   - pilares sem nota padrão: valor não medido fica `null`, com o motivo (G2);
   - fps real nas janelas e na fadiga (G6); amplitude do furikaburi limitada a 100 (G5).
+
+- **Diagnóstico do treino no modo explícito** (adendo de 2026-12-10 ao ADR 0001):
+  - só o que foi medido vira achado ou ponto forte; o resto aparece como não medido, com o motivo (D1);
+  - sem modalidade informada, não há exercícios;
+  - sem recurso silencioso às regras antigas (D4);
+  - perfil cinestésico, conhecimento aprendido, narrativa, evolução e edição do catálogo ficam como pendências futuras.
 
 ### Corrigido
 
