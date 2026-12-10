@@ -38,7 +38,8 @@ Ao longo da fase, o responsável aprovou um segundo modo de cálculo, o **modo e
 | PR #33: análise de luta de ponta a ponta e `match-analysis.v1`, mais o registro de progresso | `1de0ccc`, `4e7abef` | `9e780ad` |
 | PR #35: análise do modo treino e `training-analysis.v1` | `7c71954` | `9c1d47c` |
 | PR #37: diagnóstico pedagógico do treino e catálogo de exercícios | `e84ee24` | `a4a11e4` |
-| PR #39: lint (ruff) e tipos (mypy), sem mudança de comportamento | `ce98945` | aguarda autorização |
+| PR #39: lint (ruff) e tipos (mypy), sem mudança de comportamento | `ce98945` | `b0a933a` |
+| PR #40: este relatório e o ADR 0004 | `65542e7` | `86fd6a1` |
 | PRs #34, #36 e #38: registro de progresso | `a7d5594`, `30b91ee`, `ece67ea` | `4075ffb`, `a703ae9`, `a05c78a` |
 
 Cada alteração teve proposta e aprovação próprias. As decisões de regra estão nos adendos de 2026-12-08, 2026-12-09 e 2026-12-10 ao [ADR 0001](adr/0001-regras-kendo-medicao-explicita.md).
