@@ -1,0 +1,241 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://senpai.local/schemas/training-analysis.v1.schema.json",
+  "title": "TrainingAnalysis v1",
+  "description": "Análise de um vídeo de treino com medição explícita (#25). A modalidade é informada pelo usuário (vídeo inteiro ou por trecho); a regra fixa do legado aparece só como sugestão, sem confiança. Os golpes são repetições, sem veredito. Pilar sem medida é null com o motivo; fórmulas e pesos são do legado, não calibrados. Não há nome de arquivo, imagens nem nomes de pessoas.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version", "source_id", "video", "read", "fps", "pose_model", "pillar_rules", "flags",
+    "modality", "suggestion", "tracking", "kenshis", "segments", "blocks"
+  ],
+  "properties": {
+    "schema_version": {"const": "training-analysis.v1"},
+    "source_id": {"type": "string", "minLength": 1},
+    "video": {"$ref": "https://senpai.local/schemas/match-analysis.v1.schema.json#/properties/video"},
+    "read": {"$ref": "https://senpai.local/schemas/match-analysis.v1.schema.json#/properties/read"},
+    "fps": {"type": "number", "exclusiveMinimum": 0},
+    "pose_model": {"$ref": "https://senpai.local/schemas/match-analysis.v1.schema.json#/properties/pose_model"},
+    "pillar_rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["source", "calibrated"],
+      "properties": {
+        "source": {"type": "string", "minLength": 1},
+        "calibrated": {"const": false}
+      }
+    },
+    "flags": {
+      "type": "array",
+      "uniqueItems": true,
+      "items": {"enum": ["leitura_incompleta", "fps_variavel", "modalidade_nao_informada"]}
+    },
+    "modality": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["key", "source"],
+      "description": "Modalidade do vídeo inteiro, quando há uma só; POR_TRECHO quando informada por trechos.",
+      "properties": {
+        "key": {"oneOf": [{"$ref": "#/$defs/modality_key"}, {"type": "null"}]},
+        "source": {"enum": ["MANUAL", "POR_TRECHO", "NAO_INFORMADA"]}
+      }
+    },
+    "suggestion": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["method", "calibrated", "has_sonkyo", "segments"],
+      "properties": {
+        "method": {"const": "regra_fixa_legado"},
+        "calibrated": {"const": false},
+        "has_sonkyo": {"type": "boolean"},
+        "segments": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["start", "last", "modality_key"],
+            "properties": {
+              "start": {"$ref": "#/$defs/instant"},
+              "last": {"$ref": "#/$defs/instant"},
+              "modality_key": {"$ref": "#/$defs/modality_key"}
+            }
+          }
+        }
+      }
+    },
+    "tracking": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["frames", "kenshis", "reassociations", "merge_suggestions", "unpositioned_candidates"],
+      "properties": {
+        "frames": {"type": "integer", "minimum": 1},
+        "kenshis": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kenshi_id", "first", "last", "observed_frames", "reassociations", "left_scene"],
+            "properties": {
+              "kenshi_id": {"$ref": "#/$defs/kenshi_id"},
+              "first": {"$ref": "#/$defs/instant"},
+              "last": {"$ref": "#/$defs/instant"},
+              "observed_frames": {"type": "integer", "minimum": 1},
+              "reassociations": {"type": "integer", "minimum": 0},
+              "left_scene": {"type": "boolean"}
+            }
+          }
+        },
+        "reassociations": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["kenshi_id", "at", "gap_ms", "distance"],
+            "properties": {
+              "kenshi_id": {"$ref": "#/$defs/kenshi_id"},
+              "at": {"$ref": "#/$defs/instant"},
+              "gap_ms": {"type": "number", "minimum": 0},
+              "distance": {"type": "number", "minimum": 0}
+            }
+          }
+        },
+        "merge_suggestions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["earlier_id", "later_id", "appearance_score", "gap_ms", "calibrated"],
+            "properties": {
+              "earlier_id": {"$ref": "#/$defs/kenshi_id"},
+              "later_id": {"$ref": "#/$defs/kenshi_id"},
+              "appearance_score": {"type": "number"},
+              "gap_ms": {"type": "number", "minimum": 0},
+              "calibrated": {"const": false}
+            }
+          }
+        },
+        "unpositioned_candidates": {"type": "integer", "minimum": 0}
+      }
+    },
+    "kenshis": {"type": "array", "items": {"$ref": "#/$defs/kenshi"}},
+    "segments": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["index", "start", "last", "modality_key", "source", "kenshis"],
+        "properties": {
+          "index": {"type": "integer", "minimum": 0},
+          "start": {"$ref": "#/$defs/instant"},
+          "last": {"$ref": "#/$defs/instant"},
+          "modality_key": {"oneOf": [{"$ref": "#/$defs/modality_key"}, {"type": "null"}]},
+          "source": {"enum": ["MANUAL", "NAO_INFORMADA"]},
+          "kenshis": {"type": "array", "items": {"$ref": "#/$defs/kenshi"}}
+        }
+      }
+    },
+    "blocks": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["modality_key", "segment_indexes", "frames", "kenshis"],
+        "properties": {
+          "modality_key": {"$ref": "#/$defs/modality_key"},
+          "segment_indexes": {"type": "array", "minItems": 1, "items": {"type": "integer", "minimum": 0}},
+          "frames": {"type": "integer", "minimum": 1},
+          "kenshis": {"type": "array", "items": {"$ref": "#/$defs/kenshi"}}
+        }
+      }
+    }
+  },
+  "$defs": {
+    "modality_key": {
+      "enum": [
+        "ashi_sabaki", "suburi", "kihon", "kirikaeshi", "uchikomi_geiko", "kakari_geiko", "yakusoku_geiko",
+        "waza_geiko", "oji_waza", "ji_geiko", "shiai_geiko", "nihon_kendo_kata", "bokuto_kihon_waza", "shinsa"
+      ]
+    },
+    "kenshi_id": {"type": "string", "pattern": "^KENSHI_[0-9]{2,}$"},
+    "instant": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["frame", "timestamp_ms"],
+      "properties": {
+        "frame": {"type": "integer", "minimum": 0},
+        "timestamp_ms": {"type": "number", "minimum": 0}
+      }
+    },
+    "score": {"type": ["number", "null"], "minimum": 0, "maximum": 100},
+    "measurement": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["value", "reason"],
+      "properties": {
+        "value": {"$ref": "#/$defs/score"},
+        "reason": {"type": ["string", "null"]}
+      }
+    },
+    "pillar": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["score", "reason", "submetrics"],
+      "properties": {
+        "score": {"$ref": "#/$defs/score"},
+        "reason": {"type": ["string", "null"]},
+        "submetrics": {"type": "object", "additionalProperties": {"$ref": "#/$defs/measurement"}}
+      }
+    },
+    "kenshi": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "kenshi_id", "observed_frames", "presence_s", "cadence_cpm", "interval_std_s", "overall", "pillars",
+        "repetitions"
+      ],
+      "properties": {
+        "kenshi_id": {"$ref": "#/$defs/kenshi_id"},
+        "observed_frames": {"type": "integer", "minimum": 1},
+        "presence_s": {"type": "number", "exclusiveMinimum": 0},
+        "cadence_cpm": {"type": "number", "minimum": 0},
+        "interval_std_s": {"type": ["number", "null"], "minimum": 0},
+        "overall": {"$ref": "#/$defs/score"},
+        "pillars": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["movimentacao", "precisao", "constancia"],
+          "properties": {
+            "movimentacao": {"$ref": "#/$defs/pillar"},
+            "precisao": {"$ref": "#/$defs/pillar"},
+            "constancia": {"$ref": "#/$defs/pillar"}
+          }
+        },
+        "repetitions": {
+          "type": "array",
+          "description": "Golpes contados, sem veredito (G1).",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": [
+              "frame", "timestamp_ms", "strike_type", "type_reason", "center", "target", "posture", "furikaburi",
+              "kikentai_ms", "kikentai"
+            ],
+            "properties": {
+              "frame": {"type": "integer", "minimum": 0},
+              "timestamp_ms": {"type": "number", "minimum": 0},
+              "strike_type": {"enum": ["MEN", "KOTE", "DO", "TSUKI", null]},
+              "type_reason": {"type": ["string", "null"]},
+              "center": {"$ref": "#/$defs/score"},
+              "target": {"$ref": "#/$defs/score"},
+              "posture": {"$ref": "#/$defs/score"},
+              "furikaburi": {"$ref": "#/$defs/score"},
+              "kikentai_ms": {"type": ["number", "null"]},
+              "kikentai": {"$ref": "#/$defs/score"}
+            }
+          }
+        }
+      }
+    }
+  }
+}

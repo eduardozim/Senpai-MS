@@ -279,3 +279,109 @@ def test_match_analysis_references_v2_by_id():
     assert {s.load_schema(n)["$id"] for n in s.SCHEMA_FILES} == {
         f"https://senpai.local/schemas/{f}" for f in s.SCHEMA_FILES.values()
     }
+
+
+# --- training-analysis.v1 ---------------------------------------------------------------------
+
+def _kenshi(kenshi_id: str = "KENSHI_01") -> dict:
+    measured = {"value": 82.5, "reason": None}
+    missing = {"value": None, "reason": "nenhuma repetição"}
+    return {
+        "kenshi_id": kenshi_id,
+        "observed_frames": 280,
+        "presence_s": 9.3,
+        "cadence_cpm": 25.8,
+        "interval_std_s": 0.21,
+        "overall": None,
+        "pillars": {
+            "movimentacao": {"score": 84.1, "reason": None, "submetrics": {"verticalidade_coluna": measured}},
+            "precisao": {"score": None, "reason": "submétrica obrigatória sem medida: trajetoria_alvo",
+                         "submetrics": {"trajetoria_alvo": missing}},
+            "constancia": {"score": 77.0, "reason": None, "submetrics": {}},
+        },
+        "repetitions": [{
+            **_instant(100), "strike_type": None, "type_reason": "sem_pulso", "center": None, "target": None,
+            "posture": 91.2, "furikaburi": 100.0, "kikentai_ms": -33.3, "kikentai": 100.0,
+        }],
+    }
+
+
+def _training() -> dict:
+    return {
+        "schema_version": "training-analysis.v1",
+        "source_id": "video-2",
+        "video": {"sha256": SHA, "width": 1280, "height": 720},
+        "read": _match()["read"],
+        "fps": 30.0,
+        "pose_model": {"name": "yolo26n-pose", "weights_sha256": SHA},
+        "pillar_rules": {"source": "legado v0.4.2.0", "calibrated": False},
+        "flags": [],
+        "modality": {"key": "kirikaeshi", "source": "MANUAL"},
+        "suggestion": {"method": "regra_fixa_legado", "calibrated": False, "has_sonkyo": False,
+                       "segments": [{"start": _instant(0), "last": _instant(299), "modality_key": "suburi"}]},
+        "tracking": {
+            "frames": 300,
+            "kenshis": [{"kenshi_id": "KENSHI_01", "first": _instant(0), "last": _instant(299),
+                         "observed_frames": 280, "reassociations": 1, "left_scene": False}],
+            "reassociations": [{"kenshi_id": "KENSHI_01", "at": _instant(150), "gap_ms": 400.0, "distance": 0.05}],
+            "merge_suggestions": [{"earlier_id": "KENSHI_01", "later_id": "KENSHI_02", "appearance_score": 0.91,
+                                   "gap_ms": 5000.0, "calibrated": False}],
+            "unpositioned_candidates": 0,
+        },
+        "kenshis": [_kenshi()],
+        "segments": [{"index": 0, "start": _instant(0), "last": _instant(299), "modality_key": "kirikaeshi",
+                      "source": "MANUAL", "kenshis": [_kenshi()]}],
+        "blocks": [{"modality_key": "kirikaeshi", "segment_indexes": [0], "frames": 300, "kenshis": [_kenshi()]}],
+    }
+
+
+def test_training_analysis_valid():
+    doc = _training()
+    s.validate(doc)
+    doc["modality"] = {"key": None, "source": "NAO_INFORMADA"}
+    doc["segments"][0].update(modality_key=None, source="NAO_INFORMADA")
+    doc["blocks"], doc["video"]["sha256"] = [], None
+    doc["flags"] = ["leitura_incompleta", "fps_variavel", "modalidade_nao_informada"]
+    s.validate(doc, s.TRAINING_ANALYSIS_V1)
+
+
+@pytest.mark.parametrize(
+    "mutate",
+    [
+        lambda d: d["kenshis"][0]["repetitions"][0].update(status="VALIDO"),          # sem veredito (G1)
+        lambda d: d["kenshis"][0]["repetitions"][0].update(total_score=85.0),         # G1
+        lambda d: d["suggestion"].update(confidence=0.92),                            # sem confiança (G3)
+        lambda d: d["suggestion"].update(calibrated=True),
+        lambda d: d["pillar_rules"].update(calibrated=True),                          # heurística não calibrada
+        lambda d: d["modality"].update(key="karate"),
+        lambda d: d["modality"].update(source="MODELO"),                              # sem classificador (G4)
+        lambda d: d["kenshis"][0]["pillars"]["movimentacao"].update(score=120.0),     # G5
+        lambda d: d["kenshis"][0]["pillars"]["precisao"]["submetrics"]["trajetoria_alvo"].pop("reason"),
+        lambda d: d["kenshis"][0].update(name="Fulano"),                              # sem nomes de pessoas
+        lambda d: d["tracking"]["kenshis"][0].update(thumbnail="..."),                # sem imagens (T6)
+        lambda d: d["tracking"]["merge_suggestions"][0].update(calibrated=True),     # T2
+        lambda d: d["kenshis"][0].update(kenshi_id="Aluno 1"),
+        lambda d: d["video"].update(name="treino.mp4"),                               # sem nome de arquivo
+        lambda d: d["read"].update(status="CANCELADO"),                               # bloco do match-analysis.v1
+        lambda d: d.update(scoreboard={}),
+        lambda d: d.update(segments=[]),
+        lambda d: d["flags"].append("outro"),
+    ],
+)
+def test_training_analysis_rejects_invalid(mutate):
+    doc = _training()
+    mutate(doc)
+    with pytest.raises(jsonschema.ValidationError):
+        s.validate(doc)
+
+
+def test_training_analysis_reuses_match_blocks_by_id():
+    t = s.load_schema(s.TRAINING_ANALYSIS_V1)
+    base = s.load_schema(s.MATCH_ANALYSIS_V1)["$id"]
+    for name in ("video", "read", "pose_model"):
+        assert t["properties"][name]["$ref"] == f"{base}#/properties/{name}"
+
+
+def test_training_modality_keys_are_the_14_modalities():
+    keys = s.load_schema(s.TRAINING_ANALYSIS_V1)["$defs"]["modality_key"]["enum"]
+    assert len(keys) == len(set(keys)) == 14

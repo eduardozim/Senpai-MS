@@ -15,7 +15,7 @@ O critério de aceite da fase (AC-01/06/10) exige duas coisas: equivalência com
 | Componente | Situação | Evidência |
 |---|---|---|
 | Regras de Kendo (decisão, pesos, Platt, perfis, pós-regras) | ✅ portado | `packages/kendo-rules`: 138 testes; diferencial com mais de 150 mil casos |
-| Contratos `pose.v1`, `strike-evaluation.v1/v2` e `match-analysis.v1` | ✅ definidos | `packages/schemas`: 48 testes |
+| Contratos `pose.v1`, `strike-evaluation.v1/v2` e `match-analysis.v1` | ✅ definidos | `packages/schemas`: 69 testes |
 | Pose YOLO26 (CUDA, sem fallback) | ✅ portado | `services/ai-engine`: rejeita o falso YOLO26 do legado |
 | Conversão de pose para o formato do legado | ✅ portado | diferencial em saídas reais do YOLO26 |
 | Biomecânica (alvo, fumikomi, postura, zanshin) | ✅ portado | diferencial com 4 mil históricos |
@@ -27,7 +27,8 @@ O critério de aceite da fase (AC-01/06/10) exige duas coisas: equivalência com
 | Leitura de vídeo e cancelamento | ✅ portado (2026-12-09) | `services/video-engine`: frames idênticos aos do legado, modo explícito (V1–V9) e testes nos limiares |
 | Persistência das features | 🟡 envelope pronto, gravação na F05 | `video-engine/features`: JSON versionado, sem pickle; retenção e armazenamento pendentes |
 | Avaliação de ponta a ponta (pipeline) | ✅ portado (2026-12-09) | `services/ai-engine/pipeline`: composição idêntica ao legado (tolerância 0 contra a transcrição de `process_video`), modo explícito (P1, P2, P5) e contrato `match-analysis.v1` |
-| Análise do modo treino (14 modalidades) | ⏳ pendente | próxima etapa da #25 |
+| Análise do modo treino (14 modalidades) | ✅ portado (2026-12-09) | `services/ai-engine/training`: composição idêntica ao legado (tolerância 0 contra o `TrainingAnalyzer`), modo explícito (G1–G6, G8, G9, K1) e contrato `training-analysis.v1` |
+| Diagnóstico pedagógico e catálogo de exercícios do treino | ⏳ pendente | próxima etapa da #25 |
 | Equivalência ponta a ponta em vídeo de Kendo | ⏳ bloqueado | falta conjunto de vídeos autorizados (F01-03) |
 
 ## Divergências em relação ao legado
@@ -191,5 +192,28 @@ As recomendações (pipeline no modo explícito, P1, contrato `match-analysis.v1
 **Pendências registradas:**
 - **P6:** com o Hasuji sem medida no modo explícito, o sub-limiar de 0,76 não age. A aprovação da versão 1 dos perfis (#17, F05) deve decidir se ele continua.
 - **Validação:** o pipeline completo em Kendo real depende dos vídeos autorizados (#24).
-- **Modo treino:** fica para a próxima etapa da #25.
+- **Modo treino:** portado na etapa seguinte (ver abaixo).
 
+## Achados da análise do modo treino (2026-12-09)
+
+| # | Achado | Situação |
+|---|---|---|
+| G1 | Todo golpe do treino recebe "válido, nota 85", escrito no código, sem avaliação. | Leitura do código (`pipeline.py`, `_finish_training_analysis`) |
+| G2 | Notas padrão nos pilares: 50/50/50 sem pose; 75, 80, 78 e 72 quando falta um ponto; 0,78 e 0,75 sem golpes; ritmo 80 com menos de 3 golpes; fadiga 85 em vídeo curto. | Confirmado por teste diferencial |
+| G3 | A regra fixa de modalidade devolve confianças escritas à mão (0,92, 0,88…); sem golpes, "ashi-sabaki 70%". | Confirmado por teste diferencial, em todos os ramos |
+| G4 | Os 5 modelos do classificador de modalidade foram treinados com vídeos `internet_*.mp4` sem licença (#7). | Metadados em `data/models/modality_classifier/` |
+| G5 | A amplitude do furikaburi não tem teto: com o pulso acima do nariz, passa de 100. | Confirmado (120 num caso de teste) |
+| G6 | fps padrão de 30; no modo treino o Sonkyō vai sempre como ausente (e no modo luta, sempre presente, K1). | Leitura do código |
+| G6b | A fadiga corta as notas de postura pelo número de poses válidas: sem ombro ou quadril esquerdo em parte das poses, uma metade fica vazia e a nota vira NaN. | Confirmado por teste |
+| G7 | O diagnóstico pedagógico, quando falha, cai em regras simples sem aviso ao usuário (só no log). | Leitura do código; fica para a etapa do diagnóstico |
+| G8 | Praticante ausente num trecho é avaliado nele com as poses do vídeo inteiro. | Confirmado por teste |
+| G9 | Blocos com mais de um trecho concatenam as poses e as leem pelo frame do vídeo inteiro: as notas de cada repetição vêm do frame errado ou caem no valor padrão. | Confirmado por teste |
+
+As recomendações foram aprovadas pelo responsável (adendo de 2026-12-09 ao ADR 0001): modalidade informada pelo usuário e regra fixa só como sugestão, com o Sonkyō real (resolve a pendência K1); classificador treinado fora até a F09; repetições sem veredito; pilares sem notas padrão; G5, G6, G6b, G8 e G9 corrigidos no modo explícito.
+
+**Evidência:** a composição idêntica (`training.legacy`) é igual ao `TrainingAnalyzer` do legado com tolerância 0 (NaN igual a NaN) em 30 cenas sintéticas (1 a 3 praticantes, quem entra depois com histórico mais curto, como no legado), num vídeo de mais de 6 minutos, com modalidade e trechos manuais em vários formatos, e nas funções isoladas (regra fixa em todos os ramos, Ki-Ken-Tai-Ichi, pilares, tempo). Com pose completa e modalidade informada, o modo explícito coincide com ela em repetições e submétricas, salvo G5. Teste de mutação (2026-12-10): 36 mutações no `training`, todas detectadas (13 depois de casos dirigidos; detalhes no README do `ai-engine`).
+
+**Pendências registradas:**
+- **Calibração:** fórmulas, pesos e faixas de cadência são heurística do legado; dependem de vídeos de treino autorizados (#24).
+- **Diagnóstico pedagógico e catálogo de exercícios:** próxima etapa da #25.
+- **Classificador de modalidade:** F09, com dados licenciados (ADR 0003).

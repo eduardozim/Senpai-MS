@@ -1,6 +1,6 @@
 # Registro de progresso
 
-**Atualizado em:** 2026-12-09.
+**Atualizado em:** 2026-12-10.
 
 Este registro resume onde o projeto está e o que vem a seguir. Ele não substitui o aceite formal de fase ([ROADMAP.md](ROADMAP.md)) nem as evidências detalhadas de cada fase. Deve ser atualizado em todo PR que mude a situação de uma fase.
 
@@ -29,23 +29,26 @@ Este registro resume onde o projeto está e o que vem a seguir. Ele não substit
 | PR #31 | Avaliação multimodal e câmera | incorporado |
 | PR #32 | `video-engine`: leitura de vídeo, cancelamento e envelope de features | incorporado |
 | PR #33 | Análise de luta de ponta a ponta (`pipeline`) e contrato `match-analysis.v1` | incorporado (merge `9e780ad`) |
+| PR da branch `feat/f03-treino` | Análise do modo treino (`training`) e contrato `training-analysis.v1` (schemas 0.4.0) | aberto, aguardando revisão e merge |
 
 Cada entrega tem teste diferencial contra o legado (tolerância 0, ou 1e-6 nos valores float do ReID) e o modo explícito aprovado no ADR 0001 e seus adendos.
 
 ## F03: o que falta
 
-- **Análise do modo treino** (14 modalidades e classificador de modalidade, incluindo a pendência K1): próxima etapa da #25.
+- **Diagnóstico pedagógico e catálogo de exercícios do modo treino** (`training_feedback`): próxima etapa da #25. A análise do treino (modalidade, trechos, blocos, pilares e repetições, com a K1 resolvida) está no PR da branch `feat/f03-treino`.
+- **Classificador treinado de modalidade:** fica para a F09 (os dados de treino do legado não têm licença; ADR 0003).
+- **Vídeo anotado, cache, narrativa, PDF, modo ao vivo e edição de nomes do treino:** F05/F07.
 - **Gravação das features:** o envelope está pronto; armazenamento e retenção ficam para a F05.
 - **Equivalência em vídeo de Kendo real:** depende dos vídeos autorizados (#24).
 - **Aceite da fase** pelo responsável.
 
-## Testes (última execução: 2026-12-09)
+## Testes (última execução: 2026-12-10 para `schemas` e `ai-engine`; 2026-12-09 para os demais, sem mudança desde então)
 
 | Alvo | Resultado |
 |---|---|
 | `packages/kendo-rules` | 138 aprovados, 100% de linhas e ramos |
-| `packages/schemas` | 48 aprovados, 100% |
-| `services/ai-engine` | 1.271 aprovados, 100% (inclui testes com GPU) |
+| `packages/schemas` | 69 aprovados, 100% |
+| `services/ai-engine` | 1.349 aprovados, 100% (inclui testes com GPU); mutação do `training`: 36 de 36 detectadas |
 | `services/video-engine` | 53 aprovados, 100% |
 | Legado (`tools/legacy/run_legacy_tests.py`) | 581/581 aprovados |
 
@@ -69,7 +72,7 @@ Outras issues abertas: #7 (vídeos do YouTube sem licença), #12 (`evaluate_hasu
 
 ## Passagem de contexto
 
-- **Branch de trabalho:** nenhuma com código em andamento; `main` está em `9e780ad` (merge do PR #33).
-- **Último commit de código:** `1de0ccc` (análise de luta de ponta a ponta).
+- **Branch de trabalho:** `feat/f03-treino`, criada a partir de `main` em `4075ffb` (merge do PR #34), com a análise do modo treino. PR aberto, sem merge.
+- **Aprovações:** regras do modo treino aprovadas em 2026-12-09 (adendo ao ADR 0001: modalidade informada, G1 a G9 e K1).
 - **Issue ativa:** #25.
-- **Próxima alteração proposta:** análise do modo treino (#25). Precisa de proposta e aprovação próprias.
+- **Próxima alteração proposta:** diagnóstico pedagógico e catálogo de exercícios do modo treino (#25). Precisa de proposta e aprovação próprias.

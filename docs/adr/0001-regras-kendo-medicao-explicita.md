@@ -158,3 +158,25 @@ Pesos, sub-limiares, regras eliminatórias, a combinação com o Hasuji (15%), o
 - **O que não mudou:** nenhuma fórmula, limiar ou peso. O modo explícito usa as regras já aprovadas em cada módulo.
 - **Registrado para decisão (P6):** nos perfis do legado, o sub-limiar do Hasuji (0,76) fica acima do valor fixo (0,75) e invalida todo golpe no fluxo do legado. No modo explícito, o Hasuji sem medida não entra na decisão. A aprovação da versão 1 dos perfis (#17) deve decidir esse sub-limiar.
 
+
+## Adendo 2026-12-09: #25, análise do modo treino
+
+**Decisões do responsável** (recomendações aprovadas):
+
+| Achado | Decisão | Onde |
+|---|---|---|
+| G1: todo golpe do treino sai "válido, nota 85", escrito no código | Os golpes do treino são repetições (frame, instante e tipo), sem veredito. | `ai-engine/training.measured` |
+| G2: notas padrão nos pilares (50, 75, 80, 78, 72, 0,78, 0,75, ritmo 80, fadiga 85) | Submétrica sem medida fica `None` com o motivo; pilar com submétrica obrigatória sem medida fica `None`. O Ki-Ken-Tai-Ichi continua opcional, como no legado. | `training.measured.kenshi_training` |
+| G3: regra fixa de modalidade com confianças escritas à mão | A modalidade é informada pelo usuário, para o vídeo inteiro ou por trecho. Sem ela, fica "não informada". A regra fixa vira sugestão, marcada como heurística e sem confiança. | `training.measured.analyze_training`, `suggest_modality` |
+| K1 (pendência): a regra fixa recebia sempre "tem Sonkyō" (luta) ou "não tem" (treino) | A sugestão recebe a presença real do Sonkyō, detectada nos dois praticantes mais presentes. | `suggest_modality` |
+| G4: classificador de modalidade treinado com vídeos sem licença | Não portado. Volta na F09, com dados licenciados (ADR 0003). | — |
+| G5: amplitude do furikaburi acima de 100 | Limitada a 1 por frame no modo explícito; mantida no modo idêntico ao legado. | `kenshi_training` |
+| G6: fps padrão de 30 | fps real; o tempo mínimo da fadiga (15 frames de 30 fps) e o mínimo de poses para detectar golpes são convertidos pelo fps. | idem |
+| G6b: fadiga pode virar NaN | A fadiga compara as metades das próprias notas de postura. | idem |
+| G8: praticante ausente num trecho é avaliado com as poses do vídeo todo | Não é avaliado no trecho em que não aparece. | `analyze_training` |
+| G9: blocos com mais de um trecho leem as poses pelo frame errado | Cada bloco lê as poses pelas posições reais dos trechos. | `kenshi_training` |
+
+- **Contrato:** novo `training-analysis.v1`, sem notas padrão, sem veredito, sem placar, sem nomes de pessoas e sem imagens. Ele reaproveita, pelo `$id`, os blocos de vídeo, leitura e modelo do `match-analysis.v1`.
+- **Equivalência (AC-01):** composição idêntica ao legado (`training.legacy`), comparada com o `TrainingAnalyzer` do legado com tolerância 0.
+- **O que não mudou:** fórmulas, pesos, faixas de cadência e a regra de presença de 70% do trecho. Elas são heurística não calibrada; a calibração depende de vídeos autorizados (#24).
+- **Fora desta etapa:** o diagnóstico pedagógico e o catálogo de exercícios (próxima etapa da #25); o vídeo anotado, a narrativa, o PDF, o modo ao vivo e a edição de nomes (F05 e F07).

@@ -14,6 +14,7 @@ Motor de IA do SenpAI, independente do Streamlit. Separa o que o modelo viu (inf
 | `sonkyo` | Detecção do Sonkyō e dos limites da luta | numpy (extra `vision`) |
 | `reid` | Rastreamento de vários praticantes no modo treino e assinatura de aparência | numpy, opencv, scipy (extra `vision`) |
 | `multimodal` | Colisão shinai-bogu, Hasuji, Seme, contra-ataque, ângulo da câmera e Maai | numpy (extra `vision`) |
+| `training` | Análise do modo treino: modalidade (informada pelo usuário ou sugerida), trechos, blocos, pilares por praticante e repetições; documento `training-analysis.v1` | extra `vision`; `analyze_training_video` também usa o `video-engine` (extra `video`) |
 | `pipeline` | Análise de luta de ponta a ponta: pose, rastreamento, Sonkyō, golpes, multimodal, pilares e veredito; documento `match-analysis.v1` | extra `vision`; `analyze_video` também usa o `video-engine` (extra `video`) |
 
 ## Carregamento do modelo: sem fallback
@@ -47,6 +48,7 @@ Se qualquer verificação falhar, sai `ModelLoadError`. O estimador nunca troca 
 | `src/analytics/multimodal_yuko_datotsu.py` (colisão, Hasuji, Seme, contra-ataque e motor; sem o áudio simulado) | `multimodal.yuko` | diferencial com tolerância 0: 12.000 colisões, 5.000 Hasuji, 900 históricos (Seme, contra-ataque e motor completo; o legado só difere na chave `audio`, que não é portada) |
 | `src/analytics/camera_invariance.py` | `multimodal.camera` | diferencial com tolerância 0: 9.000 pares de poses (ângulo, reconstrução 3D, Maai 3D, diagnóstico) |
 | `src/pipeline.py:300-360, 486-680` (`process_video`, passos 1 a 5) | `pipeline.legacy_match` (composição idêntica) e `pipeline.match` (modo explícito) | contra a transcrição dos passos 1 a 5 com as classes do legado, tolerância 0: 16 lutas sintéticas (Sonkyō, golpes dos dois lados, golpes quase simultâneos, Ku-totsu, oclusões, árbitro, pontos faltando, os três perfis reais), correção manual do Sonkyō, o caso P1, Ku-totsu pelo Maai 3D e interpolação de lacunas |
+| `src/analytics/training_analyzer.py`, `training_feedback.measure_kikentai`, `src/pipeline.py:1214-1270` (`_finish_training_analysis`) | `training.legacy` (composição idêntica) e `training.measured` (modo explícito) | contra o `TrainingAnalyzer` do legado, tolerância 0: 30 cenas sintéticas de treino (1 a 3 praticantes), vídeo de mais de 6 minutos, bordas das janelas automáticas, modalidade e trechos informados, metadados, casos vazios e as funções isoladas (regra fixa em todos os ramos, Ki-Ken-Tai-Ichi, pilares) |
 | `src/vision/shinai_tracker.py` | `tracking.ShinaiTracker` | diferencial com tolerância 0, inclusive imagens com linhas cor de bambu e respostas raras do HoughLinesP |
 
 ## Limitações do legado preservadas (precisam de decisão para mudar)
@@ -60,7 +62,8 @@ O adaptador mantém o dicionário idêntico ao do legado e devolve à parte a li
 
 ## Ainda não portado (restante da Fase 03)
 
-- Análise do modo treino (`training_analyzer`, 14 modalidades) e classificador luta × modalidade.
+- Diagnóstico pedagógico e catálogo de exercícios do modo treino (`training_feedback`, exceto o Ki-Ken-Tai-Ichi, já portado): próxima etapa da #25.
+- Classificador treinado de modalidade e classificador luta × modalidade: F09 (os dados de treino do legado não têm licença; ADR 0003).
 - Gravação das features em disco: F05 (o envelope está em `services/video-engine`).
 
 ## Testes
@@ -71,7 +74,7 @@ cd services/ai-engine
 ../../.venv-baseline/Scripts/python.exe -m pytest -m "not gpu and not legacy"  # sem GPU e sem legado
 ```
 
-- **Resultado (2026-12-09):** 1.271 testes, com 100% de cobertura em linhas e ramos.
+- **Resultado (2026-12-10):** 1.349 testes, com 100% de cobertura em linhas e ramos.
 - **Imagens de exemplo:** os testes de GPU usam `bus.jpg` e `zidane.jpg`, que vêm com o Ultralytics. Não são dados de Kendo.
 - **Teste de mutação (2026-12-08):** as 4 mutações introduzidas foram detectadas:
   - 33,3 → 33,0 ms por frame;
@@ -389,3 +392,33 @@ Encadeia as etapas na ordem do legado (`process_video`, pipeline.py:232-680):
   - Maai 3D;
   - lacuna no limite da interpolação. O `max_gap=10` do legado preenche até 9 frames faltando; o rastreador projeta a pose nas oclusões, então lacunas reais são raras.
 - **A restante é equivalente:** `>=` → `>` na escolha do lutador principal. Num empate, ela só afetaria o recurso do P1, que é inalcançável; os limites do Sonkyō do legado são simétricos entre os dois lutadores (máximo das notas e bônus de par), o que foi conferido em 40 cenas.
+
+## Análise do modo treino (`training`)
+
+Regras aprovadas em 2026-12-09 e registradas no adendo do [ADR 0001](../../docs/adr/0001-regras-kendo-medicao-explicita.md). Os achados G1 a G9 estão em [F03-desacoplamento.md](../../docs/F03-desacoplamento.md).
+
+- **Duas composições:**
+  - `training.legacy` reproduz o `TrainingAnalyzer` do legado, inclusive as notas padrão e os defeitos conhecidos (G2, G5, G6b, G8, G9). Serve de oráculo e de base de comparação.
+  - `training.measured` é o modo explícito, usado pelo documento `training-analysis.v1`.
+- **Modalidade:** é informada pelo usuário, para o vídeo todo ou por trecho (`segments_from_ms`). Sem ela, a análise sai com a marca `modalidade_nao_informada` e os pilares que dependem da modalidade ficam sem medida. A regra fixa do legado entra só como sugestão (`regra_fixa_legado`, `calibrated: false`), agora com o Sonkyō real (K1).
+- **Repetições sem veredito (G1):** cada golpe do treino é uma repetição, com alvo, postura, furikaburi e Ki-Ken-Tai-Ichi medidos. Não há Ippon.
+- **Pilares sem nota padrão (G2):** um valor não medido fica `null`, com o motivo; se falta um valor obrigatório, o pilar fica `null`. O Ki-Ken-Tai-Ichi é opcional. Fórmulas e pesos são os do legado, marcados como heurística não calibrada (`pillar_rules.calibrated: false`).
+- **fps real (G6):** as janelas do legado, escritas para 30 fps, são convertidas pelo fps real. A fadiga compara as metades das repetições observadas.
+- **Amplitude (G5):** no modo explícito, o furikaburi é limitado a 100.
+- **Equivalência:** com poses completas, o modo explícito dá o mesmo resultado do legado em 12 cenas; as diferenças restantes vêm só das regras G2, G5 e G6b, cada uma com teste dirigido.
+- **Caminho real:** um teste com GPU passa um vídeo montado com `bus.jpg` pelo YOLO26 real até o documento `training-analysis.v1`.
+
+**Teste de mutação (2026-12-10):** 36 mutações no `training`; todas foram detectadas.
+- **13 detectadas só depois de acrescentar casos dirigidos:**
+  - regra dos 70% de presença, que vale só nos trechos e blocos, e o limite exato de 70% no legado;
+  - mínimo da fadiga convertido pelo fps real;
+  - fim de trecho exclusivo para as repetições;
+  - faixa de cadência com os limites incluídos;
+  - nota geral calculada sobre os pilares arredondados, como no legado;
+  - mínimo de 10 poses válidas para detectar golpes;
+  - Sonkyō em qualquer das pontas, com o segundo praticante na sugestão;
+  - presença do vídeo inteiro pelos frames vistos;
+  - fps do rastreador dividido pelo passo de leitura;
+  - sobra da última janela automática (40%) e modalidade informada junto com trechos informados, no legado.
+
+**Limitação:** as cenas são sintéticas, e os pesos e faixas de cadência não foram calibrados com Kendo real (#24).

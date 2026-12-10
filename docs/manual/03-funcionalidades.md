@@ -76,7 +76,12 @@ Legenda:
   - golpe de tipo indeterminado fica numa lista própria, com o motivo;
   - leitura incompleta e fps variável saem como ressalva;
   - sem placar, nome de arquivo nem imagens no resultado.
-- 🟡 Análise do modo treino (#25, próxima etapa); persistência das features na F05.
+- ✅ **Análise do modo treino** (`ai-engine/training`): modalidade, trechos, blocos, pilares por praticante e repetições, num documento `training-analysis.v1`. A composição idêntica ao legado confere com tolerância 0. O modo novo (adendo ao ADR 0001):
+  - a modalidade é informada pelo usuário, para o vídeo todo ou por trecho; a regra fixa do legado é só sugestão, sem confiança;
+  - golpes do treino são repetições, sem veredito;
+  - pilares sem nota padrão: o que não foi medido fica sem valor, com o motivo;
+  - fps real e só pontos observados.
+- 🟡 Diagnóstico pedagógico e catálogo de exercícios do treino (#25, próxima etapa); classificador treinado de modalidade na F09; persistência das features na F05.
 
 ### Contratos e dados
 
@@ -103,7 +108,7 @@ O inventário vem do legado v0.4.2.0 (`legacy/streamlit/app.py` e `manual.md`). 
 | **Lutas:** tempo real com 1 a 4 câmeras (webcam/RTSP) e placar Sanbon-shobu | 🟡 | F08 |
 | **Lutas:** análise de streaming (YouTube Live, Twitch, HLS, RTMP) | 🟡, depende de licença e direitos das fontes | F08 |
 | **Lutas:** VAR quadro a quadro, decisão dos Shinpans, timeline | 🟡 | F07 |
-| **Treinos:** 14 modalidades, contagem de repetições, golpes por minuto, HUD dos 3 pilares, relatório | 🟡 | F03/F07 |
+| **Treinos:** 14 modalidades, contagem de repetições, golpes por minuto, HUD dos 3 pilares, relatório | Análise no motor ✅; diagnóstico 🟡; HUD, relatório e interface 🟡 | F03 (#25), F05, F07 |
 | Rituais (Sonkyō ✅), invariância de câmera ✅, Maai 3D ✅ (é 2D: não há profundidade) | ✅ no motor e no pipeline de vídeo | F03 (#25) |
 | Fusão multicâmera | 🟡 | F08 |
 | Calibração por perfil e Platt | ✅ | F03 |
