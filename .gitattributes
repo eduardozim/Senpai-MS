@@ -1,0 +1,4 @@
+# Arquivos executados dentro dos contêineres (Linux) precisam de fim de linha LF,
+# mesmo com core.autocrlf=true no Windows.
+*.sh text eol=lf
+Dockerfile text eol=lf

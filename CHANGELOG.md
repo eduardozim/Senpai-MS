@@ -9,6 +9,10 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Adicionado
 
+- **Imagem do motor de IA (F02-02):**
+  - `infrastructure/docker/ai-engine` com os estágios `runtime` e `test`, teste rápido do YOLO26 em CUDA e suíte no contêiner;
+  - lockfile de Linux `requirements/engine-py311-linux-cu126.txt`, com as mesmas versões do ambiente de referência;
+  - `.dockerignore` e `.gitattributes` (fim de linha LF nos scripts e no Dockerfile).
 - **Ambiente de contêineres (F02-01):** ADR 0005, seção 5 do SETUP e relatório `docs/F02-fundacao.md`, com Docker, GPU no contêiner e Kubernetes validados.
 - **Aceite condicional da F03** (2026-12-10): registrado no relatório, no ADR 0004 e no PROGRESSO; issues #42 a #56 espelhadas no backlog.
 - **Relatório de aceite da F03** (`docs/F03-relatorio-aceite.md`): evidências, testes não realizados, riscos, critérios AC-01/06/10 e estado consolidado de todos os achados da fase.

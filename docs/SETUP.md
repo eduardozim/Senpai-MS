@@ -116,3 +116,41 @@ O terceiro comando deve mostrar a GPU **de dentro do contêiner**. O último dev
   - CUDA Toolkit no Windows, porque cada imagem traz o seu;
   - Docker Engine dentro do Ubuntu, porque ele conflita com o Docker Desktop.
 - **Espaço:** os discos virtuais ficam no D:. Para ver o uso, rode `docker system df` no Ubuntu.
+
+## 6. Imagem do motor de IA
+
+Arquivos em `infrastructure/docker/ai-engine/`. Contexto de build: a raiz do repositório. O `.dockerignore` deixa entrar só o que o Dockerfile copia.
+
+### Lockfile de Linux
+
+`requirements/engine-py311-linux-cu126.txt` tem as dependências do motor, com hashes, para Linux.
+- **Restrição:** usa o lockfile do Windows como restrição, então as versões são as mesmas do ambiente de referência.
+- **Para gerar de novo** (na raiz, depois de uma mudança aprovada):
+  ```
+  uv pip compile requirements\engine.in -c requirements\baseline-py311-win-cu126.txt ^
+      --python-version 3.11 --python-platform x86_64-manylinux_2_28 --native-tls ^
+      --index-url https://pypi.org/simple --extra-index-url https://download.pytorch.org/whl/cu126 ^
+      --index-strategy unsafe-best-match --generate-hashes --no-header -o requirements\engine-py311-linux-cu126.txt
+  ```
+
+### Build e execução (no Ubuntu, em `/mnt/d/Projetos/Senpai-MS/Dev`)
+
+```
+docker build --target runtime -t senpai/ai-engine:dev      -f infrastructure/docker/ai-engine/Dockerfile .
+docker build --target test    -t senpai/ai-engine:dev-test -f infrastructure/docker/ai-engine/Dockerfile .
+
+# teste rápido: YOLO26 em modo estrito, em CUDA, numa imagem de exemplo do Ultralytics
+docker run --rm --gpus all -v "$PWD/models/pose/yolo26:/app/models/pose/yolo26:ro" senpai/ai-engine:dev
+
+# suíte dos quatro pacotes, sem os testes contra o legado
+docker run --rm --gpus all -v "$PWD/models/pose/yolo26:/app/models/pose/yolo26:ro" senpai/ai-engine:dev-test
+```
+
+- **Pesos do modelo:** não entram na imagem. Entram pelo volume somente leitura, e o manifesto e o SHA-256 são conferidos na carga.
+- **Sem GPU:** sem `--gpus all`, o teste rápido falha com "CUDA solicitada, mas indisponível. Não há fallback para CPU", que é o comportamento esperado.
+- **Espaço em disco:**
+  - cada imagem tem cerca de 12 GB, e as duas compartilham as camadas;
+  - o cache de build guarda os downloads;
+  - o disco virtual do Docker (`D:\Docker`) cresce e não encolhe sozinho;
+  - para ver o uso, rode `docker system df`. Limpar o cache (`docker builder prune`) só com autorização.
+- **Publicação:** a imagem não é publicada em nenhum registro. As bibliotecas CUDA da NVIDIA têm licença própria, e publicar depende de decisão (#5).

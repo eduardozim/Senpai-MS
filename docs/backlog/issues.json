@@ -295,6 +295,13 @@
       "problema": "- **D3:** sem metadado da modalidade, o formato vira `solo_or_pair` e o filtro de formato deixa passar tudo.\n- **D6:** referências (75 a 80), gravidades (7 e 15 pontos), plano e metas são heurística sem calibração.\n- **D7:** o limite de 4 exercícios no laço de reforço nunca age.",
       "evidencia": "docs/F03-desacoplamento.md (diagnóstico pedagógico); docs/F03-relatorio-aceite.md, seção 9",
       "proposta": "Calibrar o D6 com sensei e vídeos autorizados; decidir D3 e D7."
+    },
+    {
+      "id": "F02", "title": "[F02] Fundação: imagem do motor, Compose, GPU no Kubernetes e CI",
+      "labels": ["tipo:melhoria", "infra", "fase:F02"],
+      "problema": "A F02 pede Compose e Kubernetes comprovados, GPU validada (ou bloqueio explícito) e build e testes reproduzíveis (AC-08/10).",
+      "evidencia": "docs/F02-fundacao.md (etapas F02-02 a F02-06).",
+      "proposta": "Imagem do motor, Compose com perfis, GPU no Kubernetes, CI, ambientes e aceite; cada etapa com aprovação própria."
     }
   ]
 }
