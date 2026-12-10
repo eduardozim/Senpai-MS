@@ -71,3 +71,48 @@ gh auth login
 .venv-baseline\Scripts\python.exe tools\backlog\publish_issues.py           # mostra o que faria
 .venv-baseline\Scripts\python.exe tools\backlog\publish_issues.py --apply   # publica
 ```
+
+## 5. Contêineres e Kubernetes
+
+Decisões e versões validadas: [ADR 0005](adr/0005-ambiente-local-de-conteineres.md). Evidências: [F02-fundacao.md](F02-fundacao.md).
+
+### Instalação (feita pelo responsável)
+
+1. **Ubuntu 24.04 no D:** (PowerShell como Administrador)
+   ```
+   wsl --update
+   New-Item -ItemType Directory -Force D:\WSL\Ubuntu-24.04
+   wsl --install Ubuntu-24.04 --location D:\WSL\Ubuntu-24.04
+   ```
+   Dentro do Ubuntu: `sudo apt update && sudo apt upgrade -y`.
+2. **Limites do WSL:** crie `%USERPROFILE%\.wslconfig` com o conteúdo abaixo e rode `wsl --shutdown`.
+   ```
+   [wsl2]
+   memory=16GB
+   processors=8
+   swap=8GB
+   ```
+3. **Docker Desktop** (backend WSL 2), com estes ajustes em *Settings*:
+   - *Resources → Advanced → Disk image location*: `D:\Docker`;
+   - *Resources → WSL integration*: ligar o `Ubuntu-24.04`.
+4. **Kubernetes:** *Settings → Kubernetes → Enable Kubernetes*, tipo kubeadm, 1 nó.
+
+### Verificação (no Ubuntu)
+
+```
+nvidia-smi
+docker version
+docker run --rm --gpus all nvidia/cuda:12.6.3-base-ubuntu24.04 nvidia-smi
+kubectl --kubeconfig /mnt/c/Users/<usuário>/.kube/config get nodes -o wide
+```
+
+O terceiro comando deve mostrar a GPU **de dentro do contêiner**. O último deve mostrar o nó `docker-desktop` com estado `Ready`.
+
+### Cuidados
+
+- **Use `docker` e `kubectl` pelo Ubuntu.** No Windows, o Norton troca o certificado do cluster local, e o `kubectl` falha com `x509: certificate signed by unknown authority`. Não desative a verificação de certificados.
+- **Não instale:**
+  - driver NVIDIA dentro do Ubuntu, porque o WSL usa o driver do Windows;
+  - CUDA Toolkit no Windows, porque cada imagem traz o seu;
+  - Docker Engine dentro do Ubuntu, porque ele conflita com o Docker Desktop.
+- **Espaço:** os discos virtuais ficam no D:. Para ver o uso, rode `docker system df` no Ubuntu.

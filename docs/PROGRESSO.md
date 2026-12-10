@@ -10,7 +10,7 @@ Este registro resume onde o projeto está e o que vem a seguir. Ele não substit
 |---|---|---|
 | F00 Engenharia reversa | Concluída: inventário, achados e issues #1–#23 | [backlog/BACKLOG.md](backlog/BACKLOG.md) |
 | F01 Baseline | Baseline dos testes do legado concluída (581/581 pelo executor seguro). **Falta** medir a baseline com YOLO26 em vídeo de Kendo autorizado (#24): os vídeos ainda não foram fornecidos. | [baseline/F01-baseline-legado.md](baseline/F01-baseline-legado.md) |
-| F02 Fundação | **Parcial:** monorepo, lockfile com hashes e kit de governança. Docker, Kubernetes, POC de GPU e CI estão bloqueados até o ambiente ser instalado (#6). | [manual/01-visao-geral.md](manual/01-visao-geral.md) |
+| F02 Fundação | **Em andamento:** monorepo, lockfile com hashes e kit de governança prontos. Ambiente de contêineres validado em 2026-12-10: Docker, GPU no contêiner e Kubernetes (ADR 0005). Faltam a imagem do motor, o Compose, a GPU no Kubernetes e o CI. | [F02-fundacao.md](F02-fundacao.md), [manual/01-visao-geral.md](manual/01-visao-geral.md) |
 | F03 Motor de IA | **Aceita de forma condicional em 2026-12-10** (ADR 0004): pendências transferidas para #24, F04, F02 (#6) e F05 | [F03-relatorio-aceite.md](F03-relatorio-aceite.md), [F03-desacoplamento.md](F03-desacoplamento.md) |
 | F04–F12 | Não iniciadas | [ROADMAP.md](ROADMAP.md) |
 
@@ -101,4 +101,5 @@ Itens fora do escopo da F03, registrados para desenvolvimento futuro. Cada um pr
 - **Aprovações:** regras do modo treino aprovadas em 2026-12-09 (G1 a G9 e K1); regras do diagnóstico aprovadas em 2026-12-10 (D1 a D7 e as cinco recomendações; adendos ao ADR 0001).
 - **Aceite condicional da F03 em 2026-12-10:** registrado pelo responsável. Ações no GitHub feitas no mesmo dia: #25 e #12 fechadas, issues #42 a #56 criadas e espelhadas em [backlog/BACKLOG.md](backlog/BACKLOG.md).
 - **Issue ativa:** nenhuma.
-- **Próxima alteração proposta:** concluir a F02 (#6: Docker Desktop, WSL2 Ubuntu, Kubernetes local, POC de GPU e CI). Depende da instalação do ambiente e precisa de proposta e aprovação próprias.
+- **F02 em andamento:** ambiente instalado pelo responsável e validado em 2026-12-10 (etapa F02-01, ADR 0005).
+- **Próxima alteração proposta:** etapa F02-02, com o lockfile para Linux e a imagem do motor de IA. Precisa de proposta e aprovação próprias.
