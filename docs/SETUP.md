@@ -154,3 +154,27 @@ docker run --rm --gpus all -v "$PWD/models/pose/yolo26:/app/models/pose/yolo26:r
   - o disco virtual do Docker (`D:\Docker`) cresce e não encolhe sozinho;
   - para ver o uso, rode `docker system df`. Limpar o cache (`docker builder prune`) só com autorização.
 - **Publicação:** a imagem não é publicada em nenhum registro. As bibliotecas CUDA da NVIDIA têm licença própria, e publicar depende de decisão (#5).
+
+## 7. Docker Compose
+
+O arquivo é `infrastructure/docker/compose.yaml`, com o projeto `senpai`. Os comandos são rodados no Ubuntu, na raiz do repositório.
+
+| Perfil | Serviços | Observação |
+|---|---|---|
+| `core` | nenhum | backend, banco e armazenamento entram na F05/F06 (ADR 0005) |
+| `ai` | `ai-engine-smoke` | YOLO26 em modo estrito, com GPU; termina sozinho |
+| `full` | `ai-engine-smoke` | `core` + `ai`; hoje igual ao `ai` |
+| `test` | `ai-engine-tests` | suíte dos quatro pacotes, sem os testes contra o legado |
+
+```
+F=infrastructure/docker/compose.yaml
+docker compose -f $F config --quiet                          # valida o arquivo
+docker compose -f $F --profile ai   run --rm ai-engine-smoke
+docker compose -f $F --profile test run --rm ai-engine-tests
+docker compose -f $F --profile ai --profile test down        # remove a rede criada pelo run
+```
+
+- **GPU:** reservada pelo Compose (`deploy.resources.reservations.devices`, driver nvidia, 1 GPU). Rode **um serviço de GPU por vez** (ADR 0002).
+- **Modelo:** `models/pose/yolo26` é montado como volume somente leitura. Nenhuma variável secreta é usada.
+- **Healthcheck:** ainda não há serviço contínuo. O teste rápido faz esse papel até a API da F06.
+- **Build:** `docker compose ... build` gera as mesmas imagens da seção 6.

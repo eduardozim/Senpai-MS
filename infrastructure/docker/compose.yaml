@@ -1,0 +1,52 @@
+# Compose local do SenpAI. Comandos e cuidados: docs/SETUP.md, seção 7. Decisões: ADR 0005.
+#
+# Perfis (kit, prompt da F02):
+#   core: backend, banco e armazenamento. VAZIO por enquanto: esses serviços ainda não existem
+#         e só entram quando a fase que os usa começar (F05/F06), sem serviços sem necessidade comprovada.
+#   ai:   motor de IA com GPU.
+#   full: core + ai (hoje igual a ai).
+#   test: suíte dos pacotes no contêiner.
+#
+# GPU: uma por vez (ADR 0002). Não rode ai-engine-smoke e ai-engine-tests ao mesmo tempo.
+# Healthcheck: o motor ainda não é um serviço contínuo (sem servidor); o teste rápido faz esse papel
+# até a API da F06.
+name: senpai
+
+x-gpu: &gpu
+  deploy:
+    resources:
+      reservations:
+        devices:
+          - driver: nvidia
+            count: 1
+            capabilities: [gpu]
+
+x-model-volume: &model-volume
+  # Pesos do YOLO26: somente leitura, fora da imagem. O manifesto e o SHA-256 são conferidos na carga.
+  - type: bind
+    source: ../../models/pose/yolo26
+    target: /app/models/pose/yolo26
+    read_only: true
+
+services:
+  ai-engine-smoke:
+    profiles: [ai, full]
+    image: senpai/ai-engine:dev
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/ai-engine/Dockerfile
+      target: runtime
+    volumes: *model-volume
+    <<: *gpu
+    restart: "no"
+
+  ai-engine-tests:
+    profiles: [test]
+    image: senpai/ai-engine:dev-test
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/ai-engine/Dockerfile
+      target: test
+    volumes: *model-volume
+    <<: *gpu
+    restart: "no"
