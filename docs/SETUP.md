@@ -237,3 +237,20 @@ Os comandos são rodados na raiz, no `.venv-baseline`. Não baixam nada e não i
 - **Comparação:** roda o PyTorch em CPU e o ONNX nos mesmos quadros e para (código 1) se a fidelidade da exportação falhar.
 - **Cabeça e entrada:** a exportação usa a cabeça tradicional, com NMS fora do grafo, e entrada dinâmica, com o mesmo letterbox de retângulo mínimo do `ai-engine`. Não use `nms=False` nem entrada fixa: os dois mudam a pose (achados P1 e P3 em `docs/F04-poc-navegador.md`).
 - **Nova exportação:** o `.onnx` pode não sair igual bit a bit. Depois de exportar de novo, rode a comparação antes de usar o arquivo.
+
+## 12. Motor de pose no navegador (F04)
+
+Requer o Node.js 26.15.0 LTS. Os comandos são rodados em `packages/browser-engine`.
+
+```
+npm ci --ignore-scripts
+npm run check
+```
+
+- **`npm run check`:** roda a checagem de tipos (`tsc`), o ESLint, o Prettier e o Vitest. A cobertura mínima é de 80%.
+- **Casos de referência:** depois de mudar `tools/model/onnx_pose.py`, gere de novo, na raiz e no `.venv-baseline`:
+  ```
+  .venv-baseline\Scripts\python.exe tools\model\make_ts_fixtures.py
+  ```
+- **Teste com o modelo real:** só roda se a referência local existir. Para gerá-la, use `make_ts_fixtures.py --with-model`. Ela fica em `packages/browser-engine/tests/fixtures/local/`, fora do Git. O teste roda o `.onnx` em CPU (WebAssembly) no Node e compara com o ONNX em Python.
+- **Scripts de instalação:** use sempre `--ignore-scripts`. Os testes passam sem eles; os dois pacotes que têm script estão em `docs/F04-poc-navegador.md`.

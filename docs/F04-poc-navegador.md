@@ -13,9 +13,9 @@ O prompt da fase (`prompts/04_FASE_POC_HIBRIDO.md`) compara WebGPU e CUDA. Pelo 
 
 | Etapa | Conteúdo | Situação |
 |---|---|---|
-| F04-01 | Plano, protocolos, decisões D1 a D3 e instalação do Node.js | concluída (PR #69); Node.js pendente |
-| F04-02 | Exportar o YOLO26 para ONNX (`tools/model/export_onnx.py`), fora do Git e com SHA-256 no manifesto. Validar operadores e precisão: ONNX em Python × PyTorch em CPU, nos mesmos quadros | em revisão |
-| F04-03 | `packages/browser-engine` em TypeScript, num Web Worker: pré-processamento igual ao do Python; ONNX Runtime Web com WebGPU e, sem ele, WebAssembly; pós-processamento no contrato `pose.v1`; modo e motivo do fallback; perda do dispositivo WebGPU tratada sem esconder a falha. Testes no Vitest, com 80% ou mais de cobertura | proposta pendente |
+| F04-01 | Plano, protocolos, decisões D1 a D3 e instalação do Node.js | concluída (PR #69); Node.js 26.15.0 instalado em 2026-12-11 |
+| F04-02 | Exportar o YOLO26 para ONNX (`tools/model/export_onnx.py`), fora do Git e com SHA-256 no manifesto. Validar operadores e precisão: ONNX em Python × PyTorch em CPU, nos mesmos quadros | concluída (PR #70) |
+| F04-03 | `packages/browser-engine` em TypeScript, num Web Worker: pré-processamento igual ao do Python; ONNX Runtime Web com WebGPU e, sem ele, WebAssembly; pós-processamento no contrato `pose.v1`; modo e motivo do fallback; perda do dispositivo WebGPU tratada sem esconder a falha. Testes no Vitest, com 80% ou mais de cobertura | em revisão (#71) |
 | F04-04 | Página da POC, só para desenvolvimento: imagem, vídeo e webcam; modo, FPS e latência na tela; resultados brutos em JSON; tamanho dos pontos por quadro | proposta pendente |
 | F04-05 | Benchmark, equivalência (PyTorch × ONNX × WebGPU × CPU), concorrência de 1 a 4 fontes, perda de contexto e matriz de compatibilidade | proposta pendente |
 | F04-06 | ADR 0008 (roteamento e critérios de fallback, tolerâncias da pose), job de Node no CI, relatório e aceite | proposta pendente |
@@ -34,8 +34,8 @@ Trocar de modelo continua exigindo aprovação própria.
 
 ## Ambiente
 
-- **Node.js:** ainda não instalado. O responsável instala a versão LTS pelo instalador oficial (nodejs.org). A versão fica registrada aqui quando instalada.
-- **Dependências npm:** entram só a partir da F04-03, cada uma com licença registrada e versão fixada no lockfile (`package-lock.json`).
+- **Node.js:** 26.15.0 LTS, com npm 11.21.3, instalado pelo responsável em 2026-12-11 pelo instalador oficial.
+- **Dependências npm:** desde a F04-03, com versão fixa em `packages/browser-engine/package-lock.json`. Licenças na seção da F04-03.
 - **Dependências Python** da exportação: `onnx` 1.22.0, `onnxruntime` 1.32.0 (CPU) e `onnxslim` 0.1.99, no lockfile do `.venv-baseline` desde a F04-02 (114 pacotes).
 - **Arquivos do modelo:** o `.onnx` e qualquer derivado dos pesos ficam fora do Git, como o `.pt`.
 
@@ -74,7 +74,57 @@ Antes da entrada dinâmica, o ONNX com entrada fixa 640x640 comparado ao `ai-eng
 | P3 | A predição do Ultralytics usa `rect=True` por padrão: o letterbox é o retângulo mínimo, com padding múltiplo de 32. Com entrada fixa de 640x640, o ONNX divergia até 48 px nos pontos e mudava a contagem de pessoas num quadro. | Decidido em 2026-12-11: ONNX com entrada dinâmica e o mesmo letterbox do `ai-engine` (diferença de 0,0003 px) |
 | P4 | Sem um pacote, o Ultralytics tenta instalá-lo sozinho na exportação (AutoUpdate). | Bloqueado com `YOLO_AUTOINSTALL=False` e `YOLO_OFFLINE=1` |
 | P5 | Os testes de `tools/model/` não rodam no CI: dependem do `.venv-baseline`. | Avaliar na F04-06, junto com o job de Node |
-| P6 | A entrada dinâmica acrescenta operadores de formato ao grafo (Shape, Gather, Range, ConstantOfShape, Expand, Cast, Unsqueeze), e o WebGPU pode ser mais lento com formato variável. Na prática, cada câmera tem resolução fixa. | Verificar suporte na F04-03 e medir na F04-05 |
+| P6 | A entrada dinâmica acrescenta operadores de formato ao grafo (Shape, Gather, Range, ConstantOfShape, Expand, Cast, Unsqueeze), e o WebGPU pode ser mais lento com formato variável. Na prática, cada câmera tem resolução fixa. | O suporte no WebGPU só pode ser verificado no navegador: passa para a F04-04; medir na F04-05 |
+| P7 | Quando o WebGPU não suporta um operador, o ONNX Runtime Web pode rodar só esse pedaço do grafo na CPU, sem erro. O modo informado seria `webgpu`, mas parte da inferência rodaria na CPU. | Verificar nos logs do ONNX Runtime na F04-04 e registrar no ADR 0008 |
+
+## Motor do navegador (F04-03, observado em 2026-12-11)
+
+O pacote fica em `packages/browser-engine`; os comandos estão na seção 12 do SETUP.
+
+| Parte | O que faz |
+|---|---|
+| `letterbox.ts`, `resize.ts`, `tensor.ts` | Letterbox de retângulo mínimo, redimensionamento e tensor RGB NCHW /255, iguais a `onnx_pose.py` |
+| `nms.ts`, `decode.ts`, `poseFrame.ts` | NMS (IoU 0,5), decode (confiança 0,25, até 1000 pessoas) e `pose.v1`, com as contas em float32 como no numpy |
+| `engine.ts` | Escolhe WebGPU ou CPU, informa o modo e o motivo e trata a perda do dispositivo |
+| `ortRuntime.ts` | Liga o motor ao ONNX Runtime Web, com um execution provider por sessão (`webgpu` ou `wasm`) |
+| `worker.ts`, `workerHandler.ts`, `client.ts`, `protocol.ts` | Web Worker e o cliente que a página usa, com os buffers transferidos sem cópia |
+
+- **Redimensionamento (decisão D4, 2026-12-11):** código próprio, igual ao `cv2.resize` com `INTER_LINEAR` do OpenCV 4.11.
+  - Usa pesos em ponto fixo e o arredondamento do caminho vetorizado do OpenCV.
+  - Na vertical, o OpenCV mantém o peso e só prende o índice da linha na borda; na horizontal, zera o peso.
+  - Resultado: nenhum pixel diferente do cv2 em 53 tamanhos (protótipo em Python), com 1, 3 e 4 canais, e nos casos versionados.
+- **Fallback:**
+  - **Ao iniciar:** sem WebGPU, ou se o modelo não abre nele, o motor usa a CPU e emite `fallback` com o motivo. A CPU pedida explicitamente não conta como fallback.
+  - **Perda do dispositivo:** emite `device-lost` e `fallback`, abre o modelo na CPU antes do próximo quadro, e todo quadro seguinte sai com `runtime: "cpu"`.
+  - **Falha na CPU:** o motor fica em `failed` e cada chamada lança o erro, sem nova tentativa.
+  - **Erro de inferência:** chega como erro, com o modo, sem troca silenciosa.
+- **Casos de referência:**
+  - `tools/model/make_ts_fixtures.py` gera `tests/fixtures/reference.json` (176 KB) a partir de `onnx_pose.py` e do cv2, só com dados sintéticos;
+  - `tools/model/tests/test_make_ts_fixtures.py` confere que o arquivo versionado continua em dia.
+- **Referência do modelo:** `--with-model` grava quadros RGBA e a pose do ONNX em Python em `tests/fixtures/local/`. A pasta é ignorada pelo Git (decisão D3).
+
+**Resultados:**
+
+| Verificação | Resultado |
+|---|---|
+| `tsc`, ESLint (`strictTypeChecked`) e Prettier | sem erros |
+| Vitest | 135 testes passaram; cobertura de 100% das linhas, 99,5% das instruções e 96,3% dos ramos |
+| Modelo real em CPU (WebAssembly no Node) × ONNX em Python, 4 quadros | mesmas pessoas (4, 2, 3 e 0); pontos com até 0,0003 px de diferença e confiança com até 0,0000016 |
+| `tools/model` (pytest) | 56 testes passaram (51 da F04-02 e 5 novos) |
+| `npm audit` | 0 vulnerabilidades |
+
+O tempo de inferência medido nesse teste (de 213 a 321 ms por quadro, no Node e com 1 thread) não é benchmark. O benchmark é a F04-05.
+
+**Dependências e licenças** (lockfile):
+
+| Grupo | Pacotes | Licenças |
+|---|---|---|
+| Vão para o navegador | `onnxruntime-web` 1.31.1 e `onnxruntime-common`, `protobufjs` 7.6.6 (e 9 `@protobufjs/*`), `long`, `flatbuffers`, `guid-typescript`, `platform`, mais os tipos `@types/node` e `undici-types` | MIT, BSD-3-Clause, Apache-2.0 e ISC |
+| Só desenvolvimento | 168 pacotes: TypeScript 6.0.3, ESLint 10.16.0, typescript-eslint 8.75.0, Prettier 3.10.2, Vitest 5.1.2 e dependências | MIT (125), Apache-2.0 (15), MPL-2.0 (12, `lightningcss`, que vem com o Vite e não vai para o produto), BSD (8), ISC (6) e BlueOak-1.0.0 (2) |
+
+- **Scripts de instalação:** o `npm install` roda com `--ignore-scripts`. Só dois pacotes têm script: `fsevents`, que é só do macOS e não se instala no Windows, e `protobufjs`, cujo script não é necessário (os testes passam sem ele).
+- **TypeScript 6.0.3, não 7:** o typescript-eslint 8.75 aceita TypeScript abaixo da versão 6.1.
+- **ONNX Runtime:** a versão web é a 1.31.1; a do Python é a 1.32.0. A diferença será medida na F04-05.
 
 ## Protocolo de equivalência (a executar na F04-05)
 
