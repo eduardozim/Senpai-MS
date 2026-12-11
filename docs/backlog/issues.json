@@ -309,6 +309,13 @@
       "problema": "O kit (PR-02, PR-09, TECH_STACK e AC-02/06/08) prevê WebGPU no navegador e CUDA no servidor, com GPU em Docker e Kubernetes, e proíbe fallback para CPU não aprovado. Em 2026-12-11 o responsável decidiu manter a inferência só no navegador.",
       "evidencia": "Decisão do responsável em 2026-12-11; achado E12 em docs/F02-fundacao.md (GPU não chega aos pods do Kubernetes do Docker Desktop no WSL).",
       "proposta": "Registrar o ADR 0006: pose só no navegador (WebGPU, fallback para CPU por WebAssembly); sem inferência no servidor; gateway só repassa RTSP/OBS via WebRTC; regras de Kendo no backend recebendo só os pontos; equivalência legado × WebGPU × CPU. Remoção de código CUDA só com proposta própria, depois da F04."
+    },
+    {
+      "id": "F04", "title": "[F04] POC de pose no navegador: ONNX, WebGPU e fallback para CPU",
+      "labels": ["tipo:melhoria", "fase:F04+"],
+      "problema": "O ADR 0006 define a pose só no navegador (WebGPU e, sem ele, CPU por WebAssembly), mas exportação para ONNX, operadores, pré e pós-processamento, precisão, desempenho e compatibilidade não foram validados. O gate AC-02/06/08 exige equivalência e desempenho medidos e limitações explícitas.",
+      "evidencia": "prompts/04_FASE_POC_HIBRIDO.md; ADR 0006; docs/F04-poc-navegador.md (plano e decisões D1 a D3 de 2026-12-11).",
+      "proposta": "Etapas F04-01 a F04-06 com aprovação própria: plano; exportação ONNX verificada contra PyTorch em CPU; packages/browser-engine com WebGPU e fallback WebAssembly; página da POC; benchmark, equivalência e matriz; ADR 0008, CI de Node, relatório e aceite. POC só local: lançamento depende da licença do modelo (#5)."
     }
   ]
 }

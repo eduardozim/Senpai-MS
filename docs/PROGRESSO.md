@@ -12,7 +12,8 @@ Este registro resume onde o projeto está e o que vem a seguir. Ele não substit
 | F01 Baseline | Baseline dos testes do legado concluída (581/581 pelo executor seguro). **Falta** medir a baseline com YOLO26 em vídeo de Kendo autorizado (#24): os vídeos ainda não foram fornecidos. | [baseline/F01-baseline-legado.md](baseline/F01-baseline-legado.md) |
 | F02 Fundação | **Aceita em 2026-12-11.** Monorepo, lockfile com hashes e kit de governança prontos. Ambiente de contêineres validado em 2026-12-10: Docker, GPU no contêiner e Kubernetes (ADR 0005). Imagem do motor (PR #60) e Compose (PR #61) incorporados. Kubernetes incorporado (PR #62), sem GPU no cluster (E12; inferência só no navegador, ADR 0006). CI incorporado (PR #65) e exigido no merge do `main`. Ambientes e segredos no ADR 0007 (PR #66). Pendências transferidas para F06, F11 e F12. | [F02-relatorio-aceite.md](F02-relatorio-aceite.md), [F02-fundacao.md](F02-fundacao.md), [manual/01-visao-geral.md](manual/01-visao-geral.md) |
 | F03 Motor de IA | **Aceita de forma condicional em 2026-12-10** (ADR 0004): pendências transferidas para #24, F04, F02 (#6) e F05 | [F03-relatorio-aceite.md](F03-relatorio-aceite.md), [F03-desacoplamento.md](F03-desacoplamento.md) |
-| F04–F12 | Não iniciadas | [ROADMAP.md](ROADMAP.md) |
+| F04 POC no navegador | **Em andamento** desde 2026-12-11 (#68): plano e decisões D1 a D3 registrados; WebGPU com fallback para CPU, sem servidor (ADR 0006) | [F04-poc-navegador.md](F04-poc-navegador.md) |
+| F05–F12 | Não iniciadas | [ROADMAP.md](ROADMAP.md) |
 
 **Aceite de fase:**
 - **F03:** aceite condicional registrado em 2026-12-10, no [relatório](F03-relatorio-aceite.md) e no [ADR 0004](adr/0004-aceite-condicional-f03-e-tolerancias.md).
@@ -100,11 +101,12 @@ Itens fora do escopo da F03, registrados para desenvolvimento futuro. Cada um pr
 - **Último commit de código:** `a6328ab` (CI e ajuste do mypy do ai-engine, sem mudança de comportamento).
 - **Aprovações:** regras do modo treino aprovadas em 2026-12-09 (G1 a G9 e K1); regras do diagnóstico aprovadas em 2026-12-10 (D1 a D7 e as cinco recomendações; adendos ao ADR 0001).
 - **Aceite condicional da F03 em 2026-12-10:** registrado pelo responsável. Ações no GitHub feitas no mesmo dia: #25 e #12 fechadas, issues #42 a #56 criadas e espelhadas em [backlog/BACKLOG.md](backlog/BACKLOG.md).
-- **Issue ativa:** nenhuma.
+- **Issue ativa:** #68 (F04).
 - **F02 aceita em 2026-12-11:** #59 fechada. Ambiente instalado pelo responsável e validado em 2026-12-10 (etapa F02-01, ADR 0005).
 - **F02-02 (imagem do motor):** incorporada (PR #60, merge `3f3ce6a`).
 - **F02-03 (Compose):** incorporada (PR #61, merge `b61efd1`).
 - **F02-04 (Kubernetes):** incorporada (PR #62, merge `031a321`). GPU no Kubernetes fora do escopo (E12, ADR 0006, merge `5e5c689`).
 - **F02-05 (CI):** incorporada (PR #65, merge `f84330b`). Desde 2026-12-11 o `main` exige o check do CI.
 - **F02-06:** incorporada (PR #66, merge `05daff2`): ADR 0007, `.env.example` e [relatório de aceite da F02](F02-relatorio-aceite.md).
-- **Próxima alteração proposta:** F04, POC de pose no navegador com WebGPU e fallback para CPU (ADR 0006). Precisa de proposta e aprovação próprias.
+- **F04-01 em revisão:** branch `docs/f04-plano`, issue #68. Decisões D1 a D3 aprovadas em 2026-12-11 ([F04-poc-navegador.md](F04-poc-navegador.md)).
+- **Próxima alteração proposta:** etapa F04-02 (exportação do YOLO26 para ONNX, validada contra o PyTorch em CPU); o Node.js só é necessário a partir da F04-03. Precisa de proposta e aprovação próprias.
