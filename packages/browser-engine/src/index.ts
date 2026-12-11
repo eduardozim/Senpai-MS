@@ -8,6 +8,8 @@ export {
   type EngineOptions,
   type EngineState,
   type FrameInput,
+  type GpuInfo,
+  type GpuPreference,
   type InferResult,
   type Mode,
   type ModelIdentity,
@@ -17,7 +19,7 @@ export {
 } from "./engine";
 export { letterboxParams, type Letterbox } from "./letterbox";
 export { nms } from "./nms";
-export { createOrtRuntime, type OrtRuntimeOptions } from "./ortRuntime";
+export { createOrtRuntime, type LogLevel, type OrtRuntimeOptions } from "./ortRuntime";
 export type { PoseFrameV1, PoseKeypoint, PoseModel, PosePerson } from "./poseFrame";
 export { toPoseFrame } from "./poseFrame";
 export type { WorkerRequest, WorkerResponse } from "./protocol";

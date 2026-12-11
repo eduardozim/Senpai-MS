@@ -15,8 +15,8 @@ O prompt da fase (`prompts/04_FASE_POC_HIBRIDO.md`) compara WebGPU e CUDA. Pelo 
 |---|---|---|
 | F04-01 | Plano, protocolos, decisões D1 a D3 e instalação do Node.js | concluída (PR #69); Node.js 26.15.0 instalado em 2026-12-11 |
 | F04-02 | Exportar o YOLO26 para ONNX (`tools/model/export_onnx.py`), fora do Git e com SHA-256 no manifesto. Validar operadores e precisão: ONNX em Python × PyTorch em CPU, nos mesmos quadros | concluída (PR #70) |
-| F04-03 | `packages/browser-engine` em TypeScript, num Web Worker: pré-processamento igual ao do Python; ONNX Runtime Web com WebGPU e, sem ele, WebAssembly; pós-processamento no contrato `pose.v1`; modo e motivo do fallback; perda do dispositivo WebGPU tratada sem esconder a falha. Testes no Vitest, com 80% ou mais de cobertura | em revisão (#71) |
-| F04-04 | Página da POC, só para desenvolvimento: imagem, vídeo e webcam; modo, FPS e latência na tela; resultados brutos em JSON; tamanho dos pontos por quadro | proposta pendente |
+| F04-03 | `packages/browser-engine` em TypeScript, num Web Worker: pré-processamento igual ao do Python; ONNX Runtime Web com WebGPU e, sem ele, WebAssembly; pós-processamento no contrato `pose.v1`; modo e motivo do fallback; perda do dispositivo WebGPU tratada sem esconder a falha. Testes no Vitest, com 80% ou mais de cobertura | concluída (PR #72) |
+| F04-04 | Página da POC, só para desenvolvimento: imagem, vídeo e webcam; modo, FPS e latência na tela; resultados brutos em JSON; tamanho dos pontos por quadro | em revisão (#73) |
 | F04-05 | Benchmark, equivalência (PyTorch × ONNX × WebGPU × CPU), concorrência de 1 a 4 fontes, perda de contexto e matriz de compatibilidade | proposta pendente |
 | F04-06 | ADR 0008 (roteamento e critérios de fallback, tolerâncias da pose), job de Node no CI, relatório e aceite | proposta pendente |
 
@@ -74,8 +74,8 @@ Antes da entrada dinâmica, o ONNX com entrada fixa 640x640 comparado ao `ai-eng
 | P3 | A predição do Ultralytics usa `rect=True` por padrão: o letterbox é o retângulo mínimo, com padding múltiplo de 32. Com entrada fixa de 640x640, o ONNX divergia até 48 px nos pontos e mudava a contagem de pessoas num quadro. | Decidido em 2026-12-11: ONNX com entrada dinâmica e o mesmo letterbox do `ai-engine` (diferença de 0,0003 px) |
 | P4 | Sem um pacote, o Ultralytics tenta instalá-lo sozinho na exportação (AutoUpdate). | Bloqueado com `YOLO_AUTOINSTALL=False` e `YOLO_OFFLINE=1` |
 | P5 | Os testes de `tools/model/` não rodam no CI: dependem do `.venv-baseline`. | Avaliar na F04-06, junto com o job de Node |
-| P6 | A entrada dinâmica acrescenta operadores de formato ao grafo (Shape, Gather, Range, ConstantOfShape, Expand, Cast, Unsqueeze), e o WebGPU pode ser mais lento com formato variável. Na prática, cada câmera tem resolução fixa. | O suporte no WebGPU só pode ser verificado no navegador: passa para a F04-04; medir na F04-05 |
-| P7 | Quando o WebGPU não suporta um operador, o ONNX Runtime Web pode rodar só esse pedaço do grafo na CPU, sem erro. O modo informado seria `webgpu`, mas parte da inferência rodaria na CPU. | Verificar nos logs do ONNX Runtime na F04-04 e registrar no ADR 0008 |
+| P6 | A entrada dinâmica acrescenta operadores de formato ao grafo (Shape, Gather, Range, ConstantOfShape, Expand, Cast, Unsqueeze), e o WebGPU pode ser mais lento com formato variável. Na prática, cada câmera tem resolução fixa. | Na F04-04, o grafo abriu e rodou no WebGPU do Chrome em quatro formatos de quadro (742x611, 1280x720, 1920x1080 e 3840x2160), sem troca para a CPU. A velocidade com formato variável será medida na F04-05 |
+| P7 | Quando o WebGPU não suporta um operador, o ONNX Runtime Web pode rodar só esse pedaço do grafo na CPU, sem erro. O modo informado seria `webgpu`, mas parte da inferência rodaria na CPU. | Pendente: as rodadas da F04-04 usaram os logs detalhados, mas as linhas do console sobre a atribuição dos operadores ainda não foram conferidas. Passa para a F04-05; registrar no ADR 0008 |
 
 ## Motor do navegador (F04-03, observado em 2026-12-11)
 
@@ -125,6 +125,58 @@ O tempo de inferência medido nesse teste (de 213 a 321 ms por quadro, no Node e
 - **Scripts de instalação:** o `npm install` roda com `--ignore-scripts`. Só dois pacotes têm script: `fsevents`, que é só do macOS e não se instala no Windows, e `protobufjs`, cujo script não é necessário (os testes passam sem ele).
 - **TypeScript 6.0.3, não 7:** o typescript-eslint 8.75 aceita TypeScript abaixo da versão 6.1.
 - **ONNX Runtime:** a versão web é a 1.31.1; a do Python é a 1.32.0. A diferença será medida na F04-05.
+
+## Página da POC (F04-04, observado em 2026-12-11)
+
+A página fica em `packages/browser-engine/poc/` e roda só na máquina local (decisão D3); os comandos estão na seção 12 do SETUP.
+
+| Parte | O que faz |
+|---|---|
+| `index.html`, `main.ts` | Abre o `.onnx` escolhido, confere o SHA-256 contra o manifesto e liga o motor num Web Worker. Opções: modo preferido (WebGPU ou CPU), GPU preferida (alto desempenho, baixo consumo ou padrão do navegador), threads da CPU e logs detalhados do ONNX Runtime |
+| Fontes | Imagem, vídeo e webcam, com o esqueleto desenhado sobre o quadro. Quadro que chega com o motor ocupado conta como descartado |
+| Painel | Fonte, modo, GPU usada, motivo do fallback, FPS, captura, tempo total, pré-processamento, inferência, pós-processamento, tamanho do `pose.v1`, descartes e pessoas |
+| Diagnóstico | Botão que destrói o dispositivo WebGPU, para testar a troca para a CPU |
+| Exportação | JSON `senpai.poc-report.v1`: ambiente, modelo, motor, eventos, resumo por fonte e modo e cada quadro com o `pose.v1`. Sem imagens, e com nomes genéricos de fonte (`video-1`, `webcam-1`), porque o nome do arquivo pode ter dados pessoais |
+| `stats.ts`, `loop.ts`, `report.ts`, `skeleton.ts`, `modelCheck.ts` | Lógica testada no Vitest: percentis, estatísticas por fonte e modo, portão das fontes, relatório, esqueleto e conferência do modelo |
+
+- **Servidor:** Vite em `127.0.0.1:5173`, com isolamento entre origens (COOP e COEP) para o WebAssembly com threads.
+- **GPU escolhida:** o motor pede o adaptador com a preferência escolhida e passa esse adaptador ao ONNX Runtime (`env.webgpu.adapter`). A GPU usada é lida do próprio dispositivo (`GPUDevice.adapterInfo`) e vai para o painel, para o relatório e para os parâmetros de cada `pose.v1` (`gpu_preference` e `gpu`).
+- **Os JSONs exportados ficam fora do Git:** têm os pontos do corpo do responsável, captados pela webcam.
+- **Verificação:** `tsc`, ESLint e Prettier sem erros; Vitest com 170 testes aprovados e 1 pulado (o do modelo real, sem a referência local), com 100% das linhas e 97,25% dos ramos; `npm run poc:build` sem erros; `npm audit` sem vulnerabilidades.
+
+### Rodadas no notebook de desenvolvimento
+
+Windows 11, Chrome 158 e 159, AMD integrada (`amd/rdna-3`) e RTX 4050 (`nvidia/lovelace`). Tempos em ms, p50 / p95.
+
+| Rodada | GPU | Fonte | fps | Captura | Total | Inferência |
+|---|---|---|---|---|---|---|
+| 2 | AMD | imagem 742x611 (primeiro quadro, com aquecimento) | — | — | 1.799 | 1.774 |
+| 2 | AMD | vídeo 1920x1080 | 4,4 | não medida | 83 / 98 | 73 / 82 |
+| 2 | AMD | webcam 1280x720 | 10,4 | não medida | 82 / 103 | 71 / 92 |
+| 2 | CPU, depois da perda simulada | webcam e vídeo (misturados, achado Q3) | 7,2 | não medida | 76 / 113 | 66 / 96 |
+| 3 | RTX | imagem 742x611 (com aquecimento) | — | — | 2.101 | 2.085 |
+| 3 | RTX | vídeo 1920x1080 | 3,8 | não medida | 79 / 108 | 69 / 95 |
+| 3 | RTX | webcam 1280x720 | 7,8 | não medida | 87 / 151 | 77 / 139 |
+| 4 | RTX | vídeo 1920x1080 (772 quadros) | 9,7 | 14 / 18 | 70 / 84 | 60 / 74 |
+| 4 | RTX | webcam 1280x720 (101 quadros) | 8,6 | 6,6 / 10 | 94 / 111 | 84 / 97 |
+| 4 | RTX | vídeo 3840x2160 (236 quadros) | 4,7 | 53 / 78 | 79 / 100 | 68 / 87 |
+
+- **Tempo total:** do envio do quadro ao worker até o resultado. A captura (cópia dos pixels na thread principal) vem antes e só é medida desde a rodada 4.
+- **Não é benchmark:** uma máquina, rodadas curtas, sem repetição e sem separar o aquecimento. O benchmark é a F04-05.
+- **Resumo do JSON:** as latências e o fps de cada fonte cobrem os últimos 300 quadros; os descartes cobrem a fonte inteira.
+- **Pose:** todas as rodadas abriram o modelo verificado (SHA-256 `548425b9…dea8`) e produziram `pose.v1` em quatro formatos de quadro. A precisão no navegador não foi comparada nesta etapa: é a F04-05.
+
+### Achados da página
+
+| # | Achado | Situação |
+|---|---|---|
+| Q1 | Num notebook com duas GPUs, o Chrome usou a AMD integrada mesmo pedindo alto desempenho. A página não consegue listar as GPUs: só pede uma preferência, e o navegador e o Windows decidem. | Contornado na máquina de teste pela configuração do Windows (seção 12 do SETUP): o Chrome passou a usar a RTX. Para o cliente: #74 (BENCH-CLIENTE) |
+| Q2 | Na rodada 1, depois da perda simulada do dispositivo, a CPU não processou nenhum quadro (307 descartes): a inferência em andamento no WebGPU nunca terminava. | Corrigido: a inferência corre contra o sinal de perda e falha com o motivo; a sessão antiga é liberada sem bloquear. Na rodada 2, a CPU processou 100 quadros, e a troca veio 0,3 ms depois do evento de perda |
+| Q3 | Ao trocar de fonte, o laço de quadros da fonte anterior continuava rodando e gravava quadros com o nome da fonte errada (rodada 2: quadros de `webcam-2` e de `video-2` sob `webcam-1`). Afetava só a página, não o motor nem o `pose.v1`. | Corrigido com o portão das fontes (`loop.ts`). Na rodada 4, com duas trocas de fonte, os 1.109 quadros ficaram cada um na sua fonte, com índices contínuos e tempo sempre crescente |
+| Q4 | A cópia do quadro na thread principal cresce com a resolução: 6,6 ms em 720p, 14 ms em 1080p e 53 ms em 4K. Em 4K, ela pesa quase tanto quanto a inferência. | Proposta para a F04-05: reduzir o quadro já na captura. Muda o redimensionamento do pré-processamento, então exige aprovação e teste de equivalência |
+| Q5 | Inferido: a RTX 4050 não foi mais rápida que a AMD integrada (inferência de 60 a 84 ms nas duas), e a CPU com WebAssembly ficou perto disso (66 ms). O limite parece ser o custo fixo de cada execução ou a cópia de dados, não o cálculo da GPU. Não medido. | Medir na F04-05 |
+| Q6 | O vídeo 1080p rendeu de 3,8 a 4,4 fps nas rodadas 2 e 3 e 9,7 fps na rodada 4, com o mesmo tempo total. A causa não foi identificada. Na rodada 4 a inferência da webcam (84 ms) foi mais lenta que a do vídeo (60 ms), com a mesma forma de entrada. | Medir na F04-05, com repetições |
+| Q7 | O resumo ganhava uma linha vazia (`webcam-1 / cpu`, 0 quadros) só por atualizar o painel, e o relatório perdia a GPU usada depois da troca para a CPU. | Corrigido: ler o resumo não cria linha, e o relatório tem `engine.last_gpu` |
 
 ## Protocolo de equivalência (a executar na F04-05)
 
@@ -183,5 +235,5 @@ Segue o protocolo de `docs/ACCEPTANCE_CRITERIA.md`.
 
 - **Operadores:** o ONNX Runtime Web com WebGPU pode não suportar todos os operadores do YOLO26. A limitação fica registrada, e as alternativas vêm em proposta, sem contorno por conta própria.
 - **Velocidade em CPU:** o WebAssembly pode não chegar a tempo real. Será medido e informado.
-- **Hardware:** só há uma máquina (Windows, RTX 4050). A matriz fica limitada a ela.
+- **Hardware:** só há uma máquina (Windows, AMD integrada e RTX 4050). A matriz fica limitada a ela.
 - **Licença:** ver D3.

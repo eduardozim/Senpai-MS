@@ -5,6 +5,7 @@ import {
   EngineError,
   type EngineEvent,
   type FrameInput,
+  type GpuInfo,
   type Mode,
   PoseEngine,
   type PoseSession,
@@ -39,7 +40,11 @@ interface FakeOptions {
   failOpen?: Partial<Record<Mode, Error>>;
   failRun?: Error;
   failRelease?: boolean;
+  /** Inferência no WebGPU que nunca termina, como num dispositivo destruído no meio dela. */
+  hangWebgpuRun?: boolean;
+  hangRelease?: boolean;
   watchError?: Error;
+  gpu?: GpuInfo | null | Error;
 }
 
 function fakeRuntime(opts: FakeOptions = {}) {
@@ -56,14 +61,21 @@ function fakeRuntime(opts: FakeOptions = {}) {
       return Promise.resolve({
         run(_input: Float32Array, height: number, width: number) {
           runs.push(mode);
+          if (opts.hangWebgpuRun && mode === "webgpu") return new Promise(() => undefined);
           return opts.failRun ? Promise.reject(opts.failRun) : Promise.resolve(fakeOutput(height, width));
         },
         release() {
           released.push(mode);
+          if (opts.hangRelease) return new Promise(() => undefined);
           return opts.failRelease ? Promise.reject(new Error("não liberou")) : Promise.resolve();
         },
       });
     },
+    ...(opts.gpu === undefined
+      ? {}
+      : {
+          gpuInfo: () => (opts.gpu instanceof Error ? Promise.reject(opts.gpu) : Promise.resolve(opts.gpu ?? null)),
+        }),
     watchDeviceLoss() {
       if (opts.watchError) return Promise.reject(opts.watchError);
       return new Promise<string>((resolve) => {
@@ -262,5 +274,122 @@ describe("inferência", () => {
     const result = await engine.infer(frame());
     expect(run).toHaveBeenCalledWith(expect.any(Float32Array), 640, 640);
     expect(result.frame.model.params.rect).toBe(false);
+  });
+});
+
+describe("simulação de perda (diagnóstico da POC)", () => {
+  it("destrói o dispositivo e o motor reage como numa perda real", async () => {
+    const fake = fakeRuntime();
+    const runtime: Runtime = {
+      ...fake.runtime,
+      destroyDevice: () => {
+        fake.lose("destroyed: simulado");
+        return Promise.resolve();
+      },
+    };
+    const events: EngineEvent[] = [];
+    const engine = await PoseEngine.create({
+      model: new Uint8Array(1),
+      identity,
+      runtime,
+      onEvent: (e) => events.push(e),
+    });
+    await engine.simulateDeviceLoss();
+    await flush();
+    expect((await engine.infer(frame())).mode).toBe("cpu");
+    expect(events.map((e) => e.type)).toEqual(["device-lost", "fallback"]);
+    await expect(engine.simulateDeviceLoss()).rejects.toThrow(/só é possível simular a perda no modo WebGPU/);
+  });
+
+  it("recusa sem suporte no runtime, em CPU ou com o motor encerrado", async () => {
+    const fake = fakeRuntime();
+    const { engine } = await create(fake);
+    await expect(engine.simulateDeviceLoss()).rejects.toThrow(/não oferece a simulação/);
+    const { engine: cpu } = await create(fakeRuntime(), "cpu");
+    await expect(cpu.simulateDeviceLoss()).rejects.toThrow(/modo WebGPU/);
+    await engine.dispose();
+    await expect(engine.simulateDeviceLoss()).rejects.toThrow("motor indisponível");
+  });
+});
+
+const GPU: GpuInfo = {
+  preference: "high-performance",
+  vendor: "nvidia",
+  architecture: "ada",
+  device: "",
+  description: "",
+};
+
+describe("GPU usada", () => {
+  it("registra a GPU no motor e no pose.v1 enquanto está no WebGPU", async () => {
+    const fake = fakeRuntime({ gpu: GPU });
+    const { engine } = await create(fake);
+    expect(engine.gpu).toEqual(GPU);
+    const before = await engine.infer(frame(0));
+    expect(before.frame.model.params).toMatchObject({ gpu_preference: "high-performance", gpu: "nvidia/ada" });
+    fake.lose("destroyed");
+    await flush();
+    expect(engine.gpu).toBeNull();
+    const after = await engine.infer(frame(1));
+    expect(after.frame.model.params).not.toHaveProperty("gpu");
+    expect(after.frame.model.params).not.toHaveProperty("gpu_preference");
+  });
+
+  it("sem descrição do navegador: GPU nula, sem aviso", async () => {
+    const { engine, events } = await create(fakeRuntime({ gpu: null }));
+    expect(engine.gpu).toBeNull();
+    expect(events).toEqual([]);
+  });
+
+  it("GPU sem nome: só a preferência no pose.v1", async () => {
+    const fake = fakeRuntime({ gpu: { ...GPU, vendor: "", architecture: "" } });
+    const { engine } = await create(fake);
+    expect((await engine.infer(frame())).frame.model.params).toMatchObject({ gpu: "" });
+  });
+
+  it("falha ao ler a GPU vira aviso e o motor segue no WebGPU", async () => {
+    const { engine, events } = await create(fakeRuntime({ gpu: new Error("sem adapterInfo") }));
+    expect(engine.mode).toBe("webgpu");
+    expect(engine.gpu).toBeNull();
+    expect(events).toEqual([{ type: "warning", reason: "GPU usada não identificada: sem adapterInfo" }]);
+  });
+
+  it("na CPU não há GPU", async () => {
+    const { engine } = await create(fakeRuntime({ gpu: GPU }), "cpu");
+    expect(engine.gpu).toBeNull();
+  });
+});
+
+describe("perda do dispositivo no meio da inferência", () => {
+  it("encerra a inferência presa e o quadro seguinte sai na CPU", async () => {
+    const fake = fakeRuntime({ hangWebgpuRun: true });
+    const { engine, events } = await create(fake);
+    const stuck = engine.infer(frame(0));
+    const next = engine.infer(frame(1));
+    await flush();
+    fake.lose("destroyed: Device was destroyed.");
+    await expect(stuck).rejects.toThrow(
+      "falha na inferência (webgpu): dispositivo WebGPU perdido durante a inferência: destroyed: Device was destroyed.",
+    );
+    const result = await next;
+    expect(result.mode).toBe("cpu");
+    expect(result.frame.model.runtime).toBe("cpu");
+    expect(events.map((e) => e.type)).toEqual(["device-lost", "fallback"]);
+    expect(fake.runs).toEqual(["webgpu", "cpu"]);
+  });
+
+  it("liberação presa da sessão perdida não atrasa a CPU", async () => {
+    const fake = fakeRuntime({ hangRelease: true });
+    const { engine } = await create(fake);
+    fake.lose("destroyed");
+    await flush();
+    expect((await engine.infer(frame())).mode).toBe("cpu");
+    expect(fake.released).toEqual(["webgpu"]);
+  });
+
+  it("monitoramento indisponível não prende a inferência", async () => {
+    const fake = fakeRuntime({ watchError: new Error("device não exposto") });
+    const { engine } = await create(fake);
+    expect((await engine.infer(frame())).mode).toBe("webgpu");
   });
 });

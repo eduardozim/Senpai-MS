@@ -1,4 +1,4 @@
-import type { EngineEvent, FrameInput, InferResult, Mode, ModelIdentity } from "./engine";
+import type { EngineEvent, FrameInput, GpuInfo, InferResult, Mode, ModelIdentity } from "./engine";
 import type { OrtRuntimeOptions } from "./ortRuntime";
 import type { WorkerRequest, WorkerResponse } from "./protocol";
 
@@ -20,6 +20,8 @@ export interface InitOptions {
 export interface Ready {
   readonly mode: Mode;
   readonly fallbackReason: string | null;
+  /** A GPU usada no WebGPU; `null` na CPU ou se o navegador não informou. */
+  readonly gpu: GpuInfo | null;
 }
 
 interface Pending<T> {
@@ -32,6 +34,7 @@ export class PoseWorkerClient {
   private nextId = 1;
   private init: Pending<Ready> | null = null;
   private dispose: Pending<undefined> | null = null;
+  private diagnostic: Pending<string> | null = null;
   private readonly pending = new Map<number, Pending<InferResult>>();
 
   constructor(
@@ -46,7 +49,7 @@ export class PoseWorkerClient {
   private receive(msg: WorkerResponse): void {
     switch (msg.type) {
       case "ready":
-        this.init?.resolve({ mode: msg.mode, fallbackReason: msg.fallbackReason });
+        this.init?.resolve({ mode: msg.mode, fallbackReason: msg.fallbackReason, gpu: msg.gpu });
         this.init = null;
         return;
       case "event":
@@ -71,6 +74,11 @@ export class PoseWorkerClient {
         this.dispose?.resolve(undefined);
         this.dispose = null;
         return;
+      case "diagnostic":
+        if (msg.ok) this.diagnostic?.resolve(msg.message);
+        else this.diagnostic?.reject(new Error(msg.message));
+        this.diagnostic = null;
+        return;
     }
   }
 
@@ -89,6 +97,15 @@ export class PoseWorkerClient {
     return new Promise<InferResult>((resolve, reject) => {
       this.pending.set(id, { resolve, reject });
       this.worker.postMessage({ type: "infer", id, ...frame }, [frame.pixels]);
+    });
+  }
+
+  /** Só diagnóstico: destrói o dispositivo WebGPU no worker para testar o fallback. */
+  simulateDeviceLoss(): Promise<string> {
+    if (this.diagnostic !== null) return Promise.reject(new Error("diagnóstico já em andamento"));
+    return new Promise<string>((resolve, reject) => {
+      this.diagnostic = { resolve, reject };
+      this.worker.postMessage({ type: "simulate-device-loss" });
     });
   }
 
