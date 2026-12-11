@@ -18,4 +18,17 @@ sha256sum models/pose/yolo26/yolo26n-pose.pt
 | Verificado com | ultralytics 8.4.230, torch 2.14.1+cu126, RTX 4050 Laptop (6 GB), inferência em `cuda:0` |
 | Verificado em | 2026-12-08 (F01-01) |
 
-**Licença:** AGPL-3.0 (Ultralytics). O uso em SaaS depende de decisão pendente (achado A5).
+## Exportação em ONNX (F04-02)
+
+| Campo | Valor |
+|---|---|
+| Arquivo | `yolo26n-pose.onnx` (fora do Git) |
+| SHA-256 | `6fdcaca2737a7a5abf65b0cd47820be7d2d4eda003daaccb4e8c2220e5458044` |
+| Tamanho | 12.111.781 bytes |
+| Parâmetros | opset 17, entrada fixa 1x3x640x640, FP32, grafo simplificado, cabeça tradicional (NMS fora do grafo) |
+| Gerado por | `tools/model/export_onnx.py` (ver `docs/SETUP.md`, seção 11) |
+| Verificado em | 2026-12-11, contra o PyTorch em CPU (`tools/model/compare_onnx.py`) |
+
+O manifesto guarda esses dados no bloco `exports.onnx`.
+
+**Licença:** AGPL-3.0 (Ultralytics), que vale também para o `.onnx` derivado. O uso em SaaS depende de decisão pendente (achado A5, #5). A POC da F04 usa o modelo só localmente (decisão D3).

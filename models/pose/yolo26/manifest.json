@@ -6,7 +6,70 @@
   "size_bytes": 7878574,
   "arch_yaml": "yolo26n-pose.yaml",
   "head": "Pose26",
-  "kpt_shape": [17, 3],
+  "kpt_shape": [
+    17,
+    3
+  ],
   "license": "AGPL-3.0 (Ultralytics) — uso em SaaS pendente de decisão (A5)",
-  "verified_at": "2026-12-08"
+  "verified_at": "2026-12-08",
+  "exports": {
+    "onnx": {
+      "file": "yolo26n-pose.onnx",
+      "sha256": "6fdcaca2737a7a5abf65b0cd47820be7d2d4eda003daaccb4e8c2220e5458044",
+      "size_bytes": 12111781,
+      "source_sha256": "eb3bb8268828aeaf515cec23a4bfafd793944a86fe9af94ba7823609c14522a9",
+      "params": {
+        "format": "onnx",
+        "imgsz": 640,
+        "opset": 17,
+        "dynamic": false,
+        "simplify": true,
+        "device": "cpu",
+        "precision": "fp32",
+        "nms": "fora do grafo (no consumidor)"
+      },
+      "tools": {
+        "ultralytics": "8.4.230",
+        "torch": "2.14.1+cu126",
+        "onnx": "1.22.0",
+        "onnxslim": "0.1.99",
+        "onnxruntime": "1.32.0"
+      },
+      "inputs": {
+        "images": [
+          1,
+          3,
+          640,
+          640
+        ]
+      },
+      "outputs": {
+        "output0": [
+          1,
+          56,
+          8400
+        ]
+      },
+      "opset_imports": {
+        "ai.onnx": 17
+      },
+      "operators": {
+        "Add": 23,
+        "Concat": 25,
+        "Conv": 111,
+        "Div": 1,
+        "MatMul": 4,
+        "MaxPool": 3,
+        "Mul": 97,
+        "Reshape": 17,
+        "Resize": 2,
+        "Sigmoid": 95,
+        "Slice": 4,
+        "Softmax": 2,
+        "Split": 11,
+        "Sub": 2,
+        "Transpose": 4
+      }
+    }
+  }
 }

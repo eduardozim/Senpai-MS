@@ -108,5 +108,6 @@ Itens fora do escopo da F03, registrados para desenvolvimento futuro. Cada um pr
 - **F02-04 (Kubernetes):** incorporada (PR #62, merge `031a321`). GPU no Kubernetes fora do escopo (E12, ADR 0006, merge `5e5c689`).
 - **F02-05 (CI):** incorporada (PR #65, merge `f84330b`). Desde 2026-12-11 o `main` exige o check do CI.
 - **F02-06:** incorporada (PR #66, merge `05daff2`): ADR 0007, `.env.example` e [relatório de aceite da F02](F02-relatorio-aceite.md).
-- **F04-01 em revisão:** branch `docs/f04-plano`, issue #68. Decisões D1 a D3 aprovadas em 2026-12-11 ([F04-poc-navegador.md](F04-poc-navegador.md)).
-- **Próxima alteração proposta:** etapa F04-02 (exportação do YOLO26 para ONNX, validada contra o PyTorch em CPU); o Node.js só é necessário a partir da F04-03. Precisa de proposta e aprovação próprias.
+- **F04-01:** incorporada (PR #69, merge `ae4ce86`). Decisões D1 a D3 aprovadas em 2026-12-11 ([F04-poc-navegador.md](F04-poc-navegador.md)).
+- **F04-02 em revisão:** branch `feat/f04-onnx`, issue #68. ONNX exportado e validado contra o PyTorch em CPU (até 0,00055 px); cabeça tradicional com NMS (decisão de 2026-12-11).
+- **Próxima alteração proposta:** decisão do achado P3 (entrada dinâmica ou quadrada no ONNX) e depois a etapa F04-03 (`packages/browser-engine`, exige o Node.js). Cada uma precisa de proposta e aprovação próprias.
