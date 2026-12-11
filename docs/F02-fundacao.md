@@ -1,6 +1,7 @@
-# Fase 02: fundação arquitetural (andamento)
+# Fase 02: fundação arquitetural
 
-- **Issues:** #6 (ambiente, fechada) e #59 (etapas F02-02 a F02-06)
+- **Issues:** #6 (ambiente) e #59 (etapas F02-02 a F02-06), ambas fechadas
+- **Aceite:** em 2026-12-11; veja o [relatório de aceite](F02-relatorio-aceite.md)
 - **Requisitos:** PR-02, PR-09, PR-10
 - **Gate:** AC-08/10, que exige três coisas:
   - execução local com Compose e Kubernetes comprovada;
@@ -18,7 +19,7 @@ Decisões do ambiente: [ADR 0005](adr/0005-ambiente-local-de-conteineres.md).
 | F02-03 | Docker Compose com os perfis Core, AI e Full | concluída (PR #61) |
 | F02-04 | Kubernetes: manifests, volume do modelo e job de teste | concluída (PR #62); GPU no Kubernetes fora do escopo (E12, ADR 0006) |
 | F02-05 | CI no GitHub Actions: ruff, mypy e testes sem GPU | concluída (PR #65) |
-| F02-06 | Ambientes, modelo de variáveis sem segredos, plano de capacidade, relatório e aceite | em revisão ([relatório de aceite](F02-relatorio-aceite.md), ADR 0007) |
+| F02-06 | Ambientes, modelo de variáveis sem segredos, plano de capacidade, relatório e aceite | concluída (PR #66; [relatório de aceite](F02-relatorio-aceite.md), ADR 0007) |
 
 Cada etapa tem proposta e aprovação próprias.
 

@@ -10,12 +10,13 @@ Este registro resume onde o projeto está e o que vem a seguir. Ele não substit
 |---|---|---|
 | F00 Engenharia reversa | Concluída: inventário, achados e issues #1–#23 | [backlog/BACKLOG.md](backlog/BACKLOG.md) |
 | F01 Baseline | Baseline dos testes do legado concluída (581/581 pelo executor seguro). **Falta** medir a baseline com YOLO26 em vídeo de Kendo autorizado (#24): os vídeos ainda não foram fornecidos. | [baseline/F01-baseline-legado.md](baseline/F01-baseline-legado.md) |
-| F02 Fundação | **Em andamento:** monorepo, lockfile com hashes e kit de governança prontos. Ambiente de contêineres validado em 2026-12-10: Docker, GPU no contêiner e Kubernetes (ADR 0005). Imagem do motor (PR #60) e Compose (PR #61) incorporados. Kubernetes incorporado (PR #62), sem GPU no cluster (E12; inferência só no navegador, ADR 0006). CI incorporado (PR #65) e exigido no merge do `main`. Relatório de aceite em revisão. | [F02-fundacao.md](F02-fundacao.md), [manual/01-visao-geral.md](manual/01-visao-geral.md) |
+| F02 Fundação | **Aceita em 2026-12-11.** Monorepo, lockfile com hashes e kit de governança prontos. Ambiente de contêineres validado em 2026-12-10: Docker, GPU no contêiner e Kubernetes (ADR 0005). Imagem do motor (PR #60) e Compose (PR #61) incorporados. Kubernetes incorporado (PR #62), sem GPU no cluster (E12; inferência só no navegador, ADR 0006). CI incorporado (PR #65) e exigido no merge do `main`. Ambientes e segredos no ADR 0007 (PR #66). Pendências transferidas para F06, F11 e F12. | [F02-relatorio-aceite.md](F02-relatorio-aceite.md), [F02-fundacao.md](F02-fundacao.md), [manual/01-visao-geral.md](manual/01-visao-geral.md) |
 | F03 Motor de IA | **Aceita de forma condicional em 2026-12-10** (ADR 0004): pendências transferidas para #24, F04, F02 (#6) e F05 | [F03-relatorio-aceite.md](F03-relatorio-aceite.md), [F03-desacoplamento.md](F03-desacoplamento.md) |
 | F04–F12 | Não iniciadas | [ROADMAP.md](ROADMAP.md) |
 
 **Aceite de fase:**
 - **F03:** aceite condicional registrado em 2026-12-10, no [relatório](F03-relatorio-aceite.md) e no [ADR 0004](adr/0004-aceite-condicional-f03-e-tolerancias.md).
+- **F02:** aceite registrado em 2026-12-11, no [relatório](F02-relatorio-aceite.md).
 - **Demais fases:** nenhuma tem aceite.
 - **Checklist do ROADMAP:** reproduz o kit e não é marcado.
 
@@ -71,7 +72,6 @@ As cenas dos testes do motor são sintéticas. Nenhum resultado em vídeo de Ken
 | V10 | Placar sanbon-shobu | F07 |
 | Achados preservados sem decisão | 19 achados só documentados (R3, R5, S4, S5, S6, S9, S10, K5, K10, T7, T9, M6, D3, D6, D7 e L1 a L4); agrupados por área nas issues #52 (rastreamento e ReID), #53 (golpes), #54 (Sonkyō e tempos), #55 (multimodal e câmera) e #56 (diagnóstico) | [F03-relatorio-aceite.md](F03-relatorio-aceite.md), seção 9 |
 | #5 | Caminho de licença do YOLO; tornar o repositório privado; LICENSE e CLA | [manual/06-governanca.md](manual/06-governanca.md) |
-| #6 | Instalar Docker Desktop, WSL2 Ubuntu e Kubernetes local | idem |
 | #8 | Tabela de pesos por Dan | idem |
 | #24 | Fornecer clipes autorizados de luta e treino | idem |
 
@@ -96,15 +96,15 @@ Itens fora do escopo da F03, registrados para desenvolvimento futuro. Cada um pr
 
 ## Passagem de contexto
 
-- **Branch de trabalho:** nenhuma com código em andamento; `main` está em `d072bbb` (merge do PR #41).
-- **Último commit de código:** `ce98945` (lint e tipos, sem mudança de comportamento).
+- **Branch de trabalho:** nenhuma com código em andamento; `main` está em `05daff2` (merge do PR #66).
+- **Último commit de código:** `a6328ab` (CI e ajuste do mypy do ai-engine, sem mudança de comportamento).
 - **Aprovações:** regras do modo treino aprovadas em 2026-12-09 (G1 a G9 e K1); regras do diagnóstico aprovadas em 2026-12-10 (D1 a D7 e as cinco recomendações; adendos ao ADR 0001).
 - **Aceite condicional da F03 em 2026-12-10:** registrado pelo responsável. Ações no GitHub feitas no mesmo dia: #25 e #12 fechadas, issues #42 a #56 criadas e espelhadas em [backlog/BACKLOG.md](backlog/BACKLOG.md).
 - **Issue ativa:** nenhuma.
-- **F02 em andamento:** ambiente instalado pelo responsável e validado em 2026-12-10 (etapa F02-01, ADR 0005).
+- **F02 aceita em 2026-12-11:** #59 fechada. Ambiente instalado pelo responsável e validado em 2026-12-10 (etapa F02-01, ADR 0005).
 - **F02-02 (imagem do motor):** incorporada (PR #60, merge `3f3ce6a`).
 - **F02-03 (Compose):** incorporada (PR #61, merge `b61efd1`).
 - **F02-04 (Kubernetes):** incorporada (PR #62, merge `031a321`). GPU no Kubernetes fora do escopo (E12, ADR 0006, merge `5e5c689`).
 - **F02-05 (CI):** incorporada (PR #65, merge `f84330b`). Desde 2026-12-11 o `main` exige o check do CI.
-- **F02-06 em revisão:** branch `feat/f02-aceite`, issue #59: ADR 0007, `.env.example` e [relatório de aceite da F02](F02-relatorio-aceite.md).
-- **Próxima alteração proposta:** etapa F02-06 (ambientes, modelo de variáveis sem segredos, plano de capacidade, relatório e aceite da F02). Precisa de proposta e aprovação próprias.
+- **F02-06:** incorporada (PR #66, merge `05daff2`): ADR 0007, `.env.example` e [relatório de aceite da F02](F02-relatorio-aceite.md).
+- **Próxima alteração proposta:** F04, POC de pose no navegador com WebGPU e fallback para CPU (ADR 0006). Precisa de proposta e aprovação próprias.
