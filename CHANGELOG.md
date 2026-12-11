@@ -9,6 +9,7 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Adicionado
 
+- **Plano da F04** (#68): `docs/F04-poc-navegador.md`, com etapas, protocolos de equivalência e benchmark, matriz de compatibilidade e as decisões D1 a D3 (referência no PyTorch em CPU, dados de teste e POC só local por causa da licença).
 - **Aceite da F02** (2026-12-11): registrado no relatório e no PROGRESSO; #59 fechada.
 - **Ambientes e relatório da F02 (F02-06):** ADR 0007 (ambientes e segredos), `.env.example` sem segredos e `docs/F02-relatorio-aceite.md`, com relatório de GPU e plano de capacidade. O `main` passa a exigir o check do CI no merge.
 - **CI no GitHub Actions (F02-05):** `.github/workflows/ci.yml`, com ruff, mypy e testes sem GPU e sem legado em cada PR e push no `main`; lockfile `requirements/ci-py311-linux.txt` sem torch (ADR 0006); cobertura mínima de 80% no CI.

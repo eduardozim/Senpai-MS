@@ -46,3 +46,4 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | AF-DG | [#56](https://github.com/eduardozim/Senpai-MS/issues/56) | Achados preservados do diagnóstico pedagógico do treino (D3, D6, D7) | tipo:decisao, fase:F04+, regra-kendo | open |
 | F02 | [#59](https://github.com/eduardozim/Senpai-MS/issues/59) | Fundação: imagem do motor, Compose, Kubernetes e CI | tipo:melhoria, infra, fase:F02 | closed |
 | ADR-0006 | [#63](https://github.com/eduardozim/Senpai-MS/issues/63) | Inferência só no navegador: WebGPU com fallback para CPU | tipo:decisao, fase:F04+, infra | closed |
+| F04 | [#68](https://github.com/eduardozim/Senpai-MS/issues/68) | POC de pose no navegador: ONNX, WebGPU e fallback para CPU | tipo:melhoria, fase:F04+ | open |
