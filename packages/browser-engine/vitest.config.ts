@@ -6,9 +6,9 @@ export default defineConfig({
     testTimeout: 60_000,
     coverage: {
       provider: "v8",
-      include: ["src/**/*.ts"],
-      // worker.ts só liga o handler ao escopo do Web Worker; o handler é testado em workerHandler.test.ts.
-      exclude: ["src/worker.ts"],
+      include: ["src/**/*.ts", "poc/**/*.ts"],
+      // worker.ts e poc/main.ts só ligam a lógica (testada) ao Web Worker e à tela; vite.config.ts é configuração.
+      exclude: ["src/worker.ts", "poc/main.ts", "poc/vite.config.ts"],
       reporter: ["text", "json-summary"],
       thresholds: { lines: 80, branches: 80, functions: 80, statements: 80 },
     },

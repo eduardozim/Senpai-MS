@@ -31,7 +31,7 @@ export function createWorkerHandler(
               post({ type: "event", event });
             },
           });
-          post({ type: "ready", mode: engine.mode, fallbackReason: engine.fallbackReason });
+          post({ type: "ready", mode: engine.mode, fallbackReason: engine.fallbackReason, gpu: engine.gpu });
         } catch (err) {
           post({ type: "error", id: null, message: message(err) });
         }
@@ -54,6 +54,19 @@ export function createWorkerHandler(
           post({ type: "result", id: msg.id, result });
         } catch (err) {
           post({ type: "error", id: msg.id, message: message(err) });
+        }
+        return;
+      }
+      case "simulate-device-loss": {
+        if (engine === null) {
+          post({ type: "diagnostic", ok: false, message: "motor não iniciado" });
+          return;
+        }
+        try {
+          await engine.simulateDeviceLoss();
+          post({ type: "diagnostic", ok: true, message: "dispositivo WebGPU destruído" });
+        } catch (err) {
+          post({ type: "diagnostic", ok: false, message: message(err) });
         }
         return;
       }

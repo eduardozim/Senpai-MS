@@ -18,13 +18,29 @@ export interface PoseSession {
   release(): Promise<void>;
 }
 
+/** Preferência de GPU pedida ao navegador; ele (e o sistema operacional) decide qual entrega. */
+export type GpuPreference = "high-performance" | "low-power" | "default";
+
+/** A GPU que o WebGPU entregou, como o navegador a descreve (campos vazios quando ele oculta). */
+export interface GpuInfo {
+  readonly preference: GpuPreference;
+  readonly vendor: string;
+  readonly architecture: string;
+  readonly device: string;
+  readonly description: string;
+}
+
 /** O que o motor precisa do ONNX Runtime; `ortRuntime.ts` é a implementação real. */
 export interface Runtime {
   /** `null` se o WebGPU pode ser tentado; senão, o motivo de não estar disponível. */
   webgpuUnavailableReason(): Promise<string | null>;
   createSession(model: Uint8Array, mode: Mode): Promise<PoseSession>;
+  /** Depois de abrir uma sessão WebGPU: a GPU realmente usada. */
+  gpuInfo?(): Promise<GpuInfo | null>;
   /** Depois de abrir uma sessão WebGPU: resolve com o motivo quando o dispositivo se perde. */
   watchDeviceLoss(): Promise<string>;
+  /** Só diagnóstico (página da POC): destrói o dispositivo WebGPU para testar o fallback. */
+  destroyDevice?(): Promise<void>;
 }
 
 export type EngineEvent =
@@ -91,6 +107,9 @@ export class PoseEngine {
   private failure: string | null = null;
   private disposed = false;
   private switching: Promise<void> | null = null;
+  /** Rejeita quando o dispositivo WebGPU se perde: encerra a inferência que ficaria presa nele. */
+  private lostSignal: Promise<never> | null = null;
+  private gpuInfo: GpuInfo | null = null;
   private queue: Promise<unknown> = Promise.resolve();
 
   private constructor(private readonly options: EngineOptions) {}
@@ -108,6 +127,11 @@ export class PoseEngine {
   /** Por que o motor não está no WebGPU, ou `null` se está nele ou se a CPU foi pedida. */
   get fallbackReason(): string | null {
     return this.reason;
+  }
+
+  /** A GPU usada enquanto o motor está no WebGPU; `null` na CPU ou se o navegador não informou. */
+  get gpu(): GpuInfo | null {
+    return this.currentMode === "webgpu" ? this.gpuInfo : null;
   }
 
   get state(): EngineState {
@@ -128,6 +152,7 @@ export class PoseEngine {
           this.session = await runtime.createSession(model, "webgpu");
           this.currentMode = "webgpu";
           this.watch();
+          await this.readGpuInfo();
           return;
         } catch (err) {
           reason = `falha ao abrir o modelo no WebGPU: ${message(err)}`;
@@ -151,8 +176,19 @@ export class PoseEngine {
     }
   }
 
+  private async readGpuInfo(): Promise<void> {
+    const runtime = this.options.runtime;
+    if (runtime.gpuInfo === undefined) return;
+    try {
+      this.gpuInfo = await runtime.gpuInfo();
+    } catch (err) {
+      this.emit({ type: "warning", reason: `GPU usada não identificada: ${message(err)}` });
+    }
+  }
+
   private watch(): void {
-    this.options.runtime.watchDeviceLoss().then(
+    const loss = this.options.runtime.watchDeviceLoss();
+    loss.then(
       (reason) => {
         if (this.disposed || this.currentMode !== "webgpu") return;
         this.switching = this.onDeviceLost(reason).catch(() => undefined); // a falha fica em `failure`
@@ -161,17 +197,22 @@ export class PoseEngine {
         this.emit({ type: "warning", reason: `perda do dispositivo WebGPU não monitorada: ${message(err)}` });
       },
     );
+    // Registrado depois do tratador acima: quando a inferência presa é encerrada, `switching` já existe.
+    this.lostSignal = loss.then(
+      (reason) => Promise.reject(new Error(`dispositivo WebGPU perdido durante a inferência: ${reason}`)),
+      () => new Promise<never>(() => undefined),
+    );
+    this.lostSignal.catch(() => undefined);
   }
 
   private async onDeviceLost(reason: string): Promise<void> {
     this.emit({ type: "device-lost", reason });
     const old = this.session;
     this.session = null;
-    try {
-      await old?.release();
-    } catch {
-      // A sessão de um dispositivo perdido pode não liberar; o que importa é abrir a da CPU.
-    }
+    // Sem esperar: a liberação da sessão de um dispositivo perdido pode ficar presa ou falhar.
+    void Promise.resolve()
+      .then(() => old?.release())
+      .catch(() => undefined);
     this.reason = `dispositivo WebGPU perdido: ${reason}`;
     this.emit({ type: "fallback", from: "webgpu", to: "cpu", reason: this.reason });
     await this.openCpu();
@@ -179,12 +220,26 @@ export class PoseEngine {
 
   private model(): PoseModel {
     const { identity, rect = true } = this.options;
+    const gpu = this.gpu;
+    const gpuParams =
+      gpu === null
+        ? {}
+        : { gpu_preference: gpu.preference, gpu: [gpu.vendor, gpu.architecture].filter((s) => s !== "").join("/") };
     return {
       name: identity.name,
       weights_sha256: identity.weightsSha256,
       runtime: this.currentMode,
       precision: "fp32",
-      params: { ...identity.params, format: "onnx", imgsz: IMGSZ, conf: CONF, iou: IOU, max_det: MAX_DET, rect },
+      params: {
+        ...identity.params,
+        format: "onnx",
+        imgsz: IMGSZ,
+        conf: CONF,
+        iou: IOU,
+        max_det: MAX_DET,
+        rect,
+        ...gpuParams,
+      },
     };
   }
 
@@ -210,7 +265,8 @@ export class PoseEngine {
     const t1 = performance.now();
     let out: RunOutput;
     try {
-      out = await session.run(tensor, geo.inH, geo.inW);
+      const run = session.run(tensor, geo.inH, geo.inW);
+      out = await (mode === "webgpu" && this.lostSignal !== null ? Promise.race([run, this.lostSignal]) : run);
     } catch (err) {
       throw new EngineError(`falha na inferência (${mode}): ${message(err)}`);
     }
@@ -229,6 +285,18 @@ export class PoseEngine {
       mode,
       timings: { preprocessMs: t1 - t0, inferenceMs: t2 - t1, postprocessMs: t3 - t2 },
     };
+  }
+
+  /**
+   * Só diagnóstico: destrói o dispositivo WebGPU de propósito. O motor reage como numa perda real
+   * (`device-lost`, `fallback` e CPU no quadro seguinte).
+   */
+  async simulateDeviceLoss(): Promise<void> {
+    if (this.disposed || this.failure !== null) throw new EngineError("motor indisponível");
+    if (this.currentMode !== "webgpu") throw new EngineError("só é possível simular a perda no modo WebGPU");
+    const runtime = this.options.runtime;
+    if (runtime.destroyDevice === undefined) throw new EngineError("o runtime não oferece a simulação de perda");
+    await runtime.destroyDevice();
   }
 
   async dispose(): Promise<void> {

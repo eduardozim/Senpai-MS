@@ -254,3 +254,25 @@ npm run check
   ```
 - **Teste com o modelo real:** só roda se a referência local existir. Para gerá-la, use `make_ts_fixtures.py --with-model`. Ela fica em `packages/browser-engine/tests/fixtures/local/`, fora do Git. O teste roda o `.onnx` em CPU (WebAssembly) no Node e compara com o ONNX em Python.
 - **Scripts de instalação:** use sempre `--ignore-scripts`. Os testes passam sem eles; os dois pacotes que têm script estão em `docs/F04-poc-navegador.md`.
+
+### Página da POC (F04-04)
+
+Só para desenvolvimento e só na máquina local: nem a página nem o modelo são publicados (decisão D3).
+
+```
+npm run poc
+```
+
+1. Abra `http://127.0.0.1:5173` no Chrome. O painel deve mostrar isolamento entre origens `true`.
+2. Escolha `models/pose/yolo26/yolo26n-pose.onnx`. A página confere o SHA-256 contra o manifesto antes de abrir o modelo.
+3. Escolha o modo, a GPU preferida e as fontes (imagem, vídeo ou webcam). O botão de exportar gera o JSON das medições.
+4. Guarde os JSONs fora do repositório: eles têm os pontos do corpo de quem aparece na webcam.
+
+- **Build:** `npm run poc:build` gera `dist/poc/`, que fica fora do Git.
+- **Notebook com duas GPUs:** o Chrome pode usar a GPU integrada mesmo com a opção "alto desempenho". Para usar a dedicada:
+  1. Abra Configurações → Sistema → Tela → **Elementos gráficos** (em algumas versões, "Gráficos").
+  2. Em "Opções personalizadas para aplicativos", adicione `C:\Program Files\Google\Chrome\Application\chrome.exe`.
+  3. Em Opções, escolha **Alto desempenho** e salve.
+  4. Feche o Chrome por completo e abra de novo. Em `chrome://gpu`, a placa em uso aparece como ACTIVE, e na página a linha "GPU usada" deve mostrar `nvidia`.
+
+  Outra forma: Painel de Controle da NVIDIA → Gerenciar as configurações 3D → Configurações de programa → `chrome.exe` → Processador NVIDIA de alto desempenho. Deixe o notebook na tomada.

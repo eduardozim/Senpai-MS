@@ -323,6 +323,20 @@
       "problema": "O ONNX do YOLO26 foi exportado e validado em Python (F04-02, PR #70), mas não havia código que rodasse o modelo no navegador com o mesmo pré e pós-processamento.",
       "evidencia": "Plano da F04 (docs/F04-poc-navegador.md); decisão D4 de 2026-12-11 (redimensionamento igual ao do OpenCV).",
       "proposta": "packages/browser-engine em TypeScript num Web Worker: letterbox, redimensionamento, tensor, NMS, decode e pose.v1 iguais a onnx_pose.py; ONNX Runtime Web com WebGPU e fallback para CPU (WebAssembly), com modo, motivo e perda do dispositivo informados; Vitest com cobertura de 80% ou mais e casos gerados por tools/model/make_ts_fixtures.py."
+    },
+    {
+      "id": "F04-04", "title": "[F04-04] Página da POC do motor de pose no navegador",
+      "labels": ["tipo:melhoria", "fase:F04+"],
+      "problema": "O motor do navegador (F04-03, PR #72) só tinha sido testado no Node, com WebAssembly. Faltava rodá-lo no navegador, com WebGPU, imagem, vídeo e webcam, e ver modo, GPU, FPS e latência.",
+      "evidencia": "Plano da F04 (docs/F04-poc-navegador.md); rodadas do responsável no Chrome em 2026-12-11 (JSONs fora do Git).",
+      "proposta": "Página só local em packages/browser-engine/poc/: conferência do SHA-256 do modelo, escolha do modo e da GPU, painel de medições por fonte e modo, simulação da perda do dispositivo e exportação em JSON sem imagens. Correções no motor: escolha da GPU e perda do dispositivo durante a inferência."
+    },
+    {
+      "id": "BENCH-CLIENTE", "title": "[BENCH-CLIENTE] Benchmark de capacidade no equipamento do cliente",
+      "labels": ["tipo:melhoria", "tipo:decisao", "fase:F04+"],
+      "problema": "A inferência roda no navegador do cliente (ADR 0006), e o desempenho depende da GPU que o navegador entrega. Na POC (F04-04, #73), o notebook de teste tem uma AMD integrada e uma RTX 4050; sem pedir a GPU, o WebGPU usou a AMD (64 ms de inferência p50). A página não consegue listar as GPUs: só pede alto desempenho ou baixo consumo, e o navegador e o sistema operacional decidem.",
+      "evidencia": "JSON exportado da POC em 2026-12-11 (adaptador amd/rdna-3); documentação do ONNX Runtime Web 1.31.1 (env.webgpu.adapter e GPUDevice.adapterInfo); pedido do responsável em 2026-12-11.",
+      "proposta": "Teste curto no navegador do cliente, com imagens sintéticas (sem câmera e sem envio de dados): detectar os modos disponíveis (WebGPU com alto desempenho e com baixo consumo, e CPU); medir aquecimento, inferência p50/p95 e FPS sustentado em cada um; escolher o modo e a GPU mais rápidos; informar se o equipamento atende análise ao vivo ou só vídeo gravado, com orientação (por exemplo, Chrome em alto desempenho nas configurações de gráficos do Windows). Depende de decisão do responsável: o desempenho mínimo para análise ao vivo e para vídeo gravado. Vem depois do F04 (o F04-05 mede só a máquina de desenvolvimento)."
     }
   ]
 }

@@ -37,6 +37,7 @@ const ortMock = vi.hoisted(() => {
       get device() {
         return state.device;
       },
+      adapter: undefined as unknown,
     },
   };
   return { state, Tensor, InferenceSession, env };
@@ -55,6 +56,7 @@ beforeEach(() => {
   ortMock.state.released = 0;
   ortMock.state.device = undefined;
   ortMock.state.output = undefined;
+  ortMock.env.webgpu.adapter = undefined;
 });
 
 describe("disponibilidade do WebGPU", () => {
@@ -133,5 +135,64 @@ describe("perda do dispositivo", () => {
 
   it("dispositivo não exposto é erro", async () => {
     await expect(createOrtRuntime().watchDeviceLoss()).rejects.toThrow(/não expôs/);
+  });
+});
+
+describe("diagnóstico", () => {
+  it("nível de log no ambiente e na sessão", async () => {
+    const rt = createOrtRuntime({ logLevel: "verbose" });
+    expect((ortMock.env as { logLevel?: string }).logLevel).toBe("verbose");
+    await rt.createSession(new Uint8Array(1), "webgpu");
+    expect(ortMock.state.created[0].options).toEqual({ executionProviders: ["webgpu"], logSeverityLevel: 0 });
+  });
+
+  it("destrói o dispositivo exposto pelo ONNX Runtime", async () => {
+    const destroy = vi.fn();
+    ortMock.state.device = Promise.resolve({ destroy });
+    await createOrtRuntime().destroyDevice?.();
+    expect(destroy).toHaveBeenCalledOnce();
+  });
+
+  it("sem dispositivo não há o que destruir", async () => {
+    await expect(createOrtRuntime().destroyDevice?.()).rejects.toThrow(/não expôs/);
+  });
+});
+
+describe("escolha de GPU", () => {
+  const adapter = { info: { vendor: "amd", architecture: "rdna-3", device: "", description: "Radeon" } };
+
+  it("pede alto desempenho por padrão e entrega o adaptador ao ONNX Runtime", async () => {
+    const requestAdapter = vi.fn(() => Promise.resolve(adapter));
+    const rt = createOrtRuntime({}, { requestAdapter });
+    expect(await rt.webgpuUnavailableReason()).toBeNull();
+    expect(requestAdapter).toHaveBeenCalledWith({ powerPreference: "high-performance" });
+    expect(ortMock.env.webgpu.adapter).toBe(adapter);
+  });
+
+  it("baixo consumo e padrão do navegador", async () => {
+    const requestAdapter = vi.fn(() => Promise.resolve(adapter));
+    await createOrtRuntime({ gpuPreference: "low-power" }, { requestAdapter }).webgpuUnavailableReason();
+    await createOrtRuntime({ gpuPreference: "default" }, { requestAdapter }).webgpuUnavailableReason();
+    expect(requestAdapter.mock.calls).toEqual([[{ powerPreference: "low-power" }], [undefined]]);
+  });
+
+  it("sem adaptador nada é entregue", async () => {
+    await createOrtRuntime({}, { requestAdapter: () => Promise.resolve(null) }).webgpuUnavailableReason();
+    expect(ortMock.env.webgpu.adapter).toBeUndefined();
+  });
+
+  it("GPU usada: a do dispositivo, senão a do adaptador pedido", async () => {
+    const rt = createOrtRuntime({ gpuPreference: "low-power" }, { requestAdapter: () => Promise.resolve(adapter) });
+    expect(await rt.gpuInfo?.()).toBeNull();
+    await rt.webgpuUnavailableReason();
+    expect(await rt.gpuInfo?.()).toEqual({ preference: "low-power", ...adapter.info });
+    ortMock.state.device = Promise.resolve({ adapterInfo: { vendor: "nvidia" } });
+    expect(await rt.gpuInfo?.()).toEqual({
+      preference: "low-power",
+      vendor: "nvidia",
+      architecture: "",
+      device: "",
+      description: "",
+    });
   });
 });

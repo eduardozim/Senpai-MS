@@ -47,7 +47,7 @@ describe("handler do worker", () => {
     await handle(infer(7));
     await handle({ type: "dispose" });
     expect(out.map((m) => m.type)).toEqual(["event", "ready", "result", "disposed"]);
-    expect(out[1]).toEqual({ type: "ready", mode: "cpu", fallbackReason: "sem WebGPU" });
+    expect(out[1]).toEqual({ type: "ready", mode: "cpu", fallbackReason: "sem WebGPU", gpu: null });
     expect(out[2]).toMatchObject({ type: "result", id: 7, result: { mode: "cpu" } });
   });
 
@@ -63,7 +63,7 @@ describe("handler do worker", () => {
     await handle(infer(2));
     expect(out).toEqual([
       { type: "error", id: 1, message: "motor não iniciado" },
-      { type: "ready", mode: "cpu", fallbackReason: null },
+      { type: "ready", mode: "cpu", fallbackReason: null, gpu: null },
       { type: "error", id: null, message: "motor já iniciado" },
       { type: "error", id: 2, message: "falha na inferência (cpu): falhou" },
     ]);
@@ -107,7 +107,7 @@ describe("cliente do worker", () => {
     const worker = fakeWorker(runtime({ webgpu: false }));
     const client = new PoseWorkerClient(worker, (e) => events.push(e));
     const model = new ArrayBuffer(1);
-    expect(await client.start({ model, identity })).toEqual({ mode: "cpu", fallbackReason: "sem WebGPU" });
+    expect(await client.start({ model, identity })).toEqual({ mode: "cpu", fallbackReason: "sem WebGPU", gpu: null });
     expect(events).toEqual([{ type: "fallback", from: "webgpu", to: "cpu", reason: "sem WebGPU" }]);
     const pixels = new ArrayBuffer(4 * 4 * 4);
     const result = await client.infer({ pixels, width: 4, height: 4, sourceId: "s", frameIndex: 0, timestampMs: 0 });
@@ -138,7 +138,7 @@ describe("cliente do worker", () => {
     };
     const first = client.start({ model: new ArrayBuffer(1), identity });
     await expect(client.start({ model: new ArrayBuffer(1), identity })).rejects.toThrow(/em andamento/);
-    deliver({ type: "ready", mode: "webgpu", fallbackReason: null });
+    deliver({ type: "ready", mode: "webgpu", fallbackReason: null, gpu: null });
     await first;
     const pending = client.infer({
       pixels: new ArrayBuffer(64),
@@ -153,5 +153,32 @@ describe("cliente do worker", () => {
     await closing;
     await expect(pending).rejects.toThrow("motor encerrado");
     expect(posted.map((m) => m.type)).toEqual(["init", "infer", "dispose"]);
+  });
+});
+
+describe("diagnóstico pelo worker", () => {
+  const withDestroy = (rt: Runtime, ok: boolean): Runtime => ({
+    ...rt,
+    destroyDevice: () => (ok ? Promise.resolve() : Promise.reject(new Error("sem dispositivo"))),
+  });
+
+  it("simula a perda e informa o resultado", async () => {
+    const client = new PoseWorkerClient(fakeWorker(withDestroy(runtime(), true)));
+    await expect(client.simulateDeviceLoss()).rejects.toThrow("motor não iniciado");
+    await client.start({ model: new ArrayBuffer(1), identity });
+    await expect(client.simulateDeviceLoss()).resolves.toBe("dispositivo WebGPU destruído");
+  });
+
+  it("erro do runtime volta como recusa", async () => {
+    const client = new PoseWorkerClient(fakeWorker(withDestroy(runtime(), false)));
+    await client.start({ model: new ArrayBuffer(1), identity });
+    await expect(client.simulateDeviceLoss()).rejects.toThrow("sem dispositivo");
+  });
+
+  it("um diagnóstico por vez", async () => {
+    const worker: WorkerLike = { onmessage: null, postMessage: () => undefined, terminate: () => undefined };
+    const client = new PoseWorkerClient(worker);
+    void client.simulateDeviceLoss();
+    await expect(client.simulateDeviceLoss()).rejects.toThrow(/em andamento/);
   });
 });

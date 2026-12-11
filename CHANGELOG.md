@@ -7,8 +7,19 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ## [Não publicado]
 
+### Corrigido
+
+- **Perda do dispositivo WebGPU durante a inferência (F04-04, #73):** a inferência em andamento falha com o motivo, e o motor passa para a CPU no quadro seguinte. Antes, ela podia nunca terminar, e a CPU não processava nenhum quadro.
+
 ### Adicionado
 
+- **Página da POC (F04-04, #73):** `packages/browser-engine/poc/`, só para desenvolvimento e só local:
+  - imagem, vídeo e webcam, com o esqueleto sobre o quadro;
+  - painel com modo, GPU usada, FPS, captura, latências p50/p95, tamanho do `pose.v1` e descartes, por fonte e por modo;
+  - exportação em JSON (`senpai.poc-report.v1`), sem imagens e com nomes genéricos de fonte;
+  - botão de diagnóstico que simula a perda do dispositivo WebGPU;
+  - Vite 8.4.2 como dependência de desenvolvimento.
+- **Escolha da GPU no motor (F04-04, #73):** preferência de GPU (`gpuPreference`, padrão alto desempenho), adaptador passado ao ONNX Runtime e GPU usada informada no `ready` e nos parâmetros do `pose.v1`.
 - **Motor de pose no navegador (F04-03, #71):** `packages/browser-engine` em TypeScript, com ONNX Runtime Web 1.31.1:
   - WebGPU com fallback para CPU (WebAssembly), informando o modo e o motivo, e tratamento da perda do dispositivo;
   - pré e pós-processamento iguais a `onnx_pose.py`, com redimensionamento igual ao do OpenCV (decisão D4);
