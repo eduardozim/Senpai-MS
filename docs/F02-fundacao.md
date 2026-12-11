@@ -16,8 +16,8 @@ Decisões do ambiente: [ADR 0005](adr/0005-ambiente-local-de-conteineres.md).
 | F02-01 | Registro do ambiente: ADR 0005, SETUP e evidências | concluída (PR #58) |
 | F02-02 | Lockfile para Linux e imagem do motor de IA, com teste rápido do YOLO26 em modo estrito | concluída (PR #60) |
 | F02-03 | Docker Compose com os perfis Core, AI e Full | concluída (PR #61) |
-| F02-04 | Kubernetes: manifests, volume do modelo e job de teste | em revisão; GPU no Kubernetes fora do escopo (E12, ADR 0006) |
-| F02-05 | CI no GitHub Actions: ruff, mypy e testes sem GPU | proposta pendente |
+| F02-04 | Kubernetes: manifests, volume do modelo e job de teste | concluída (PR #62); GPU no Kubernetes fora do escopo (E12, ADR 0006) |
+| F02-05 | CI no GitHub Actions: ruff, mypy e testes sem GPU | em revisão |
 | F02-06 | Ambientes, modelo de variáveis sem segredos, plano de capacidade, relatório e aceite | proposta pendente |
 
 Cada etapa tem proposta e aprovação próprias.
@@ -109,3 +109,24 @@ Os manifests ficam em `infrastructure/kubernetes/`. Rodam no Kubernetes do Docke
 | E12 | A GPU não chega aos pods do Kubernetes do Docker Desktop no WSL. Mesmo com o runtime padrão `nvidia`, o driver não é injetado no pod, e o plugin da NVIDIA não encontra a NVML. A GPU funciona no Docker e no Compose. **Fora do escopo** pela decisão do responsável de 2026-12-11: a inferência roda só no navegador (ADR 0006). O plugin e o Job de GPU saíram do repositório; a evidência acima fica como registro |
 | E13 | O D: do Windows não aparece no nó do Kubernetes por `hostPath`. | Pesos copiados para um volume do cluster |
 | E14 | As imagens não estão em registro: os Jobs usam `imagePullPolicy: Never` e dependem do build local. | Registro de imagens fica para a F06/F07 |
+
+## CI no GitHub Actions (F02-05, observado em 2026-12-11)
+
+O workflow é `.github/workflows/ci.yml` e roda em cada PR e em cada push no `main`. Veja a seção 9 do SETUP.
+
+| Verificação | Resultado |
+|---|---|
+| Medição local antes do CI, num ambiente temporário só com o lockfile de CI (sem torch) | ruff e mypy sem problemas; kendo-rules 97, schemas 89, video-engine 47, ai-engine 370 aprovados; cobertura de 100%, 100%, 100% e 88% |
+| mypy do ai-engine no Windows, com o torch instalado, depois do ajuste | sem problemas (35 arquivos) |
+| Primeira execução no GitHub Actions (PR #65, execução 48781544119, ubuntu-24.04, Python 3.11.9) | aprovada em 2 min 28 s |
+| Instalação | 23 pacotes do lockfile com hashes e os 4 pacotes do repositório; `pip check` sem conflitos |
+| ruff e mypy | sem problemas nos quatro pacotes |
+| Testes | kendo-rules 97 (100%), schemas 89 (100%), video-engine 47 (100%), ai-engine 370 (87,56%) aprovados. Mínimo de 80% atingido em todos |
+
+## Achados do CI
+
+| # | Achado | Situação |
+|---|---|---|
+| E15 | Os pacotes exigem `setuptools>=68` para o build, e o Python 3.11 traz uma versão anterior. | `setuptools==78.1.0` entra no lockfile de CI, a mesma versão do ambiente de referência |
+| E16 | No CI, sem os testes contra o legado, a cobertura do ai-engine é de 87,56%; os 100% exigidos no `pyproject` dependem da suíte completa. | O CI exige 80% (regra do projeto). Os 100% continuam medidos no Windows |
+| E17 | O CI não exige aprovação para o merge: o `main` não tem regra de proteção. | Proposta à parte, depois do aceite desta etapa |

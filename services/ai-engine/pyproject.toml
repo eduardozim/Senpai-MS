@@ -64,5 +64,6 @@ mypy_path = [
 ]
 
 [[tool.mypy.overrides]]
-module = ["scipy", "scipy.*", "jsonschema", "jsonschema.*"]
+# torch e ultralytics: só no CI, onde não são instalados (ADR 0006); com eles instalados, os tipos continuam conferidos.
+module = ["scipy", "scipy.*", "jsonschema", "jsonschema.*", "torch", "torch.*", "ultralytics", "ultralytics.*"]
 ignore_missing_imports = true

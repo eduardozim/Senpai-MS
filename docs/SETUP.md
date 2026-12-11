@@ -198,3 +198,19 @@ kubectl delete namespace senpai-dev                          # remove tudo, incl
 
 - **GPU:** o Kubernetes não usa GPU: a inferência roda só no navegador (ADR 0006). No Docker Desktop com WSL, a GPU nem chega aos pods (achado E12 em `docs/F02-fundacao.md`).
 - **Pesos:** o D: não é visível ao cluster. A cópia vai para um volume local do Docker Desktop. O SHA-256 é conferido na carga do modelo.
+
+## 9. CI (GitHub Actions)
+
+O workflow é `.github/workflows/ci.yml`. Roda em cada PR e em cada push no `main`, sem custo, porque o repositório é público.
+
+- **Ambiente:** `ubuntu-24.04` e Python 3.11.9; ações fixadas por SHA; permissão só de leitura.
+- **Dependências:** `requirements/ci-py311-linux.txt`, com hashes. Não inclui torch nem ultralytics (ADR 0006).
+- **Passos:** `ruff check .` e `mypy` em cada pacote; depois o pytest um pacote por vez, sem a marca `legacy`. No ai-engine também sem a marca `gpu`.
+- **Cobertura:** mínimo de 80% no CI. Os 100% do `pyproject` continuam valendo para a suíte completa no Windows (seção 3).
+- **O que o CI não roda:** os testes contra o legado e os testes com GPU. Eles continuam rodando no Windows.
+- **Para gerar o lockfile de novo** (na raiz, depois de uma mudança aprovada):
+  ```
+  uv pip compile requirements\ci.in -c requirements\baseline-py311-win-cu126.txt ^
+      --python-version 3.11 --python-platform x86_64-manylinux_2_28 --native-tls ^
+      --index-url https://pypi.org/simple --generate-hashes --no-header -o requirements\ci-py311-linux.txt
+  ```
