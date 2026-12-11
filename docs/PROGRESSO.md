@@ -113,5 +113,5 @@ Itens fora do escopo da F03, registrados para desenvolvimento futuro. Cada um pr
 - **F04-03:** incorporada (PR #72, merge `c7af77d`); #71 fechada. Motor do navegador com redimensionamento igual ao do OpenCV (D4, aprovada em 2026-12-11); em CPU, igual ao ONNX em Python (até 0,0003 px).
 - **F04-04:** incorporada (PR #75, merge `9ef81ab`); #73 fechada. Achados Q1 a Q7 em [F04-poc-navegador.md](F04-poc-navegador.md).
 - **F04-05 em andamento:** branch `feat/f04-bench`, issue #76. Decisões D5 a D8 aprovadas em 2026-12-11. Parte A (página de benchmark e `compare_browser.py`) em revisão.
-- **Pendência encontrada:** o teste `test_versioned_reference_is_up_to_date` de `tools/model` falha desde a F04-03: o `reference.json` versionado tem o mesmo conteúdo do gerador, mas outra formatação. O CI não roda `tools/model` (P5). A correção espera aprovação.
+- **Correção na F04-05:** o teste `test_versioned_reference_is_up_to_date` de `tools/model` falhava desde a F04-03: o `reference.json` versionado tinha o mesmo conteúdo do gerador, mas outra formatação. O arquivo foi gerado de novo, sem mudar nenhum caso (aprovado em 2026-12-11). O CI não roda `tools/model` (P5).
 - **Próxima alteração proposta:** Parte B da F04-05 (rodadas do responsável em Chrome, Edge e Firefox) e, depois, a Parte C (análise e documentação).
