@@ -20,9 +20,9 @@ Os dois atendem vídeo gravado, streaming e tempo real. O público são kendocas
 
 A versão original é um aplicativo **Streamlit** (v0.4.2.0) que roda numa única máquina. O objetivo é transformá-lo, de forma incremental, numa plataforma web **multi-tenant** (um dojo por kendoca), preparada para AWS e portável para outras nuvens. Os requisitos estão em [PRODUCT_REQUIREMENTS.md](../PRODUCT_REQUIREMENTS.md). Em resumo:
 
-- **Frontend:** React/TypeScript, temas do sistema operacional e PT/EN/JA. A inferência roda no navegador via WebGPU quando possível.
+- **Frontend:** React/TypeScript, temas do sistema operacional e PT/EN/JA. A inferência de pose roda só no navegador: WebGPU quando disponível, senão CPU (WebAssembly), com o modo indicado na tela (ADR 0006).
 - **Backend:** FastAPI + PostgreSQL. Vídeos e keypoints ficam em storage de objetos (MinIO local, S3 na nuvem).
-- **Motor de IA:** desacoplado, com YOLO26 Pose em CUDA no servidor, regras de Kendo versionadas, rastreamento e fusão de até quatro câmeras.
+- **Motor de IA:** desacoplado. A pose YOLO26 roda no navegador; o backend recebe só os pontos e aplica as regras de Kendo versionadas, o rastreamento e a fusão de até quatro câmeras (ADR 0006).
 - **SaaS:** MFA, papéis, privacidade por padrão, freemium com quotas.
 - **Operação:** Docker Compose, Kubernetes local e Terraform/AWS.
 
@@ -48,7 +48,8 @@ A migração segue 13 fases (F00–F12), cada uma com gate de aceite ([ROADMAP.m
    - Confiança de keypoint não é qualidade técnica nem Ippon (ADR 0001, PR-07).
 2. **Sem fallback silencioso.**
    - O modelo de pose é conferido por hash e por arquitetura.
-   - Sem CUDA, o sistema falha de forma explícita, em vez de trocar de modelo ou de hardware.
+   - Sem CUDA, o carregador de referência atual falha de forma explícita, em vez de trocar de modelo ou de hardware.
+   - No produto, o fallback do WebGPU para a CPU é aprovado (ADR 0006) e sempre fica visível na tela.
 3. **Legado como oráculo.**
    - Cada regra portada tem um teste diferencial contra o código legado.
    - Mudanças de regra só entram por decisão aprovada (ADR).

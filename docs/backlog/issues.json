@@ -302,6 +302,13 @@
       "problema": "A F02 pede Compose e Kubernetes comprovados, GPU validada (ou bloqueio explícito) e build e testes reproduzíveis (AC-08/10).",
       "evidencia": "docs/F02-fundacao.md (etapas F02-02 a F02-06).",
       "proposta": "Imagem do motor, Compose com perfis, GPU no Kubernetes, CI, ambientes e aceite; cada etapa com aprovação própria."
+    },
+    {
+      "id": "ADR-0006", "title": "[ADR-0006] Inferência só no navegador: WebGPU com fallback para CPU",
+      "labels": ["tipo:decisao", "fase:F04+", "infra"],
+      "problema": "O kit (PR-02, PR-09, TECH_STACK e AC-02/06/08) prevê WebGPU no navegador e CUDA no servidor, com GPU em Docker e Kubernetes, e proíbe fallback para CPU não aprovado. Em 2026-12-11 o responsável decidiu manter a inferência só no navegador.",
+      "evidencia": "Decisão do responsável em 2026-12-11; achado E12 em docs/F02-fundacao.md (GPU não chega aos pods do Kubernetes do Docker Desktop no WSL).",
+      "proposta": "Registrar o ADR 0006: pose só no navegador (WebGPU, fallback para CPU por WebAssembly); sem inferência no servidor; gateway só repassa RTSP/OBS via WebRTC; regras de Kendo no backend recebendo só os pontos; equivalência legado × WebGPU × CPU. Remoção de código CUDA só com proposta própria, depois da F04."
     }
   ]
 }
