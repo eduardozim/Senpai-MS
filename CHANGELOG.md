@@ -9,6 +9,7 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Adicionado
 
+- **YOLO26 em ONNX (F04-02, #68):** `tools/model/` com exportação (`export_onnx.py`), pré e pós-processamento de referência com letterbox de retângulo mínimo e NMS (`onnx_pose.py`, 51 testes) e comparação com o PyTorch em CPU (`compare_onnx.py`). O `.onnx`, com entrada dinâmica e cabeça tradicional, fica fora do Git, registrado no bloco `exports.onnx` do manifesto. Lockfile do `.venv-baseline` com `onnx`, `onnxruntime` e `onnxslim` (114 pacotes).
 - **Plano da F04** (#68): `docs/F04-poc-navegador.md`, com etapas, protocolos de equivalência e benchmark, matriz de compatibilidade e as decisões D1 a D3 (referência no PyTorch em CPU, dados de teste e POC só local por causa da licença).
 - **Aceite da F02** (2026-12-11): registrado no relatório e no PROGRESSO; #59 fechada.
 - **Ambientes e relatório da F02 (F02-06):** ADR 0007 (ambientes e segredos), `.env.example` sem segredos e `docs/F02-relatorio-aceite.md`, com relatório de GPU e plano de capacidade. O `main` passa a exigir o check do CI no merge.

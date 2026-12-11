@@ -222,3 +222,18 @@ O modelo é o `.env.example`, na raiz, e as regras estão no ADR 0007.
 - **Segredos:** o arquivo não tem segredos. Um `.env` local é ignorado pelo Git.
 - **Variáveis em uso:** `SENPAI_MODEL_MANIFEST`, `YOLO_CONFIG_DIR` e `YOLO_OFFLINE`. A imagem do motor já as define.
 - **Variáveis das próximas fases:** banco e armazenamento aparecem só como comentário, sem valor. Cada uma entra de fato junto com o código que a lê.
+
+## 11. Modelo em ONNX (F04)
+
+Os comandos são rodados na raiz, no `.venv-baseline`. Não baixam nada e não instalam nada.
+
+```
+.venv-baseline\Scripts\python.exe tools\model\export_onnx.py
+.venv-baseline\Scripts\python.exe tools\model\compare_onnx.py --out <pasta fora do repositório>
+.venv-baseline\Scripts\python.exe -m pytest tools\model\tests -p no:cacheprovider -q --rootdir tools\model
+```
+
+- **Exportação:** confere os pesos (SHA-256 e arquitetura) e grava `models/pose/yolo26/yolo26n-pose.onnx`, fora do Git. O bloco `exports.onnx` do `manifest.json` guarda o SHA-256, os parâmetros, as versões e os operadores.
+- **Comparação:** roda o PyTorch em CPU e o ONNX nos mesmos quadros e para (código 1) se a fidelidade da exportação falhar.
+- **Cabeça e entrada:** a exportação usa a cabeça tradicional, com NMS fora do grafo, e entrada dinâmica, com o mesmo letterbox de retângulo mínimo do `ai-engine`. Não use `nms=False` nem entrada fixa: os dois mudam a pose (achados P1 e P3 em `docs/F04-poc-navegador.md`).
+- **Nova exportação:** o `.onnx` pode não sair igual bit a bit. Depois de exportar de novo, rode a comparação antes de usar o arquivo.
