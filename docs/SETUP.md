@@ -178,3 +178,23 @@ docker compose -f $F --profile ai --profile test down        # remove a rede cri
 - **Modelo:** `models/pose/yolo26` é montado como volume somente leitura. Nenhuma variável secreta é usada.
 - **Healthcheck:** ainda não há serviço contínuo. O teste rápido faz esse papel até a API da F06.
 - **Build:** `docker compose ... build` gera as mesmas imagens da seção 6.
+
+## 8. Kubernetes local
+
+Os manifests ficam em `infrastructure/kubernetes/`. Os comandos são rodados no Ubuntu, na raiz do repositório, com `KUBECONFIG=/mnt/c/Users/<usuário>/.kube/config`. As imagens da seção 6 precisam estar construídas: o cluster usa o mesmo Docker e não baixa imagens (`imagePullPolicy: Never`).
+
+```
+K=infrastructure/kubernetes
+M=models/pose/yolo26
+kubectl apply -f $K/namespace.yaml -f $K/model-pvc.yaml
+kubectl -n senpai-dev wait --for=condition=Ready pod/model-loader --timeout=120s
+kubectl -n senpai-dev cp $M/manifest.json   model-loader:/model/manifest.json
+kubectl -n senpai-dev cp $M/yolo26n-pose.pt model-loader:/model/yolo26n-pose.pt
+kubectl -n senpai-dev delete pod model-loader
+kubectl apply -f $K/job-tests-cpu.yaml                       # suíte sem GPU e sem legado
+kubectl -n senpai-dev logs -f job/ai-engine-tests-cpu
+kubectl delete namespace senpai-dev                          # remove tudo, inclusive os pesos copiados
+```
+
+- **GPU:** o Kubernetes não usa GPU: a inferência roda só no navegador (ADR 0006). No Docker Desktop com WSL, a GPU nem chega aos pods (achado E12 em `docs/F02-fundacao.md`).
+- **Pesos:** o D: não é visível ao cluster. A cópia vai para um volume local do Docker Desktop. O SHA-256 é conferido na carga do modelo.
