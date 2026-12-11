@@ -316,6 +316,13 @@
       "problema": "O ADR 0006 define a pose só no navegador (WebGPU e, sem ele, CPU por WebAssembly), mas exportação para ONNX, operadores, pré e pós-processamento, precisão, desempenho e compatibilidade não foram validados. O gate AC-02/06/08 exige equivalência e desempenho medidos e limitações explícitas.",
       "evidencia": "prompts/04_FASE_POC_HIBRIDO.md; ADR 0006; docs/F04-poc-navegador.md (plano e decisões D1 a D3 de 2026-12-11).",
       "proposta": "Etapas F04-01 a F04-06 com aprovação própria: plano; exportação ONNX verificada contra PyTorch em CPU; packages/browser-engine com WebGPU e fallback WebAssembly; página da POC; benchmark, equivalência e matriz; ADR 0008, CI de Node, relatório e aceite. POC só local: lançamento depende da licença do modelo (#5)."
+    },
+    {
+      "id": "F04-03", "title": "[F04-03] Motor de pose no navegador (packages/browser-engine)",
+      "labels": ["tipo:melhoria", "fase:F04+"],
+      "problema": "O ONNX do YOLO26 foi exportado e validado em Python (F04-02, PR #70), mas não havia código que rodasse o modelo no navegador com o mesmo pré e pós-processamento.",
+      "evidencia": "Plano da F04 (docs/F04-poc-navegador.md); decisão D4 de 2026-12-11 (redimensionamento igual ao do OpenCV).",
+      "proposta": "packages/browser-engine em TypeScript num Web Worker: letterbox, redimensionamento, tensor, NMS, decode e pose.v1 iguais a onnx_pose.py; ONNX Runtime Web com WebGPU e fallback para CPU (WebAssembly), com modo, motivo e perda do dispositivo informados; Vitest com cobertura de 80% ou mais e casos gerados por tools/model/make_ts_fixtures.py."
     }
   ]
 }

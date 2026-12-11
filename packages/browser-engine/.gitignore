@@ -1,0 +1,2 @@
+# Referência local do modelo (quadros RGBA e pose do ONNX): só na máquina, nunca no Git (decisão D3).
+tests/fixtures/local/
