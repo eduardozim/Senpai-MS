@@ -44,5 +44,5 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | AF-SK | [#54](https://github.com/eduardozim/Senpai-MS/issues/54) | Achados preservados do Sonkyō e da leitura de tempos (K5, K10, L4) | tipo:decisao, fase:F04+, regra-kendo | open |
 | AF-MM | [#55](https://github.com/eduardozim/Senpai-MS/issues/55) | Achados preservados da avaliação multimodal e da câmera (M6, L1, L2) | tipo:decisao, fase:F04+, regra-kendo | open |
 | AF-DG | [#56](https://github.com/eduardozim/Senpai-MS/issues/56) | Achados preservados do diagnóstico pedagógico do treino (D3, D6, D7) | tipo:decisao, fase:F04+, regra-kendo | open |
-| F02 | [#59](https://github.com/eduardozim/Senpai-MS/issues/59) | Fundação: imagem do motor, Compose, Kubernetes e CI | tipo:melhoria, infra, fase:F02 | open |
+| F02 | [#59](https://github.com/eduardozim/Senpai-MS/issues/59) | Fundação: imagem do motor, Compose, Kubernetes e CI | tipo:melhoria, infra, fase:F02 | closed |
 | ADR-0006 | [#63](https://github.com/eduardozim/Senpai-MS/issues/63) | Inferência só no navegador: WebGPU com fallback para CPU | tipo:decisao, fase:F04+, infra | closed |

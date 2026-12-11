@@ -2,7 +2,7 @@
 
 - **Data:** 2026-12-11
 - **Issues:** #6 (ambiente, fechada) e #59 (etapas F02-02 a F02-06)
-- **Situação:** aguarda a decisão do responsável
+- **Situação:** **aceita** pelo responsável em 2026-12-11, com as pendências da seção 8 transferidas (seção 12)
 
 Este relatório segue o "Modelo de aceite da fase" do [ROADMAP](ROADMAP.md). Neste documento:
 - **Observado** é o que foi executado e medido.
@@ -156,3 +156,15 @@ A F04, POC de pose no navegador. Pelo ADR 0006, ela passa a ser WebGPU com fallb
 - medir o desempenho com WebGPU e com CPU;
 - comparar com o legado e propor as tolerâncias;
 - verificar a licença do modelo para distribuição ao navegador.
+
+## 12. Decisão registrada (2026-12-11)
+
+O responsável deu o **aceite da F02** em 2026-12-11, depois do merge do PR #66 (`05daff2`).
+
+- **Pendências transferidas:**
+  - **F06:** contratos de API e eventos; healthchecks.
+  - **F06, F11 e F12:** testes concorrentes e política de admissão, métricas, alertas, restauração, Terraform e portabilidade (restante do AC-08).
+  - **Propostas próprias depois da F04 (ADR 0006):** remover o código CUDA do `ai-engine`, a imagem CUDA e a GPU do Compose.
+  - **Com autorização própria:** limpeza do cache de build do Docker (achado E7).
+- **Ações no GitHub:** a #59 foi fechada em 2026-12-11. A #6 já estava fechada desde a F02-01.
+- **Próxima fase proposta:** F04 (seção 11), com proposta e aprovação próprias.
