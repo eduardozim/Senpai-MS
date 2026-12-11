@@ -23,9 +23,9 @@ sha256sum models/pose/yolo26/yolo26n-pose.pt
 | Campo | Valor |
 |---|---|
 | Arquivo | `yolo26n-pose.onnx` (fora do Git) |
-| SHA-256 | `6fdcaca2737a7a5abf65b0cd47820be7d2d4eda003daaccb4e8c2220e5458044` |
-| Tamanho | 12.111.781 bytes |
-| Parâmetros | opset 17, entrada fixa 1x3x640x640, FP32, grafo simplificado, cabeça tradicional (NMS fora do grafo) |
+| SHA-256 | `548425b9ff54966223a70570dbde50a944d4ae00e67a1a7040e978b8dceadea8` |
+| Tamanho | 12.411.211 bytes |
+| Parâmetros | opset 17, entrada dinâmica (lado maior 640, múltiplo de 32, como o `ai-engine`), FP32, grafo simplificado, cabeça tradicional (NMS fora do grafo) |
 | Gerado por | `tools/model/export_onnx.py` (ver `docs/SETUP.md`, seção 11) |
 | Verificado em | 2026-12-11, contra o PyTorch em CPU (`tools/model/compare_onnx.py`) |
 

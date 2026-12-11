@@ -4,7 +4,8 @@ Uso (na raiz do repositório, no .venv-baseline):
     python tools/model/export_onnx.py [--manifest models/pose/yolo26/manifest.json] [--opset 17]
 
 - Confere os pesos pelo manifesto (SHA-256 e arquitetura), como o carregador estrito do ai-engine.
-- Exporta em CPU e FP32, com imgsz 640 fixo e grafo simplificado.
+- Exporta em CPU e FP32, com imgsz 640, grafo simplificado e entrada dinâmica (`dynamic=True`): o consumidor
+  usa o mesmo letterbox de retângulo mínimo do ai-engine (`rect=True`; decisão de 2026-12-11, achado P3).
 - Usa a cabeça tradicional, com NMS feito fora do grafo (`nms=None`, padrão do Ultralytics 8.4). É a mesma
   cabeça que o ai-engine e a baseline usam na predição. A cabeça sem NMS (`nms=False`) muda a pose e não foi
   aprovada (decisão de 2026-12-11, F04-02).
@@ -35,7 +36,7 @@ def export_params(opset: int) -> dict[str, Any]:
         "format": "onnx",
         "imgsz": IMGSZ,
         "opset": opset,
-        "dynamic": False,
+        "dynamic": True,
         "simplify": True,
         "device": "cpu",
     }

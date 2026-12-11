@@ -19,16 +19,32 @@ SHAPES = [(1080, 810), (810, 1080), (720, 1280), (480, 640), (640, 640), (1, 300
 # --- letterbox ---------------------------------------------------------------------------------------
 
 
-def test_letterbox_params_bus_portrait() -> None:
-    geo = op.letterbox_params(1080, 810)
+def test_letterbox_params_bus_portrait_square() -> None:
+    geo = op.letterbox_params(1080, 810, rect=False)
     assert (geo.new_w, geo.new_h) == (480, 640)
     assert (geo.left, geo.right, geo.top, geo.bottom) == (80, 80, 0, 0)
+    assert (geo.in_h, geo.in_w) == (640, 640)
     assert geo.gain_x == pytest.approx(480 / 810)
     assert geo.gain_y == pytest.approx(640 / 1080)
 
 
+def test_letterbox_params_rect_is_default_and_minimal() -> None:
+    bus = op.letterbox_params(1080, 810)  # 480 já é múltiplo de 32: sem padding
+    assert (bus.in_h, bus.in_w, bus.left, bus.right) == (640, 480, 0, 0)
+    hd = op.letterbox_params(720, 1280)  # 360 vai a 384: 12 em cima e 12 embaixo
+    assert (hd.in_h, hd.in_w, hd.top, hd.bottom) == (384, 640, 12, 12)
+
+
+@pytest.mark.parametrize(("h", "w"), [(101, 333), (333, 101), (2, 2), (1, 3000)])
+def test_letterbox_params_rect_input_is_multiple_of_stride(h: int, w: int) -> None:
+    geo = op.letterbox_params(h, w)
+    assert geo.in_h % op.STRIDE == 0
+    assert geo.in_w % op.STRIDE == 0
+    assert max(geo.in_h, geo.in_w) == 640
+
+
 def test_letterbox_params_odd_padding_goes_to_bottom_right() -> None:
-    geo = op.letterbox_params(101, 333)
+    geo = op.letterbox_params(101, 333, rect=False)
     assert geo.new_w == 640
     assert geo.top + geo.new_h + geo.bottom == 640
     assert geo.bottom - geo.top in (0, 1)
@@ -40,21 +56,22 @@ def test_letterbox_params_rejects_empty(h: int, w: int) -> None:
         op.letterbox_params(h, w)
 
 
+@pytest.mark.parametrize("rect", [True, False])
 @pytest.mark.parametrize(("h", "w"), SHAPES)
-def test_letterbox_matches_ultralytics(h: int, w: int) -> None:
+def test_letterbox_matches_ultralytics(h: int, w: int, rect: bool) -> None:
     augment = pytest.importorskip("ultralytics.data.augment")
     rng = np.random.default_rng(h * 7919 + w)
     img = rng.integers(0, 256, (h, w, 3), dtype=np.uint8)
-    expected = augment.LetterBox((640, 640), auto=False, stride=32)(image=img)
-    got, geo = op.letterbox(img)
-    assert got.shape == (640, 640, 3)
+    expected = augment.LetterBox((640, 640), auto=rect, stride=32)(image=img)
+    got, geo = op.letterbox(img, rect=rect)
+    assert got.shape == (geo.in_h, geo.in_w, 3)
     assert np.array_equal(got, expected)
     assert (geo.orig_h, geo.orig_w) == (h, w)
 
 
 def test_letterbox_same_size_is_not_resized_and_pad_is_114() -> None:
     img = np.full((640, 320, 3), 7, dtype=np.uint8)
-    got, geo = op.letterbox(img)
+    got, geo = op.letterbox(img, rect=False)
     assert (geo.new_w, geo.new_h) == (320, 640)
     assert np.all(got[:, : geo.left] == 114)
     assert np.all(got[:, geo.left : geo.left + 320] == 7)
@@ -79,6 +96,9 @@ def test_to_input_tensor_is_rgb_nchw_unit_range() -> None:
 
 def test_preprocess_returns_tensor_and_geometry() -> None:
     t, geo = op.preprocess(np.zeros((480, 640, 3), dtype=np.uint8))
+    assert t.shape == (1, 3, 480, 640)  # retângulo mínimo: 480 já é múltiplo de 32
+    assert (geo.top, geo.bottom) == (0, 0)
+    t, geo = op.preprocess(np.zeros((480, 640, 3), dtype=np.uint8), rect=False)
     assert t.shape == (1, 3, 640, 640)
     assert (geo.top, geo.bottom) == (80, 80)
 
@@ -148,19 +168,27 @@ def test_decode_rejects_wrong_shape() -> None:
 
 
 def test_decode_without_candidates_returns_empty() -> None:
-    geo = op.letterbox_params(480, 640)
+    geo = op.letterbox_params(480, 640, rect=False)
     out = raw_output([person_row(100, 100, 50, 50, op.CONF, (1, 1, 1))])  # conf igual ao limiar não passa
     assert op.decode(out, geo) == []
 
 
 def test_decode_maps_back_to_original_image() -> None:
-    geo = op.letterbox_params(480, 640)  # padding de 80 em cima e embaixo, ganho 1
+    geo = op.letterbox_params(480, 640, rect=False)  # padding de 80 em cima e embaixo, ganho 1
     out = raw_output([person_row(320, 320, 100, 200, 0.9, (330, 180, 0.7))])
     (det,) = op.decode(out, geo)
     assert det.box == pytest.approx((270, 140, 370, 340))
     assert det.score == pytest.approx(0.9)
     assert det.keypoints.shape == (op.NUM_KPTS, 3)
     assert det.keypoints[0].tolist() == pytest.approx([330, 100, 0.7])
+
+
+def test_decode_maps_back_from_rect_input() -> None:
+    geo = op.letterbox_params(720, 1280)  # entrada 384x640: ganho 0,5 e 12 de padding em cima
+    out = raw_output([person_row(320, 112, 40, 80, 0.9, (100, 62, 0.5))])
+    (det,) = op.decode(out, geo)
+    assert det.box == pytest.approx((600, 120, 680, 280))
+    assert det.keypoints[0].tolist() == pytest.approx([200, 100, 0.5])
 
 
 def test_decode_scales_and_clips_to_image() -> None:
@@ -196,7 +224,7 @@ def test_decode_caps_candidates_before_nms(monkeypatch: pytest.MonkeyPatch) -> N
 
 
 def test_to_pose_frame_normalizes_like_ai_engine() -> None:
-    geo = op.letterbox_params(480, 640)
+    geo = op.letterbox_params(480, 640, rect=False)
     (det,) = op.decode(raw_output([person_row(320, 320, 100, 200, 0.9, (330, 180, 0.7))]), geo)
     info = ModelInfo("yolo26n-pose", "a" * 64, "cpu", "fp32", {"conf": 0.25})
     frame = op.to_pose_frame([det], geo, info, "cam0", 3, 40.0)
@@ -210,6 +238,6 @@ def test_to_pose_frame_normalizes_like_ai_engine() -> None:
 
 
 def test_to_pose_frame_without_detections() -> None:
-    geo = op.letterbox_params(480, 640)
+    geo = op.letterbox_params(480, 640, rect=False)
     info = ModelInfo("yolo26n-pose", "a" * 64, "cpu", "fp32", {})
     assert op.to_pose_frame([], geo, info, "cam0", 0, 0.0).persons == ()

@@ -3,11 +3,13 @@
 Uso (na raiz do repositório, no .venv-baseline):
     python tools/model/compare_onnx.py --out <pasta fora do repositório>
 
-- Referência A (fidelidade da exportação): PyTorch em CPU, FP32, `rect=False`, entrada 640x640 como o ONNX.
-- Referência B (comportamento atual do ai-engine): PyTorch em CPU, FP32, parâmetros do legado
-  (`conf=0.25`, `imgsz=640`, e `rect=True`, padrão do Ultralytics: retângulo mínimo).
+- Comparação `rect` (a que vale para o produto): PyTorch em CPU, FP32, com os parâmetros do ai-engine
+  (`conf=0.25`, `imgsz=640`, `rect=True`, padrão do Ultralytics: retângulo mínimo) × ONNX com o mesmo letterbox.
+- Comparação `square`: os dois com entrada 640x640 (`rect=False`), para mostrar que o ONNX dinâmico
+  também aceita o formato quadrado.
 - ONNX: onnxruntime em CPU com o pré e pós-processamento de `onnx_pose.py` (NMS fora do grafo, como o
   Ultralytics na predição).
+- Critério de parada, nas duas comparações: mesmo número de pessoas e pontos com até 1 px de diferença.
 
 Quadros: bus.jpg e zidane.jpg do Ultralytics, os dois também em 640x480, 1280x720 e 1920x1080, e um quadro
 sintético sem pessoas. Grava o JSON bruto em --out e imprime o resumo. Não ajusta nada: só mede.
@@ -122,10 +124,12 @@ def main(argv: list[str] | None = None) -> int:
     if sha256_of(onnx_path) != onnx_info["sha256"]:
         raise SystemExit(f"SHA-256 do {onnx_path.name} difere do manifesto")
 
-    ref_a = Yolo26PoseEstimator(
-        manifest_path, device="cpu", half=False, params={**LEGACY_INFERENCE_PARAMS, "rect": False}
-    )
-    ref_b = Yolo26PoseEstimator(manifest_path, device="cpu", half=False)
+    refs = {
+        "rect": Yolo26PoseEstimator(manifest_path, device="cpu", half=False),  # como o ai-engine
+        "square": Yolo26PoseEstimator(
+            manifest_path, device="cpu", half=False, params={**LEGACY_INFERENCE_PARAMS, "rect": False}
+        ),
+    }
     session = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
     input_name = session.get_inputs()[0].name
     onnx_model = ModelInfo(
@@ -139,12 +143,14 @@ def main(argv: list[str] | None = None) -> int:
     frames = build_frames(Path(ultralytics.__file__).parent / "assets")
     results: list[dict[str, Any]] = []
     for idx, (label, img) in enumerate(frames):
-        tensor, geo = onnx_pose.preprocess(img)
-        output = session.run(None, {input_name: tensor})[0]
-        got = onnx_pose.to_pose_frame(onnx_pose.decode(output, geo), geo, onnx_model, label, idx, 0.0)
-        a = ref_a.predict([img], label, [idx], [0.0])[0]
-        b = ref_b.predict([img], label, [idx], [0.0])[0]
-        results.append({"frame": label, "A_export": compare_frames(a, got), "B_rect": compare_frames(b, got)})
+        entry: dict[str, Any] = {"frame": label}
+        for mode, ref in refs.items():
+            tensor, geo = onnx_pose.preprocess(img, rect=mode == "rect")
+            output = session.run(None, {input_name: tensor})[0]
+            got = onnx_pose.to_pose_frame(onnx_pose.decode(output, geo), geo, onnx_model, label, idx, 0.0)
+            expected = ref.predict([img], label, [idx], [0.0])[0]
+            entry[mode] = {"input": [geo.in_h, geo.in_w], **compare_frames(expected, got)}
+        results.append(entry)
 
     def ok(c: dict[str, Any]) -> bool:
         same = c["persons_ref"] == c["persons_onnx"] == c["matched"]
@@ -155,8 +161,8 @@ def main(argv: list[str] | None = None) -> int:
         "onnx_sha256": onnx_info["sha256"],
         "pt_sha256": data["sha256"],
         "frames": len(results),
-        "A_export_ok": all(ok(r["A_export"]) for r in results),
-        "stop_criterion": f"mesmo número de pessoas e pontos com até {STOP_MAX_KPT_PX} px de diferença (só A)",
+        "ok": all(ok(r[mode]) for r in results for mode in refs),
+        "stop_criterion": f"mesmo número de pessoas e pontos com até {STOP_MAX_KPT_PX} px de diferença",
         "versions": {"onnxruntime": ort.__version__, "ultralytics": ultralytics.__version__},
     }
     out = Path(args.out)
@@ -167,13 +173,13 @@ def main(argv: list[str] | None = None) -> int:
 
     print(json.dumps(summary, ensure_ascii=False, indent=2))
     for r in results:
-        for key in ("A_export", "B_rect"):
+        for key in refs:
             c = r[key]
             print(
-                f"{r['frame']:<34} {key:<8} pessoas {c['persons_ref']}/{c['persons_onnx']} pareadas {c['matched']} "
+                f"{r['frame']:<34} {key:<6} entrada {c['input'][0]}x{c['input'][1]:<4} pessoas {c['persons_ref']}/{c['persons_onnx']} pareadas {c['matched']} "
                 f"kpt_px max {c['kpt_xy_px']['max']} conf max {c['kpt_conf']['max']} box_px max {c['box_px']['max']}"
             )
-    return 0 if summary["A_export_ok"] else 1
+    return 0 if summary["ok"] else 1
 
 
 if __name__ == "__main__":

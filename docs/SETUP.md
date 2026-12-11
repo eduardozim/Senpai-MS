@@ -235,5 +235,5 @@ Os comandos são rodados na raiz, no `.venv-baseline`. Não baixam nada e não i
 
 - **Exportação:** confere os pesos (SHA-256 e arquitetura) e grava `models/pose/yolo26/yolo26n-pose.onnx`, fora do Git. O bloco `exports.onnx` do `manifest.json` guarda o SHA-256, os parâmetros, as versões e os operadores.
 - **Comparação:** roda o PyTorch em CPU e o ONNX nos mesmos quadros e para (código 1) se a fidelidade da exportação falhar.
-- **Cabeça:** a exportação usa a cabeça tradicional, com NMS fora do grafo. Não use `nms=False`: muda a pose (achado P1 em `docs/F04-poc-navegador.md`).
+- **Cabeça e entrada:** a exportação usa a cabeça tradicional, com NMS fora do grafo, e entrada dinâmica, com o mesmo letterbox de retângulo mínimo do `ai-engine`. Não use `nms=False` nem entrada fixa: os dois mudam a pose (achados P1 e P3 em `docs/F04-poc-navegador.md`).
 - **Nova exportação:** o `.onnx` pode não sair igual bit a bit. Depois de exportar de novo, rode a comparação antes de usar o arquivo.

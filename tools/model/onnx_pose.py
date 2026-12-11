@@ -1,10 +1,11 @@
 """Pré e pós-processamento de referência do YOLO26 Pose em ONNX (F04-02, #68).
 
 Especificação executável do que o navegador fará na F04-03 (packages/browser-engine). Reproduz o
-Ultralytics 8.4.230 na predição com entrada fixa (`rect=False`):
+Ultralytics 8.4.230 na predição como o ai-engine a usa (`rect=True`, padrão), com o ONNX de entrada dinâmica:
 
-- letterbox centrado para 640x640, redimensionamento bilinear (cv2.INTER_LINEAR) e borda 114
-  (`ultralytics/data/augment.py`, LetterBox);
+- letterbox centrado no retângulo mínimo: lado maior em 640 e padding só até o múltiplo de 32
+  (`auto=True`; 1280x720 entra como 640x384), redimensionamento bilinear (cv2.INTER_LINEAR) e borda 114
+  (`ultralytics/data/augment.py`, LetterBox). Com `rect=False`, a entrada é 640x640;
 - BGR para RGB, HWC para CHW, float32 em [0, 1] (`engine/predictor.py`, preprocess);
 - saída da cabeça tradicional (a mesma da predição no ai-engine): (1, 56, A) = caixa xywh, confiança e
   17 x (x, y, conf) para cada uma das A âncoras (8400 em 640x640);
@@ -24,6 +25,7 @@ import numpy as np
 from senpai_schemas import COCO17_KEYPOINTS, Keypoint, ModelInfo, Person, PoseFrame
 
 IMGSZ = 640
+STRIDE = 32  # maior passo do YOLO26
 PAD_VALUE = 114
 CONF = 0.25
 IOU = 0.5  # PREDICT_IOU do Ultralytics 8.4.230
@@ -35,11 +37,12 @@ CHANNELS = 5 + NUM_KPTS * 3  # caixa xywh, confiança da classe única, pontos
 
 @dataclass(frozen=True)
 class Letterbox:
-    """Geometria do letterbox de uma imagem (altura e largura originais para `size` x `size`)."""
+    """Geometria do letterbox: imagem original (orig_h x orig_w) para a entrada do modelo (in_h x in_w)."""
 
     orig_h: int
     orig_w: int
-    size: int
+    in_h: int
+    in_w: int
     new_w: int
     new_h: int
     top: int
@@ -56,23 +59,27 @@ class Letterbox:
         return self.new_h / self.orig_h
 
 
-def letterbox_params(orig_h: int, orig_w: int, size: int = IMGSZ) -> Letterbox:
-    """Mesmo cálculo do LetterBox do Ultralytics com center=True, auto=False e scaleup=True."""
+def letterbox_params(orig_h: int, orig_w: int, size: int = IMGSZ, rect: bool = True) -> Letterbox:
+    """Mesmo cálculo do LetterBox do Ultralytics (center=True, scaleup=True, auto=`rect`, stride 32)."""
     if orig_h <= 0 or orig_w <= 0:
         raise ValueError(f"imagem vazia: {orig_h}x{orig_w}")
     r = min(size / orig_h, size / orig_w)
     new_w, new_h = max(round(orig_w * r), 1), max(round(orig_h * r), 1)
-    dw, dh = (size - new_w) / 2, (size - new_h) / 2
+    pad_w, pad_h = size - new_w, size - new_h
+    if rect:  # retângulo mínimo: só o necessário para chegar ao múltiplo de 32
+        pad_w, pad_h = pad_w % STRIDE, pad_h % STRIDE
+    dw, dh = pad_w / 2, pad_h / 2
     top, bottom = round(dh - 0.1), round(dh + 0.1)
     left, right = round(dw - 0.1), round(dw + 0.1)
-    return Letterbox(orig_h, orig_w, size, new_w, new_h, top, bottom, left, right)
+    in_h, in_w = new_h + top + bottom, new_w + left + right
+    return Letterbox(orig_h, orig_w, in_h, in_w, new_w, new_h, top, bottom, left, right)
 
 
-def letterbox(image_bgr: np.ndarray, size: int = IMGSZ) -> tuple[np.ndarray, Letterbox]:
-    """Redimensiona mantendo a proporção e completa com borda 114 até `size` x `size`."""
+def letterbox(image_bgr: np.ndarray, size: int = IMGSZ, rect: bool = True) -> tuple[np.ndarray, Letterbox]:
+    """Redimensiona mantendo a proporção e completa com borda 114 (retângulo mínimo ou `size` x `size`)."""
     if image_bgr.ndim != 3 or image_bgr.shape[2] != 3:
         raise ValueError(f"esperada imagem HxWx3, recebida {image_bgr.shape}")
-    geo = letterbox_params(image_bgr.shape[0], image_bgr.shape[1], size)
+    geo = letterbox_params(image_bgr.shape[0], image_bgr.shape[1], size, rect)
     img = image_bgr
     if (geo.orig_w, geo.orig_h) != (geo.new_w, geo.new_h):
         img = cv2.resize(img, (geo.new_w, geo.new_h), interpolation=cv2.INTER_LINEAR)
@@ -87,8 +94,8 @@ def to_input_tensor(letterboxed_bgr: np.ndarray) -> np.ndarray:
     return (chw.astype(np.float32) / 255.0)[None]
 
 
-def preprocess(image_bgr: np.ndarray, size: int = IMGSZ) -> tuple[np.ndarray, Letterbox]:
-    img, geo = letterbox(image_bgr, size)
+def preprocess(image_bgr: np.ndarray, size: int = IMGSZ, rect: bool = True) -> tuple[np.ndarray, Letterbox]:
+    img, geo = letterbox(image_bgr, size, rect)
     return to_input_tensor(img), geo
 
 
