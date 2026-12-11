@@ -1,6 +1,6 @@
 # ADR 0005: ambiente local de contêineres e Kubernetes
 
-- **Situação:** aceita
+- **Situação:** aceita; a decisão 5 (GPU) foi substituída pelo [ADR 0006](0006-inferencia-somente-no-navegador.md)
 - **Data:** 2026-12-10
 - **Decisão de:** responsável pelo produto.
 - **Issue:** #6.

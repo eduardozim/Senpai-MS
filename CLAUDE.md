@@ -26,5 +26,6 @@ Regras permanentes, carregadas junto com este arquivo: @AGENTS.md
   - O script tira uma foto de `data/` e `config/` antes da suíte e as restaura depois.
   - Os relatórios vão para fora do repositório.
   - Não rode `pytest` diretamente em `legacy/streamlit/`: a suíte grava em `data/` (issue #9).
-- **Modelo:** o modelo YOLO26 Pose é carregado em modo estrito: SHA-256 e arquitetura conferidos, CUDA obrigatório, sem fallback. Veja `models/pose/yolo26/MODEL.md`.
+- **Modelo:** o carregador atual do YOLO26 Pose (Python) usa modo estrito: SHA-256 e arquitetura conferidos, CUDA obrigatório, sem fallback. Veja `models/pose/yolo26/MODEL.md`.
+  - No produto, a inferência roda só no navegador, com WebGPU e fallback para CPU (ADR 0006). O CUDA no servidor sai do roadmap; remover o código exige proposta própria.
   - O arquivo `.pt` não é versionado.

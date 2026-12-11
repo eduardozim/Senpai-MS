@@ -14,7 +14,8 @@ Legenda:
   - 17 keypoints COCO, com confiança, timestamp e hash do modelo (`pose.v1`).
 - ✅ Recusa de modelo errado ou adulterado, por hash e por arquitetura. Um teste comprova que o falso "YOLO26" do legado é recusado (#1).
 - ✅ Sem fallback para CPU ou MediaPipe. Sem CUDA, o sistema dá erro explícito (#2).
-- ⏳ Inferência no navegador via WebGPU/ONNX (F04).
+- ℹ️ A inferência em CUDA no servidor sai do roadmap (ADR 0006). O código atual fica até a F04, e a remoção terá proposta própria.
+- ⏳ Inferência no navegador: WebGPU, com fallback para CPU por WebAssembly (F04, ADR 0006).
 
 ### Avaliação de golpes
 
@@ -130,8 +131,8 @@ As funcionalidades abaixo vêm do PR-02 ao PR-10. **Nenhuma existe ainda.**
 
 | Funcionalidade | Requisito | Fase |
 |---|---|---|
-| Docker Compose, Kubernetes local com GPU, CI | PR-09 | F02 |
-| WebGPU no navegador e CUDA no servidor, com seleção automática | PR-02 | F04 |
+| Docker Compose, Kubernetes local (sem GPU, ADR 0006), CI | PR-09 | F02 |
+| Pose no navegador: WebGPU, com fallback para CPU indicado na tela (ADR 0006) | PR-02 | F04 |
 | PostgreSQL e migração dos JSON | PR-06 | F05 |
 | APIs FastAPI, autenticação MFA, papéis, vínculo com dojo | PR-04 | F06 |
 | Interface React com tema do sistema e PT/EN/JA, dashboard, player e timeline | PR-03 | F07 |

@@ -42,7 +42,7 @@ Cada entrega tem teste diferencial contra o legado (tolerância 0, ou 1e-6 nos v
 ## F03: pendências transferidas no aceite condicional
 
 - **Equivalência em vídeo de Kendo real:** depende dos vídeos autorizados (#24, F01). Se mostrar divergência acima das tolerâncias, a F03 volta a ficar pendente nesse ponto.
-- **Equivalência legado × WebGPU:** F04.
+- **Equivalência legado × WebGPU × CPU:** F04 (ADR 0006).
 - **Revisão automatizada em CI:** F02 (#6).
 - **Gravação das features:** o envelope está pronto; armazenamento e retenção ficam para a F05.
 - **Itens do treino fora da F03:** ver [Pendências futuras](#pendências-futuras).
@@ -75,7 +75,7 @@ As cenas dos testes do motor são sintéticas. Nenhum resultado em vídeo de Ken
 | #8 | Tabela de pesos por Dan | idem |
 | #24 | Fornecer clipes autorizados de luta e treino | idem |
 
-Outras issues abertas: #7 (vídeos do YouTube sem licença), #18 (drift com baseline sintética), #21 (CORS/XSRF no Streamlit), #42 a #51 (pendências futuras) e #52 a #56 (achados preservados). A #12 e a #25 foram fechadas no aceite da F03.
+Outras issues abertas: #7 (vídeos do YouTube sem licença), #18 (drift com baseline sintética), #21 (CORS/XSRF no Streamlit), #42 a #51 (pendências futuras) e #52 a #56 (achados preservados). A #12 e a #25 foram fechadas no aceite da F03. A #63 registra o ADR 0006 (inferência só no navegador, decidida em 2026-12-11).
 
 ## Pendências futuras
 
