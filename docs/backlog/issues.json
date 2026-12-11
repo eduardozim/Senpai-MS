@@ -297,7 +297,7 @@
       "proposta": "Calibrar o D6 com sensei e vídeos autorizados; decidir D3 e D7."
     },
     {
-      "id": "F02", "title": "[F02] Fundação: imagem do motor, Compose, GPU no Kubernetes e CI",
+      "id": "F02", "title": "[F02] Fundação: imagem do motor, Compose, Kubernetes e CI",
       "labels": ["tipo:melhoria", "infra", "fase:F02"],
       "problema": "A F02 pede Compose e Kubernetes comprovados, GPU validada (ou bloqueio explícito) e build e testes reproduzíveis (AC-08/10).",
       "evidencia": "docs/F02-fundacao.md (etapas F02-02 a F02-06).",
