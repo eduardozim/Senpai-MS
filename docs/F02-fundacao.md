@@ -16,7 +16,7 @@ Decisões do ambiente: [ADR 0005](adr/0005-ambiente-local-de-conteineres.md).
 | F02-01 | Registro do ambiente: ADR 0005, SETUP e evidências | concluída (PR #58) |
 | F02-02 | Lockfile para Linux e imagem do motor de IA, com teste rápido do YOLO26 em modo estrito | concluída (PR #60) |
 | F02-03 | Docker Compose com os perfis Core, AI e Full | concluída (PR #61) |
-| F02-04 | Kubernetes: manifests, plugin de GPU da NVIDIA e job de teste | em revisão; GPU no Kubernetes bloqueada (E12) |
+| F02-04 | Kubernetes: manifests, volume do modelo e job de teste | em revisão; GPU no Kubernetes fora do escopo (E12, ADR 0006) |
 | F02-05 | CI no GitHub Actions: ruff, mypy e testes sem GPU | proposta pendente |
 | F02-06 | Ambientes, modelo de variáveis sem segredos, plano de capacidade, relatório e aceite | proposta pendente |
 
@@ -98,7 +98,7 @@ Os manifests ficam em `infrastructure/kubernetes/`. Rodam no Kubernetes do Docke
 | O mesmo plugin, com o runtime padrão do Docker trocado para `nvidia` pelo responsável | mesma falha |
 | Pod de diagnóstico `nvidia/cuda` com `NVIDIA_VISIBLE_DEVICES=all` | sem `nvidia-smi`, sem `/usr/lib/wsl/lib` e sem `/dev/dxg`: o driver não é injetado no pod |
 | O mesmo contêiner via `docker run`, sem `--gpus`, com runtime padrão `nvidia` | vê a RTX 4050 |
-| Recurso `nvidia.com/gpu` no nó | ausente; o Job `ai-engine-smoke-gpu` não foi executado |
+| Recurso `nvidia.com/gpu` no nó | ausente; o Job de teste com GPU não foi executado |
 | Limpeza | plugin e pods auxiliares removidos |
 
 ## Achados do Kubernetes
@@ -106,6 +106,6 @@ Os manifests ficam em `infrastructure/kubernetes/`. Rodam no Kubernetes do Docke
 | # | Achado | Situação |
 |---|---|---|
 | E11 | O kendo-rules e o video-engine não declaram a marca `gpu`. Com `--strict-markers`, o pytest recusa `-m "not gpu"` nesses pacotes. | Resolvido no Job: `not gpu` só no ai-engine |
-| E12 | A GPU não chega aos pods do Kubernetes do Docker Desktop no WSL. Mesmo com o runtime padrão `nvidia`, o driver não é injetado no pod, e o plugin da NVIDIA não encontra a NVML. A GPU funciona no Docker e no Compose. | **Bloqueio explícito** (gate AC-08/10). O plugin e o Job de GPU ficam no repositório para um cluster com GPU (F06/F07) |
+| E12 | A GPU não chega aos pods do Kubernetes do Docker Desktop no WSL. Mesmo com o runtime padrão `nvidia`, o driver não é injetado no pod, e o plugin da NVIDIA não encontra a NVML. A GPU funciona no Docker e no Compose. **Fora do escopo** pela decisão do responsável de 2026-12-11: a inferência roda só no navegador (ADR 0006). O plugin e o Job de GPU saíram do repositório; a evidência acima fica como registro |
 | E13 | O D: do Windows não aparece no nó do Kubernetes por `hostPath`. | Pesos copiados para um volume do cluster |
 | E14 | As imagens não estão em registro: os Jobs usam `imagePullPolicy: Never` e dependem do build local. | Registro de imagens fica para a F06/F07 |

@@ -10,7 +10,7 @@ Este registro resume onde o projeto está e o que vem a seguir. Ele não substit
 |---|---|---|
 | F00 Engenharia reversa | Concluída: inventário, achados e issues #1–#23 | [backlog/BACKLOG.md](backlog/BACKLOG.md) |
 | F01 Baseline | Baseline dos testes do legado concluída (581/581 pelo executor seguro). **Falta** medir a baseline com YOLO26 em vídeo de Kendo autorizado (#24): os vídeos ainda não foram fornecidos. | [baseline/F01-baseline-legado.md](baseline/F01-baseline-legado.md) |
-| F02 Fundação | **Em andamento:** monorepo, lockfile com hashes e kit de governança prontos. Ambiente de contêineres validado em 2026-12-10: Docker, GPU no contêiner e Kubernetes (ADR 0005). Imagem do motor (PR #60) e Compose (PR #61) incorporados. Kubernetes em revisão, com a GPU no cluster registrada como bloqueio explícito (E12). Falta o CI. | [F02-fundacao.md](F02-fundacao.md), [manual/01-visao-geral.md](manual/01-visao-geral.md) |
+| F02 Fundação | **Em andamento:** monorepo, lockfile com hashes e kit de governança prontos. Ambiente de contêineres validado em 2026-12-10: Docker, GPU no contêiner e Kubernetes (ADR 0005). Imagem do motor (PR #60) e Compose (PR #61) incorporados. Kubernetes em revisão, sem GPU no cluster (E12; inferência só no navegador, ADR 0006). Falta o CI. | [F02-fundacao.md](F02-fundacao.md), [manual/01-visao-geral.md](manual/01-visao-geral.md) |
 | F03 Motor de IA | **Aceita de forma condicional em 2026-12-10** (ADR 0004): pendências transferidas para #24, F04, F02 (#6) e F05 | [F03-relatorio-aceite.md](F03-relatorio-aceite.md), [F03-desacoplamento.md](F03-desacoplamento.md) |
 | F04–F12 | Não iniciadas | [ROADMAP.md](ROADMAP.md) |
 
@@ -104,5 +104,5 @@ Itens fora do escopo da F03, registrados para desenvolvimento futuro. Cada um pr
 - **F02 em andamento:** ambiente instalado pelo responsável e validado em 2026-12-10 (etapa F02-01, ADR 0005).
 - **F02-02 (imagem do motor):** incorporada (PR #60, merge `3f3ce6a`).
 - **F02-03 (Compose):** incorporada (PR #61, merge `b61efd1`).
-- **F02-04 (Kubernetes) em revisão:** branch `feat/f02-kubernetes`, issue #59. Job de testes em CPU aprovado no cluster; GPU no Kubernetes bloqueada (E12).
+- **F02-04 (Kubernetes) em revisão:** branch `feat/f02-kubernetes`, issue #59. Job de testes em CPU aprovado no cluster; GPU no Kubernetes fora do escopo (E12, ADR 0006).
 - **Próxima alteração proposta:** etapa F02-05 (CI no GitHub Actions: ruff, mypy e testes sem GPU). Precisa de proposta e aprovação próprias.

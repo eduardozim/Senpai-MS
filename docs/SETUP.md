@@ -196,6 +196,5 @@ kubectl -n senpai-dev logs -f job/ai-engine-tests-cpu
 kubectl delete namespace senpai-dev                          # remove tudo, inclusive os pesos copiados
 ```
 
-- **GPU:** não funciona no Kubernetes do Docker Desktop no WSL (achado E12 em `docs/F02-fundacao.md`). Não aplique `nvidia-device-plugin.yml` nem `job-smoke-gpu.yaml` neste ambiente: o plugin entra em loop de reinício e o Job fica `Pending`. Para validar a GPU, use o Compose (seção 7).
+- **GPU:** o Kubernetes não usa GPU: a inferência roda só no navegador (ADR 0006). No Docker Desktop com WSL, a GPU nem chega aos pods (achado E12 em `docs/F02-fundacao.md`).
 - **Pesos:** o D: não é visível ao cluster. A cópia vai para um volume local do Docker Desktop. O SHA-256 é conferido na carga do modelo.
-- **Runtime padrão do Docker:** não precisa ser `nvidia`. A troca não resolveu a GPU no Kubernetes.

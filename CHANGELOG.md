@@ -11,7 +11,7 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 - **Kubernetes local (F02-04):** `infrastructure/kubernetes/`:
   - namespace `senpai-dev`, volume com os pesos do YOLO26 e Job da suíte sem GPU;
-  - plugin de GPU da NVIDIA v0.20.2 (fixado por digest) e Job de teste com GPU, guardados para um cluster com GPU: no Docker Desktop com WSL, a GPU não chega aos pods (achado E12).
+  - sem GPU no cluster: a inferência roda só no navegador (ADR 0006); no Docker Desktop com WSL, a GPU nem chega aos pods (achado E12).
 - **Docker Compose (F02-03):** `infrastructure/docker/compose.yaml`:
   - perfis `core` (vazio até a F05/F06), `ai`, `full` e `test`;
   - GPU reservada pelo Compose;
