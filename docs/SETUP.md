@@ -214,3 +214,11 @@ O workflow é `.github/workflows/ci.yml`. Roda em cada PR e em cada push no `mai
       --python-version 3.11 --python-platform x86_64-manylinux_2_28 --native-tls ^
       --index-url https://pypi.org/simple --generate-hashes --no-header -o requirements\ci-py311-linux.txt
   ```
+
+## 10. Variáveis de ambiente
+
+O modelo é o `.env.example`, na raiz, e as regras estão no ADR 0007.
+
+- **Segredos:** o arquivo não tem segredos. Um `.env` local é ignorado pelo Git.
+- **Variáveis em uso:** `SENPAI_MODEL_MANIFEST`, `YOLO_CONFIG_DIR` e `YOLO_OFFLINE`. A imagem do motor já as define.
+- **Variáveis das próximas fases:** banco e armazenamento aparecem só como comentário, sem valor. Cada uma entra de fato junto com o código que a lê.

@@ -9,6 +9,7 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Adicionado
 
+- **Aceite da F02 (F02-06):** ADR 0007 (ambientes e segredos), `.env.example` sem segredos e `docs/F02-relatorio-aceite.md`, com relatório de GPU e plano de capacidade. O `main` passa a exigir o check do CI no merge.
 - **CI no GitHub Actions (F02-05):** `.github/workflows/ci.yml`, com ruff, mypy e testes sem GPU e sem legado em cada PR e push no `main`; lockfile `requirements/ci-py311-linux.txt` sem torch (ADR 0006); cobertura mínima de 80% no CI.
 - **Kubernetes local (F02-04):** `infrastructure/kubernetes/`:
   - namespace `senpai-dev`, volume com os pesos do YOLO26 e Job da suíte sem GPU;

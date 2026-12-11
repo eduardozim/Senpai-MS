@@ -17,8 +17,8 @@ Decisões do ambiente: [ADR 0005](adr/0005-ambiente-local-de-conteineres.md).
 | F02-02 | Lockfile para Linux e imagem do motor de IA, com teste rápido do YOLO26 em modo estrito | concluída (PR #60) |
 | F02-03 | Docker Compose com os perfis Core, AI e Full | concluída (PR #61) |
 | F02-04 | Kubernetes: manifests, volume do modelo e job de teste | concluída (PR #62); GPU no Kubernetes fora do escopo (E12, ADR 0006) |
-| F02-05 | CI no GitHub Actions: ruff, mypy e testes sem GPU | em revisão |
-| F02-06 | Ambientes, modelo de variáveis sem segredos, plano de capacidade, relatório e aceite | proposta pendente |
+| F02-05 | CI no GitHub Actions: ruff, mypy e testes sem GPU | concluída (PR #65) |
+| F02-06 | Ambientes, modelo de variáveis sem segredos, plano de capacidade, relatório e aceite | em revisão ([relatório de aceite](F02-relatorio-aceite.md), ADR 0007) |
 
 Cada etapa tem proposta e aprovação próprias.
 
@@ -129,4 +129,4 @@ O workflow é `.github/workflows/ci.yml` e roda em cada PR e em cada push no `ma
 |---|---|---|
 | E15 | Os pacotes exigem `setuptools>=68` para o build, e o Python 3.11 traz uma versão anterior. | `setuptools==78.1.0` entra no lockfile de CI, a mesma versão do ambiente de referência |
 | E16 | No CI, sem os testes contra o legado, a cobertura do ai-engine é de 87,56%; os 100% exigidos no `pyproject` dependem da suíte completa. | O CI exige 80% (regra do projeto). Os 100% continuam medidos no Windows |
-| E17 | O CI não exige aprovação para o merge: o `main` não tem regra de proteção. | Proposta à parte, depois do aceite desta etapa |
+| E17 | O CI não era exigido para o merge. O `main` já tinha proteção (PR obrigatório, regra para administradores, sem force-push e sem exclusão), mas sem check obrigatório. | Resolvido em 2026-12-11: o check "ruff, mypy e testes (sem GPU e sem legado)" passou a ser obrigatório, mantendo o resto da regra |

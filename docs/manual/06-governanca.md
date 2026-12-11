@@ -25,6 +25,7 @@ Os agentes de IA seguem os mesmos limites:
 | [0004](../adr/0004-aceite-condicional-f03-e-tolerancias.md) | Aceite condicional da F03 com pendências transferidas (#24, F04, F02, F05); tolerâncias de equivalência aprovadas por camada | #25, #24, #6, #12 |
 | [0005](../adr/0005-ambiente-local-de-conteineres.md) | Ambiente local: Docker Desktop (uso gratuito), WSL2 Ubuntu 24.04 e Kubernetes kubeadm; `docker` e `kubectl` pelo Ubuntu por causa do Norton; só os serviços que já existem | #6 |
 | [0006](../adr/0006-inferencia-somente-no-navegador.md) | Inferência só no navegador: WebGPU com fallback para CPU; sem CUDA no servidor; regras de Kendo no backend, recebendo só os pontos | #63 |
+| [0007](../adr/0007-ambientes-e-segredos.md) | Ambientes dev e test em uso, homologação e prod não provisionados; nenhum segredo no Git; `.env.example` só com variáveis reais | #59 |
 
 Um ADR novo é criado para toda decisão que mude regra, arquitetura, dados ou processo. Ele é numerado em sequência e **nunca reescrito**: mudanças posteriores entram como adendo ou como novo ADR que o substitui.
 
