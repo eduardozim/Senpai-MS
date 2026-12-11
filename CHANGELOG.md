@@ -13,6 +13,14 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Adicionado
 
+- **Benchmark no navegador (F04-05, #76), Parte A:** página local `poc/bench.html`, que roda um roteiro fixo e exporta `senpai.bench-report.v1`:
+  - operadores no WebGPU (P7), pela leitura do console do worker;
+  - equivalência nos quadros RGBA da referência local, em WebGPU e CPU;
+  - desempenho com aquecimento separado e 5 repetições, e captura reduzida só medida (D8);
+  - 1 a 4 fontes com um worker por fonte e com um worker compartilhado (D6);
+  - perda do dispositivo com 1 e 4 fontes.
+  
+  `tools/model/compare_browser.py` compara a pose do navegador com o ONNX em Python e o WebGPU com a CPU.
 - **Página da POC (F04-04, #73):** `packages/browser-engine/poc/`, só para desenvolvimento e só local:
   - imagem, vídeo e webcam, com o esqueleto sobre o quadro;
   - painel com modo, GPU usada, FPS, captura, latências p50/p95, tamanho do `pose.v1` e descartes, por fonte e por modo;

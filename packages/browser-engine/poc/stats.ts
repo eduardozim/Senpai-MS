@@ -42,7 +42,7 @@ export interface Summary {
   readonly dropped: number;
 }
 
-function latency(values: readonly number[]): Latency {
+export function latency(values: readonly number[]): Latency {
   return { p50: percentile(values, 50), p95: percentile(values, 95) };
 }
 

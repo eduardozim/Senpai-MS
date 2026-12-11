@@ -16,8 +16,8 @@ O prompt da fase (`prompts/04_FASE_POC_HIBRIDO.md`) compara WebGPU e CUDA. Pelo 
 | F04-01 | Plano, protocolos, decisões D1 a D3 e instalação do Node.js | concluída (PR #69); Node.js 26.15.0 instalado em 2026-12-11 |
 | F04-02 | Exportar o YOLO26 para ONNX (`tools/model/export_onnx.py`), fora do Git e com SHA-256 no manifesto. Validar operadores e precisão: ONNX em Python × PyTorch em CPU, nos mesmos quadros | concluída (PR #70) |
 | F04-03 | `packages/browser-engine` em TypeScript, num Web Worker: pré-processamento igual ao do Python; ONNX Runtime Web com WebGPU e, sem ele, WebAssembly; pós-processamento no contrato `pose.v1`; modo e motivo do fallback; perda do dispositivo WebGPU tratada sem esconder a falha. Testes no Vitest, com 80% ou mais de cobertura | concluída (PR #72) |
-| F04-04 | Página da POC, só para desenvolvimento: imagem, vídeo e webcam; modo, FPS e latência na tela; resultados brutos em JSON; tamanho dos pontos por quadro | em revisão (#73) |
-| F04-05 | Benchmark, equivalência (PyTorch × ONNX × WebGPU × CPU), concorrência de 1 a 4 fontes, perda de contexto e matriz de compatibilidade | proposta pendente |
+| F04-04 | Página da POC, só para desenvolvimento: imagem, vídeo e webcam; modo, FPS e latência na tela; resultados brutos em JSON; tamanho dos pontos por quadro | concluída (PR #75) |
+| F04-05 | Benchmark, equivalência (PyTorch × ONNX × WebGPU × CPU), concorrência de 1 a 4 fontes, perda de contexto e matriz de compatibilidade | em andamento (#76): Parte A (ferramentas) em revisão; Partes B (rodadas) e C (análise) a seguir |
 | F04-06 | ADR 0008 (roteamento e critérios de fallback, tolerâncias da pose), job de Node no CI, relatório e aceite | proposta pendente |
 
 Cada etapa tem proposta e aprovação próprias.
@@ -177,6 +177,41 @@ Windows 11, Chrome 158 e 159, AMD integrada (`amd/rdna-3`) e RTX 4050 (`nvidia/l
 | Q5 | Inferido: a RTX 4050 não foi mais rápida que a AMD integrada (inferência de 60 a 84 ms nas duas), e a CPU com WebAssembly ficou perto disso (66 ms). O limite parece ser o custo fixo de cada execução ou a cópia de dados, não o cálculo da GPU. Não medido. | Medir na F04-05 |
 | Q6 | O vídeo 1080p rendeu de 3,8 a 4,4 fps nas rodadas 2 e 3 e 9,7 fps na rodada 4, com o mesmo tempo total. A causa não foi identificada. Na rodada 4 a inferência da webcam (84 ms) foi mais lenta que a do vídeo (60 ms), com a mesma forma de entrada. | Medir na F04-05, com repetições |
 | Q7 | O resumo ganhava uma linha vazia (`webcam-1 / cpu`, 0 quadros) só por atualizar o painel, e o relatório perdia a GPU usada depois da troca para a CPU. | Corrigido: ler o resumo não cria linha, e o relatório tem `engine.last_gpu` |
+
+## Benchmark (F04-05, em andamento)
+
+### Decisões do responsável (2026-12-11)
+
+| # | Decisão |
+|---|---|
+| D5 | O roteiro roda numa página local, acionada pelo responsável, sem automação de navegador (Playwright) nem dependência nova. Mede o navegador como o cliente o usa, inclusive a GPU escolhida pelo Windows |
+| D6 | Várias fontes são medidas de duas formas: um Web Worker com sessão própria por fonte, e um worker só, com a fila do motor. É a base da escolha de arquitetura no ADR 0008 |
+| D7 | Desempenho com os vídeos locais já usados na POC. A qualidade da pose em Kendo espera o clipe da D2 (#24) |
+| D8 | A captura reduzida (Q4) só é medida, num passo separado, sem mudar o produto. Mudar o pré-processamento exige proposta e teste de equivalência próprios |
+
+### Parte A: ferramentas
+
+| Parte | O que faz |
+|---|---|
+| `poc/bench.html`, `poc/bench.ts` | Página do roteiro: escolhe o modelo (SHA-256 conferido), a referência local e o vídeo; roda os passos e exporta `senpai.bench-report.v1`, sem imagens nem nomes de arquivo |
+| `poc/benchProtocol.ts` | Passos, tempos, janelas de medida, repetições, perda do dispositivo, leitura dos logs do ONNX Runtime e validação da referência, testados no Vitest |
+| `poc/benchWorker.ts`, `poc/consoleTap.ts` | O mesmo motor de `src/worker.ts`, com o console do worker repassado à página para o P7. O motor (`src/`) não muda |
+| `tools/model/compare_browser.py` | Compara a pose do navegador com o ONNX em Python e o WebGPU com a CPU: pessoas pareadas pela caixa, diferença dos pontos e da caixa em px, da confiança e do score. Saída em Markdown |
+
+**Passos do roteiro** (um navegador, cerca de 20 minutos com tudo marcado):
+
+| Passo | Como mede |
+|---|---|
+| Operadores (P7) | Abre o modelo no WebGPU com o log detalhado, roda um quadro e guarda as linhas do console e onde cada parte do grafo ficou |
+| Equivalência | Os quadros RGBA da referência local, sem decodificar imagem, em WebGPU e em CPU, depois de um quadro de aquecimento |
+| Desempenho | Uma fonte; 5 s de aquecimento descartados e 5 repetições de 30 s; fps por repetição (média e desvio) e percentis sobre todas as amostras |
+| Captura reduzida (D8) | Igual ao desempenho, com o quadro reduzido a 640 px no lado maior antes da cópia. Só tempo: os pixels mudam |
+| Concorrência (D6) | 1 a 4 fontes com um worker por fonte e 2 a 4 com o worker compartilhado; 5 s de aquecimento e 20 s de medida; fps por fonte e total |
+| Perda do dispositivo | 1 fonte, 4 fontes no worker compartilhado e 4 com um worker por fonte; 5 s antes e 10 s depois; quadros antes e depois, primeiro quadro na CPU e erros |
+
+- **fps:** quadros com resultado dividido pela duração da janela, não pelo intervalo entre o primeiro e o último.
+- **Quadros descartados:** os que chegam com a fonte ocupada, como na POC.
+- **Verificação:** Vitest com 185 testes aprovados e 1 pulado, 100% das linhas e 97,97% dos ramos; `compare_browser.py` com 11 testes no pytest (99% das linhas; só falta o `__main__`) e mypy estrito sem erros; build das duas páginas sem erros.
 
 ## Protocolo de equivalência (a executar na F04-05)
 
