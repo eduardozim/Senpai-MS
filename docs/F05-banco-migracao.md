@@ -19,7 +19,7 @@ Documentos da fase:
 | F05-01 | Plano, decisões G1 a G7, dicionário dos JSON do legado e ERD inicial | incorporada (PR #87, merge `a88ec9f`) |
 | F05-02 | PostgreSQL 17 no perfil `core` do Compose, pacote `apps/backend` (SQLAlchemy, Alembic, psycopg), lockfiles e job de CI com Postgres | incorporada (PR #89, merge `eb4b430`) |
 | F05-03 | Esquema e migrações: domínio do produto (ERD, seção 1), tabelas do legado (seção 2) e configuração vigente | incorporada (PR #91, merge `39d7a28`) |
-| F05-04 | Importador: staging, dry-run, chaves idempotentes, transações, SHA-256, relatório de rejeições e reconciliação; duas execuções | proposta pendente |
+| F05-04 | Importador: staging, dry-run, chaves idempotentes, transações, SHA-256, relatório de rejeições e reconciliação; duas execuções | em revisão (#94); decisões J1 a J7 |
 | F05-05 | Rollback por lote, backup e restauração do banco, exportações iniciais (JSON e CSV) | proposta pendente |
 | F05-06 | Relatório de aceite, ADR e aceite da fase | proposta pendente |
 
@@ -107,10 +107,38 @@ Origem: `legacy/streamlit/data` e `legacy/streamlit/config`, versionados no Git.
 | L6 | Os metadados do `pose_encoder` usam um instante compacto (`AAAAMMDDTHHMMSS`) em `treinado_em`; os outros modelos usam ISO em `trained_at` | Convertido na F05-03, com o original preservado |
 | L7 | Dados pessoais: `reviewer_dan_name` (`feedback_dataset`, `training_history`) e `display_name` (`kenshi_baselines`) são nomes; `kenshi`, `aka` e `shiro` referem praticantes; `notes`, `curator_notes`, `observacoes`, `motivo` e `claim` são texto livre. Nomes de arquivos de vídeo também aparecem como chaves de mapas | Marcados como pessoais (G3). O dicionário não mostra valores nem essas chaves |
 
+## Decisões do importador (F05-04, 2026-12-14)
+
+| # | Decisão |
+|---|---|
+| J1 | **Divisão explícita por arquivo:** uma tabela fixa diz como cada um dos 39 arquivos vira registros (lista, mapa, coleção dentro do documento, linhas do JSONL ou documento inteiro). O que não é item vai num registro-envelope, na posição `$`. Depois da carga, o importador remonta cada arquivo a partir do banco e confere o SHA-256 contra a origem. Arquivo fora da tabela, ou esperado e ausente, para a importação |
+| J2 | **Dry-run:** a importação completa, numa transação desfeita no fim. Mostra exatamente o que a execução real faria |
+| J3 | **Rejeição estrita:** dado que não converte (data inválida, tipo inesperado, `\u0000`) é rejeitado com arquivo, posição e motivo, sem o valor. Arquivo que não é JSON válido em UTF-8, com chave repetida ou `NaN`, para a importação. Se aparecer rejeição no legado real, a execução para e é reportada |
+| J4 | **Origem e licença:** origem `internet` para `data/internet/*`, `config/internet_sources.json`, `config/ai_knowledge_base.json`, `gabarito_lutas.json` e os rótulos com `origin = internet`; o resto é `legado`. Licença `interna_legado`. Todo registro do legado entra com `bloqueado_treino = true` |
+| J5 | **Dado pessoal, conservador:** o registro é marcado quando tem nome, texto livre, referência a praticante ou a arquivo de vídeo preenchidos em qualquer nível, ou quando a posição contém uma chave que não é número, nome de campo nem ID gerado |
+| J6 | **Só o estado commitado:** o importador recusa a origem com alterações não commitadas, arquivos não versionados ou ignorados em `data/` e `config/`, e grava o commit do legado no lote |
+| J7 | **Relatórios fora do repositório:** JSON e Markdown só com contagens, SHA-256 e motivos; a posição das rejeições aparece só como hash. O importador recusa uma pasta de relatório dentro do repositório |
+
+## Execuções no banco local (F05-04, 2026-12-14)
+
+Legado congelado (`legacy/streamlit`, estado commitado), banco `senpai_db` na revisão `d47c711ce662`. Relatórios em `D:\Projetos\Senpai-MS\test-runs\f05-04\`, fora do repositório.
+
+| Execução | Lidos | Importados | Repetidos | Rejeitados | Reconciliação e remontagem |
+|---|---|---|---|---|---|
+| dry-run | 6.255 | 6.255 | 0 | 0 | 39 de 39 arquivos; nada gravado |
+| real 1 | 6.255 | 6.255 | 0 | 0 | 39 de 39 arquivos |
+| real 2 | 6.255 | 0 | 6.255 | 0 | 39 de 39 arquivos |
+
+Depois das duas execuções reais:
+- **Registros:** 6.255 em `registro_legado`, sem duplicatas; nenhum liberado para treino.
+- **Tabelas tipadas:** `revisao_golpe` 1.212, `curadoria` 1.240, `rotulo` 1.517, `otimizacao_perfil` 1.214, `video_internet` 774.
+- **Origem e dado pessoal:** internet 1.078 (1.073 marcados como pessoais); legado 5.177 (5.149 marcados como pessoais).
+- **Lotes:** 2, ambos `concluido`; 2 linhas de auditoria; nenhuma rejeição.
+
 ## Protocolo de migração (F05-04 e F05-05)
 
 1. **Foto da origem:** SHA-256 de cada arquivo e o commit do legado, gravados no lote.
-2. **Dry-run:** lê, valida e conta tudo, sem gravar nas tabelas finais. O relatório mostra o que seria importado, repetido e rejeitado.
+2. **Dry-run:** a importação completa, numa transação desfeita no fim (J2). O relatório mostra o que seria importado, repetido e rejeitado.
 3. **Staging:** carga numa área de staging e validação de tipos, nulos, datas e chaves.
 4. **Transação:** a passagem do staging para as tabelas finais ocorre numa transação por lote; uma falha desfaz o lote inteiro.
 5. **Idempotência:** a chave `(arquivo, posição, SHA-256)` impede duplicatas. A segunda execução deve importar zero linhas novas.
