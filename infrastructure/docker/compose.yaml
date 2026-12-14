@@ -1,10 +1,10 @@
 # Compose local do SenpAI. Comandos e cuidados: docs/SETUP.md, seção 7. Decisões: ADR 0005.
 #
 # Perfis (kit, prompt da F02):
-#   core: backend, banco e armazenamento. VAZIO por enquanto: esses serviços ainda não existem
-#         e só entram quando a fase que os usa começar (F05/F06), sem serviços sem necessidade comprovada.
+#   core: banco (PostgreSQL 17, F05-02, #88). Backend e armazenamento entram na fase que os usa (F06),
+#         sem serviços sem necessidade comprovada.
 #   ai:   motor de IA, sem GPU e sem modelo (a pose roda no navegador, ADR 0006; #83).
-#   full: core + ai (hoje igual a ai).
+#   full: core + ai.
 #   test: suíte dos pacotes no contêiner.
 #
 # Healthcheck: o motor ainda não é um serviço contínuo (sem servidor); o teste rápido faz esse papel
@@ -12,6 +12,29 @@
 name: senpai
 
 services:
+  # PostgreSQL 17 oficial, fixado por digest (decisão G6): 17.12 sobre Debian trixie, publicado em 2026-11-24.
+  # Só local: porta em 127.0.0.1. A senha vem de SENPAI_DB_PASSWORD (.env local, fora do Git, ADR 0007);
+  # sem ela, o PostgreSQL se recusa a iniciar. O volume guarda os dados entre execuções: apagá-lo exige aprovação.
+  postgres:
+    profiles: [core, full]
+    image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
+    environment:
+      POSTGRES_USER: senpai
+      POSTGRES_DB: senpai
+      POSTGRES_PASSWORD: ${SENPAI_DB_PASSWORD:-}
+      POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C.UTF-8
+    ports:
+      - "127.0.0.1:${SENPAI_DB_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # Por TCP: durante a inicialização, o servidor temporário só escuta no socket Unix.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U senpai -d senpai"]
+      interval: 5s
+      timeout: 3s
+      retries: 12
+    restart: "no"
+
   ai-engine-smoke:
     profiles: [ai, full]
     image: senpai/ai-engine:dev
@@ -29,3 +52,7 @@ services:
       dockerfile: infrastructure/docker/ai-engine/Dockerfile
       target: test
     restart: "no"
+
+volumes:
+  pgdata:
+    name: senpai-pgdata

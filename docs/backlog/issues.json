@@ -379,6 +379,13 @@
       "problema": "Antes de modelar o banco, é preciso conhecer os campos, tipos, nulos, unidades, datas, identificadores e duplicatas de cada JSON do legado, e registrar as decisões da fase.",
       "evidencia": "39 arquivos JSON no legado (cerca de 7 MB); decisões G1 a G7 de 2026-12-14; achados L1 a L7 em docs/F05-banco-migracao.md.",
       "proposta": "docs/F05-banco-migracao.md (plano, decisões G1 a G7, protocolo e riscos), docs/F05-dicionario-legado.md gerado por tools/legacy/inventory_json.py (só estrutura e contagens, nunca valores) e docs/F05-erd.md (ERD inicial em Mermaid). Só documentação e um script de leitura com testes."
+    },
+    {
+      "id": "F05-02", "title": "[F05-02] PostgreSQL 17 no Compose, pacote do backend, Alembic e CI com banco",
+      "labels": ["tipo:melhoria", "dados", "infra", "fase:F04+"],
+      "problema": "A F05 precisa de um banco PostgreSQL local e de migrações versionadas antes de criar o esquema (F05-03). O apps/backend estava vazio, o perfil core do Compose não tinha serviços e o CI não testava nada contra um banco.",
+      "evidencia": "docs/F05-banco-migracao.md (etapas e decisões G5 e G6); PR-06 e PR-10; AC-05.",
+      "proposta": "Decisões H1 a H4, aprovadas em 2026-12-14: psycopg 3 (LGPL-3.0, usado sem modificação) como driver (H1); backend no job obrigatório do CI, com PostgreSQL 17 fixado por digest e senha gerada na hora (H2); pacotes no .venv-baseline, com os lockfiles gerados de novo (H3); variável SENPAI_DATABASE_URL (H4). Pacote senpai-backend com conexão, Alembic sem revisões e testes de unidade e de integração; serviço postgres nos perfis core e full do Compose. Sem tabelas: o esquema fica para a F05-03."
     }
   ]
 }

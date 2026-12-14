@@ -16,8 +16,8 @@ Documentos da fase:
 
 | Etapa | Conteúdo | Situação |
 |---|---|---|
-| F05-01 | Plano, decisões G1 a G7, dicionário dos JSON do legado e ERD inicial | em revisão (#86) |
-| F05-02 | PostgreSQL 17 no perfil `core` do Compose, pacote `apps/backend` (SQLAlchemy, Alembic, psycopg), lockfiles e job de CI com Postgres | proposta pendente |
+| F05-01 | Plano, decisões G1 a G7, dicionário dos JSON do legado e ERD inicial | incorporada (PR #87, merge `a88ec9f`) |
+| F05-02 | PostgreSQL 17 no perfil `core` do Compose, pacote `apps/backend` (SQLAlchemy, Alembic, psycopg), lockfiles e job de CI com Postgres | em revisão (#88) |
 | F05-03 | Esquema e migrações: domínio do produto (ERD, seção 1), tabelas do legado (seção 2) e tabelas de referência da configuração | proposta pendente |
 | F05-04 | Importador: staging, dry-run, chaves idempotentes, transações, SHA-256, relatório de rejeições e reconciliação; duas execuções | proposta pendente |
 | F05-05 | Rollback por lote, backup e restauração do banco, exportações iniciais (JSON e CSV) | proposta pendente |
@@ -41,6 +41,27 @@ Decisões já aprovadas que valem nesta fase:
 - **ADR 0003:** material da internet entra com origem `internet`, licença `desconhecida` e bloqueado para treino; `feedback_dataset` e `label_bank` ficam só como histórico.
 - **ADR 0001:** o envelope de features só é gravado com retenção e armazenamento definidos.
 - **ADR 0007:** cada variável de ambiente nova entra no `.env.example` junto com o código que a lê, sem segredos no Git.
+
+Decisões da F05-02 (2026-12-14, #88):
+
+| # | Decisão |
+|---|---|
+| H1 | **Driver:** psycopg 3 (LGPL-3.0), usado sem modificação. A alternativa permissiva avaliada foi o pg8000 (BSD-3) |
+| H2 | **CI:** o backend roda no job Python obrigatório, com um PostgreSQL 17 do próprio job; a proteção do `main` não muda |
+| H3 | **Ambiente Windows:** os pacotes entram no `.venv-baseline`, com o lockfile gerado de novo |
+| H4 | **Variável:** `SENPAI_DATABASE_URL`, só com `postgresql+psycopg://` |
+
+## Dependências e licenças
+
+Versões presas em `requirements/baseline-py311-win-cu126.txt` e `requirements/ci-py311-linux.txt`, com hashes.
+
+| Componente | Versão | Licença | Observação |
+|---|---|---|---|
+| PostgreSQL (imagem oficial `postgres:17`) | 17.12, digest `sha256:97fb5337…af1a9` | PostgreSQL License (permissiva) | Só no Compose local e no CI (G6) |
+| SQLAlchemy | 2.1.10 | MIT | |
+| Alembic | 1.20.1 | MIT | |
+| Mako | 1.4.3 | MIT | Dependência do Alembic, para o modelo das revisões |
+| psycopg e psycopg-binary | 3.3.10 | LGPL-3.0 | Usados sem modificação (H1). O `psycopg-binary` traz a libpq e suas dependências compiladas. Obrigações da LGPL ao **distribuir** uma imagem com o pacote: dar acesso à licença e permitir a troca da biblioteca. Rodar como SaaS, sem distribuir a imagem, não é distribuição. Revisar com especialista antes da F12 |
 
 ## Inventário do legado (observado em 2026-12-14)
 
