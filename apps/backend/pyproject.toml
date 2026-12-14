@@ -24,6 +24,8 @@ testpaths = ["tests"]
 addopts = "--strict-markers"
 markers = [
     "postgres: teste de integração contra um PostgreSQL real (SENPAI_DATABASE_URL)",
+    # Registrada porque o CI roda todos os pacotes com -m "not legacy"; o importador da F05-04 a usará.
+    "legacy: teste que lê os dados do legado congelado",
 ]
 
 [tool.coverage.run]
