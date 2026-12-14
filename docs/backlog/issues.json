@@ -351,6 +351,13 @@
       "problema": "O gate da F04 (AC-02/06/08) pede um ADR sobre o roteamento e os critérios de fallback, com limitações explícitas. A F04-05 (PR #77) mediu equivalência, desempenho, concorrência e perda do dispositivo, mas não havia tolerâncias aprovadas para a pose, e o CI não rodava o motor do navegador nem os testes de tools/model (P5).",
       "evidencia": "docs/F04-poc-navegador.md (achados B1 a B8, P5 e matriz de compatibilidade); decisões E1 a E6 aprovadas pelo responsável em 2026-12-14.",
       "proposta": "ADR 0008: seleção automática por calibração (E1), fallback sem volta automática ao WebGPU (E2), um Web Worker por fonte (E3), captura reduzida só com proposta própria (E4), tolerâncias da pose de 0,01 px e 0,0001 (E5) e limitações explícitas (E6). Jobs novos no CI: motor do navegador e pytest de tools/model. Relatório de aceite da F04."
+    },
+    {
+      "id": "CI-F04", "title": "[CI-F04] Exigir no main os checks do motor do navegador e de tools/model",
+      "labels": ["infra", "fase:F04+"],
+      "problema": "Desde a F04-06 (PR #79), o CI roda os jobs do motor do navegador e de tools/model, mas só o job Python era obrigatório para o merge no main. Um PR podia entrar com esses dois jobs falhando.",
+      "evidencia": "Proteção do main lida em 2026-12-14: um só check obrigatório, do app 15368 (GitHub Actions), strict desligado.",
+      "proposta": "Exigir também os checks do motor do navegador e de tools/model, com o mesmo app_id, mudando só required_status_checks. Registrar no SETUP, no PROGRESSO, no CHANGELOG e no espelho do backlog. Rollback: a mesma chamada só com o check anterior; nunca DELETE na proteção."
     }
   ]
 }

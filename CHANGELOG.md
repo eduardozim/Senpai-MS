@@ -7,6 +7,10 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ## [Não publicado]
 
+### Alterado
+
+- **CI (#81):** o merge no `main` passa a exigir também os jobs `browser-engine` e `ferramentas-modelo`, além do job Python.
+
 ### Corrigido
 
 - **Perda do dispositivo WebGPU durante a inferência (F04-04, #73):** a inferência em andamento falha com o motivo, e o motor passa para a CPU no quadro seguinte. Antes, ela podia nunca terminar, e a CPU não processava nenhum quadro.

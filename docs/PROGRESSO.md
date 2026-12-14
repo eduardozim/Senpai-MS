@@ -98,16 +98,16 @@ Itens fora do escopo da F03, registrados para desenvolvimento futuro. Cada um pr
 
 ## Passagem de contexto
 
-- **Branch de trabalho:** `docs/f04-aceite` (registro do aceite da F04); `main` está em `55f30ae` (merge do PR #79).
+- **Branch de trabalho:** `ci/checks-obrigatorios-f04` (#81); `main` está em `671e008` (merge do PR #80).
 - **Último commit de código:** `a6328ab` (CI e ajuste do mypy do ai-engine, sem mudança de comportamento).
 - **Aprovações:** regras do modo treino aprovadas em 2026-12-09 (G1 a G9 e K1); regras do diagnóstico aprovadas em 2026-12-10 (D1 a D7 e as cinco recomendações; adendos ao ADR 0001).
 - **Aceite condicional da F03 em 2026-12-10:** registrado pelo responsável. Ações no GitHub feitas no mesmo dia: #25 e #12 fechadas, issues #42 a #56 criadas e espelhadas em [backlog/BACKLOG.md](backlog/BACKLOG.md).
-- **Issues ativas:** #74 (benchmark no equipamento do cliente). #68 e #78 fechadas em 2026-12-14, com o aceite da F04.
+- **Issues ativas:** #81 (checks obrigatórios do CI) e #74 (benchmark no equipamento do cliente). #68 e #78 fechadas em 2026-12-14, com o aceite da F04.
 - **F02 aceita em 2026-12-11:** #59 fechada. Ambiente instalado pelo responsável e validado em 2026-12-10 (etapa F02-01, ADR 0005).
 - **F02-02 (imagem do motor):** incorporada (PR #60, merge `3f3ce6a`).
 - **F02-03 (Compose):** incorporada (PR #61, merge `b61efd1`).
 - **F02-04 (Kubernetes):** incorporada (PR #62, merge `031a321`). GPU no Kubernetes fora do escopo (E12, ADR 0006, merge `5e5c689`).
-- **F02-05 (CI):** incorporada (PR #65, merge `f84330b`). Desde 2026-12-11 o `main` exige o check do CI.
+- **F02-05 (CI):** incorporada (PR #65, merge `f84330b`). Desde 2026-12-11 o `main` exige o check do CI; desde 2026-12-14 exige também os jobs do motor do navegador e de `tools/model` (#81).
 - **F02-06:** incorporada (PR #66, merge `05daff2`): ADR 0007, `.env.example` e [relatório de aceite da F02](F02-relatorio-aceite.md).
 - **F04-01:** incorporada (PR #69, merge `ae4ce86`). Decisões D1 a D3 aprovadas em 2026-12-11 ([F04-poc-navegador.md](F04-poc-navegador.md)).
 - **F04-02:** incorporada (PR #70, merge `7020ee5`). ONNX validado contra o PyTorch em CPU, no mesmo modo do `ai-engine` (até 0,0003 px).
@@ -117,4 +117,4 @@ Itens fora do escopo da F03, registrados para desenvolvimento futuro. Cada um pr
 - **Correção na F04-05:** o teste `test_versioned_reference_is_up_to_date` de `tools/model` falhava desde a F04-03: o `reference.json` versionado tinha o mesmo conteúdo do gerador, mas outra formatação. O arquivo foi gerado de novo, sem mudar nenhum caso (aprovado em 2026-12-11). Desde a F04-06, o CI roda `tools/model` (P5).
 - **F04-06:** incorporada (PR #79, merge `55f30ae`); #78 fechada. Decisões E1 a E6 aprovadas em 2026-12-14 ([ADR 0008](adr/0008-roteamento-fallback-e-tolerancias-da-pose.md)); jobs `browser-engine` e `ferramentas-modelo` no CI; [relatório de aceite da F04](F04-relatorio-aceite.md).
 - **F04 aceita em 2026-12-14:** #68 fechada; pendências transferidas na seção 12 do [relatório](F04-relatorio-aceite.md).
-- **Próxima alteração proposta:** a escolher pelo responsável, cada uma com proposta própria: tornar obrigatórios no `main` os jobs novos do CI; remover o código CUDA (ADR 0006); F05.
+- **Próxima alteração proposta:** a escolher pelo responsável, cada uma com proposta própria: remover o código CUDA (ADR 0006); F05.
