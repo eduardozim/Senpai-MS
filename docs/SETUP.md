@@ -276,3 +276,18 @@ npm run poc
   4. Feche o Chrome por completo e abra de novo. Em `chrome://gpu`, a placa em uso aparece como ACTIVE, e na página a linha "GPU usada" deve mostrar `nvidia`.
 
   Outra forma: Painel de Controle da NVIDIA → Gerenciar as configurações 3D → Configurações de programa → `chrome.exe` → Processador NVIDIA de alto desempenho. Deixe o notebook na tomada.
+
+### Benchmark (F04-05)
+
+Na mesma página local (`npm run poc`), abra `http://127.0.0.1:5173/bench.html`.
+
+1. Gere a referência local, se ainda não existir (na raiz, no `.venv-baseline`):
+   ```
+   .venv-baseline\Scripts\python.exe tools\model\make_ts_fixtures.py --with-model
+   ```
+2. Escolha o `.onnx`, os arquivos de `packages/browser-engine/tests/fixtures/local/` (o `model-reference.json` e os `frame*.rgba`) e um vídeo local.
+3. Marque os passos e inicie. Deixe a aba em primeiro plano até o fim e exporte o JSON. Guarde-o fora do repositório.
+4. Compare com o ONNX em Python:
+   ```
+   .venv-baseline\Scripts\python.exe tools\model\compare_browser.py <senpai-bench-*.json> --out <arquivo.md fora do repositório>
+   ```

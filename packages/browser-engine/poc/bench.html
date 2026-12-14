@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>SenpAI · Benchmark do motor de pose no navegador</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        font-family: system-ui, sans-serif;
+        font-size: 14px;
+      }
+      body {
+        margin: 0;
+        display: grid;
+        grid-template-columns: 360px 1fr;
+        min-height: 100vh;
+      }
+      aside {
+        padding: 12px 16px;
+        border-right: 1px solid #8884;
+        overflow-y: auto;
+      }
+      main {
+        padding: 12px;
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      h1 {
+        font-size: 16px;
+        margin: 0 0 4px;
+      }
+      h2 {
+        font-size: 13px;
+        margin: 16px 0 6px;
+        text-transform: uppercase;
+        letter-spacing: 0.04em;
+        opacity: 0.7;
+      }
+      label {
+        display: block;
+        margin: 6px 0;
+      }
+      button {
+        margin: 4px 4px 4px 0;
+      }
+      .note {
+        font-size: 12px;
+        opacity: 0.75;
+      }
+      .ok {
+        color: #2a8a3a;
+      }
+      .err {
+        color: #c0392b;
+      }
+      #videos {
+        display: flex;
+        gap: 6px;
+        flex-wrap: wrap;
+      }
+      #videos video {
+        width: 200px;
+        background: #000;
+      }
+      #status {
+        font-weight: 600;
+      }
+      #log {
+        margin: 0;
+        padding: 8px;
+        height: 60vh;
+        overflow: auto;
+        font-size: 12px;
+        background: #8881;
+        white-space: pre-wrap;
+      }
+    </style>
+  </head>
+  <body>
+    <aside>
+      <h1>Benchmark do motor (F04-05)</h1>
+      <p class="note">
+        Só na máquina local. Mantenha esta aba em primeiro plano durante o roteiro: o navegador reduz o ritmo de abas em
+        segundo plano. <a href="./index.html">Voltar à POC</a>
+      </p>
+
+      <h2>Arquivos</h2>
+      <label>Modelo (.onnx)<br /><input id="model" type="file" accept=".onnx" /></label>
+      <label
+        >Referência local (model-reference.json e frame*.rgba)<br /><input
+          id="reference"
+          type="file"
+          accept=".json,.rgba"
+          multiple
+      /></label>
+      <label>Vídeo de teste<br /><input id="video" type="file" accept="video/*" /></label>
+      <div id="files-status" class="note">—</div>
+
+      <h2>Configuração</h2>
+      <label
+        >GPU preferida
+        <select id="gpu-preference">
+          <option value="high-performance">alto desempenho</option>
+          <option value="low-power">baixo consumo</option>
+          <option value="default">padrão do navegador</option>
+        </select>
+      </label>
+      <label><input id="opt-webgpu" type="checkbox" checked /> WebGPU</label>
+      <label><input id="opt-cpu" type="checkbox" checked /> CPU (WebAssembly)</label>
+      <label><input id="opt-equivalence" type="checkbox" checked /> Equivalência (precisa da referência)</label>
+      <label><input id="opt-operators" type="checkbox" checked /> Operadores no WebGPU (P7)</label>
+      <label><input id="opt-concurrency" type="checkbox" checked /> 1 a 4 fontes</label>
+      <label><input id="opt-reduced" type="checkbox" checked /> Captura reduzida (só tempo, D8)</label>
+      <label><input id="opt-loss" type="checkbox" checked /> Perda do dispositivo</label>
+      <div id="plan" class="note">—</div>
+
+      <h2>Execução</h2>
+      <button id="start" disabled>Iniciar roteiro</button>
+      <button id="cancel" disabled>Cancelar</button>
+      <button id="export" disabled>Exportar JSON</button>
+      <p class="note">
+        O JSON tem só medidas e pontos do corpo, sem imagens nem nomes de arquivo. Guarde-o fora do repositório.
+      </p>
+    </aside>
+    <main>
+      <div id="status">Escolha o modelo e o vídeo.</div>
+      <div id="videos"></div>
+      <pre id="log"></pre>
+    </main>
+    <script type="module" src="./bench.ts"></script>
+  </body>
+</html>

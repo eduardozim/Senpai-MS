@@ -337,6 +337,13 @@
       "problema": "A inferência roda no navegador do cliente (ADR 0006), e o desempenho depende da GPU que o navegador entrega. Na POC (F04-04, #73), o notebook de teste tem uma AMD integrada e uma RTX 4050; sem pedir a GPU, o WebGPU usou a AMD (64 ms de inferência p50). A página não consegue listar as GPUs: só pede alto desempenho ou baixo consumo, e o navegador e o sistema operacional decidem.",
       "evidencia": "JSON exportado da POC em 2026-12-11 (adaptador amd/rdna-3); documentação do ONNX Runtime Web 1.31.1 (env.webgpu.adapter e GPUDevice.adapterInfo); pedido do responsável em 2026-12-11.",
       "proposta": "Teste curto no navegador do cliente, com imagens sintéticas (sem câmera e sem envio de dados): detectar os modos disponíveis (WebGPU com alto desempenho e com baixo consumo, e CPU); medir aquecimento, inferência p50/p95 e FPS sustentado em cada um; escolher o modo e a GPU mais rápidos; informar se o equipamento atende análise ao vivo ou só vídeo gravado, com orientação (por exemplo, Chrome em alto desempenho nas configurações de gráficos do Windows). Depende de decisão do responsável: o desempenho mínimo para análise ao vivo e para vídeo gravado. Vem depois do F04 (o F04-05 mede só a máquina de desenvolvimento)."
+    },
+    {
+      "id": "F04-05", "title": "[F04-05] Benchmark, equivalência e compatibilidade no navegador",
+      "labels": ["tipo:melhoria", "fase:F04+"],
+      "problema": "O gate da F04 (AC-02/06/08) exige equivalência e desempenho medidos, limitações explícitas e nada afirmado sobre quatro câmeras sem teste. A POC (F04-04, PR #75) não comparou a pose com a referência em Python, não repetiu as medidas, não testou concorrência e não conferiu o P7.",
+      "evidencia": "docs/F04-poc-navegador.md (protocolos, achados P6, P7 e Q1 a Q7); decisões D5 a D8 de 2026-12-11.",
+      "proposta": "Parte A: página de benchmark local com roteiro automático (equivalência, desempenho com repetições, 1 a 4 fontes nas duas arquiteturas, perda do dispositivo, P7 e captura reduzida só medida) e tools/model/compare_browser.py. Parte B: rodadas em Chrome, Edge e Firefox. Parte C: análise, matriz e documentação. Tolerâncias só no ADR 0008."
     }
   ]
 }

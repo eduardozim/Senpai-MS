@@ -48,5 +48,6 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | ADR-0006 | [#63](https://github.com/eduardozim/Senpai-MS/issues/63) | Inferência só no navegador: WebGPU com fallback para CPU | tipo:decisao, fase:F04+, infra | closed |
 | F04 | [#68](https://github.com/eduardozim/Senpai-MS/issues/68) | POC de pose no navegador: ONNX, WebGPU e fallback para CPU | tipo:melhoria, fase:F04+ | open |
 | F04-03 | [#71](https://github.com/eduardozim/Senpai-MS/issues/71) | Motor de pose no navegador (packages/browser-engine) | tipo:melhoria, fase:F04+ | closed |
-| F04-04 | [#73](https://github.com/eduardozim/Senpai-MS/issues/73) | Página da POC do motor de pose no navegador | tipo:melhoria, fase:F04+ | open |
+| F04-04 | [#73](https://github.com/eduardozim/Senpai-MS/issues/73) | Página da POC do motor de pose no navegador | tipo:melhoria, fase:F04+ | closed |
 | BENCH-CLIENTE | [#74](https://github.com/eduardozim/Senpai-MS/issues/74) | Benchmark de capacidade no equipamento do cliente | tipo:melhoria, tipo:decisao, fase:F04+ | open |
+| F04-05 | [#76](https://github.com/eduardozim/Senpai-MS/issues/76) | Benchmark, equivalência e compatibilidade no navegador | tipo:melhoria, fase:F04+ | open |
