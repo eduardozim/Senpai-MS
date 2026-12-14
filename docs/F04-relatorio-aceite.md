@@ -2,7 +2,7 @@
 
 - **Data:** 2026-12-14
 - **Issues:** #68 (F04), com as etapas #71 (F04-03), #73 (F04-04), #76 (F04-05) e #78 (F04-06)
-- **Situação:** aguardando o aceite do responsável
+- **Situação:** **aceita** pelo responsável em 2026-12-14, com as pendências da seção 8 transferidas (seção 12)
 
 Este relatório segue o "Modelo de aceite da fase" do [ROADMAP](ROADMAP.md). Neste documento:
 - **Observado** é o que foi executado e medido.
@@ -162,3 +162,17 @@ Aceite da F04, com as pendências da seção 8 transferidas para as issues e fas
 Depois do aceite, propostas próprias, cada uma com aprovação:
 - **Pendências do ADR 0006:** remover o código CUDA do `ai-engine`, a imagem CUDA e a GPU do Compose.
 - **Fase seguinte do roadmap:** F05, banco de dados e migração do JSON.
+
+## 12. Decisão registrada (2026-12-14)
+
+O responsável deu o **aceite da F04** em 2026-12-14, depois do merge do PR #79 (`55f30ae`).
+
+- **Pendências transferidas:**
+  - **Linux e macOS:** não testados, sem máquina disponível.
+  - **#24:** qualidade da pose em Kendo e equivalência em vídeo real.
+  - **#74:** desempenho mínimo aceito, decisão do responsável.
+  - **Frontend:** implementação da calibração do modo (ADR 0008, E1).
+  - **F08:** fontes RTSP, OBS, WebRTC e smartphone, reconexão e backpressure (AC-02).
+  - **#5:** licença do modelo; o lançamento continua bloqueado (D3).
+- **Ações no GitHub:** #78 (F04-06) e #68 (F04) fechadas em 2026-12-14. #71, #73 e #76 já estavam fechadas.
+- **Propostas próprias, ainda não aprovadas:** tornar obrigatórios no `main` os jobs `browser-engine` e `ferramentas-modelo`; remover o código CUDA, a imagem CUDA e a GPU do Compose (ADR 0006); seguir para a F05.

@@ -12,12 +12,13 @@ Este registro resume onde o projeto está e o que vem a seguir. Ele não substit
 | F01 Baseline | Baseline dos testes do legado concluída (581/581 pelo executor seguro). **Falta** medir a baseline com YOLO26 em vídeo de Kendo autorizado (#24): os vídeos ainda não foram fornecidos. | [baseline/F01-baseline-legado.md](baseline/F01-baseline-legado.md) |
 | F02 Fundação | **Aceita em 2026-12-11.** Monorepo, lockfile com hashes e kit de governança prontos. Ambiente de contêineres validado em 2026-12-10: Docker, GPU no contêiner e Kubernetes (ADR 0005). Imagem do motor (PR #60) e Compose (PR #61) incorporados. Kubernetes incorporado (PR #62), sem GPU no cluster (E12; inferência só no navegador, ADR 0006). CI incorporado (PR #65) e exigido no merge do `main`. Ambientes e segredos no ADR 0007 (PR #66). Pendências transferidas para F06, F11 e F12. | [F02-relatorio-aceite.md](F02-relatorio-aceite.md), [F02-fundacao.md](F02-fundacao.md), [manual/01-visao-geral.md](manual/01-visao-geral.md) |
 | F03 Motor de IA | **Aceita de forma condicional em 2026-12-10** (ADR 0004): pendências transferidas para #24, F04, F02 (#6) e F05 | [F03-relatorio-aceite.md](F03-relatorio-aceite.md), [F03-desacoplamento.md](F03-desacoplamento.md) |
-| F04 POC no navegador | **Em andamento** desde 2026-12-11 (#68): plano e decisões D1 a D3 registrados; WebGPU com fallback para CPU, sem servidor (ADR 0006). ONNX exportado e validado (F04-02, PR #70); motor do navegador incorporado (F04-03, PR #72); página da POC incorporada (F04-04, PR #75); benchmark em andamento (F04-05, #76) | [F04-poc-navegador.md](F04-poc-navegador.md) |
+| F04 POC no navegador | **Aceita em 2026-12-14.** WebGPU com fallback para CPU, sem servidor (ADR 0006). ONNX exportado e validado (PR #70); motor do navegador (PR #72); página da POC (PR #75); benchmark em Chrome, Edge e Firefox, com a pose dentro das tolerâncias (PR #77); ADR 0008 e CI do motor do navegador (PR #79). Pendências transferidas para #24, #74, #5, o frontend e a F08 | [F04-relatorio-aceite.md](F04-relatorio-aceite.md), [F04-poc-navegador.md](F04-poc-navegador.md), [ADR 0008](adr/0008-roteamento-fallback-e-tolerancias-da-pose.md) |
 | F05–F12 | Não iniciadas | [ROADMAP.md](ROADMAP.md) |
 
 **Aceite de fase:**
 - **F03:** aceite condicional registrado em 2026-12-10, no [relatório](F03-relatorio-aceite.md) e no [ADR 0004](adr/0004-aceite-condicional-f03-e-tolerancias.md).
 - **F02:** aceite registrado em 2026-12-11, no [relatório](F02-relatorio-aceite.md).
+- **F04:** aceite registrado em 2026-12-14, no [relatório](F04-relatorio-aceite.md).
 - **Demais fases:** nenhuma tem aceite.
 - **Checklist do ROADMAP:** reproduz o kit e não é marcado.
 
@@ -44,7 +45,7 @@ Cada entrega tem teste diferencial contra o legado (tolerância 0, ou 1e-6 nos v
 ## F03: pendências transferidas no aceite condicional
 
 - **Equivalência em vídeo de Kendo real:** depende dos vídeos autorizados (#24, F01). Se mostrar divergência acima das tolerâncias, a F03 volta a ficar pendente nesse ponto.
-- **Equivalência legado × WebGPU × CPU:** F04 (ADR 0006).
+- **Equivalência legado × WebGPU × CPU:** feita na F04 para a pose, pela cadeia PyTorch × ONNX × navegador, porque o legado roda outro modelo (D1; ADR 0008, E5). Em vídeo de Kendo real, segue no #24.
 - **Revisão automatizada em CI:** F02 (#59): incorporada no PR #65 e exigida no merge do `main` desde 2026-12-11.
 - **Gravação das features:** o envelope está pronto; armazenamento e retenção ficam para a F05.
 - **Itens do treino fora da F03:** ver [Pendências futuras](#pendências-futuras).
@@ -97,11 +98,11 @@ Itens fora do escopo da F03, registrados para desenvolvimento futuro. Cada um pr
 
 ## Passagem de contexto
 
-- **Branch de trabalho:** `feat/f04-adr0008` (F04-06); `main` está em `5f3100d` (merge do PR #77).
+- **Branch de trabalho:** `docs/f04-aceite` (registro do aceite da F04); `main` está em `55f30ae` (merge do PR #79).
 - **Último commit de código:** `a6328ab` (CI e ajuste do mypy do ai-engine, sem mudança de comportamento).
 - **Aprovações:** regras do modo treino aprovadas em 2026-12-09 (G1 a G9 e K1); regras do diagnóstico aprovadas em 2026-12-10 (D1 a D7 e as cinco recomendações; adendos ao ADR 0001).
 - **Aceite condicional da F03 em 2026-12-10:** registrado pelo responsável. Ações no GitHub feitas no mesmo dia: #25 e #12 fechadas, issues #42 a #56 criadas e espelhadas em [backlog/BACKLOG.md](backlog/BACKLOG.md).
-- **Issues ativas:** #68 (F04), #78 (F04-06) e #74 (benchmark no equipamento do cliente, depois da F04).
+- **Issues ativas:** #74 (benchmark no equipamento do cliente). #68 e #78 fechadas em 2026-12-14, com o aceite da F04.
 - **F02 aceita em 2026-12-11:** #59 fechada. Ambiente instalado pelo responsável e validado em 2026-12-10 (etapa F02-01, ADR 0005).
 - **F02-02 (imagem do motor):** incorporada (PR #60, merge `3f3ce6a`).
 - **F02-03 (Compose):** incorporada (PR #61, merge `b61efd1`).
@@ -114,5 +115,6 @@ Itens fora do escopo da F03, registrados para desenvolvimento futuro. Cada um pr
 - **F04-04:** incorporada (PR #75, merge `9ef81ab`); #73 fechada. Achados Q1 a Q7 em [F04-poc-navegador.md](F04-poc-navegador.md).
 - **F04-05:** incorporada (PR #77, merge `5f3100d`); #76 fechada. Decisões D5 a D8 aprovadas em 2026-12-11. Parte A (página de benchmark e `compare_browser.py`). Parte B (rodadas do responsável em Chrome 159, Edge 159 e Firefox 162, em 2026-12-14) e Parte C (análise, achados B1 a B8 e matriz de compatibilidade em [F04-poc-navegador.md](F04-poc-navegador.md)). Os JSONs das rodadas ficam fora do Git.
 - **Correção na F04-05:** o teste `test_versioned_reference_is_up_to_date` de `tools/model` falhava desde a F04-03: o `reference.json` versionado tinha o mesmo conteúdo do gerador, mas outra formatação. O arquivo foi gerado de novo, sem mudar nenhum caso (aprovado em 2026-12-11). Desde a F04-06, o CI roda `tools/model` (P5).
-- **F04-06 em revisão:** branch `feat/f04-adr0008`, issue #78. Decisões E1 a E6 aprovadas em 2026-12-14 ([ADR 0008](adr/0008-roteamento-fallback-e-tolerancias-da-pose.md)); jobs `browser-engine` e `ferramentas-modelo` no CI; [relatório de aceite da F04](F04-relatorio-aceite.md).
-- **Próxima alteração proposta:** depois do merge da F04-06, o aceite da F04 pelo responsável (seção 10 do relatório). Tornar os jobs novos obrigatórios no `main` exige proposta própria.
+- **F04-06:** incorporada (PR #79, merge `55f30ae`); #78 fechada. Decisões E1 a E6 aprovadas em 2026-12-14 ([ADR 0008](adr/0008-roteamento-fallback-e-tolerancias-da-pose.md)); jobs `browser-engine` e `ferramentas-modelo` no CI; [relatório de aceite da F04](F04-relatorio-aceite.md).
+- **F04 aceita em 2026-12-14:** #68 fechada; pendências transferidas na seção 12 do [relatório](F04-relatorio-aceite.md).
+- **Próxima alteração proposta:** a escolher pelo responsável, cada uma com proposta própria: tornar obrigatórios no `main` os jobs novos do CI; remover o código CUDA (ADR 0006); F05.
