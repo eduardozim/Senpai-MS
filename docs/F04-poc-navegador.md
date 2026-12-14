@@ -17,7 +17,7 @@ O prompt da fase (`prompts/04_FASE_POC_HIBRIDO.md`) compara WebGPU e CUDA. Pelo 
 | F04-02 | Exportar o YOLO26 para ONNX (`tools/model/export_onnx.py`), fora do Git e com SHA-256 no manifesto. Validar operadores e precisão: ONNX em Python × PyTorch em CPU, nos mesmos quadros | concluída (PR #70) |
 | F04-03 | `packages/browser-engine` em TypeScript, num Web Worker: pré-processamento igual ao do Python; ONNX Runtime Web com WebGPU e, sem ele, WebAssembly; pós-processamento no contrato `pose.v1`; modo e motivo do fallback; perda do dispositivo WebGPU tratada sem esconder a falha. Testes no Vitest, com 80% ou mais de cobertura | concluída (PR #72) |
 | F04-04 | Página da POC, só para desenvolvimento: imagem, vídeo e webcam; modo, FPS e latência na tela; resultados brutos em JSON; tamanho dos pontos por quadro | concluída (PR #75) |
-| F04-05 | Benchmark, equivalência (PyTorch × ONNX × WebGPU × CPU), concorrência de 1 a 4 fontes, perda de contexto e matriz de compatibilidade | em andamento (#76): Parte A (ferramentas) em revisão; Partes B (rodadas) e C (análise) a seguir |
+| F04-05 | Benchmark, equivalência (PyTorch × ONNX × WebGPU × CPU), concorrência de 1 a 4 fontes, perda de contexto e matriz de compatibilidade | concluída (#76): ferramentas (Parte A), rodadas (Parte B) e análise (Parte C) |
 | F04-06 | ADR 0008 (roteamento e critérios de fallback, tolerâncias da pose), job de Node no CI, relatório e aceite | proposta pendente |
 
 Cada etapa tem proposta e aprovação próprias.
@@ -74,8 +74,8 @@ Antes da entrada dinâmica, o ONNX com entrada fixa 640x640 comparado ao `ai-eng
 | P3 | A predição do Ultralytics usa `rect=True` por padrão: o letterbox é o retângulo mínimo, com padding múltiplo de 32. Com entrada fixa de 640x640, o ONNX divergia até 48 px nos pontos e mudava a contagem de pessoas num quadro. | Decidido em 2026-12-11: ONNX com entrada dinâmica e o mesmo letterbox do `ai-engine` (diferença de 0,0003 px) |
 | P4 | Sem um pacote, o Ultralytics tenta instalá-lo sozinho na exportação (AutoUpdate). | Bloqueado com `YOLO_AUTOINSTALL=False` e `YOLO_OFFLINE=1` |
 | P5 | Os testes de `tools/model/` não rodam no CI: dependem do `.venv-baseline`. | Avaliar na F04-06, junto com o job de Node |
-| P6 | A entrada dinâmica acrescenta operadores de formato ao grafo (Shape, Gather, Range, ConstantOfShape, Expand, Cast, Unsqueeze), e o WebGPU pode ser mais lento com formato variável. Na prática, cada câmera tem resolução fixa. | Na F04-04, o grafo abriu e rodou no WebGPU do Chrome em quatro formatos de quadro (742x611, 1280x720, 1920x1080 e 3840x2160), sem troca para a CPU. A velocidade com formato variável será medida na F04-05 |
-| P7 | Quando o WebGPU não suporta um operador, o ONNX Runtime Web pode rodar só esse pedaço do grafo na CPU, sem erro. O modo informado seria `webgpu`, mas parte da inferência rodaria na CPU. | Pendente: as rodadas da F04-04 usaram os logs detalhados, mas as linhas do console sobre a atribuição dos operadores ainda não foram conferidas. Passa para a F04-05; registrar no ADR 0008 |
+| P6 | A entrada dinâmica acrescenta operadores de formato ao grafo (Shape, Gather, Range, ConstantOfShape, Expand, Cast, Unsqueeze), e o WebGPU pode ser mais lento com formato variável. Na prática, cada câmera tem resolução fixa. | Na F04-04, o grafo abriu e rodou no WebGPU do Chrome em quatro formatos de quadro (742x611, 1280x720, 1920x1080 e 3840x2160), sem troca para a CPU. Na F04-05, o grafo rodou nos três navegadores; o custo do formato variável não foi isolado (achado B7) |
+| P7 | Quando o WebGPU não suporta um operador, o ONNX Runtime Web pode rodar só esse pedaço do grafo na CPU, sem erro. O modo informado seria `webgpu`, mas parte da inferência rodaria na CPU. | Conferido na F04-05 (Parte B): 385 nós no WebGPU e 57 na CPU, todos de cálculo de formato, nos quatro navegadores e nas duas GPUs. A pose continua equivalente. Registrar no ADR 0008 |
 
 ## Motor do navegador (F04-03, observado em 2026-12-11)
 
@@ -124,7 +124,7 @@ O tempo de inferência medido nesse teste (de 213 a 321 ms por quadro, no Node e
 
 - **Scripts de instalação:** o `npm install` roda com `--ignore-scripts`. Só dois pacotes têm script: `fsevents`, que é só do macOS e não se instala no Windows, e `protobufjs`, cujo script não é necessário (os testes passam sem ele).
 - **TypeScript 6.0.3, não 7:** o typescript-eslint 8.75 aceita TypeScript abaixo da versão 6.1.
-- **ONNX Runtime:** a versão web é a 1.31.1; a do Python é a 1.32.0. A diferença será medida na F04-05.
+- **ONNX Runtime:** a versão web é a 1.31.1; a do Python é a 1.32.0. Na F04-05, a diferença na pose ficou em até 0,0004 px (achado B8).
 
 ## Página da POC (F04-04, observado em 2026-12-11)
 
@@ -173,12 +173,12 @@ Windows 11, Chrome 158 e 159, AMD integrada (`amd/rdna-3`) e RTX 4050 (`nvidia/l
 | Q1 | Num notebook com duas GPUs, o Chrome usou a AMD integrada mesmo pedindo alto desempenho. A página não consegue listar as GPUs: só pede uma preferência, e o navegador e o Windows decidem. | Contornado na máquina de teste pela configuração do Windows (seção 12 do SETUP): o Chrome passou a usar a RTX. Para o cliente: #74 (BENCH-CLIENTE) |
 | Q2 | Na rodada 1, depois da perda simulada do dispositivo, a CPU não processou nenhum quadro (307 descartes): a inferência em andamento no WebGPU nunca terminava. | Corrigido: a inferência corre contra o sinal de perda e falha com o motivo; a sessão antiga é liberada sem bloquear. Na rodada 2, a CPU processou 100 quadros, e a troca veio 0,3 ms depois do evento de perda |
 | Q3 | Ao trocar de fonte, o laço de quadros da fonte anterior continuava rodando e gravava quadros com o nome da fonte errada (rodada 2: quadros de `webcam-2` e de `video-2` sob `webcam-1`). Afetava só a página, não o motor nem o `pose.v1`. | Corrigido com o portão das fontes (`loop.ts`). Na rodada 4, com duas trocas de fonte, os 1.109 quadros ficaram cada um na sua fonte, com índices contínuos e tempo sempre crescente |
-| Q4 | A cópia do quadro na thread principal cresce com a resolução: 6,6 ms em 720p, 14 ms em 1080p e 53 ms em 4K. Em 4K, ela pesa quase tanto quanto a inferência. | Proposta para a F04-05: reduzir o quadro já na captura. Muda o redimensionamento do pré-processamento, então exige aprovação e teste de equivalência |
-| Q5 | Inferido: a RTX 4050 não foi mais rápida que a AMD integrada (inferência de 60 a 84 ms nas duas), e a CPU com WebAssembly ficou perto disso (66 ms). O limite parece ser o custo fixo de cada execução ou a cópia de dados, não o cálculo da GPU. Não medido. | Medir na F04-05 |
-| Q6 | O vídeo 1080p rendeu de 3,8 a 4,4 fps nas rodadas 2 e 3 e 9,7 fps na rodada 4, com o mesmo tempo total. A causa não foi identificada. Na rodada 4 a inferência da webcam (84 ms) foi mais lenta que a do vídeo (60 ms), com a mesma forma de entrada. | Medir na F04-05, com repetições |
+| Q4 | A cópia do quadro na thread principal cresce com a resolução: 6,6 ms em 720p, 14 ms em 1080p e 53 ms em 4K. Em 4K, ela pesa quase tanto quanto a inferência. | Medido na F04-05 (D8, achados B3 e B4). Mudar o produto exige proposta e teste de equivalência próprios |
+| Q5 | Inferido: a RTX 4050 não foi mais rápida que a AMD integrada (inferência de 60 a 84 ms nas duas), e a CPU com WebAssembly ficou perto disso (66 ms). O limite parece ser o custo fixo de cada execução ou a cópia de dados, não o cálculo da GPU. Não medido. | Respondido na F04-05 (achado B2): a RTX é mais rápida; o que limitava era a cópia do quadro |
+| Q6 | O vídeo 1080p rendeu de 3,8 a 4,4 fps nas rodadas 2 e 3 e 9,7 fps na rodada 4, com o mesmo tempo total. A causa não foi identificada. Na rodada 4 a inferência da webcam (84 ms) foi mais lenta que a do vídeo (60 ms), com a mesma forma de entrada. | Medido na F04-05 com repetições (achado B6): a variação não se repetiu; a causa continua não identificada |
 | Q7 | O resumo ganhava uma linha vazia (`webcam-1 / cpu`, 0 quadros) só por atualizar o painel, e o relatório perdia a GPU usada depois da troca para a CPU. | Corrigido: ler o resumo não cria linha, e o relatório tem `engine.last_gpu` |
 
-## Benchmark (F04-05, em andamento)
+## Benchmark (F04-05, executado em 2026-12-14)
 
 ### Decisões do responsável (2026-12-11)
 
@@ -213,7 +213,92 @@ Windows 11, Chrome 158 e 159, AMD integrada (`amd/rdna-3`) e RTX 4050 (`nvidia/l
 - **Quadros descartados:** os que chegam com a fonte ocupada, como na POC.
 - **Verificação:** Vitest com 185 testes aprovados e 1 pulado, 100% das linhas e 97,97% dos ramos; `compare_browser.py` com 11 testes no pytest (99% das linhas; só falta o `__main__`) e mypy estrito sem erros; build das duas páginas sem erros.
 
-## Protocolo de equivalência (a executar na F04-05)
+### Parte B: rodadas (2026-12-14)
+
+Notebook de desenvolvimento: Windows 11, 16 threads lógicas, RTX 4050 (`nvidia/lovelace`) e AMD integrada (`amd/rdna-3`). Modelo verificado (SHA-256 `548425b9…dea8`), ONNX Runtime Web 1.31.1, vídeo local 1920x1080 (D7). Os JSONs ficam fora do Git: têm pontos do corpo.
+
+| Rodada | Navegador | GPU do WebGPU | Situação |
+|---|---|---|---|
+| Chrome RTX | Chrome 159 | `nvidia/lovelace` | válida |
+| Chrome AMD | Chrome 159 | `amd/rdna-3` | válida |
+| Edge RTX | Edge 159 | `nvidia/lovelace` | válida |
+| Firefox, 1ª | Firefox 162 | não informada | descartada: o vídeo parou de entregar quadros (passos com 0 quadros e 0 descartes). Inferido: janela oculta ou coberta |
+| Firefox, 2ª | Firefox 162 | não informada pelo navegador | válida, com a janela em primeiro plano |
+
+**Equivalência** (observado; 4 quadros da referência: 3 com pessoas e 1 sintético sem pessoas):
+
+| Comparação | Pessoas | Pontos, máx. | Confiança, máx. | Caixa, máx. |
+|---|---|---|---|---|
+| WebGPU × ONNX em Python, nas 4 rodadas | iguais em todos os quadros | 0,0002 px | 0,000003 | 0,0002 px |
+| CPU × ONNX em Python, nas 4 rodadas | iguais | 0,0002 px | 0,000002 | 0,0002 px |
+| WebGPU × CPU, nas 4 rodadas | iguais | 0,0003 px | 0,000003 | 0,0004 px |
+
+A diferença é de arredondamento em float32; a pose do navegador é a mesma do `ai-engine` nos quatro navegadores e nas duas GPUs. As tolerâncias continuam para o ADR 0008.
+
+**Operadores (P7):** nas 4 rodadas, com o WebGPU, 385 nós ficaram no `JsExecutionProvider` (WebGPU) e 57 no `CPUExecutionProvider`. Os 57 são de cálculo de formato: Gather (18), Concat (11), Unsqueeze (10), Range (6), Cast (6), Mul (3) e ConstantOfShape (3). Inferido: o ONNX Runtime põe na CPU o cálculo de formatos, que é pequeno; as convoluções e a atenção rodam no WebGPU.
+
+**Desempenho, uma fonte** (observado; fps: média ± desvio de 5 repetições de 30 s; tempos p50 em ms):
+
+| Rodada | Modo | fps, quadro inteiro | Captura | Inferência | fps, captura reduzida (D8) | Inferência reduzida |
+|---|---|---|---|---|---|---|
+| Chrome RTX | WebGPU | 5,24 ± 0,22 | 124,1 | 37,7 | 15,30 ± 0,22 | 19,5 |
+| Chrome RTX | CPU | 4,26 ± 0,08 | 139,2 | 70,3 | 7,68 ± 0,16 | 70,6 |
+| Chrome AMD | WebGPU | 4,76 ± 0,06 | 136,0 | 46,9 | 10,38 ± 0,21 | 47,2 |
+| Chrome AMD | CPU | 4,38 ± 0,28 | 134,9 | 70,1 | 9,71 ± 0,20 | 70,5 |
+| Edge RTX | WebGPU | 4,64 ± 0,24 | 141,3 | 41,5 | 14,81 ± 1,41 | 19,5 |
+| Edge RTX | CPU | 4,05 ± 0,30 | 142,3 | 70,7 | 8,03 ± 0,14 | 71,0 |
+| Firefox | WebGPU | 4,98 ± 0,03 | 40,6 | 118,4 | 5,54 ± 0,15 | 132,5 |
+| Firefox | CPU | 8,19 ± 0,04 | 44,3 | 50,8 | 8,29 | 49,4 |
+
+- Nenhum erro nos passos de desempenho.
+- Tamanho do `pose.v1` por quadro (p50): cerca de 12,6 mil bytes no Chrome e no Edge e 10,9 mil no Firefox. A diferença não foi investigada.
+
+**Concorrência** (observado; fps total, somando as fontes; 20 s de medida):
+
+| Rodada | Modo | Um worker por fonte, n = 1 / 2 / 3 / 4 | Worker compartilhado, n = 2 / 3 / 4 |
+|---|---|---|---|
+| Chrome RTX | WebGPU | 5,20 / 8,36 / 8,46 / 8,49 | 7,67 / 7,77 / 7,81 |
+| Chrome RTX | CPU | 4,10 / 6,26 / 6,41 / 6,71 | 6,38 / 6,50 / 6,19 |
+| Chrome AMD | WebGPU | 4,80 / 7,49 / 7,39 / 7,43 | 7,47 / 7,47 / 7,23 |
+| Chrome AMD | CPU | 4,25 / 6,89 / 6,88 / 7,03 | 6,83 / 6,83 / 6,93 |
+| Edge RTX | WebGPU | 4,77 / 7,11 / 7,14 / 7,11 | 7,09 / 7,41 / 7,35 |
+| Edge RTX | CPU | 4,28 / 6,66 / 6,74 / 6,87 | 6,88 / 6,87 / 7,28 |
+| Firefox | WebGPU | 4,94 / 10,70 / 17,15 / 21,77 | 10,00 / 9,95 / 10,00 |
+| Firefox | CPU | 8,19 / 14,88 / 18,57 / 19,19 | 13,84 / 14,69 / 13,30 |
+
+Com 4 fontes, cada uma fica com cerca de 1,6 a 2,2 fps no Chrome e no Edge e com 4,9 a 6,2 fps no Firefox, no WebGPU com um worker por fonte (observado).
+
+**Perda do dispositivo** (observado; 3 cenários em cada uma das 4 rodadas: 1 fonte, 4 no worker compartilhado e 4 com um worker por fonte):
+
+- Nos 12 cenários, todas as fontes passaram para a CPU e continuaram produzindo quadros.
+- Primeiro quadro na CPU depois da perda: de 0,21 a 1,96 s (pior caso: Edge, 4 workers). No Firefox, de 0,22 a 0,59 s.
+- De 0 a 2 erros por fonte, entregues como erro, sem troca silenciosa.
+- Algumas fontes tiveram 1 quadro com `runtime: "webgpu"` logo depois da perda (Chrome RTX, Edge e Firefox). Inferido: o quadro já estava em execução quando a perda chegou.
+
+### Parte C: análise
+
+| # | Achado | Base |
+|---|---|---|
+| B1 | A pose do navegador é equivalente à do ONNX em Python, em WebGPU e em CPU, nos três navegadores e nas duas GPUs (até 0,0004 px). | Observado |
+| B2 | Q5 respondido: com a cópia fora da conta, a RTX é mais rápida que a AMD integrada (inferência p50 de 37,7 contra 46,9 ms no Chrome; 19,5 contra 47,2 ms com a captura reduzida), e as duas são mais rápidas que a CPU (cerca de 70 ms). | Observado |
+| B3 | No Chrome e no Edge, a cópia do quadro 1080p na thread principal (124 a 142 ms) custa mais que a inferência e limita o fps. Com a captura reduzida (D8), o fps no WebGPU sobe de 2,2 a 3,3 vezes. | Observado; o limite pela cópia é inferido |
+| B4 | No Firefox, a cópia é barata (41 a 44 ms), mas a inferência no WebGPU é lenta (118 ms) e a CPU é mais rápida que o WebGPU (8,19 contra 4,98 fps). A captura reduzida quase não muda o fps. | Observado |
+| B5 | Um worker por fonte nunca foi pior que o worker compartilhado. No Chrome e no Edge, os dois param em 7 a 8,5 fps no total; no Firefox, um worker por fonte chega a 21,8 fps com 4 fontes no WebGPU. | Observado; o limite comum no Chromium (a cópia na thread principal) é inferido |
+| B6 | Q6 respondido em parte: com 5 repetições, o fps de uma fonte variou pouco (desvio de 0,03 a 0,30 fps no quadro inteiro). A variação de 3,8 a 9,7 fps na F04-04 não se repetiu. A causa daquela variação não foi identificada. | Observado; causa pendente |
+| B7 | P6: o grafo com entrada dinâmica rodou nos três navegadores sem troca para a CPU. Só uma resolução foi medida, então o custo de formato variável não foi isolado. | Observado; custo de formato variável pendente |
+| B8 | A versão do ONNX Runtime (Web 1.31.1, Python 1.32.0) não gerou diferença acima de 0,0004 px. | Observado |
+
+**Pendente para o ADR 0008 e o responsável:**
+
+- escolher o modo por navegador (no Firefox, a CPU foi mais rápida que o WebGPU nesta máquina);
+- propor a captura reduzida no produto, com proposta e teste de equivalência próprios (D8);
+- escolher entre um worker por fonte e o worker compartilhado;
+- propor as tolerâncias da pose;
+- definir o desempenho mínimo aceito (#74).
+
+Nada aqui vale para outras máquinas: só há uma.
+
+## Protocolo de equivalência (executado na F04-05)
 
 Mesmos quadros e mesmos parâmetros em todos os modos: `imgsz` 640, letterbox e limiar de confiança iguais.
 
@@ -230,7 +315,7 @@ Mesmos quadros e mesmos parâmetros em todos os modos: `imgsz` 640, letterbox e 
   - pessoas pareadas pela caixa.
 - **Tolerâncias:** não existem para a camada de pose ([ADR 0004](adr/0004-aceite-condicional-f03-e-tolerancias.md) cobre só as camadas sobre os pontos). Elas serão **propostas depois de medidas**, no ADR 0008, e só valem depois de aprovadas.
 
-## Protocolo de benchmark (a executar na F04-05)
+## Protocolo de benchmark (executado na F04-05)
 
 Segue o protocolo de `docs/ACCEPTANCE_CRITERIA.md`.
 
@@ -256,19 +341,21 @@ Segue o protocolo de `docs/ACCEPTANCE_CRITERIA.md`.
 - **Concorrência:** progressiva, com 1, 2, 3 e 4 fontes. Nada é afirmado sobre quatro câmeras sem esse teste.
 - **Perda de contexto:** simular a perda do dispositivo WebGPU e verificar que o motor informa a falha e o modo seguinte, sem trocar de modo em silêncio.
 
-## Matriz de compatibilidade (a preencher na F04-05)
+## Matriz de compatibilidade (F04-05, observada em 2026-12-14)
+
+Uma máquina só: notebook com RTX 4050 e AMD integrada. "Funciona" quer dizer: abriu o modelo, deu pose equivalente à do Python e trocou para a CPU na perda do dispositivo.
 
 | Sistema | Navegador | WebGPU | CPU (WebAssembly) |
 |---|---|---|---|
-| Windows 11 | Chrome | a medir | a medir |
-| Windows 11 | Edge | a medir | a medir |
-| Windows 11 | Firefox | a medir | a medir |
+| Windows 11 | Chrome 159 | funciona, na RTX e na AMD | funciona |
+| Windows 11 | Edge 159 | funciona, na RTX; AMD não testada no Edge | funciona |
+| Windows 11 | Firefox 162 | funciona; o navegador não informa a GPU; mais lento que a CPU (achado B4) | funciona |
 | Linux | — | não testado: sem máquina disponível | não testado |
 | macOS | — | não testado: sem máquina disponível | não testado |
 
 ## Riscos
 
 - **Operadores:** o ONNX Runtime Web com WebGPU pode não suportar todos os operadores do YOLO26. A limitação fica registrada, e as alternativas vêm em proposta, sem contorno por conta própria.
-- **Velocidade em CPU:** o WebAssembly pode não chegar a tempo real. Será medido e informado.
+- **Velocidade em CPU:** o WebAssembly não chegou a tempo real nesta máquina (de 4 a 8 fps com uma fonte 1080p). O mínimo aceito é decisão do responsável (#74).
 - **Hardware:** só há uma máquina (Windows, AMD integrada e RTX 4050). A matriz fica limitada a ela.
 - **Licença:** ver D3.

@@ -21,6 +21,7 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
   - perda do dispositivo com 1 e 4 fontes.
   
   `tools/model/compare_browser.py` compara a pose do navegador com o ONNX em Python e o WebGPU com a CPU.
+- **Resultados do benchmark (F04-05, #76), Partes B e C:** rodadas em Chrome 159, Edge 159 e Firefox 162, no Windows 11, com a RTX 4050 e a AMD integrada. A pose ficou equivalente à do ONNX em Python em todos (até 0,0004 px), e a perda do dispositivo levou à CPU nos 12 cenários. Números, achados B1 a B8 e matriz de compatibilidade em `docs/F04-poc-navegador.md`. Os JSONs ficam fora do Git.
 - **Página da POC (F04-04, #73):** `packages/browser-engine/poc/`, só para desenvolvimento e só local:
   - imagem, vídeo e webcam, com o esqueleto sobre o quadro;
   - painel com modo, GPU usada, FPS, captura, latências p50/p95, tamanho do `pose.v1` e descartes, por fonte e por modo;
