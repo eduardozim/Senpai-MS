@@ -13,6 +13,8 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Adicionado
 
+- **ADR 0008 (F04-06, #78):** roteamento do motor no navegador (seleção automática por calibração, a implementar), critérios de fallback, um Web Worker por fonte, tolerâncias da pose (0,01 px e 0,0001) e limitações explícitas. Relatório de aceite da F04 em `docs/F04-relatorio-aceite.md`.
+- **CI (F04-06, #78):** jobs `browser-engine` (tsc, ESLint, Prettier, Vitest e build da POC, com Node.js 26.15.0) e `ferramentas-modelo` (pytest de `tools/model`, sem modelo e sem PyTorch).
 - **Benchmark no navegador (F04-05, #76), Parte A:** página local `poc/bench.html`, que roda um roteiro fixo e exporta `senpai.bench-report.v1`:
   - operadores no WebGPU (P7), pela leitura do console do worker;
   - equivalência nos quadros RGBA da referência local, em WebGPU e CPU;

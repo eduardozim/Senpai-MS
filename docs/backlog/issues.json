@@ -344,6 +344,13 @@
       "problema": "O gate da F04 (AC-02/06/08) exige equivalência e desempenho medidos, limitações explícitas e nada afirmado sobre quatro câmeras sem teste. A POC (F04-04, PR #75) não comparou a pose com a referência em Python, não repetiu as medidas, não testou concorrência e não conferiu o P7.",
       "evidencia": "docs/F04-poc-navegador.md (protocolos, achados P6, P7 e Q1 a Q7); decisões D5 a D8 de 2026-12-11.",
       "proposta": "Parte A: página de benchmark local com roteiro automático (equivalência, desempenho com repetições, 1 a 4 fontes nas duas arquiteturas, perda do dispositivo, P7 e captura reduzida só medida) e tools/model/compare_browser.py. Parte B: rodadas em Chrome, Edge e Firefox. Parte C: análise, matriz e documentação. Tolerâncias só no ADR 0008."
+    },
+    {
+      "id": "F04-06", "title": "[F04-06] ADR 0008, CI do motor do navegador e aceite da F04",
+      "labels": ["tipo:decisao", "fase:F04+", "infra"],
+      "problema": "O gate da F04 (AC-02/06/08) pede um ADR sobre o roteamento e os critérios de fallback, com limitações explícitas. A F04-05 (PR #77) mediu equivalência, desempenho, concorrência e perda do dispositivo, mas não havia tolerâncias aprovadas para a pose, e o CI não rodava o motor do navegador nem os testes de tools/model (P5).",
+      "evidencia": "docs/F04-poc-navegador.md (achados B1 a B8, P5 e matriz de compatibilidade); decisões E1 a E6 aprovadas pelo responsável em 2026-12-14.",
+      "proposta": "ADR 0008: seleção automática por calibração (E1), fallback sem volta automática ao WebGPU (E2), um Web Worker por fonte (E3), captura reduzida só com proposta própria (E4), tolerâncias da pose de 0,01 px e 0,0001 (E5) e limitações explícitas (E6). Jobs novos no CI: motor do navegador e pytest de tools/model. Relatório de aceite da F04."
     }
   ]
 }

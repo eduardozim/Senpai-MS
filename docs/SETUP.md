@@ -207,7 +207,9 @@ O workflow é `.github/workflows/ci.yml`. Roda em cada PR e em cada push no `mai
 - **Dependências:** `requirements/ci-py311-linux.txt`, com hashes. Não inclui torch nem ultralytics (ADR 0006).
 - **Passos:** `ruff check .` e `mypy` em cada pacote; depois o pytest um pacote por vez, sem a marca `legacy`. No ai-engine também sem a marca `gpu`.
 - **Cobertura:** mínimo de 80% no CI. Os 100% do `pyproject` continuam valendo para a suíte completa no Windows (seção 3).
-- **O que o CI não roda:** os testes contra o legado e os testes com GPU. Eles continuam rodando no Windows.
+- **Motor do navegador (F04-06):** job `browser-engine`, com Node.js 26.15.0: `npm ci --ignore-scripts`, `npm run check` (tsc, ESLint, Prettier e Vitest com mínimo de 80%) e `npm run poc:build`. O teste com o modelo real se pula, porque a referência local fica fora do Git.
+- **Ferramentas do modelo (F04-06):** job `ferramentas-modelo`, com o mesmo lockfile: pytest de `tools/model/tests`. Os testes que precisam do PyTorch ou do Ultralytics se pulam; sem limite de cobertura, porque `export_onnx.py` e `compare_onnx.py` precisam do modelo.
+- **O que o CI não roda:** os testes contra o legado, os testes com GPU, os que precisam do modelo e o `npm audit`, que depende da rede. Eles continuam rodando no Windows.
 - **Para gerar o lockfile de novo** (na raiz, depois de uma mudança aprovada):
   ```
   uv pip compile requirements\ci.in -c requirements\baseline-py311-win-cu126.txt ^
