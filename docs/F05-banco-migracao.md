@@ -17,8 +17,8 @@ Documentos da fase:
 | Etapa | Conteúdo | Situação |
 |---|---|---|
 | F05-01 | Plano, decisões G1 a G7, dicionário dos JSON do legado e ERD inicial | incorporada (PR #87, merge `a88ec9f`) |
-| F05-02 | PostgreSQL 17 no perfil `core` do Compose, pacote `apps/backend` (SQLAlchemy, Alembic, psycopg), lockfiles e job de CI com Postgres | em revisão (#88) |
-| F05-03 | Esquema e migrações: domínio do produto (ERD, seção 1), tabelas do legado (seção 2) e tabelas de referência da configuração | proposta pendente |
+| F05-02 | PostgreSQL 17 no perfil `core` do Compose, pacote `apps/backend` (SQLAlchemy, Alembic, psycopg), lockfiles e job de CI com Postgres | incorporada (PR #89, merge `eb4b430`) |
+| F05-03 | Esquema e migrações: domínio do produto (ERD, seção 1), tabelas do legado (seção 2) e configuração vigente | em revisão (#90) |
 | F05-04 | Importador: staging, dry-run, chaves idempotentes, transações, SHA-256, relatório de rejeições e reconciliação; duas execuções | proposta pendente |
 | F05-05 | Rollback por lote, backup e restauração do banco, exportações iniciais (JSON e CSV) | proposta pendente |
 | F05-06 | Relatório de aceite, ADR e aceite da fase | proposta pendente |
@@ -50,6 +50,19 @@ Decisões da F05-02 (2026-12-14, #88):
 | H2 | **CI:** o backend roda no job Python obrigatório, com um PostgreSQL 17 do próprio job; a proteção do `main` não muda |
 | H3 | **Ambiente Windows:** os pacotes entram no `.venv-baseline`, com o lockfile gerado de novo |
 | H4 | **Variável:** `SENPAI_DATABASE_URL`, só com `postgresql+psycopg://` |
+
+Decisões da F05-03 (2026-12-14, #90):
+
+| # | Decisão |
+|---|---|
+| I1 | **Schemas:** `app` para o domínio e `legado` para a importação |
+| I2 | **Tabelas tipadas:** só as 5 famílias grandes (`revisao_golpe`, `curadoria`, `rotulo`, `otimizacao_perfil` e `video_internet`), sem colunas pessoais; o resto só no `original` |
+| I3 | **Configuração:** registros comuns no `registro_legado`, com a view `legado.configuracao_vigente` |
+| I4 | **Imutabilidade:** triggers recusam `UPDATE` no legado e na `avaliacao`, e `UPDATE`, `DELETE` e `TRUNCATE` na `auditoria` |
+| I5 | **RLS:** fica para a F06, com os papéis de acesso |
+| I6 | **Testes de esquema:** em banco temporário, nunca no banco configurado |
+
+O esquema está resumido em [F05-erd.md](F05-erd.md).
 
 ## Dependências e licenças
 
@@ -89,7 +102,7 @@ Origem: `legacy/streamlit/data` e `legacy/streamlit/config`, versionados no Git.
 | L1 | `active_learning_curated_history.json`: 2 dos 1.240 `id` se repetem. O `id` do legado não serve sozinho como chave idempotente | A chave é `(arquivo, posição, SHA-256)` (ERD, seção 2). Os repetidos entram como estão e vão para o relatório de reconciliação |
 | L2 | `label_bank.json`: o campo `value` é booleano em 1.189 rótulos e texto em 328 | Preservado no `jsonb`; a coluna tipada da F05-03 trata os dois tipos sem converter |
 | L3 | `gabarito_lutas.json`: 73 dos 87 itens são idênticos a outro item (inferido: gabaritos vazios, ainda não preenchidos) | Entram todos; a reconciliação conta os idênticos |
-| L4 | Das 9.090 datas ISO do legado, só 8 têm fuso horário: as de `kenshi_baselines.json` (em UTC, `Z`) e os `last_calibrated_at` de `calibration_profiles.json` (com deslocamento). As demais, como `curated_at`, `review_date` e o `timestamp` de `training_history`, não têm fuso. Inferido: hora local da máquina do legado | **Decisão pendente para a F05-03:** qual fuso usar ao converter as datas sem fuso para `timestamptz`. As que têm fuso são convertidas como estão. O original fica no `jsonb` |
+| L4 | Das 9.090 datas ISO do legado, só 8 têm fuso horário: as de `kenshi_baselines.json` (em UTC, `Z`) e os `last_calibrated_at` de `calibration_profiles.json` (com deslocamento). As demais, como `curated_at`, `review_date` e o `timestamp` de `training_history`, não têm fuso. Inferido: hora local da máquina do legado | **Decidido em 2026-12-14:** as datas sem fuso são lidas como **America/Sao_Paulo**; as que têm fuso são convertidas como estão. A conversão é do importador (F05-04); as colunas são `timestamptz`. O original fica no `jsonb` |
 | L5 | O `timestamp` de `feedback_dataset.json` (1.212 de 1.212) e o `strike_data.timestamp` de `active_learning_curated_history.json` (1.217) não são datas: são a posição no vídeo, no formato `MM:SS.mmm`. Há também `timestamp_seconds` e `tempo_golpe_s`, em segundos | Mapeado como instante no vídeo, não como data |
 | L6 | Os metadados do `pose_encoder` usam um instante compacto (`AAAAMMDDTHHMMSS`) em `treinado_em`; os outros modelos usam ISO em `trained_at` | Convertido na F05-03, com o original preservado |
 | L7 | Dados pessoais: `reviewer_dan_name` (`feedback_dataset`, `training_history`) e `display_name` (`kenshi_baselines`) são nomes; `kenshi`, `aka` e `shiro` referem praticantes; `notes`, `curator_notes`, `observacoes`, `motivo` e `claim` são texto livre. Nomes de arquivos de vídeo também aparecem como chaves de mapas | Marcados como pessoais (G3). O dicionário não mostra valores nem essas chaves |
@@ -111,7 +124,7 @@ Os relatórios de importação e reconciliação ficam fora do repositório e s�
 
 ## Riscos
 
-- **Fuso horário das datas (L4):** uma escolha errada desloca quase todas as datas do legado. O original fica preservado, e a decisão é sua.
+- **Fuso horário das datas (L4):** decidido America/Sao_Paulo. Se alguma data tiver sido gravada em outro fuso, ela fica deslocada; o original continua preservado no `jsonb`.
 - **Dados pessoais (G3):** o dojo técnico concentra nomes e textos livres. O acesso só existe depois da autorização no backend (F06).
 - **Retenção (G4):** sem política aprovada, o histórico fica guardado sem prazo. É uma pendência explícita, não um padrão.
 - **Arquivos do legado mudando:** o legado congelado não deve mudar. Se mudar, o SHA-256 no lote mostra a diferença.

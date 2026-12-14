@@ -1,0 +1,523 @@
+"""Esquema da F05-03 (#90): tabelas, tipos, restrições, triggers, view e dojo técnico.
+
+Num banco temporário (I6). Cada teste roda numa transação desfeita no fim; as violações esperadas ficam em savepoints.
+Dados sintéticos: nenhum dado do legado.
+"""
+
+from __future__ import annotations
+
+import json
+import uuid
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any
+
+import pytest
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import Connection, Engine, inspect, text
+from sqlalchemy.exc import DBAPIError, IntegrityError
+
+from senpai_backend.db import create_db_engine
+from senpai_backend.models.dominio import LEGACY_DOJO_ID, LEGACY_DOJO_NAME
+
+pytestmark = pytest.mark.postgres
+
+ALEMBIC_INI = Path(__file__).resolve().parents[1] / "alembic.ini"
+H1 = "a" * 64
+H2 = "b" * 64
+
+APP_TABLES = {
+    "dojo",
+    "usuario",
+    "vinculo_dojo",
+    "sessao_analise",
+    "consentimento",
+    "video",
+    "perfil_regra_versao",
+    "analise",
+    "pose_ref",
+    "features_ref",
+    "evento",
+    "avaliacao",
+    "revisao",
+    "auditoria",
+}
+LEGADO_TABLES = {
+    "lote_importacao",
+    "registro_legado",
+    "rejeicao_importacao",
+    "revisao_golpe",
+    "curadoria",
+    "rotulo",
+    "otimizacao_perfil",
+    "video_internet",
+}
+
+
+@pytest.fixture(scope="module")
+def migrated(temp_database: str) -> str:
+    command.upgrade(Config(str(ALEMBIC_INI)), "head")
+    return temp_database
+
+
+@pytest.fixture(scope="module")
+def engine(migrated: str) -> Iterator[Engine]:
+    eng = create_db_engine()
+    try:
+        yield eng
+    finally:
+        eng.dispose()
+
+
+@pytest.fixture
+def conn(engine: Engine) -> Iterator[Connection]:
+    with engine.connect() as connection:
+        transaction = connection.begin()
+        try:
+            yield connection
+        finally:
+            transaction.rollback()
+
+
+def _one(conn: Connection, sql: str, **params: Any) -> Any:
+    return conn.execute(text(sql), params).scalar_one()
+
+
+def _rejects(conn: Connection, sql: str, match: str, error: type[DBAPIError] = IntegrityError, **params: Any) -> None:
+    with pytest.raises(error, match=match), conn.begin_nested():
+        conn.execute(text(sql), params)
+
+
+# --- Ajudantes de inserção ---------------------------------------------------------------------------------------
+
+
+def _dojo(conn: Connection) -> uuid.UUID:
+    return _one(conn, "INSERT INTO app.dojo (nome, tipo) VALUES ('Dojo de teste', 'real') RETURNING id")  # type: ignore[no-any-return]
+
+
+def _usuario(conn: Connection, email: str = "teste@example.invalid") -> uuid.UUID:
+    return _one(  # type: ignore[no-any-return]
+        conn, "INSERT INTO app.usuario (email, nome) VALUES (:e, 'Pessoa de teste') RETURNING id", e=email
+    )
+
+
+def _sessao(conn: Connection, dojo: uuid.UUID) -> uuid.UUID:
+    return _one(conn, "INSERT INTO app.sessao_analise (dojo_id, tipo) VALUES (:d, 'luta') RETURNING id", d=dojo)  # type: ignore[no-any-return]
+
+
+def _perfil(conn: Connection) -> uuid.UUID:
+    return _one(  # type: ignore[no-any-return]
+        conn,
+        "INSERT INTO app.perfil_regra_versao (nome, versao, parametros, aprovador, aprovado_em) "
+        "VALUES ('normal', 1, '{}', 'Responsável', '2026-12-14') RETURNING id",
+    )
+
+
+def _analise(conn: Connection, dojo: uuid.UUID) -> uuid.UUID:
+    return _one(  # type: ignore[no-any-return]
+        conn,
+        "INSERT INTO app.analise (dojo_id, sessao_id, esquema, documento) "
+        "VALUES (:d, :s, 'match-analysis.v1', '{}') RETURNING id",
+        d=dojo,
+        s=_sessao(conn, dojo),
+    )
+
+
+def _avaliacao(conn: Connection, dojo: uuid.UUID) -> uuid.UUID:
+    evento = _one(
+        conn,
+        "INSERT INTO app.evento (dojo_id, analise_id, tipo) VALUES (:d, :a, 'golpe') RETURNING id",
+        d=dojo,
+        a=_analise(conn, dojo),
+    )
+    return _one(  # type: ignore[no-any-return]
+        conn,
+        "INSERT INTO app.avaliacao (dojo_id, evento_id, perfil_id, esquema, veredito, pilares) "
+        "VALUES (:d, :e, :p, 'strike-evaluation.v2', 'INCONCLUSIVO', '{}') RETURNING id",
+        d=dojo,
+        e=evento,
+        p=_perfil(conn),
+    )
+
+
+def _lote(conn: Connection, situacao: str = "concluido") -> uuid.UUID:
+    return _one(  # type: ignore[no-any-return]
+        conn,
+        "INSERT INTO legado.lote_importacao (modo, commit_legado, sha256_arquivos, situacao) "
+        "VALUES ('real', 'abc1234', '{}', :s) RETURNING id",
+        s=situacao,
+    )
+
+
+REGISTRO_SQL = (
+    "INSERT INTO legado.registro_legado "
+    "(lote_id, dojo_id, arquivo, posicao, sha256, original, origem, licenca, bloqueado_treino, dado_pessoal) "
+    "VALUES (:lote, :dojo, :arquivo, :posicao, :sha, CAST(:original AS jsonb), :origem, :licenca, :bloq, false) "
+    "RETURNING id"
+)
+
+
+def _registro(
+    conn: Connection,
+    lote: uuid.UUID,
+    *,
+    arquivo: str = "data/sintetico.json",
+    posicao: str = "0",
+    sha: str = H1,
+    original: object = None,
+    origem: str = "legado",
+    licenca: str = "legado-v0.4.2.0",
+    bloq: bool = True,
+) -> uuid.UUID:
+    return _one(  # type: ignore[no-any-return]
+        conn,
+        REGISTRO_SQL,
+        lote=lote,
+        dojo=LEGACY_DOJO_ID,
+        arquivo=arquivo,
+        posicao=posicao,
+        sha=sha,
+        original=json.dumps({} if original is None else original),
+        origem=origem,
+        licenca=licenca,
+        bloq=bloq,
+    )
+
+
+# --- Estrutura ---------------------------------------------------------------------------------------------------
+
+
+def test_tables_and_view(engine: Engine) -> None:
+    insp = inspect(engine)
+    assert set(insp.get_table_names(schema="app")) == APP_TABLES
+    assert set(insp.get_table_names(schema="legado")) == LEGADO_TABLES
+    assert insp.get_view_names(schema="legado") == ["configuracao_vigente"]
+    assert insp.get_view_names(schema="app") == []
+
+
+def test_dates_always_with_time_zone(conn: Connection) -> None:
+    counts = dict(
+        conn.execute(
+            text(
+                "SELECT data_type, count(*) FROM information_schema.columns "
+                "WHERE table_schema IN ('app', 'legado') AND data_type LIKE 'timestamp%' GROUP BY data_type"
+            )
+        ).all()
+    )
+    assert set(counts) == {"timestamp with time zone"}
+    assert counts["timestamp with time zone"] >= 30
+
+
+def test_tenant_column_is_required(engine: Engine) -> None:
+    insp = inspect(engine)
+    for table in APP_TABLES - {"dojo", "usuario", "perfil_regra_versao"}:
+        columns = {col["name"]: col for col in insp.get_columns(table, schema="app")}
+        assert "dojo_id" in columns, table
+        # Só a auditoria aceita dojo nulo: operações administrativas fora de um dojo.
+        assert columns["dojo_id"]["nullable"] is (table == "auditoria"), table
+
+
+def test_typed_legacy_tables_have_no_personal_columns(engine: Engine) -> None:
+    insp = inspect(engine)
+    personal = {"reviewer_dan_name", "display_name", "kenshi", "aka", "shiro", "notas", "notes", "motivo", "claim"}
+    personal |= {"curator_notes", "observacoes", "video_name", "video_url", "titulo", "canal", "url", "nome"}
+    for table in LEGADO_TABLES - {"lote_importacao", "registro_legado", "rejeicao_importacao"}:
+        names = {col["name"] for col in insp.get_columns(table, schema="legado")}
+        assert not names & personal, table
+
+
+def test_legacy_dojo_is_seeded(conn: Connection) -> None:
+    row = conn.execute(
+        text("SELECT nome, tipo, privado, somente_leitura FROM app.dojo WHERE id = :i"), {"i": LEGACY_DOJO_ID}
+    ).one()
+    assert tuple(row) == (LEGACY_DOJO_NAME, "tecnico_legado", True, True)
+
+
+# --- Domínio: restrições -----------------------------------------------------------------------------------------
+
+
+def test_dojo_checks(conn: Connection) -> None:
+    _rejects(conn, "INSERT INTO app.dojo (nome, tipo) VALUES ('x', 'outro')", "ck_dojo_tipo")
+    _rejects(
+        conn,
+        "INSERT INTO app.dojo (nome, tipo, privado, somente_leitura) VALUES ('x', 'tecnico_legado', true, false)",
+        "ck_dojo_tecnico_legado_fechado",
+    )
+    assert _dojo(conn)
+
+
+def test_user_and_link_checks(conn: Connection) -> None:
+    dojo, user = _dojo(conn), _usuario(conn)
+    _rejects(conn, "INSERT INTO app.usuario (email, nome) VALUES ('teste@example.invalid', 'y')", "uq_usuario_email")
+    sql = "INSERT INTO app.vinculo_dojo (usuario_id, dojo_id, papel, situacao) VALUES (:u, :d, :p, :s)"
+    _rejects(conn, sql, "ck_vinculo_dojo_papel", u=user, d=dojo, p="aluno", s="ativo")
+    _rejects(conn, sql, "ck_vinculo_dojo_situacao", u=user, d=dojo, p="kendoca", s="suspenso")
+    conn.execute(text(sql), {"u": user, "d": dojo, "p": "kendoca", "s": "ativo"})
+    _rejects(
+        conn,
+        "INSERT INTO app.vinculo_dojo (usuario_id, dojo_id, papel, criado_em, encerrado_em) "
+        "VALUES (:u, :d, 'professor', '2026-12-14', '2026-12-01')",
+        "ck_vinculo_dojo_periodo",
+        u=user,
+        d=dojo,
+    )
+
+
+def test_tenant_and_foreign_keys(conn: Connection) -> None:
+    _rejects(conn, "INSERT INTO app.sessao_analise (tipo) VALUES ('luta')", "dojo_id")
+    _rejects(
+        conn,
+        "INSERT INTO app.sessao_analise (dojo_id, tipo) VALUES (:d, 'luta')",
+        "fk_sessao_analise_dojo_id",
+        d=uuid.uuid4(),
+    )
+    _rejects(conn, "INSERT INTO app.sessao_analise (dojo_id, tipo) VALUES (:d, 'kata')", "ck_sessao", d=_dojo(conn))
+
+
+def test_video_checks(conn: Connection) -> None:
+    dojo = _dojo(conn)
+    sql = (
+        "INSERT INTO app.video (dojo_id, sha256, largura, altura, fps, origem, licenca, bloqueado_treino, "
+        "storage_ref, descartado_em) VALUES (:d, :h, :w, 720, :fps, :o, 'x', :b, :ref, :desc)"
+    )
+    ok = {"d": dojo, "h": H1, "w": 1280, "fps": 29.97, "o": "proprio", "b": False, "ref": "s3://x", "desc": None}
+    _rejects(conn, sql, "ck_video_sha256_hex", **{**ok, "h": "ABC"})
+    _rejects(conn, sql, "ck_video_dimensoes", **{**ok, "w": 0})
+    _rejects(conn, sql, "ck_video_fps", **{**ok, "fps": 0})
+    _rejects(conn, sql, "ck_video_origem", **{**ok, "o": "youtube"})
+    _rejects(conn, sql, "ck_video_internet_bloqueado", **{**ok, "o": "internet", "b": False})
+    _rejects(conn, sql, "ck_video_descartado_sem_arquivo", **{**ok, "desc": "2026-12-14T10:00:00-03:00"})
+    conn.execute(text(sql), ok)
+    conn.execute(text(sql), {**ok, "o": "internet", "b": True, "ref": None, "desc": "2026-12-14T10:00:00-03:00"})
+
+
+def test_analysis_event_and_evaluation_checks(conn: Connection) -> None:
+    dojo = _dojo(conn)
+    sessao = _sessao(conn, dojo)
+    sql = "INSERT INTO app.analise (dojo_id, sessao_id, esquema, documento) VALUES (:d, :s, :e, '{}') RETURNING id"
+    _rejects(conn, sql, "ck_analise_esquema", d=dojo, s=sessao, e="strike-evaluation.v2")
+    first = _one(conn, sql, d=dojo, s=sessao, e="training-analysis.v1")
+    # Reprocessamento: nova análise que aponta para a anterior; nunca para si mesma.
+    second = _one(
+        conn,
+        "INSERT INTO app.analise (dojo_id, sessao_id, esquema, documento, substitui_id) "
+        "VALUES (:d, :s, 'match-analysis.v1', '{}', :prev) RETURNING id",
+        d=dojo,
+        s=sessao,
+        prev=first,
+    )
+    _rejects(
+        conn, "UPDATE app.analise SET substitui_id = id WHERE id = :i", "ck_analise_nao_substitui_a_si", i=second
+    )
+    _rejects(
+        conn,
+        "INSERT INTO app.evento (dojo_id, analise_id, tipo, quadro) VALUES (:d, :a, 'golpe', -1)",
+        "ck_evento_quadro",
+        d=dojo,
+        a=first,
+    )
+    evento = _one(
+        conn, "INSERT INTO app.evento (dojo_id, analise_id, tipo) VALUES (:d, :a, 'golpe') RETURNING id", d=dojo, a=first
+    )
+    sql = (
+        "INSERT INTO app.avaliacao (dojo_id, evento_id, perfil_id, esquema, veredito, pilares) "
+        "VALUES (:d, :e, :p, :esq, :v, '{}')"
+    )
+    perfil = _perfil(conn)
+    _rejects(conn, sql, "ck_avaliacao_veredito", d=dojo, e=evento, p=perfil, esq="strike-evaluation.v2", v="IPPON")
+    _rejects(conn, sql, "ck_avaliacao_esquema", d=dojo, e=evento, p=perfil, esq="strike-evaluation.v1", v="VALIDO")
+    for verdict in ("VALIDO", "INVALIDO", "INCONCLUSIVO"):
+        conn.execute(text(sql), {"d": dojo, "e": evento, "p": perfil, "esq": "strike-evaluation.v2", "v": verdict})
+    _rejects(
+        conn,
+        "INSERT INTO app.perfil_regra_versao (nome, versao, parametros, aprovador, aprovado_em) "
+        "VALUES ('normal', 1, '{}', 'Outro', '2026-12-14')",
+        "uq_perfil_regra_versao_nome_versao",
+    )
+
+
+def test_references_and_consent_checks(conn: Connection) -> None:
+    dojo = _dojo(conn)
+    analise = _analise(conn, dojo)
+    _rejects(
+        conn,
+        "INSERT INTO app.pose_ref (dojo_id, analise_id, storage_ref, sha256, quadros) VALUES (:d, :a, 'x', :h, -1)",
+        "ck_pose_ref_quadros",
+        d=dojo,
+        a=analise,
+        h=H1,
+    )
+    video = _one(
+        conn,
+        "INSERT INTO app.video (dojo_id, sha256, largura, altura, fps, origem, licenca) "
+        "VALUES (:d, :h, 640, 480, 30, 'proprio', 'x') RETURNING id",
+        d=dojo,
+        h=H1,
+    )
+    sql = (
+        "INSERT INTO app.features_ref (dojo_id, video_id, envelope, key_digest, storage_ref, sha256) "
+        "VALUES (:d, :v, :env, 'k1', 'x', :h)"
+    )
+    _rejects(conn, sql, "ck_features_ref_envelope", d=dojo, v=video, env="feature-envelope.v2", h=H1)
+    conn.execute(text(sql), {"d": dojo, "v": video, "env": "feature-envelope.v1", "h": H1})
+    _rejects(conn, sql, "uq_features_ref_video_id_key_digest", d=dojo, v=video, env="feature-envelope.v1", h=H2)
+    user = _usuario(conn)
+    sql = (
+        "INSERT INTO app.consentimento (dojo_id, titular_id, finalidade, concedido_em, revogado_em) "
+        "VALUES (:d, :u, :f, '2026-12-14T10:00:00-03:00', :r)"
+    )
+    _rejects(conn, sql, "ck_consentimento_finalidade", d=dojo, u=user, f="marketing", r=None)
+    _rejects(conn, sql, "ck_consentimento_periodo", d=dojo, u=user, f="treino", r="2026-12-13T10:00:00-03:00")
+    conn.execute(text(sql), {"d": dojo, "u": user, "f": "servico", "r": None})
+
+
+# --- Imutabilidade (I4) ------------------------------------------------------------------------------------------
+
+
+def test_evaluation_is_immutable_and_review_is_new_row(conn: Connection) -> None:
+    dojo = _dojo(conn)
+    avaliacao = _avaliacao(conn, dojo)
+    _rejects(
+        conn,
+        "UPDATE app.avaliacao SET veredito = 'VALIDO' WHERE id = :i",
+        "app.avaliacao não aceita UPDATE",
+        i=avaliacao,
+    )
+    conn.execute(
+        text(
+            "INSERT INTO app.revisao (dojo_id, avaliacao_id, revisor_id, decisao) VALUES (:d, :a, :u, 'VALIDO')"
+        ),
+        {"d": dojo, "a": avaliacao, "u": _usuario(conn)},
+    )
+    assert _one(conn, "SELECT veredito FROM app.avaliacao WHERE id = :i", i=avaliacao) == "INCONCLUSIVO"
+
+
+def test_audit_is_append_only(conn: Connection) -> None:
+    audit = _one(conn, "INSERT INTO app.auditoria (acao) VALUES ('importacao_legado') RETURNING id")
+    _rejects(conn, "UPDATE app.auditoria SET acao = 'x' WHERE id = :i", "app.auditoria não aceita UPDATE", i=audit)
+    _rejects(conn, "DELETE FROM app.auditoria WHERE id = :i", "app.auditoria não aceita DELETE", i=audit)
+    _rejects(conn, "TRUNCATE app.auditoria", "app.auditoria não aceita TRUNCATE")
+    assert _one(conn, "SELECT count(*) FROM app.auditoria") == 1
+
+
+# --- Legado ------------------------------------------------------------------------------------------------------
+
+
+def test_batch_checks(conn: Connection) -> None:
+    sql = "INSERT INTO legado.lote_importacao (modo, commit_legado, sha256_arquivos, situacao) VALUES (:m, 'a', '{}', :s)"
+    _rejects(conn, sql, "ck_lote_importacao_modo", m="teste", s="concluido")
+    _rejects(conn, sql, "ck_lote_importacao_situacao", m="real", s="pausado")
+    _rejects(
+        conn,
+        "INSERT INTO legado.lote_importacao (modo, commit_legado, sha256_arquivos, iniciado_em, concluido_em) "
+        "VALUES ('real', 'a', '{}', '2026-12-14', '2026-12-13')",
+        "ck_lote_importacao_periodo",
+    )
+    assert _one(conn, "SELECT situacao FROM legado.lote_importacao WHERE id = :i", i=_lote(conn, "em_andamento"))
+
+
+def test_idempotent_key(conn: Connection) -> None:
+    lote = _lote(conn)
+    _registro(conn, lote)
+    # Mesmo arquivo, posição e conteúdo: rejeitado, mesmo vindo de outro lote.
+    with pytest.raises(IntegrityError, match="uq_registro_legado_arquivo_posicao_sha256"), conn.begin_nested():
+        _registro(conn, _lote(conn))
+    # Conteúdo diferente na mesma posição vira versão nova; o mesmo conteúdo em outra posição também entra (L1, L3).
+    _registro(conn, lote, sha=H2)
+    _registro(conn, lote, posicao="1")
+    assert _one(conn, "SELECT count(*) FROM legado.registro_legado") == 3
+
+
+def test_record_checks(conn: Connection) -> None:
+    lote = _lote(conn)
+    with pytest.raises(IntegrityError, match="ck_registro_legado_sha256_hex"), conn.begin_nested():
+        _registro(conn, lote, sha="0" * 63)
+    with pytest.raises(IntegrityError, match="ck_registro_legado_origem"), conn.begin_nested():
+        _registro(conn, lote, origem="youtube")
+    # Internet: licença desconhecida e bloqueado para treino (ADR 0003).
+    with pytest.raises(IntegrityError, match="ck_registro_legado_internet_bloqueado"), conn.begin_nested():
+        _registro(conn, lote, origem="internet", licenca="cc-by")
+    with pytest.raises(IntegrityError, match="ck_registro_legado_internet_bloqueado"), conn.begin_nested():
+        _registro(conn, lote, origem="internet", licenca="desconhecida", bloq=False)
+    with pytest.raises(IntegrityError, match="fk_registro_legado_lote_id"), conn.begin_nested():
+        _registro(conn, uuid.uuid4())
+    registro = _registro(conn, lote, origem="internet", licenca="desconhecida")
+    assert _one(conn, "SELECT retencao FROM legado.registro_legado WHERE id = :i", i=registro) == "pendente_politica"
+    _rejects(
+        conn,
+        "INSERT INTO legado.rejeicao_importacao (lote_id, arquivo, posicao) VALUES (:l, 'data/x.json', '3')",
+        "motivo",
+        l=lote,
+    )
+
+
+def test_typed_tables_checks(conn: Connection) -> None:
+    lote = _lote(conn)
+    registro = _registro(conn, lote)
+    _rejects(
+        conn,
+        "INSERT INTO legado.rotulo (registro_id, id_legado, valor_bool, valor_texto) VALUES (:r, 'x', true, 'sim')",
+        "ck_rotulo_um_valor",
+        r=registro,
+    )
+    _rejects(
+        conn,
+        "INSERT INTO legado.revisao_golpe (registro_id, id_legado, instante_video_ms) VALUES (:r, 'x', -1)",
+        "ck_revisao_golpe_instante",
+        r=registro,
+    )
+    _rejects(
+        conn,
+        "INSERT INTO legado.video_internet (registro_id, id_legado, duracao_s) VALUES (:r, 'x', -1)",
+        "ck_video_internet_duracao",
+        r=registro,
+    )
+    _rejects(
+        conn,
+        "INSERT INTO legado.curadoria (registro_id, id_legado) VALUES (:r, 'x')",
+        "fk_curadoria_registro_id",
+        r=uuid.uuid4(),
+    )
+
+
+def test_legacy_rows_are_immutable_but_batch_rollback_deletes(conn: Connection) -> None:
+    lote = _lote(conn)
+    registro = _registro(conn, lote)
+    typed = {
+        "revisao_golpe": "INSERT INTO legado.revisao_golpe (registro_id, id_legado) VALUES (:r, 'x')",
+        "curadoria": "INSERT INTO legado.curadoria (registro_id, id_legado) VALUES (:r, 'x')",
+        "rotulo": "INSERT INTO legado.rotulo (registro_id, id_legado, valor_bool) VALUES (:r, 'x', true)",
+        "otimizacao_perfil": "INSERT INTO legado.otimizacao_perfil (registro_id, id_legado) VALUES (:r, 'x')",
+        "video_internet": "INSERT INTO legado.video_internet (registro_id, id_legado) VALUES (:r, 'x')",
+    }
+    for table, sql in typed.items():
+        conn.execute(text(sql), {"r": registro})
+        _rejects(
+            conn,
+            f"UPDATE legado.{table} SET id_legado = 'y' WHERE registro_id = :r",
+            f"legado.{table} não aceita UPDATE",
+            r=registro,
+        )
+    _rejects(
+        conn,
+        "UPDATE legado.registro_legado SET dado_pessoal = true WHERE id = :r",
+        "legado.registro_legado não aceita UPDATE",
+        r=registro,
+    )
+    # Rollback por lote (F05-05): apagar os registros leva junto as linhas tipadas.
+    conn.execute(text("DELETE FROM legado.registro_legado WHERE lote_id = :l"), {"l": lote})
+    for table in typed:
+        assert _one(conn, f"SELECT count(*) FROM legado.{table}") == 0
+
+
+def test_current_configuration_view(conn: Connection) -> None:
+    old, new, failed = _lote(conn), _lote(conn), _lote(conn, "falhou")
+    conn.execute(text("UPDATE legado.lote_importacao SET iniciado_em = now() - interval '1 day' WHERE id = :i"), {"i": old})
+    _registro(conn, old, arquivo="config/settings.json", posicao="$", sha=H1, original={"versao": 1})
+    _registro(conn, new, arquivo="config/settings.json", posicao="$", sha=H2, original={"versao": 2})
+    _registro(conn, failed, arquivo="config/exercise_catalog.json", posicao="$", sha=H1)
+    _registro(conn, new, arquivo="data/feedback_dataset.json", posicao="0", sha=H1)
+    rows = conn.execute(text("SELECT arquivo, sha256, documento, lote_id FROM legado.configuracao_vigente")).all()
+    # Só a versão mais nova de cada arquivo de config/, e só de lotes concluídos.
+    assert [tuple(row) for row in rows] == [("config/settings.json", H2, {"versao": 2}, new)]

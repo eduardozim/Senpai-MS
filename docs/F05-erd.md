@@ -1,13 +1,15 @@
 # F05: ERD inicial
 
 - **Etapa:** F05-01 (#86), dentro da #85.
-- **Situação:** proposta. Os nomes, tipos e índices finais saem na F05-03, com as migrações do Alembic, e cada tabela nova passa por aprovação.
-- **Decisões aplicadas:** G1 a G7, em [F05-banco-migracao.md](F05-banco-migracao.md).
+- **Situação:** implementado na F05-03 (#90), revisão `d47c711ce662` do Alembic. A fonte da verdade são os modelos em `apps/backend/src/senpai_backend/models/` e a revisão; este documento os resume.
+- **Decisões aplicadas:** G1 a G7 e I1 a I6, em [F05-banco-migracao.md](F05-banco-migracao.md).
+- **Schemas** (I1): `app` para o domínio e `legado` para a importação.
 
 Convenções:
 - **Chaves:** UUID em toda tabela.
 - **Tenant:** toda linha com dado de dojo tem `dojo_id`.
-- **Datas:** `timestamptz`.
+- **Datas:** `timestamptz`. As do legado sem fuso são lidas como America/Sao_Paulo (L4).
+- **Enumerações:** `text` com `CHECK`.
 - **Documentos originais:** em `jsonb`.
 
 ## 1. Domínio do produto
@@ -22,9 +24,11 @@ erDiagram
     VIDEO ||--o{ ANALISE : "analisado em"
     ANALISE ||--o| ANALISE : substitui
     ANALISE ||--o{ POSE_REF : "keypoints em"
+    VIDEO ||--o{ FEATURES_REF : "features em"
     ANALISE ||--o{ EVENTO : tem
     EVENTO ||--o{ AVALIACAO : tem
     PERFIL_REGRA_VERSAO ||--o{ AVALIACAO : "aplicado em"
+    PERFIL_REGRA_VERSAO ||--o{ ANALISE : "aplicado em"
     AVALIACAO ||--o{ REVISAO : "revisada em"
     USUARIO ||--o{ REVISAO : faz
     USUARIO ||--o{ CONSENTIMENTO : concede
@@ -35,6 +39,8 @@ erDiagram
         uuid id PK
         text nome
         text tipo "real | tecnico_legado (G1)"
+        bool privado
+        bool somente_leitura "tecnico_legado: sempre privado e somente leitura"
         timestamptz criado_em
     }
     USUARIO {
@@ -45,10 +51,12 @@ erDiagram
         timestamptz criado_em
     }
     VINCULO_DOJO {
+        uuid id PK
         uuid usuario_id FK
         uuid dojo_id FK
         text papel "administrador | gestor | professor | kendoca"
         text situacao "pendente | ativo | encerrado"
+        timestamptz encerrado_em
     }
     SESSAO_ANALISE {
         uuid id PK
@@ -67,6 +75,7 @@ erDiagram
         numeric fps "fps real (ADR 0001)"
         text origem "proprio | internet | legado"
         text licenca
+        bool bloqueado_treino "internet: sempre true (ADR 0003)"
         uuid consentimento_id FK
         text storage_ref "nulo depois do descarte (ADR 0003)"
         timestamptz descartado_em
@@ -78,7 +87,7 @@ erDiagram
         uuid video_id FK
         text esquema "match-analysis.v1 | training-analysis.v1 (G7)"
         text modelo_sha256
-        text perfil_versao
+        uuid perfil_id FK
         jsonb documento
         uuid substitui_id FK "reprocessamento sem sobrescrita"
         timestamptz criada_em
@@ -89,6 +98,14 @@ erDiagram
         text storage_ref "keypoints completos no armazenamento (G5)"
         text sha256
         int quadros
+    }
+    FEATURES_REF {
+        uuid id PK
+        uuid video_id FK
+        text envelope "feature-envelope.v1 (G7); gravação na F06"
+        text key_digest "único por vídeo"
+        text storage_ref
+        text sha256
     }
     EVENTO {
         uuid id PK
@@ -102,6 +119,7 @@ erDiagram
         uuid id PK
         uuid evento_id FK
         uuid perfil_id FK
+        text esquema "strike-evaluation.v2"
         text veredito "VALIDO | INVALIDO | INCONCLUSIVO"
         jsonb pilares
     }
@@ -123,6 +141,7 @@ erDiagram
     }
     CONSENTIMENTO {
         uuid id PK
+        uuid dojo_id FK
         uuid titular_id FK
         text finalidade "servico | treino (separados, PR-05)"
         uuid responsavel_id FK "menor de idade"
@@ -131,8 +150,8 @@ erDiagram
     }
     AUDITORIA {
         uuid id PK
-        uuid dojo_id FK
-        uuid ator_id FK
+        uuid dojo_id FK "nulo fora de um dojo"
+        uuid ator_id FK "nulo para o sistema"
         text acao
         text alvo_tipo
         uuid alvo_id
@@ -140,7 +159,9 @@ erDiagram
     }
 ```
 
-- **Revisões humanas:** preservam a avaliação original (PR-04): a revisão é uma linha nova e nunca altera a avaliação.
+- **Tenant:** toda tabela do domínio com dado de dojo tem `dojo_id NOT NULL` (omitido no diagrama); só a `auditoria` aceita nulo. O RLS entra na F06 (I5).
+- **Revisões humanas:** preservam a avaliação original (PR-04): a revisão é uma linha nova, e a `avaliacao` não aceita `UPDATE` (trigger, I4).
+- **Auditoria:** só inserção; `UPDATE`, `DELETE` e `TRUNCATE` são recusados (I4).
 - **Reprocessamento:** cria outra `ANALISE` que aponta para a anterior (`substitui_id`), sem sobrescrever (PR-07).
 - **Fora da F05:** as sessões de login (sessões revogáveis do PR-04) dependem do provedor de identidade e entram na F06.
 
@@ -151,16 +172,20 @@ erDiagram
     LOTE_IMPORTACAO ||--o{ REGISTRO_LEGADO : importa
     LOTE_IMPORTACAO ||--o{ REJEICAO_IMPORTACAO : rejeita
     DOJO ||--o{ REGISTRO_LEGADO : "dono (dojo técnico, G1)"
-    REGISTRO_LEGADO ||--o| LEGADO_TIPADO : "colunas principais"
+    REGISTRO_LEGADO ||--o| REVISAO_GOLPE : "feedback_dataset"
+    REGISTRO_LEGADO ||--o| CURADORIA : "active_learning_curated_history"
+    REGISTRO_LEGADO ||--o| ROTULO : "label_bank"
+    REGISTRO_LEGADO ||--o| OTIMIZACAO_PERFIL : "training_history"
+    REGISTRO_LEGADO ||--o| VIDEO_INTERNET : "internet/catalogo"
 
     LOTE_IMPORTACAO {
         uuid id PK
         text modo "dry-run | real"
         text commit_legado
-        text sha256_arquivos "dos arquivos de origem"
+        jsonb sha256_arquivos "por arquivo de origem"
         timestamptz iniciado_em
         timestamptz concluido_em
-        text situacao "concluido | revertido | falhou"
+        text situacao "em_andamento | concluido | revertido | falhou"
         jsonb contagens "por arquivo: lidos, importados, repetidos, rejeitados"
     }
     REGISTRO_LEGADO {
@@ -184,14 +209,51 @@ erDiagram
         text posicao
         text motivo "sem valores do registro"
     }
-    LEGADO_TIPADO {
-        uuid registro_id FK
-        text familia "revisao_golpe, curadoria, rotulo, ..."
-        jsonb colunas "colunas principais por família (F05-03)"
+    REVISAO_GOLPE {
+        uuid registro_id PK, FK
+        text id_legado
+        text golpe
+        int instante_video_ms "MM:SS.mmm do legado (L5)"
+        numeric nota_total
+        int dan_revisor
+        timestamptz revisado_em
+    }
+    CURADORIA {
+        uuid registro_id PK, FK
+        text id_legado "sem unicidade (L1)"
+        text golpe
+        text decisao
+        text rotulo_curado
+        int dan_curador
+        timestamptz curado_em
+    }
+    ROTULO {
+        uuid registro_id PK, FK
+        text id_legado
+        bool valor_bool "no máximo um dos dois (L2)"
+        text valor_texto
+        numeric instante_s
+        numeric confianca
+    }
+    OTIMIZACAO_PERFIL {
+        uuid registro_id PK, FK
+        text id_legado
+        text perfil
+        text metodo
+        numeric f1
+        numeric acuracia
+    }
+    VIDEO_INTERNET {
+        uuid registro_id PK, FK
+        text id_legado
+        int duracao_s
+        text situacao
+        timestamptz encontrado_em
     }
 ```
 
 - **Chave idempotente:** a combinação `(arquivo, posicao, sha256)` é única. Importar de novo o mesmo conteúdo não cria linha; conteúdo diferente na mesma posição vira uma versão nova, ligada ao lote. Os `id` do legado não servem sozinhos como chave: `active_learning_curated_history.json` tem 2 repetidos (achado L1).
-- **Colunas principais:** cada família do legado ganha uma tabela tipada na F05-03, com as colunas que o produto consulta (por exemplo, tipo de golpe, decisão, Dan do revisor, instante no vídeo). O `original` em `jsonb` guarda o resto, sem perder campos.
-- **Configuração** (`config/`): perfis de calibração, catálogo de exercícios, fontes e base de conhecimento viram tabelas de referência versionadas, ligadas ao lote.
+- **Tabelas tipadas** (I2): só as 5 famílias grandes, 1:1 com o registro, e **sem colunas pessoais**. O diagrama mostra parte das colunas; a lista completa está em `models/legado.py`. Nomes, kenshis, notas e textos livres ficam só no `original`, que guarda tudo, sem perder campos. Os outros 22 grupos ficam só no `registro_legado`.
+- **Imutável** (I4): os registros e as linhas tipadas não aceitam `UPDATE`. Apagar um registro leva junto a linha tipada (`ON DELETE CASCADE`).
+- **Configuração** (`config/`, I3): cada arquivo é um registro com posição `$`. A view `legado.configuracao_vigente` mostra a versão mais nova de cada arquivo, só de lotes concluídos.
 - **Rollback de um lote:** apaga só as linhas daquele lote, em uma transação, e marca o lote como revertido. Nunca toca nos arquivos do legado (F05-05).

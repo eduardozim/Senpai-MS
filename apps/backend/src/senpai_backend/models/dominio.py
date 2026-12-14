@@ -1,0 +1,323 @@
+"""Domínio do produto, schema `app` (F05-03, #90; ERD da F05-01, seção 1).
+
+- **Tenant:** toda tabela com dado de dojo tem `dojo_id` obrigatório. O RLS entra na F06 (decisão I5).
+- **Revisões humanas** são linhas novas: `avaliacao` não aceita `UPDATE` (trigger da migração; PR-04).
+- **Reprocessamento** cria outra `analise` com `substitui_id`, sem sobrescrever (PR-07).
+- **Identidade:** `usuario` é mínimo; a F06 completa com o provedor de identidade, por migrações novas.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime
+from decimal import Decimal
+from typing import Any
+
+from sqlalchemy import (
+    Boolean,
+    CheckConstraint,
+    Date,
+    DateTime,
+    ForeignKey,
+    Integer,
+    Numeric,
+    Text,
+    UniqueConstraint,
+    Uuid,
+    false,
+    text,
+    true,
+)
+from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.orm import Mapped, mapped_column
+
+from senpai_backend.models.base import SCHEMA_APP, Base, created_at, one_of, sha256_check, uuid_pk
+
+# Dojo técnico que recebe o histórico do legado (decisão G1). Criado pela migração, com este UUID fixo.
+LEGACY_DOJO_ID = uuid.UUID("00000000-0000-4000-8000-000000000001")
+LEGACY_DOJO_NAME = "Legado v0.4.2.0"
+
+DOJO_TYPES = ("real", "tecnico_legado")
+ROLES = ("administrador", "gestor", "professor", "kendoca")
+LINK_STATES = ("pendente", "ativo", "encerrado")
+SESSION_TYPES = ("luta", "treino")
+VIDEO_ORIGINS = ("proprio", "internet", "legado")
+ANALYSIS_SCHEMAS = ("match-analysis.v1", "training-analysis.v1")
+EVALUATION_SCHEMAS = ("strike-evaluation.v2",)
+FEATURE_ENVELOPES = ("feature-envelope.v1",)
+VERDICTS = ("VALIDO", "INVALIDO", "INCONCLUSIVO")
+CONSENT_PURPOSES = ("servico", "treino")
+
+_APP = {"schema": SCHEMA_APP}
+
+
+def _dojo_fk() -> Mapped[uuid.UUID]:
+    return mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.dojo.id"), nullable=False, index=True)
+
+
+class Dojo(Base):
+    __tablename__ = "dojo"
+    __table_args__ = (
+        one_of("tipo", DOJO_TYPES, "tipo"),
+        # O dojo técnico do legado é sempre privado e somente leitura (G1).
+        CheckConstraint("tipo <> 'tecnico_legado' OR (privado AND somente_leitura)", name="tecnico_legado_fechado"),
+        _APP,
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    nome: Mapped[str] = mapped_column(Text, nullable=False)
+    tipo: Mapped[str] = mapped_column(Text, nullable=False)
+    privado: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=true())
+    somente_leitura: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
+    criado_em: Mapped[datetime] = created_at()
+
+
+class Usuario(Base):
+    __tablename__ = "usuario"
+    __table_args__ = (UniqueConstraint("email"), _APP)
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    email: Mapped[str] = mapped_column(Text, nullable=False)
+    nome: Mapped[str] = mapped_column(Text, nullable=False)
+    graduacao: Mapped[str | None] = mapped_column(Text)
+    criado_em: Mapped[datetime] = created_at()
+
+
+class VinculoDojo(Base):
+    __tablename__ = "vinculo_dojo"
+    __table_args__ = (
+        one_of("papel", ROLES, "papel"),
+        one_of("situacao", LINK_STATES, "situacao"),
+        CheckConstraint("encerrado_em IS NULL OR encerrado_em >= criado_em", name="periodo"),
+        _APP,
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    usuario_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey(f"{SCHEMA_APP}.usuario.id"), nullable=False, index=True
+    )
+    dojo_id: Mapped[uuid.UUID] = _dojo_fk()
+    papel: Mapped[str] = mapped_column(Text, nullable=False)
+    situacao: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'pendente'"))
+    criado_em: Mapped[datetime] = created_at()
+    encerrado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class SessaoAnalise(Base):
+    __tablename__ = "sessao_analise"
+    __table_args__ = (one_of("tipo", SESSION_TYPES, "tipo"), _APP)
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    dojo_id: Mapped[uuid.UUID] = _dojo_fk()
+    tipo: Mapped[str] = mapped_column(Text, nullable=False)
+    criada_por: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.usuario.id"))
+    inicio: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    criado_em: Mapped[datetime] = created_at()
+
+
+class Consentimento(Base):
+    __tablename__ = "consentimento"
+    __table_args__ = (
+        one_of("finalidade", CONSENT_PURPOSES, "finalidade"),
+        CheckConstraint("revogado_em IS NULL OR revogado_em >= concedido_em", name="periodo"),
+        _APP,
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    dojo_id: Mapped[uuid.UUID] = _dojo_fk()
+    titular_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey(f"{SCHEMA_APP}.usuario.id"), nullable=False, index=True
+    )
+    # Serviço e treino são consentimentos separados (PR-05).
+    finalidade: Mapped[str] = mapped_column(Text, nullable=False)
+    # Responsável legal, quando o titular é menor de idade.
+    responsavel_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.usuario.id"))
+    concedido_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    revogado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Video(Base):
+    __tablename__ = "video"
+    __table_args__ = (
+        one_of("origem", VIDEO_ORIGINS, "origem"),
+        sha256_check(),
+        CheckConstraint("largura > 0 AND altura > 0", name="dimensoes"),
+        CheckConstraint("fps > 0", name="fps"),
+        # Material da internet fica sempre bloqueado para treino (ADR 0003).
+        CheckConstraint("origem <> 'internet' OR bloqueado_treino", name="internet_bloqueado"),
+        # Depois do descarte do vídeo, não sobra referência ao arquivo (ADR 0003).
+        CheckConstraint("descartado_em IS NULL OR storage_ref IS NULL", name="descartado_sem_arquivo"),
+        _APP,
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    dojo_id: Mapped[uuid.UUID] = _dojo_fk()
+    sessao_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey(f"{SCHEMA_APP}.sessao_analise.id"), index=True
+    )
+    sha256: Mapped[str] = mapped_column(Text, nullable=False)
+    largura: Mapped[int] = mapped_column(Integer, nullable=False)
+    altura: Mapped[int] = mapped_column(Integer, nullable=False)
+    # fps real medido (ADR 0001).
+    fps: Mapped[Decimal] = mapped_column(Numeric, nullable=False)
+    origem: Mapped[str] = mapped_column(Text, nullable=False)
+    licenca: Mapped[str] = mapped_column(Text, nullable=False)
+    bloqueado_treino: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=true())
+    consentimento_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.consentimento.id"))
+    storage_ref: Mapped[str | None] = mapped_column(Text)
+    descartado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    criado_em: Mapped[datetime] = created_at()
+
+
+class PerfilRegraVersao(Base):
+    __tablename__ = "perfil_regra_versao"
+    __table_args__ = (
+        UniqueConstraint("nome", "versao"),
+        CheckConstraint("versao > 0", name="versao"),
+        _APP,
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    nome: Mapped[str] = mapped_column(Text, nullable=False)
+    versao: Mapped[int] = mapped_column(Integer, nullable=False)
+    parametros: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    # Perfis versionados com aprovador identificado (ADR 0001).
+    aprovador: Mapped[str] = mapped_column(Text, nullable=False)
+    aprovado_em: Mapped[date] = mapped_column(Date, nullable=False)
+    criado_em: Mapped[datetime] = created_at()
+
+
+class Analise(Base):
+    __tablename__ = "analise"
+    __table_args__ = (
+        one_of("esquema", ANALYSIS_SCHEMAS, "esquema"),
+        CheckConstraint("substitui_id IS NULL OR substitui_id <> id", name="nao_substitui_a_si"),
+        _APP,
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    dojo_id: Mapped[uuid.UUID] = _dojo_fk()
+    sessao_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey(f"{SCHEMA_APP}.sessao_analise.id"), nullable=False, index=True
+    )
+    video_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.video.id"), index=True)
+    # Contrato do documento (G7): match-analysis.v1 ou training-analysis.v1.
+    esquema: Mapped[str] = mapped_column(Text, nullable=False)
+    modelo_sha256: Mapped[str | None] = mapped_column(Text)
+    perfil_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.perfil_regra_versao.id"))
+    documento: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    substitui_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.analise.id"))
+    criada_em: Mapped[datetime] = created_at()
+
+
+class PoseRef(Base):
+    """Keypoints completos ficam no armazenamento (G5); aqui só a referência."""
+
+    __tablename__ = "pose_ref"
+    __table_args__ = (sha256_check(), CheckConstraint("quadros >= 0", name="quadros"), _APP)
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    dojo_id: Mapped[uuid.UUID] = _dojo_fk()
+    analise_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey(f"{SCHEMA_APP}.analise.id"), nullable=False, index=True
+    )
+    storage_ref: Mapped[str] = mapped_column(Text, nullable=False)
+    sha256: Mapped[str] = mapped_column(Text, nullable=False)
+    quadros: Mapped[int] = mapped_column(Integer, nullable=False)
+    criado_em: Mapped[datetime] = created_at()
+
+
+class FeaturesRef(Base):
+    """Envelope de features (`feature-envelope.v1`) no armazenamento (G7). Sem gravação até a F06 (ADR 0001)."""
+
+    __tablename__ = "features_ref"
+    __table_args__ = (
+        one_of("envelope", FEATURE_ENVELOPES, "envelope"),
+        sha256_check(),
+        UniqueConstraint("video_id", "key_digest"),
+        _APP,
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    dojo_id: Mapped[uuid.UUID] = _dojo_fk()
+    video_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.video.id"), nullable=False)
+    envelope: Mapped[str] = mapped_column(Text, nullable=False)
+    key_digest: Mapped[str] = mapped_column(Text, nullable=False)
+    storage_ref: Mapped[str] = mapped_column(Text, nullable=False)
+    sha256: Mapped[str] = mapped_column(Text, nullable=False)
+    criado_em: Mapped[datetime] = created_at()
+
+
+class Evento(Base):
+    __tablename__ = "evento"
+    __table_args__ = (
+        CheckConstraint("quadro IS NULL OR quadro >= 0", name="quadro"),
+        CheckConstraint("instante_ms IS NULL OR instante_ms >= 0", name="instante"),
+        _APP,
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    dojo_id: Mapped[uuid.UUID] = _dojo_fk()
+    analise_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey(f"{SCHEMA_APP}.analise.id"), nullable=False, index=True
+    )
+    tipo: Mapped[str] = mapped_column(Text, nullable=False)
+    quadro: Mapped[int | None] = mapped_column(Integer)
+    instante_ms: Mapped[Decimal | None] = mapped_column(Numeric)
+    dados: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+
+
+class Avaliacao(Base):
+    """Avaliação do sistema. Não aceita `UPDATE`: a revisão humana é uma linha de `revisao` (PR-04)."""
+
+    __tablename__ = "avaliacao"
+    __table_args__ = (
+        one_of("esquema", EVALUATION_SCHEMAS, "esquema"),
+        one_of("veredito", VERDICTS, "veredito"),
+        _APP,
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    dojo_id: Mapped[uuid.UUID] = _dojo_fk()
+    evento_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey(f"{SCHEMA_APP}.evento.id"), nullable=False, index=True
+    )
+    perfil_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey(f"{SCHEMA_APP}.perfil_regra_versao.id"), nullable=False
+    )
+    esquema: Mapped[str] = mapped_column(Text, nullable=False)
+    veredito: Mapped[str] = mapped_column(Text, nullable=False)
+    pilares: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    criada_em: Mapped[datetime] = created_at()
+
+
+class Revisao(Base):
+    __tablename__ = "revisao"
+    __table_args__ = (_APP,)
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    dojo_id: Mapped[uuid.UUID] = _dojo_fk()
+    avaliacao_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey(f"{SCHEMA_APP}.avaliacao.id"), nullable=False, index=True
+    )
+    revisor_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.usuario.id"), nullable=False)
+    decisao: Mapped[str] = mapped_column(Text, nullable=False)
+    notas: Mapped[str | None] = mapped_column(Text)
+    criada_em: Mapped[datetime] = created_at()
+
+
+class Auditoria(Base):
+    """Trilha de auditoria, sem conteúdo privado (PR-04). Não aceita `UPDATE`, `DELETE` nem `TRUNCATE`."""
+
+    __tablename__ = "auditoria"
+    __table_args__ = (_APP,)
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    # Nulo nas operações administrativas fora de um dojo.
+    dojo_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.dojo.id"), index=True)
+    # Nulo nas operações do sistema, como a importação do legado.
+    ator_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.usuario.id"))
+    acao: Mapped[str] = mapped_column(Text, nullable=False)
+    alvo_tipo: Mapped[str | None] = mapped_column(Text)
+    alvo_id: Mapped[uuid.UUID | None] = mapped_column(Uuid)
+    em: Mapped[datetime] = created_at()

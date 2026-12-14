@@ -299,8 +299,13 @@ PostgreSQL 17 no Compose, perfil `core` (decisão G6, F05-02, #88). Só local: a
    ```
 3. **URL para o backend** (no Windows, no terminal em que for usar): `SENPAI_DATABASE_URL=postgresql+psycopg://senpai:<senha>@127.0.0.1:5432/senpai`. Não grave a URL com a senha em arquivo versionado.
 4. **Conferir:** `.venv-baseline\Scripts\python.exe -m senpai_backend verificar` mostra a URL sem a senha e a versão do servidor.
-5. **Migrações:** `.venv-baseline\Scripts\python.exe -m alembic -c apps\backend\alembic.ini <comando>` (`upgrade head`, `current`, `history`, `downgrade -1`). A F05-02 não tem revisões: o esquema chega na F05-03.
-6. **Testes:** seção 3, linha "Backend (banco)".
+5. **Migrações:** `.venv-baseline\Scripts\python.exe -m alembic -c apps\backend\alembic.ini <comando>`:
+   - `upgrade head` cria ou atualiza o esquema (schemas `app` e `legado`, F05-03);
+   - `current` e `history` mostram a revisão;
+   - `check` confere que os modelos e as migrações descrevem o mesmo esquema;
+   - `downgrade` é **destrutivo**: a revisão inicial apaga as tabelas e os dados, inclusive os importados do legado. Só com backup e aprovação do responsável.
+   - Para uma revisão nova: altere os modelos em `apps/backend/src/senpai_backend/models/`, rode `revision --autogenerate -m "<descrição>"` contra um banco temporário, revise o arquivo e teste o upgrade e o downgrade.
+6. **Testes:** seção 3, linha "Backend (banco)". Os testes de esquema criam e apagam bancos temporários `senpai_teste_*` no mesmo PostgreSQL; o banco `senpai` não é tocado.
 7. **Parar:** `docker compose -f $F --profile core down` remove o contêiner e a rede, mas **mantém o volume** `senpai-pgdata`.
 
 - **Imagem:** `postgres:17` fixada por digest (17.12 sobre Debian trixie, publicada em 2026-11-24; cerca de 665 MB em disco). Para atualizar, troque o digest no `compose.yaml` e no `ci.yml` no mesmo PR.
