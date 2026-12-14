@@ -115,11 +115,12 @@ def test_module_entry_point(monkeypatch: pytest.MonkeyPatch, capsys: pytest.Capt
     importlib.import_module("senpai_backend.__main__")
 
 
-def test_migrations_have_no_revisions_yet(alembic_config: Config) -> None:
-    # F05-02: o Alembic está pronto, mas o esquema só chega na F05-03.
+def test_single_linear_head(alembic_config: Config) -> None:
+    # F05-03: uma única revisão inicial, sem ramificações.
     script = ScriptDirectory.from_config(alembic_config)
-    assert script.get_heads() == []
-    assert (script.versions).endswith("versions")
+    heads = script.get_heads()
+    assert len(heads) == 1
+    assert [rev.down_revision for rev in script.walk_revisions()][-1] is None
 
 
 def test_offline_sql_needs_no_url(
@@ -128,6 +129,10 @@ def test_offline_sql_needs_no_url(
     from alembic import command
 
     monkeypatch.delenv(DATABASE_URL_ENV, raising=False)
-    # Sem revisões (F05-02), o modo offline não gera SQL nenhum, e não precisa de URL nem de conexão.
+    # O modo offline gera o SQL só com o dialeto, sem URL e sem conexão.
     command.upgrade(alembic_config, "head", sql=True)
-    assert capsys.readouterr().out == ""
+    out = capsys.readouterr().out
+    assert "CREATE SCHEMA app;" in out
+    assert "CREATE TABLE legado.registro_legado" in out
+    assert "CREATE TRIGGER recusa_truncate_auditoria" in out
+    assert "INSERT INTO app.dojo" in out
