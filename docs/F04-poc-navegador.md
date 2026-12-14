@@ -19,7 +19,7 @@ O prompt da fase (`prompts/04_FASE_POC_HIBRIDO.md`) compara WebGPU e CUDA. Pelo 
 | F04-03 | `packages/browser-engine` em TypeScript, num Web Worker: pré-processamento igual ao do Python; ONNX Runtime Web com WebGPU e, sem ele, WebAssembly; pós-processamento no contrato `pose.v1`; modo e motivo do fallback; perda do dispositivo WebGPU tratada sem esconder a falha. Testes no Vitest, com 80% ou mais de cobertura | concluída (PR #72) |
 | F04-04 | Página da POC, só para desenvolvimento: imagem, vídeo e webcam; modo, FPS e latência na tela; resultados brutos em JSON; tamanho dos pontos por quadro | concluída (PR #75) |
 | F04-05 | Benchmark, equivalência (PyTorch × ONNX × WebGPU × CPU), concorrência de 1 a 4 fontes, perda de contexto e matriz de compatibilidade | concluída (#76): ferramentas (Parte A), rodadas (Parte B) e análise (Parte C) |
-| F04-06 | ADR 0008 (roteamento e critérios de fallback, tolerâncias da pose), jobs de Node e de `tools/model` no CI, relatório e aceite | em revisão (#78): decisões E1 a E6 aprovadas em 2026-12-14 |
+| F04-06 | ADR 0008 (roteamento e critérios de fallback, tolerâncias da pose), jobs de Node e de `tools/model` no CI, relatório e aceite | concluída (PR #79); decisões E1 a E6 aprovadas e F04 aceita em 2026-12-14 |
 
 Cada etapa tem proposta e aprovação próprias.
 
