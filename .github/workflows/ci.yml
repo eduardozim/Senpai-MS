@@ -1,5 +1,6 @@
 # CI do SenpAI (F02-05): lint, tipos e testes sem GPU e sem legado, em cada PR e em cada push no main.
 # - F04-06 (#78): jobs do motor do navegador (Node) e dos testes de tools/model, sem o modelo e sem PyTorch.
+# - F05-02 (#88): o job Python sobe um PostgreSQL 17 (digest fixo) para os testes do backend (decisão H2).
 # - Os testes contra o legado continuam rodando no Windows (docs/SETUP.md, seção 3).
 # - Cobertura: no CI o mínimo é 80% (regra do projeto); os 100% do pyproject valem para a suíte completa no Windows.
 # - Ações fixadas por SHA do commit da versão indicada no comentário.
@@ -36,16 +37,35 @@ jobs:
         with:
           python-version: "3.11.9"
 
+      # F05-02 (#88): banco só deste job, para os testes do backend. A senha é gerada aqui e mascarada no log;
+      # nenhuma senha fica no Git (ADR 0007). Espera por TCP: na inicialização, o servidor temporário só usa o socket.
+      - name: PostgreSQL 17
+        run: |
+          password="$(openssl rand -hex 24)"
+          echo "::add-mask::$password"
+          docker run -d --name senpai-postgres -p 127.0.0.1:5432:5432 \
+            -e POSTGRES_USER=senpai -e POSTGRES_DB=senpai -e POSTGRES_PASSWORD="$password" \
+            -e POSTGRES_INITDB_ARGS="--encoding=UTF8 --locale=C.UTF-8" \
+            "postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9"
+          echo "SENPAI_DATABASE_URL=postgresql+psycopg://senpai:${password}@127.0.0.1:5432/senpai" >> "$GITHUB_ENV"
+          echo "SENPAI_REQUIRE_POSTGRES=1" >> "$GITHUB_ENV"
+          for _ in $(seq 1 30); do
+            if docker exec senpai-postgres pg_isready -h 127.0.0.1 -U senpai -d senpai -q; then exit 0; fi
+            sleep 2
+          done
+          docker logs senpai-postgres
+          exit 1
+
       - name: Dependências (lockfile com hashes)
         run: |
           python -m pip install --require-hashes --no-deps -r requirements/ci-py311-linux.txt
           python -m pip install --no-deps --no-build-isolation \
-            ./packages/schemas ./packages/kendo-rules ./services/video-engine ./services/ai-engine
+            ./packages/schemas ./packages/kendo-rules ./services/video-engine ./services/ai-engine ./apps/backend
           python -m pip check
 
       - name: ruff
         run: |
-          for pkg in packages/kendo-rules packages/schemas services/video-engine services/ai-engine; do
+          for pkg in packages/kendo-rules packages/schemas services/video-engine services/ai-engine apps/backend; do
             echo "::group::ruff $pkg"
             (cd "$pkg" && ruff check .)
             echo "::endgroup::"
@@ -53,7 +73,7 @@ jobs:
 
       - name: mypy
         run: |
-          for pkg in packages/kendo-rules packages/schemas services/video-engine services/ai-engine; do
+          for pkg in packages/kendo-rules packages/schemas services/video-engine services/ai-engine apps/backend; do
             echo "::group::mypy $pkg"
             (cd "$pkg" && mypy)
             echo "::endgroup::"
@@ -62,7 +82,7 @@ jobs:
       - name: Testes
         run: |
           status=0
-          for pkg in packages/kendo-rules packages/schemas services/video-engine services/ai-engine; do
+          for pkg in packages/kendo-rules packages/schemas services/video-engine services/ai-engine apps/backend; do
             # Sem a marca gpu desde #83: a inferência saiu do ai-engine (ADR 0006).
             echo "::group::pytest $pkg"
             (cd "$pkg" && python -m pytest -p no:cacheprovider -m "not legacy" -q \

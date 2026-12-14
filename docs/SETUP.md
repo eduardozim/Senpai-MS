@@ -13,10 +13,10 @@ py -3.11 -m venv .venv-baseline
 .venv-baseline\Scripts\python.exe -m pip install --require-hashes ^
     --extra-index-url https://download.pytorch.org/whl/cu126 ^
     -r requirements\baseline-py311-win-cu126.txt
-.venv-baseline\Scripts\python.exe -m pip install -e packages\kendo-rules -e packages\schemas -e services\ai-engine -e services\video-engine
+.venv-baseline\Scripts\python.exe -m pip install -e packages\kendo-rules -e packages\schemas -e services\ai-engine -e services\video-engine -e apps\backend
 ```
 
-- O arquivo `requirements/baseline-py311-win-cu126.txt` fixa versão e hash SHA-256 de todos os pacotes. São 105 pacotes, idênticos ao ambiente que passou nos testes.
+- O arquivo `requirements/baseline-py311-win-cu126.txt` fixa versão e hash SHA-256 de todos os pacotes. São 119 pacotes, idênticos ao ambiente que passou nos testes. Na F05-02 (#88) entraram SQLAlchemy, Alembic, Mako, psycopg e psycopg-binary, sem mudar nenhum pacote existente.
 - Para regenerar o lockfile depois de uma mudança aprovada de dependência:
   ```
   uv pip freeze --python .venv-baseline\Scripts\python.exe | findstr /v /b "-e pip== senpai-" > freeze.txt
@@ -41,6 +41,7 @@ Os pesos não ficam no Git. Para baixá-los, siga `models/pose/yolo26/MODEL.md`.
 | Contratos | `cd packages\schemas && ..\..\.venv-baseline\Scripts\python.exe -m pytest --cov` |
 | Motor de IA | `cd services\ai-engine && ..\..\.venv-baseline\Scripts\python.exe -m pytest --cov` |
 | Leitura de vídeo | `cd services\video-engine && ..\..\.venv-baseline\Scripts\python.exe -m pytest --cov` |
+| Backend (banco) | `cd apps\backend && ..\..\.venv-baseline\Scripts\python.exe -m pytest --cov`: os testes `postgres` precisam do banco local (seção 13) e, sem ele, se pulam |
 | Legado (com proteção) | `.venv-baseline\Scripts\python.exe tools\legacy\run_legacy_tests.py [--coverage]` |
 
 **A suíte do legado só deve rodar pelo `tools/legacy/run_legacy_tests.py`.** Rodar o `run_tests.py` diretamente grava em `data/` (#9). O script faz o seguinte:
@@ -50,7 +51,7 @@ Os pesos não ficam no Git. Para baixá-los, siga `models/pose/yolo26/MODEL.md`.
 
 ## 3a. Lint e tipos
 
-Rode na pasta de cada componente (`packages\kendo-rules`, `packages\schemas`, `services\ai-engine`, `services\video-engine`). A configuração fica no `pyproject.toml` de cada um.
+Rode na pasta de cada componente (`packages\kendo-rules`, `packages\schemas`, `services\ai-engine`, `services\video-engine`, `apps\backend`). A configuração fica no `pyproject.toml` de cada um.
 
 ```
 ..\..\.venv-baseline\Scripts\ruff.exe check .
@@ -58,7 +59,7 @@ Rode na pasta de cada componente (`packages\kendo-rules`, `packages\schemas`, `s
 ```
 
 - **ruff 0.17.7:** regras padrão, `target-version = "py311"`, linhas de até 120 caracteres. Só a regra `RUF046` fica desligada: o legado usa `int(round(x))` com escalares do numpy, e tirar o `int()` mudaria o tipo do resultado.
-- **mypy 2.4.1:** confere `src/`. No `ai-engine`, o `mypy_path` aponta para os outros pacotes do repositório; `scipy` e `jsonschema` não têm tipos e são ignorados.
+- **mypy 2.4.1:** confere `src/`; no `apps/backend`, em modo `strict`. No `ai-engine`, o `mypy_path` aponta para os outros pacotes do repositório; `scipy` e `jsonschema` não têm tipos e são ignorados.
 - **Rode na pasta do componente.** Rodado da raiz com `--config`, o ruff classifica os imports de outro jeito.
 - **`noqa` e `type: ignore`:** cada um tem o código da regra e o motivo. No código transcrito do legado, eles marcam variáveis mortas e `except Exception` amplo, mantidos por fidelidade, e pontos em que o mypy não acompanha uma guarda feita antes.
 
@@ -151,9 +152,9 @@ O arquivo é `infrastructure/docker/compose.yaml`, com o projeto `senpai`. Os co
 
 | Perfil | Serviços | Observação |
 |---|---|---|
-| `core` | nenhum | backend, banco e armazenamento entram na F05/F06 (ADR 0005) |
+| `core` | `postgres` | PostgreSQL 17 local (F05-02, #88; seção 13). Backend e armazenamento entram na F06 |
 | `ai` | `ai-engine-smoke` | teste rápido do motor, sem GPU e sem modelo; termina sozinho |
-| `full` | `ai-engine-smoke` | `core` + `ai`; hoje igual ao `ai` |
+| `full` | `postgres`, `ai-engine-smoke` | `core` + `ai` |
 | `test` | `ai-engine-tests` | suíte dos quatro pacotes, sem os testes contra o legado |
 
 ```
@@ -164,8 +165,9 @@ docker compose -f $F --profile test run --rm ai-engine-tests
 docker compose -f $F --profile ai --profile test down        # remove a rede criada pelo run
 ```
 
-- **GPU e modelo:** nenhum serviço usa GPU nem monta os pesos (ADR 0006, #83). Nenhuma variável secreta é usada.
-- **Healthcheck:** ainda não há serviço contínuo. O teste rápido faz esse papel até a API da F06.
+- **GPU e modelo:** nenhum serviço usa GPU nem monta os pesos (ADR 0006, #83).
+- **Segredos:** só o `postgres` usa um, a `SENPAI_DB_PASSWORD` do `.env` local (seção 13). O Compose procura o `.env` na pasta do `compose.yaml`; por isso, na raiz, passe `--env-file .env`.
+- **Healthcheck:** o `postgres` usa `pg_isready` por TCP. O motor ainda não é serviço contínuo: o teste rápido faz esse papel até a API da F06.
 - **Build:** `docker compose ... build` gera as mesmas imagens da seção 6.
 
 ## 8. Kubernetes local
@@ -190,6 +192,7 @@ O workflow é `.github/workflows/ci.yml`. Roda em cada PR e em cada push no `mai
 - **Ambiente:** `ubuntu-24.04` e Python 3.11.9; ações fixadas por SHA; permissão só de leitura.
 - **Dependências:** `requirements/ci-py311-linux.txt`, com hashes. Não inclui torch nem ultralytics (ADR 0006).
 - **Passos:** `ruff check .` e `mypy` em cada pacote; depois o pytest um pacote por vez, sem a marca `legacy`. A marca `gpu` saiu com a inferência (#83).
+- **Banco (F05-02, #88):** o job Python sobe um `postgres:17` fixado pelo mesmo digest do Compose, com senha gerada na hora e mascarada no log. Define `SENPAI_DATABASE_URL` e `SENPAI_REQUIRE_POSTGRES=1`: no CI, os testes `postgres` do backend falham em vez de se pular.
 - **Cobertura:** mínimo de 80% no CI. Os 100% do `pyproject` continuam valendo para a suíte completa no Windows (seção 3).
 - **Motor do navegador (F04-06):** job `browser-engine`, com Node.js 26.15.0: `npm ci --ignore-scripts`, `npm run check` (tsc, ESLint, Prettier e Vitest com mínimo de 80%) e `npm run poc:build`. O teste com o modelo real se pula, porque a referência local fica fora do Git.
 - **Ferramentas do modelo (F04-06):** job `ferramentas-modelo`, com o mesmo lockfile: pytest de `tools/model/tests`. Os testes que precisam do PyTorch ou do Ultralytics se pulam; sem limite de cobertura, porque `export_onnx.py` e `compare_onnx.py` precisam do modelo.
@@ -207,8 +210,12 @@ O workflow é `.github/workflows/ci.yml`. Roda em cada PR e em cada push no `mai
 O modelo é o `.env.example`, na raiz, e as regras estão no ADR 0007.
 
 - **Segredos:** o arquivo não tem segredos. Um `.env` local é ignorado pelo Git.
-- **Variáveis em uso:** nenhuma. As do modelo (`SENPAI_MODEL_MANIFEST`, `YOLO_CONFIG_DIR` e `YOLO_OFFLINE`) saíram da imagem com a inferência (#83).
-- **Variáveis das próximas fases:** banco e armazenamento aparecem só como comentário, sem valor. Cada uma entra de fato junto com o código que a lê.
+- **Variáveis em uso (F05-02, #88):**
+  - `SENPAI_DB_PASSWORD` e `SENPAI_DB_PORT`: lidas pelo Compose, no `.env` local;
+  - `SENPAI_DATABASE_URL`: lida pelo backend e pelo Alembic, no ambiente do processo; só `postgresql+psycopg://`;
+  - `SENPAI_REQUIRE_POSTGRES=1`: só no CI, faz os testes `postgres` falharem em vez de se pular.
+- **Variáveis removidas:** as do modelo (`SENPAI_MODEL_MANIFEST`, `YOLO_CONFIG_DIR` e `YOLO_OFFLINE`) saíram da imagem com a inferência (#83).
+- **Variáveis das próximas fases:** as do armazenamento aparecem só como comentário, sem valor. Cada uma entra de fato junto com o código que a lê.
 
 ## 11. Modelo em ONNX (F04)
 
@@ -279,3 +286,24 @@ Na mesma página local (`npm run poc`), abra `http://127.0.0.1:5173/bench.html`.
    ```
    .venv-baseline\Scripts\python.exe tools\model\compare_browser.py <senpai-bench-*.json> --out <arquivo.md fora do repositório>
    ```
+
+## 13. Banco local (F05)
+
+PostgreSQL 17 no Compose, perfil `core` (decisão G6, F05-02, #88). Só local: a porta fica em `127.0.0.1`.
+
+1. **Senha:** copie o `.env.example` para `.env`, na raiz, e preencha `SENPAI_DB_PASSWORD` com uma senha aleatória. O `.env` fica fora do Git. Sem a senha, o PostgreSQL se recusa a iniciar.
+2. **Subir** (no Ubuntu, na raiz):
+   ```
+   F=infrastructure/docker/compose.yaml
+   docker compose -f $F --env-file .env --profile core up -d --wait postgres
+   ```
+3. **URL para o backend** (no Windows, no terminal em que for usar): `SENPAI_DATABASE_URL=postgresql+psycopg://senpai:<senha>@127.0.0.1:5432/senpai`. Não grave a URL com a senha em arquivo versionado.
+4. **Conferir:** `.venv-baseline\Scripts\python.exe -m senpai_backend verificar` mostra a URL sem a senha e a versão do servidor.
+5. **Migrações:** `.venv-baseline\Scripts\python.exe -m alembic -c apps\backend\alembic.ini <comando>` (`upgrade head`, `current`, `history`, `downgrade -1`). A F05-02 não tem revisões: o esquema chega na F05-03.
+6. **Testes:** seção 3, linha "Backend (banco)".
+7. **Parar:** `docker compose -f $F --profile core down` remove o contêiner e a rede, mas **mantém o volume** `senpai-pgdata`.
+
+- **Imagem:** `postgres:17` fixada por digest (17.12 sobre Debian trixie, publicada em 2026-11-24; cerca de 665 MB em disco). Para atualizar, troque o digest no `compose.yaml` e no `ci.yml` no mesmo PR.
+- **Apagar os dados** (`down -v` ou `docker volume rm senpai-pgdata`) só com aprovação do responsável. A partir da F05-04, o volume guarda os dados importados do legado.
+- **Porta ocupada:** se já houver outro PostgreSQL na máquina, mude `SENPAI_DB_PORT` no `.env` e a porta da URL.
+- **Licenças:** PostgreSQL (licença PostgreSQL), SQLAlchemy, Alembic e Mako (MIT), psycopg 3 (LGPL-3.0, usado sem modificação; decisão H1). Detalhes em [F05-banco-migracao.md](F05-banco-migracao.md).

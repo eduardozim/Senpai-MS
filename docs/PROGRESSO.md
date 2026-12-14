@@ -13,7 +13,7 @@ Este registro resume onde o projeto está e o que vem a seguir. Ele não substit
 | F02 Fundação | **Aceita em 2026-12-11.** Monorepo, lockfile com hashes e kit de governança prontos. Ambiente de contêineres validado em 2026-12-10: Docker, GPU no contêiner e Kubernetes (ADR 0005). Imagem do motor (PR #60) e Compose (PR #61) incorporados. Kubernetes incorporado (PR #62), sem GPU no cluster (E12; inferência só no navegador, ADR 0006). CI incorporado (PR #65) e exigido no merge do `main`. Ambientes e segredos no ADR 0007 (PR #66). Pendências transferidas para F06, F11 e F12. | [F02-relatorio-aceite.md](F02-relatorio-aceite.md), [F02-fundacao.md](F02-fundacao.md), [manual/01-visao-geral.md](manual/01-visao-geral.md) |
 | F03 Motor de IA | **Aceita de forma condicional em 2026-12-10** (ADR 0004): pendências transferidas para #24, F04, F02 (#6) e F05 | [F03-relatorio-aceite.md](F03-relatorio-aceite.md), [F03-desacoplamento.md](F03-desacoplamento.md) |
 | F04 POC no navegador | **Aceita em 2026-12-14.** WebGPU com fallback para CPU, sem servidor (ADR 0006). ONNX exportado e validado (PR #70); motor do navegador (PR #72); página da POC (PR #75); benchmark em Chrome, Edge e Firefox, com a pose dentro das tolerâncias (PR #77); ADR 0008 e CI do motor do navegador (PR #79). Pendências transferidas para #24, #74, #5, o frontend e a F08 | [F04-relatorio-aceite.md](F04-relatorio-aceite.md), [F04-poc-navegador.md](F04-poc-navegador.md), [ADR 0008](adr/0008-roteamento-fallback-e-tolerancias-da-pose.md) |
-| F05 Banco e migração | **Em andamento** (#85). F05-01 em revisão (#86): plano, decisões G1 a G7, dicionário dos JSON do legado e ERD inicial | [F05-banco-migracao.md](F05-banco-migracao.md), [F05-dicionario-legado.md](F05-dicionario-legado.md), [F05-erd.md](F05-erd.md) |
+| F05 Banco e migração | **Em andamento** (#85). F05-01 incorporada (PR #87): plano, decisões G1 a G7, dicionário e ERD. F05-02 em revisão (#88): PostgreSQL 17 no Compose, pacote `apps/backend` com Alembic e CI com banco | [F05-banco-migracao.md](F05-banco-migracao.md), [F05-dicionario-legado.md](F05-dicionario-legado.md), [F05-erd.md](F05-erd.md) |
 | F06–F12 | Não iniciadas | [ROADMAP.md](ROADMAP.md) |
 
 **Aceite de fase:**
@@ -99,11 +99,11 @@ Itens fora do escopo da F03, registrados para desenvolvimento futuro. Cada um pr
 
 ## Passagem de contexto
 
-- **Branch de trabalho:** `docs/f05-plano` (#86); `main` está em `1af8605` (merge do PR #84).
+- **Branch de trabalho:** `feat/f05-02-postgres` (#88); `main` está em `a88ec9f` (merge do PR #87).
 - **Último commit de código:** `a6328ab` (CI e ajuste do mypy do ai-engine, sem mudança de comportamento).
 - **Aprovações:** regras do modo treino aprovadas em 2026-12-09 (G1 a G9 e K1); regras do diagnóstico aprovadas em 2026-12-10 (D1 a D7 e as cinco recomendações; adendos ao ADR 0001).
 - **Aceite condicional da F03 em 2026-12-10:** registrado pelo responsável. Ações no GitHub feitas no mesmo dia: #25 e #12 fechadas, issues #42 a #56 criadas e espelhadas em [backlog/BACKLOG.md](backlog/BACKLOG.md).
-- **Issues ativas:** #85 (F05), #86 (F05-01) e #74 (benchmark no equipamento do cliente). #68 e #78 fechadas em 2026-12-14, com o aceite da F04; #81 fechada pelo PR #82; #83 fechada pelo PR #84.
+- **Issues ativas:** #85 (F05), #88 (F05-02) e #74 (benchmark no equipamento do cliente). #68 e #78 fechadas em 2026-12-14, com o aceite da F04; #81 fechada pelo PR #82; #83 fechada pelo PR #84; #86 fechada pelo PR #87.
 - **F02 aceita em 2026-12-11:** #59 fechada. Ambiente instalado pelo responsável e validado em 2026-12-10 (etapa F02-01, ADR 0005).
 - **F02-02 (imagem do motor):** incorporada (PR #60, merge `3f3ce6a`).
 - **F02-03 (Compose):** incorporada (PR #61, merge `b61efd1`).
@@ -119,5 +119,6 @@ Itens fora do escopo da F03, registrados para desenvolvimento futuro. Cada um pr
 - **F04-06:** incorporada (PR #79, merge `55f30ae`); #78 fechada. Decisões E1 a E6 aprovadas em 2026-12-14 ([ADR 0008](adr/0008-roteamento-fallback-e-tolerancias-da-pose.md)); jobs `browser-engine` e `ferramentas-modelo` no CI; [relatório de aceite da F04](F04-relatorio-aceite.md).
 - **F04 aceita em 2026-12-14:** #68 fechada; pendências transferidas na seção 12 do [relatório](F04-relatorio-aceite.md).
 - **Remoção do código CUDA:** incorporada (PR #84, merge `1af8605`); #83 fechada. Decisões R1 a R4 aprovadas em 2026-12-14. O carregador saiu do `ai-engine` e virou a referência PyTorch em CPU de `tools/model/torch_pose.py`; os testes com o modelo real foram junto. A imagem usa o lockfile do CI, sem torch; o Compose não reserva GPU nem monta os pesos; o Kubernetes não tem mais o volume do modelo. Pendência do ADR 0006 concluída.
-- **F05-01 (#86, em revisão):** decisões G1 a G7 aprovadas em 2026-12-14 ([F05-banco-migracao.md](F05-banco-migracao.md)). Dicionário gerado por `tools/legacy/inventory_json.py`, sem valores; achados L1 a L7. Decisão pendente para a F05-03: o fuso das datas do legado sem fuso (L4).
-- **Próxima alteração proposta:** F05-02 (PostgreSQL 17 no Compose, pacote do backend, Alembic e job de CI com Postgres), com proposta própria. Mudar o contrato `pose.v1` para tirar `cuda` dos valores de `runtime` também exige proposta própria.
+- **F05-01:** incorporada (PR #87, merge `a88ec9f`); #86 fechada. Decisões G1 a G7 aprovadas em 2026-12-14 ([F05-banco-migracao.md](F05-banco-migracao.md)). Dicionário gerado por `tools/legacy/inventory_json.py`, sem valores; achados L1 a L7. Decisão pendente para a F05-03: o fuso das datas do legado sem fuso (L4).
+- **F05-02 (#88, em revisão):** decisões H1 a H4 aprovadas em 2026-12-14 ([F05-banco-migracao.md](F05-banco-migracao.md)). PostgreSQL 17 fixado por digest no perfil `core`; `apps/backend` com conexão, `verificar` e Alembic sem revisões; job Python do CI com banco próprio. O `.env` local e o volume `senpai-pgdata` existem nesta máquina, fora do Git.
+- **Próxima alteração proposta:** F05-03 (esquema e migrações), com proposta própria; antes, a decisão do fuso das datas do legado sem fuso (L4). Mudar o contrato `pose.v1` para tirar `cuda` dos valores de `runtime` também exige proposta própria.
