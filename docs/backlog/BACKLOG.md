@@ -53,4 +53,6 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | F04-05 | [#76](https://github.com/eduardozim/Senpai-MS/issues/76) | Benchmark, equivalência e compatibilidade no navegador | tipo:melhoria, fase:F04+ | closed |
 | F04-06 | [#78](https://github.com/eduardozim/Senpai-MS/issues/78) | ADR 0008, CI do motor do navegador e aceite da F04 | tipo:decisao, fase:F04+, infra | closed |
 | CI-F04 | [#81](https://github.com/eduardozim/Senpai-MS/issues/81) | Exigir no main os checks do motor do navegador e de tools/model | infra, fase:F04+ | closed |
-| ADR0006-CUDA | [#83](https://github.com/eduardozim/Senpai-MS/issues/83) | Remover a inferência CUDA do ai-engine, a imagem CUDA e a GPU do Compose | infra, fase:F04+ | open |
+| ADR0006-CUDA | [#83](https://github.com/eduardozim/Senpai-MS/issues/83) | Remover a inferência CUDA do ai-engine, a imagem CUDA e a GPU do Compose | infra, fase:F04+ | closed |
+| F05 | [#85](https://github.com/eduardozim/Senpai-MS/issues/85) | Banco PostgreSQL e migração do JSON do legado | tipo:melhoria, dados, fase:F04+ | open |
+| F05-01 | [#86](https://github.com/eduardozim/Senpai-MS/issues/86) | Plano, dicionário dos JSON do legado e ERD inicial | tipo:melhoria, dados, fase:F04+ | open |

@@ -23,6 +23,7 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Adicionado
 
+- **F05-01 (#86):** plano da F05 com as decisões G1 a G7 (`docs/F05-banco-migracao.md`), dicionário de dados dos JSON do legado (`docs/F05-dicionario-legado.md`) e ERD inicial (`docs/F05-erd.md`). O dicionário é gerado por `tools/legacy/inventory_json.py`, que lista só nomes de campos, tipos e contagens, sem valores.
 - **ADR 0008 (F04-06, #78):** roteamento do motor no navegador (seleção automática por calibração, a implementar), critérios de fallback, um Web Worker por fonte, tolerâncias da pose (0,01 px e 0,0001) e limitações explícitas. Relatório de aceite da F04 em `docs/F04-relatorio-aceite.md`.
 - **CI (F04-06, #78):** jobs `browser-engine` (tsc, ESLint, Prettier, Vitest e build da POC, com Node.js 26.15.0) e `ferramentas-modelo` (pytest de `tools/model`, sem modelo e sem PyTorch).
 - **Benchmark no navegador (F04-05, #76), Parte A:** página local `poc/bench.html`, que roda um roteiro fixo e exporta `senpai.bench-report.v1`:
