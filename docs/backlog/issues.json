@@ -365,6 +365,20 @@
       "problema": "Pelo ADR 0006, a pose roda só no navegador, e o CUDA sai do roadmap do produto e também como referência de teste. O services/ai-engine ainda tinha o carregador estrito em CUDA (pose.py) e a extra cuda; a imagem Docker usava torch CUDA (cerca de 12 GB); o Compose reservava GPU; o Kubernetes montava o volume do modelo.",
       "evidencia": "ADR 0006, seção Pendências desta decisão; F04 aceita em 2026-12-14. As ferramentas da F04 (tools/model) usavam o carregador como referência PyTorch em CPU (decisão D1).",
       "proposta": "Decisões R1 a R4, aprovadas em 2026-12-14: referência PyTorch movida para tools/model/torch_pose.py, só em CPU e FP32 (R1); testes com o modelo real movidos para tools/model/tests, em CPU (R2); imagem com o lockfile do CI, sem torch, e sem os lockfiles engine (R3); Kubernetes sem o volume do modelo (R4). Sai a marca gpu; o Compose perde a reserva de GPU e o volume dos pesos."
+    },
+    {
+      "id": "F05", "title": "[F05] Banco PostgreSQL e migração do JSON do legado",
+      "labels": ["tipo:melhoria", "dados", "fase:F04+"],
+      "problema": "O PR-06 pede migrar integralmente o JSON para PostgreSQL, sem perda de campos, com importação idempotente, auditável, validada e reversível. O legado guarda tudo em 39 arquivos JSON (legacy/streamlit/data e config), sem usuários nem dojos, e o sistema novo não tem onde guardar match-analysis.v1, training-analysis.v1 e o envelope de features (pendência da F03).",
+      "evidencia": "prompts/05_FASE_BANCO_MIGRACAO_JSON.md; PR-04, PR-06 e PR-10; AC-05; ADR 0001 (features sem gravação até a F05) e ADR 0003 (dados de internet e de treino do legado).",
+      "proposta": "Etapas F05-01 a F05-06: plano, dicionário e ERD; PostgreSQL no Compose e apps/backend; esquema e migrações (Alembic); importador com staging, dry-run, chaves idempotentes, checksums, rejeições e reconciliação; rollback, restauração e exportações; relatório e aceite. Decisões G1 a G7 aprovadas em 2026-12-14."
+    },
+    {
+      "id": "F05-01", "title": "[F05-01] Plano, dicionário dos JSON do legado e ERD inicial",
+      "labels": ["tipo:melhoria", "dados", "fase:F04+"],
+      "problema": "Antes de modelar o banco, é preciso conhecer os campos, tipos, nulos, unidades, datas, identificadores e duplicatas de cada JSON do legado, e registrar as decisões da fase.",
+      "evidencia": "39 arquivos JSON no legado (cerca de 7 MB); decisões G1 a G7 de 2026-12-14; achados L1 a L7 em docs/F05-banco-migracao.md.",
+      "proposta": "docs/F05-banco-migracao.md (plano, decisões G1 a G7, protocolo e riscos), docs/F05-dicionario-legado.md gerado por tools/legacy/inventory_json.py (só estrutura e contagens, nunca valores) e docs/F05-erd.md (ERD inicial em Mermaid). Só documentação e um script de leitura com testes."
     }
   ]
 }
