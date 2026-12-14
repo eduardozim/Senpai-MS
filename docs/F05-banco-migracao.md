@@ -18,7 +18,7 @@ Documentos da fase:
 |---|---|---|
 | F05-01 | Plano, decisões G1 a G7, dicionário dos JSON do legado e ERD inicial | incorporada (PR #87, merge `a88ec9f`) |
 | F05-02 | PostgreSQL 17 no perfil `core` do Compose, pacote `apps/backend` (SQLAlchemy, Alembic, psycopg), lockfiles e job de CI com Postgres | incorporada (PR #89, merge `eb4b430`) |
-| F05-03 | Esquema e migrações: domínio do produto (ERD, seção 1), tabelas do legado (seção 2) e configuração vigente | em revisão (#90) |
+| F05-03 | Esquema e migrações: domínio do produto (ERD, seção 1), tabelas do legado (seção 2) e configuração vigente | incorporada (PR #91, merge `39d7a28`) |
 | F05-04 | Importador: staging, dry-run, chaves idempotentes, transações, SHA-256, relatório de rejeições e reconciliação; duas execuções | proposta pendente |
 | F05-05 | Rollback por lote, backup e restauração do banco, exportações iniciais (JSON e CSV) | proposta pendente |
 | F05-06 | Relatório de aceite, ADR e aceite da fase | proposta pendente |
