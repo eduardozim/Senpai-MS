@@ -44,13 +44,13 @@ jobs:
           password="$(openssl rand -hex 24)"
           echo "::add-mask::$password"
           docker run -d --name senpai-postgres -p 127.0.0.1:5432:5432 \
-            -e POSTGRES_USER=senpai -e POSTGRES_DB=senpai -e POSTGRES_PASSWORD="$password" \
+            -e POSTGRES_USER=senpai -e POSTGRES_DB=senpai_db -e POSTGRES_PASSWORD="$password" \
             -e POSTGRES_INITDB_ARGS="--encoding=UTF8 --locale=C.UTF-8" \
             "postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9"
-          echo "SENPAI_DATABASE_URL=postgresql+psycopg://senpai:${password}@127.0.0.1:5432/senpai" >> "$GITHUB_ENV"
+          echo "SENPAI_DATABASE_URL=postgresql+psycopg://senpai:${password}@127.0.0.1:5432/senpai_db" >> "$GITHUB_ENV"
           echo "SENPAI_REQUIRE_POSTGRES=1" >> "$GITHUB_ENV"
           for _ in $(seq 1 30); do
-            if docker exec senpai-postgres pg_isready -h 127.0.0.1 -U senpai -d senpai -q; then exit 0; fi
+            if docker exec senpai-postgres pg_isready -h 127.0.0.1 -U senpai -d senpai_db -q; then exit 0; fi
             sleep 2
           done
           docker logs senpai-postgres

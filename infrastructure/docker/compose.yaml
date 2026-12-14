@@ -20,7 +20,8 @@ services:
     image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
     environment:
       POSTGRES_USER: senpai
-      POSTGRES_DB: senpai
+      # Banco senpai_db (#92). Só vale na criação do volume.
+      POSTGRES_DB: senpai_db
       POSTGRES_PASSWORD: ${SENPAI_DB_PASSWORD:-}
       POSTGRES_INITDB_ARGS: --encoding=UTF8 --locale=C.UTF-8
     ports:
@@ -29,7 +30,7 @@ services:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
       # Por TCP: durante a inicialização, o servidor temporário só escuta no socket Unix.
-      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U senpai -d senpai"]
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U senpai -d senpai_db"]
       interval: 5s
       timeout: 3s
       retries: 12

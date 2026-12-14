@@ -21,7 +21,7 @@ from senpai_backend.db import (
 )
 
 SECRET = "S3nha-Que-Nao-Vaza"
-GOOD = f"postgresql+psycopg://senpai:{SECRET}@127.0.0.1:5432/senpai"
+GOOD = f"postgresql+psycopg://senpai:{SECRET}@127.0.0.1:5432/senpai_db"
 
 
 def _full_text(exc: BaseException) -> str:
@@ -31,12 +31,12 @@ def _full_text(exc: BaseException) -> str:
 def test_valid_url() -> None:
     url = database_url({DATABASE_URL_ENV: f"  {GOOD}  "})
     assert url.drivername == "postgresql+psycopg"
-    assert (url.host, url.port, url.database, url.username) == ("127.0.0.1", 5432, "senpai", "senpai")
+    assert (url.host, url.port, url.database, url.username) == ("127.0.0.1", 5432, "senpai_db", "senpai")
 
 
 def test_reads_process_environment(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv(DATABASE_URL_ENV, GOOD)
-    assert database_url().database == "senpai"
+    assert database_url().database == "senpai_db"
 
 
 @pytest.mark.parametrize(
@@ -45,8 +45,8 @@ def test_reads_process_environment(monkeypatch: pytest.MonkeyPatch) -> None:
         ("", "não está definida"),
         ("   ", "não está definida"),
         (f"isto não é url {SECRET}", "não é uma URL válida"),
-        (f"postgresql://senpai:{SECRET}@127.0.0.1/senpai", "deve começar com postgresql+psycopg://"),
-        (f"postgresql+psycopg2://senpai:{SECRET}@127.0.0.1/senpai", "recebido: postgresql+psycopg2://"),
+        (f"postgresql://senpai:{SECRET}@127.0.0.1/senpai_db", "deve começar com postgresql+psycopg://"),
+        (f"postgresql+psycopg2://senpai:{SECRET}@127.0.0.1/senpai_db", "recebido: postgresql+psycopg2://"),
         ("sqlite:///senpai.db", "recebido: sqlite://"),
         (f"postgresql+psycopg://senpai:{SECRET}@127.0.0.1:5432", "não indica o banco"),
     ],
@@ -65,7 +65,7 @@ def test_missing_variable() -> None:
 def test_safe_url_hides_password() -> None:
     text = safe_url(database_url({DATABASE_URL_ENV: GOOD}))
     assert SECRET not in text
-    assert text == "postgresql+psycopg://senpai:***@127.0.0.1:5432/senpai"
+    assert text == "postgresql+psycopg://senpai:***@127.0.0.1:5432/senpai_db"
 
 
 def test_engine_is_lazy_and_hides_password(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -82,7 +82,7 @@ def test_engine_is_lazy_and_hides_password(monkeypatch: pytest.MonkeyPatch) -> N
 
 
 def test_cli_config_error(monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
-    monkeypatch.setenv(DATABASE_URL_ENV, f"postgresql://senpai:{SECRET}@127.0.0.1/senpai")
+    monkeypatch.setenv(DATABASE_URL_ENV, f"postgresql://senpai:{SECRET}@127.0.0.1/senpai_db")
     assert cli.main(["verificar"]) == 2
     out = capsys.readouterr()
     assert "erro de configuração" in out.err
@@ -94,7 +94,7 @@ def test_cli_connection_error(monkeypatch: pytest.MonkeyPatch, capsys: pytest.Ca
     monkeypatch.setenv(DATABASE_URL_ENV, GOOD.replace("5432", "1"))
     assert cli.main(["verificar"]) == 1
     out = capsys.readouterr()
-    assert out.err.startswith("falha na conexão com postgresql+psycopg://senpai:***@127.0.0.1:1/senpai: ")
+    assert out.err.startswith("falha na conexão com postgresql+psycopg://senpai:***@127.0.0.1:1/senpai_db: ")
     assert SECRET not in out.err + out.out
 
 

@@ -393,6 +393,13 @@
       "problema": "O banco da F05-02 não tinha tabelas. O importador da F05-04 precisa do esquema do legado, e o produto precisa do domínio do ERD (dojo, usuários, sessões, vídeos, análises, eventos, avaliações, versões, revisões, consentimento e auditoria).",
       "evidencia": "docs/F05-erd.md; docs/F05-banco-migracao.md (G1 a G7, achados L1 a L7); PR-04, PR-06 e PR-07; prompt da F05.",
       "proposta": "Decisões I1 a I6, aprovadas em 2026-12-14: schemas app e legado (I1); 5 tabelas tipadas do legado sem colunas pessoais (I2); config/ no registro_legado com a view configuracao_vigente (I3); triggers de imutabilidade no legado, na avaliacao e na auditoria (I4); RLS na F06 (I5); testes em banco temporário (I6). Datas do legado sem fuso em America/Sao_Paulo (L4). Uma revisão do Alembic com upgrade e downgrade testados e o dojo técnico Legado v0.4.2.0 (G1)."
+    },
+    {
+      "id": "F05-DB", "title": "[F05-DB] Renomear o banco local e do CI para senpai_db",
+      "labels": ["tipo:melhoria", "infra", "fase:F04+"],
+      "problema": "O banco da F05 se chamava senpai, o mesmo nome do usuário e do projeto do Compose. O responsável pediu um nome que deixe explícito que é o banco.",
+      "evidencia": "Decisão do responsável em 2026-12-14. Maiúsculas (SenpaiDB) foram descartadas: o PostgreSQL converte nomes sem aspas para minúsculas.",
+      "proposta": "Renomear para senpai_db no Compose, no CI, no .env.example, no SETUP e nos testes. O usuário continua senpai. No banco local: criar senpai_db, aplicar upgrade head e apagar senpai, que só tinha o esquema, sem dados."
     }
   ]
 }
