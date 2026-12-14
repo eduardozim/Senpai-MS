@@ -97,11 +97,11 @@ Itens fora do escopo da F03, registrados para desenvolvimento futuro. Cada um pr
 
 ## Passagem de contexto
 
-- **Branch de trabalho:** `feat/f04-bench` (F04-05); `main` está em `9ef81ab` (merge do PR #75).
+- **Branch de trabalho:** `feat/f04-adr0008` (F04-06); `main` está em `5f3100d` (merge do PR #77).
 - **Último commit de código:** `a6328ab` (CI e ajuste do mypy do ai-engine, sem mudança de comportamento).
 - **Aprovações:** regras do modo treino aprovadas em 2026-12-09 (G1 a G9 e K1); regras do diagnóstico aprovadas em 2026-12-10 (D1 a D7 e as cinco recomendações; adendos ao ADR 0001).
 - **Aceite condicional da F03 em 2026-12-10:** registrado pelo responsável. Ações no GitHub feitas no mesmo dia: #25 e #12 fechadas, issues #42 a #56 criadas e espelhadas em [backlog/BACKLOG.md](backlog/BACKLOG.md).
-- **Issues ativas:** #68 (F04), #76 (F04-05) e #74 (benchmark no equipamento do cliente, depois da F04).
+- **Issues ativas:** #68 (F04), #78 (F04-06) e #74 (benchmark no equipamento do cliente, depois da F04).
 - **F02 aceita em 2026-12-11:** #59 fechada. Ambiente instalado pelo responsável e validado em 2026-12-10 (etapa F02-01, ADR 0005).
 - **F02-02 (imagem do motor):** incorporada (PR #60, merge `3f3ce6a`).
 - **F02-03 (Compose):** incorporada (PR #61, merge `b61efd1`).
@@ -112,6 +112,7 @@ Itens fora do escopo da F03, registrados para desenvolvimento futuro. Cada um pr
 - **F04-02:** incorporada (PR #70, merge `7020ee5`). ONNX validado contra o PyTorch em CPU, no mesmo modo do `ai-engine` (até 0,0003 px).
 - **F04-03:** incorporada (PR #72, merge `c7af77d`); #71 fechada. Motor do navegador com redimensionamento igual ao do OpenCV (D4, aprovada em 2026-12-11); em CPU, igual ao ONNX em Python (até 0,0003 px).
 - **F04-04:** incorporada (PR #75, merge `9ef81ab`); #73 fechada. Achados Q1 a Q7 em [F04-poc-navegador.md](F04-poc-navegador.md).
-- **F04-05 em andamento:** branch `feat/f04-bench`, issue #76. Decisões D5 a D8 aprovadas em 2026-12-11. Parte A (página de benchmark e `compare_browser.py`) feita. Parte B (rodadas do responsável em Chrome 159, Edge 159 e Firefox 162, em 2026-12-14) e Parte C (análise, achados B1 a B8 e matriz de compatibilidade em [F04-poc-navegador.md](F04-poc-navegador.md)) feitas. Os JSONs das rodadas ficam fora do Git.
-- **Correção na F04-05:** o teste `test_versioned_reference_is_up_to_date` de `tools/model` falhava desde a F04-03: o `reference.json` versionado tinha o mesmo conteúdo do gerador, mas outra formatação. O arquivo foi gerado de novo, sem mudar nenhum caso (aprovado em 2026-12-11). O CI não roda `tools/model` (P5).
-- **Próxima alteração proposta:** depois do merge da F04-05, a F04-06: ADR 0008 (roteamento por navegador, fallback, worker por fonte e tolerâncias da pose), job de Node no CI (P5), relatório e aceite da F04.
+- **F04-05:** incorporada (PR #77, merge `5f3100d`); #76 fechada. Decisões D5 a D8 aprovadas em 2026-12-11. Parte A (página de benchmark e `compare_browser.py`). Parte B (rodadas do responsável em Chrome 159, Edge 159 e Firefox 162, em 2026-12-14) e Parte C (análise, achados B1 a B8 e matriz de compatibilidade em [F04-poc-navegador.md](F04-poc-navegador.md)). Os JSONs das rodadas ficam fora do Git.
+- **Correção na F04-05:** o teste `test_versioned_reference_is_up_to_date` de `tools/model` falhava desde a F04-03: o `reference.json` versionado tinha o mesmo conteúdo do gerador, mas outra formatação. O arquivo foi gerado de novo, sem mudar nenhum caso (aprovado em 2026-12-11). Desde a F04-06, o CI roda `tools/model` (P5).
+- **F04-06 em revisão:** branch `feat/f04-adr0008`, issue #78. Decisões E1 a E6 aprovadas em 2026-12-14 ([ADR 0008](adr/0008-roteamento-fallback-e-tolerancias-da-pose.md)); jobs `browser-engine` e `ferramentas-modelo` no CI; [relatório de aceite da F04](F04-relatorio-aceite.md).
+- **Próxima alteração proposta:** depois do merge da F04-06, o aceite da F04 pelo responsável (seção 10 do relatório). Tornar os jobs novos obrigatórios no `main` exige proposta própria.

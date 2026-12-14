@@ -1,7 +1,8 @@
-# Fase 04: POC de pose no navegador (andamento)
+# Fase 04: POC de pose no navegador
 
 - **Issue:** #68
 - **Requisitos:** PR-02, PR-07 e PR-09, ajustados pelo [ADR 0006](adr/0006-inferencia-somente-no-navegador.md)
+- **Relatório de aceite:** [F04-relatorio-aceite.md](F04-relatorio-aceite.md); decisões de roteamento, fallback e tolerâncias no [ADR 0008](adr/0008-roteamento-fallback-e-tolerancias-da-pose.md)
 - **Gate:** AC-02/06/08, que exige três coisas:
   - equivalência e desempenho medidos;
   - limitações explícitas;
@@ -18,7 +19,7 @@ O prompt da fase (`prompts/04_FASE_POC_HIBRIDO.md`) compara WebGPU e CUDA. Pelo 
 | F04-03 | `packages/browser-engine` em TypeScript, num Web Worker: pré-processamento igual ao do Python; ONNX Runtime Web com WebGPU e, sem ele, WebAssembly; pós-processamento no contrato `pose.v1`; modo e motivo do fallback; perda do dispositivo WebGPU tratada sem esconder a falha. Testes no Vitest, com 80% ou mais de cobertura | concluída (PR #72) |
 | F04-04 | Página da POC, só para desenvolvimento: imagem, vídeo e webcam; modo, FPS e latência na tela; resultados brutos em JSON; tamanho dos pontos por quadro | concluída (PR #75) |
 | F04-05 | Benchmark, equivalência (PyTorch × ONNX × WebGPU × CPU), concorrência de 1 a 4 fontes, perda de contexto e matriz de compatibilidade | concluída (#76): ferramentas (Parte A), rodadas (Parte B) e análise (Parte C) |
-| F04-06 | ADR 0008 (roteamento e critérios de fallback, tolerâncias da pose), job de Node no CI, relatório e aceite | proposta pendente |
+| F04-06 | ADR 0008 (roteamento e critérios de fallback, tolerâncias da pose), jobs de Node e de `tools/model` no CI, relatório e aceite | em revisão (#78): decisões E1 a E6 aprovadas em 2026-12-14 |
 
 Cada etapa tem proposta e aprovação próprias.
 
@@ -73,7 +74,7 @@ Antes da entrada dinâmica, o ONNX com entrada fixa 640x640 comparado ao `ai-eng
 | P2 | O IoU padrão do NMS na predição é 0,5 (`PREDICT_IOU`), não 0,7. | Registro: a referência usa 0,5 |
 | P3 | A predição do Ultralytics usa `rect=True` por padrão: o letterbox é o retângulo mínimo, com padding múltiplo de 32. Com entrada fixa de 640x640, o ONNX divergia até 48 px nos pontos e mudava a contagem de pessoas num quadro. | Decidido em 2026-12-11: ONNX com entrada dinâmica e o mesmo letterbox do `ai-engine` (diferença de 0,0003 px) |
 | P4 | Sem um pacote, o Ultralytics tenta instalá-lo sozinho na exportação (AutoUpdate). | Bloqueado com `YOLO_AUTOINSTALL=False` e `YOLO_OFFLINE=1` |
-| P5 | Os testes de `tools/model/` não rodam no CI: dependem do `.venv-baseline`. | Avaliar na F04-06, junto com o job de Node |
+| P5 | Os testes de `tools/model/` não rodam no CI: dependem do `.venv-baseline`. | Resolvido na F04-06: job `ferramentas-modelo` no CI, com o lockfile do CI; os testes que precisam do PyTorch ou do Ultralytics se pulam sozinhos |
 | P6 | A entrada dinâmica acrescenta operadores de formato ao grafo (Shape, Gather, Range, ConstantOfShape, Expand, Cast, Unsqueeze), e o WebGPU pode ser mais lento com formato variável. Na prática, cada câmera tem resolução fixa. | Na F04-04, o grafo abriu e rodou no WebGPU do Chrome em quatro formatos de quadro (742x611, 1280x720, 1920x1080 e 3840x2160), sem troca para a CPU. Na F04-05, o grafo rodou nos três navegadores; o custo do formato variável não foi isolado (achado B7) |
 | P7 | Quando o WebGPU não suporta um operador, o ONNX Runtime Web pode rodar só esse pedaço do grafo na CPU, sem erro. O modo informado seria `webgpu`, mas parte da inferência rodaria na CPU. | Conferido na F04-05 (Parte B): 385 nós no WebGPU e 57 na CPU, todos de cálculo de formato, nos quatro navegadores e nas duas GPUs. A pose continua equivalente. Registrar no ADR 0008 |
 
@@ -313,7 +314,7 @@ Mesmos quadros e mesmos parâmetros em todos os modos: `imgsz` 640, letterbox e 
   - diferença absoluta das coordenadas dos 17 pontos, em pixels e normalizada;
   - diferença de confiança dos pontos;
   - pessoas pareadas pela caixa.
-- **Tolerâncias:** não existem para a camada de pose ([ADR 0004](adr/0004-aceite-condicional-f03-e-tolerancias.md) cobre só as camadas sobre os pontos). Elas serão **propostas depois de medidas**, no ADR 0008, e só valem depois de aprovadas.
+- **Tolerâncias:** não existem para a camada de pose ([ADR 0004](adr/0004-aceite-condicional-f03-e-tolerancias.md) cobre só as camadas sobre os pontos). As da pose foram aprovadas no [ADR 0008](adr/0008-roteamento-fallback-e-tolerancias-da-pose.md) (E5), depois de medidas: mesmo número de pessoas, até 0,01 px nos pontos e na caixa e até 0,0001 na confiança e no score.
 
 ## Protocolo de benchmark (executado na F04-05)
 
