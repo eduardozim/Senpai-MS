@@ -2,7 +2,7 @@
 # Só entra o que os Dockerfiles copiam explicitamente; o resto fica de fora.
 **
 
-!requirements/engine-py311-linux-cu126.txt
+!requirements/ci-py311-linux.txt
 !packages/kendo-rules/
 !packages/schemas/
 !services/video-engine/

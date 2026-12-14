@@ -1,10 +1,11 @@
 # services/ai-engine
 
-Motor de IA do SenpAI, independente do Streamlit. Separa o que o modelo viu (inferência) do que isso significa no Kendo (interpretação).
+Motor de IA do SenpAI, independente do Streamlit. Recebe a pose pronta (`pose.v1`) e interpreta o que ela significa no Kendo.
+
+A inferência roda só no navegador (ADR 0006). O antigo carregador em CUDA (`pose.py`) saiu em #83: a referência PyTorch de desenvolvimento, só em CPU, está em `tools/model/torch_pose.py`. Os pipelines recebem a pose por um `PoseEstimator` (`Protocol`), sem depender de PyTorch.
 
 | Módulo | Papel | Dependências |
 |---|---|---|
-| `pose` | Inferência YOLO26 Pose → `pose.v1` | torch, ultralytics (extra `cuda`) |
 | `legacy_adapter` | `pose.v1` → landmarks no formato do legado, com as mesmas sínteses do legado | Python puro |
 | `motion` | Pilares biomecânicos: alvo, fumikomi, postura e zanshin | Python puro |
 | `measured` | Os mesmos pilares com medição explícita (ADR 0001) | Python puro |
@@ -17,23 +18,16 @@ Motor de IA do SenpAI, independente do Streamlit. Separa o que o modelo viu (inf
 | `training` | Análise do modo treino: modalidade (informada pelo usuário ou sugerida), trechos, blocos, pilares por praticante, repetições e diagnóstico pedagógico (achados, pontos fortes, exercícios do catálogo, plano e metas); documento `training-analysis.v1` | extra `vision`; `analyze_training_video` também usa o `video-engine` (extra `video`) |
 | `pipeline` | Análise de luta de ponta a ponta: pose, rastreamento, Sonkyō, golpes, multimodal, pilares e veredito; documento `match-analysis.v1` | extra `vision`; `analyze_video` também usa o `video-engine` (extra `video`) |
 
-## Carregamento do modelo: sem fallback
+## Carregamento do modelo
 
-`Yolo26PoseEstimator(manifest)` lê `models/pose/yolo26/manifest.json` e faz quatro verificações:
-
-1. confere a existência e o **SHA-256** dos pesos;
-2. carrega o modelo e confere a **arquitetura** (`Pose26` / `yolo26n-pose.yaml`);
-3. exige **CUDA**: se não houver, lança `ModelLoadError`;
-4. usa os parâmetros do legado: `conf=0.25`, `imgsz=640`, FP16 e aquecimento.
-
-Se qualquer verificação falhar, sai `ModelLoadError`. O estimador nunca troca de modelo nem cai para CPU ou MediaPipe. Isso resolve os achados A1 e A2. Um teste comprova que o falso `yolov26n-pose.pt` do legado é recusado pela verificação de arquitetura.
+Saiu do motor em #83 (ADR 0006). A referência PyTorch de `tools/model/torch_pose.py` mantém o carregamento estrito, só em CPU: confere o **SHA-256** e a **arquitetura** (`Pose26` / `yolo26n-pose.yaml`) e usa os parâmetros do legado (`conf=0.25`, `imgsz=640`). Se uma verificação falha, sai `ModelLoadError`, sem trocar de modelo (achados A1 e A2). No produto, o navegador confere o SHA-256 do `.onnx` (F04).
 
 ## Mapeamento legado → novo
 
 | Legado | Novo | Equivalência verificada |
 |---|---|---|
-| `src/vision/pose_detector.py:80-125, 378-404` (carga e inferência YOLO) | `pose.Yolo26PoseEstimator` | parâmetros iguais; fallback removido (aprovado) |
-| `pose_detector.py:235-315` (`_single_yolo_result_to_landmarks`) | `legacy_adapter.person_to_legacy` | diferencial: 3.000 frames aleatórios, casos montados à mão e **saídas reais do YOLO26**; px/py exatos; x/y com tolerância de 1e-6 (o legado divide em float32) |
+| `src/vision/pose_detector.py:80-125, 378-404` (carga e inferência YOLO) | `tools/model/torch_pose.Yolo26PoseEstimator` (antes `pose`, saiu do motor em #83); no produto, o motor do navegador | parâmetros iguais; fallback removido (aprovado) |
+| `pose_detector.py:235-315` (`_single_yolo_result_to_landmarks`) | `legacy_adapter.person_to_legacy` | diferencial: 3.000 frames aleatórios, casos montados à mão e **saídas reais do YOLO26** (desde #83, em `tools/model/tests/test_torch_pose.py`, em CPU); px/py exatos; x/y com tolerância de 1e-6 (o legado divide em float32) |
 | `src/analytics/biomechanics.py:16-27, 54-94` (ângulo e alvo sem oponente) | `motion.calculate_angle_3d`, `motion.evaluate_target_impact` | diferencial: 4.000 casos, tolerância de 1e-9 |
 | `biomechanics.py:137-183` (fumikomi) | `motion.evaluate_fumikomi_sync` | idem |
 | `biomechanics.py:185-227` (postura com ângulo de câmera) | `motion.evaluate_posture` | idem |
@@ -71,13 +65,13 @@ O adaptador mantém o dicionário idêntico ao do legado e devolve à parte a li
 
 ```
 cd services/ai-engine
-../../.venv-baseline/Scripts/python.exe -m pytest --cov                        # tudo (GPU + legado)
-../../.venv-baseline/Scripts/python.exe -m pytest -m "not gpu and not legacy"  # sem GPU e sem legado
+../../.venv-baseline/Scripts/python.exe -m pytest --cov               # tudo, com o legado
+../../.venv-baseline/Scripts/python.exe -m pytest -m "not legacy"     # sem o legado
 ```
 
-- **Resultado (2026-12-10):** 1.361 testes, com 100% de cobertura em linhas e ramos.
+- **Resultado (2026-12-14, depois de #83):** 1.346 testes, com 100% de cobertura em linhas e ramos. Eram 1.361: saíram os 14 testes do antigo `pose.py` e os 2 do caminho real com GPU, e entrou 1 teste do reexport de `PipelineError`. Dos 16, 14 rodam agora em CPU em `tools/model/tests/test_torch_pose.py`; os 2 que só valiam para CUDA (falha sem CUDA e troca entre FP16 e FP32) foram removidos.
 - **Lint e tipos:** `ruff check .` e `mypy` sem achados (2026-12-10). Configuração em `docs/SETUP.md`, seção 3a.
-- **Imagens de exemplo:** os testes de GPU usam `bus.jpg` e `zidane.jpg`, que vêm com o Ultralytics. Não são dados de Kendo.
+- **Modelo real:** desde #83, os testes com o YOLO26 real (antes marcados `gpu`) rodam em CPU em `tools/model/tests/test_torch_pose.py`, com `bus.jpg` e `zidane.jpg`, que vêm com o Ultralytics. Não são dados de Kendo.
 - **Teste de mutação (2026-12-08):** as 4 mutações introduzidas foram detectadas:
   - 33,3 → 33,0 ms por frame;
   - limiar de postura 10° → 11°;
@@ -381,7 +375,7 @@ Encadeia as etapas na ordem do legado (`process_video`, pipeline.py:232-680):
   - S7: o modo explícito mantém o golpe simultâneo de Shiro;
   - M1: o Hasuji não entra na nota;
   - pés parados: no modo explícito ficam sem medida; o legado dava nota neutra.
-- **Caminho real:** um teste com GPU passa pelo YOLO26 real um vídeo montado com `bus.jpg`. Ele verifica o caminho do vídeo até o documento, não a avaliação de golpes.
+- **Caminho real:** um teste em `tools/model/tests/test_torch_pose.py` (em CPU desde #83) passa pelo YOLO26 real um vídeo montado com `bus.jpg`. Ele verifica o caminho do vídeo até o documento, não a avaliação de golpes.
 
 **Limitação:** as lutas são sintéticas. A validação do pipeline em Kendo real depende dos vídeos autorizados (#24).
 
@@ -408,7 +402,7 @@ Regras aprovadas em 2026-12-09 e registradas no adendo do [ADR 0001](../../docs/
 - **fps real (G6):** as janelas do legado, escritas para 30 fps, são convertidas pelo fps real. A fadiga compara as metades das repetições observadas.
 - **Amplitude (G5):** no modo explícito, o furikaburi é limitado a 100.
 - **Equivalência:** com poses completas, o modo explícito dá o mesmo resultado do legado em 12 cenas; as diferenças restantes vêm só das regras G2, G5 e G6b, cada uma com teste dirigido.
-- **Caminho real:** um teste com GPU passa um vídeo montado com `bus.jpg` pelo YOLO26 real até o documento `training-analysis.v1`.
+- **Caminho real:** um teste em `tools/model/tests/test_torch_pose.py` (em CPU desde #83) passa um vídeo montado com `bus.jpg` pelo YOLO26 real até o documento `training-analysis.v1`.
 
 **Teste de mutação (2026-12-10):** 36 mutações no `training`; todas foram detectadas.
 - **13 detectadas só depois de acrescentar casos dirigidos:**

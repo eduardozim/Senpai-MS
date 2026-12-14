@@ -753,22 +753,7 @@ def test_analyze_training_video_errors(tmp_path):
         analyze_training_video(path, FakeEstimator(empty), cancel=token, capture_factory=lambda p: FakeCapture(5, 30.0))
 
 
-@pytest.mark.gpu
-@pytest.mark.video
-def test_real_estimator_runs_the_training_pipeline(tmp_path, estimator, sample_images):
-    """Smoke test: YOLO26 real num vídeo montado com bus.jpg. Verifica o caminho, não a análise."""
-    pytest.importorskip("senpai_video_engine")
-    img = sample_images["bus.jpg"]
-    h, w = img.shape[:2]
-    path = tmp_path / "bus.avi"
-    writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"MJPG"), 30.0, (w, h))
-    for _ in range(12):
-        writer.write(img)
-    writer.release()
-    doc = analyze_training_video(path, estimator, batch_size=4, modality_key="suburi")
-    schemas.validate(doc)
-    assert doc["tracking"]["frames"] == 12 and doc["tracking"]["kenshis"]
-    assert doc["pose_model"]["weights_sha256"] == estimator.model_info.weights_sha256
+# O caminho real com o YOLO26 roda em CPU, em tools/model/tests/test_torch_pose.py (#83).
 
 
 def test_modalities_match_the_contract():

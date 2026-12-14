@@ -7,8 +7,14 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ## [Não publicado]
 
+### Removido
+
+- **Inferência CUDA no motor (#83, ADR 0006):** o `services/ai-engine` não tem mais o carregador do YOLO26 (`pose.py`), a extra `cuda` (torch e ultralytics) nem a marca de teste `gpu`. A imagem Docker não tem mais torch nem CUDA e usa o lockfile do CI; saem `requirements/engine-py311-linux-cu126.txt` e `requirements/engine.in`. O Compose não reserva GPU nem monta os pesos; sai o volume do modelo do Kubernetes (`model-pvc.yaml`). As variáveis `SENPAI_MODEL_MANIFEST`, `YOLO_CONFIG_DIR` e `YOLO_OFFLINE` saem do `.env.example`.
+
 ### Alterado
 
+- **Referência PyTorch (#83):** o carregamento estrito do YOLO26 passa para `tools/model/torch_pose.py`, só em CPU e FP32 (decisão D1 da F04). As ferramentas `export_onnx.py`, `compare_onnx.py` e `make_ts_fixtures.py` passam a usá-lo. Os testes com o modelo real rodam em CPU em `tools/model/tests/test_torch_pose.py`.
+- **Imagem do motor (#83):** o teste rápido (`smoke.py`) confere os pacotes e uma `pose.v1` sintética, sem modelo.
 - **CI (#81):** o merge no `main` passa a exigir também os jobs `browser-engine` e `ferramentas-modelo`, além do job Python.
 
 ### Corrigido

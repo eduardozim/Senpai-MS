@@ -115,7 +115,7 @@ def main(argv: list[str] | None = None) -> int:
 
     import onnxruntime as ort
     import ultralytics
-    from senpai_ai_engine.pose import LEGACY_INFERENCE_PARAMS, Yolo26PoseEstimator, sha256_of
+    from torch_pose import LEGACY_INFERENCE_PARAMS, Yolo26PoseEstimator, sha256_of
 
     manifest_path = Path(args.manifest)
     data = json.loads(manifest_path.read_text(encoding="utf-8"))
@@ -125,10 +125,8 @@ def main(argv: list[str] | None = None) -> int:
         raise SystemExit(f"SHA-256 do {onnx_path.name} difere do manifesto")
 
     refs = {
-        "rect": Yolo26PoseEstimator(manifest_path, device="cpu", half=False),  # como o ai-engine
-        "square": Yolo26PoseEstimator(
-            manifest_path, device="cpu", half=False, params={**LEGACY_INFERENCE_PARAMS, "rect": False}
-        ),
+        "rect": Yolo26PoseEstimator(manifest_path),  # parâmetros do legado, como o ai-engine rodava
+        "square": Yolo26PoseEstimator(manifest_path, params={**LEGACY_INFERENCE_PARAMS, "rect": False}),
     }
     session = ort.InferenceSession(str(onnx_path), providers=["CPUExecutionProvider"])
     input_name = session.get_inputs()[0].name

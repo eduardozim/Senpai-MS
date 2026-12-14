@@ -1,6 +1,6 @@
 # CI do SenpAI (F02-05): lint, tipos e testes sem GPU e sem legado, em cada PR e em cada push no main.
 # - F04-06 (#78): jobs do motor do navegador (Node) e dos testes de tools/model, sem o modelo e sem PyTorch.
-# - Os testes contra o legado e os testes com GPU continuam rodando no Windows (docs/SETUP.md, seção 3).
+# - Os testes contra o legado continuam rodando no Windows (docs/SETUP.md, seção 3).
 # - Cobertura: no CI o mínimo é 80% (regra do projeto); os 100% do pyproject valem para a suíte completa no Windows.
 # - Ações fixadas por SHA do commit da versão indicada no comentário.
 name: CI
@@ -63,13 +63,9 @@ jobs:
         run: |
           status=0
           for pkg in packages/kendo-rules packages/schemas services/video-engine services/ai-engine; do
-            # Só o ai-engine declara a marca gpu; com --strict-markers, os demais a recusam.
-            case "$pkg" in
-              services/ai-engine) expr="not gpu and not legacy" ;;
-              *) expr="not legacy" ;;
-            esac
-            echo "::group::pytest $pkg ($expr)"
-            (cd "$pkg" && python -m pytest -p no:cacheprovider -m "$expr" -q \
+            # Sem a marca gpu desde #83: a inferência saiu do ai-engine (ADR 0006).
+            echo "::group::pytest $pkg"
+            (cd "$pkg" && python -m pytest -p no:cacheprovider -m "not legacy" -q \
               --cov --cov-report=term --cov-fail-under=80) || status=1
             echo "::endgroup::"
           done
