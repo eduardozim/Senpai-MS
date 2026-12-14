@@ -77,7 +77,7 @@ No Git ficam apenas **manifestos**, com nome, hash, origem e licença. As regras
                      backend / storage / frontend (fases futuras)
 ```
 
-O `kendo-rules` não depende de nada, nem do `schemas`. Ele recebe números e perfis e devolve decisões. O `ai-engine` depende do `schemas` e do `kendo-rules` (o pipeline aplica o veredito). Torch e Ultralytics só são necessários com o extra `cuda`. O `video-engine` depende só de numpy e OpenCV e não conhece o motor de IA: entrega frames com índice e instante, e o pipeline os passa à inferência.
+O `kendo-rules` não depende de nada, nem do `schemas`. Ele recebe números e perfis e devolve decisões. O `ai-engine` depende do `schemas` e do `kendo-rules` (o pipeline aplica o veredito). Desde #83, o `ai-engine` não depende de torch nem de Ultralytics: a pose vem do navegador (ADR 0006). O `video-engine` depende só de numpy e OpenCV e não conhece o motor de IA: entrega frames com índice e instante, e o pipeline os passa ao estimador de pose que recebe (`PoseEstimator`).
 
 ### `packages/kendo-rules` — `senpai-kendo-rules` 0.3.0
 
@@ -111,7 +111,7 @@ Também oferece dataclasses Python (`PoseFrame`, `Person`, `Keypoint`, `ModelInf
 
 | Módulo | Responsabilidade |
 |---|---|
-| `pose` | `Yolo26PoseEstimator`. Carregamento estrito:<br>• confere SHA-256 e arquitetura `Pose26`;<br>• exige CUDA;<br>• usa `conf=0.25`, `imgsz=640` e FP16, como o legado.<br>Devolve `pose.v1`. Qualquer falha levanta `ModelLoadError`. |
+| `pose` | Saiu do motor em #83 (ADR 0006). No produto, a pose vem do motor do navegador (`packages/browser-engine`). A referência PyTorch de desenvolvimento, só em CPU, com o mesmo carregamento estrito (SHA-256 e arquitetura `Pose26`, `conf=0.25` e `imgsz=640`), está em `tools/model/torch_pose.py`. |
 | `legacy_adapter` | Converte `pose.v1` para os landmarks do legado e informa os pontos `synthesized`. |
 | `motion` | Biomecânica idêntica ao legado: ângulo 3D, alvo, fumikomi, postura e zanshin. |
 | `origin` | Origem de cada ponto: `observed`, `synthesized`, `carried`, `persisted` ou `interpolated`. |
@@ -148,7 +148,7 @@ Mais detalhes em `legacy/streamlit/manual.md`.
 ### Implementado nesta versão
 
 ```
-imagem/frame ──▶ Yolo26PoseEstimator ──▶ pose.v1 ──▶ legacy_adapter ──▶ CombatantTracker.track
+imagem/frame ──▶ motor do navegador  ──▶ pose.v1 ──▶ legacy_adapter ──▶ CombatantTracker.track
                                             │                          (Aka/Shiro + origem dos pontos)
                     ┌───────────────────────┴──────────────────────┐
                     ▼                                              ▼

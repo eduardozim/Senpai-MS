@@ -121,17 +121,9 @@ O terceiro comando deve mostrar a GPU **de dentro do contêiner**. O último dev
 
 Arquivos em `infrastructure/docker/ai-engine/`. Contexto de build: a raiz do repositório. O `.dockerignore` deixa entrar só o que o Dockerfile copia.
 
-### Lockfile de Linux
-
-`requirements/engine-py311-linux-cu126.txt` tem as dependências do motor, com hashes, para Linux.
-- **Restrição:** usa o lockfile do Windows como restrição, então as versões são as mesmas do ambiente de referência.
-- **Para gerar de novo** (na raiz, depois de uma mudança aprovada):
-  ```
-  uv pip compile requirements\engine.in -c requirements\baseline-py311-win-cu126.txt ^
-      --python-version 3.11 --python-platform x86_64-manylinux_2_28 --native-tls ^
-      --index-url https://pypi.org/simple --extra-index-url https://download.pytorch.org/whl/cu126 ^
-      --index-strategy unsafe-best-match --generate-hashes --no-header -o requirements\engine-py311-linux-cu126.txt
-  ```
+- **Sem GPU, sem PyTorch e sem modelo** desde #83: a pose roda só no navegador (ADR 0006). O motor recebe a `pose.v1` pronta.
+- **Tamanho:** cerca de 1,2 GB cada imagem (medido em 2026-12-14); antes de #83, com CUDA, eram cerca de 12 GB.
+- **Lockfile:** o mesmo do CI, `requirements/ci-py311-linux.txt` (seção 9), com hashes. Ele traz também as ferramentas de teste; um lockfile só de execução pode vir com a API da F06.
 
 ### Build e execução (no Ubuntu, em `/mnt/d/Projetos/Senpai-MS/Dev`)
 
@@ -139,21 +131,19 @@ Arquivos em `infrastructure/docker/ai-engine/`. Contexto de build: a raiz do rep
 docker build --target runtime -t senpai/ai-engine:dev      -f infrastructure/docker/ai-engine/Dockerfile .
 docker build --target test    -t senpai/ai-engine:dev-test -f infrastructure/docker/ai-engine/Dockerfile .
 
-# teste rápido: YOLO26 em modo estrito, em CUDA, numa imagem de exemplo do Ultralytics
-docker run --rm --gpus all -v "$PWD/models/pose/yolo26:/app/models/pose/yolo26:ro" senpai/ai-engine:dev
+# teste rápido: pacotes instalados e uma pose.v1 sintética pelo contrato e pelo adaptador do legado
+docker run --rm senpai/ai-engine:dev
 
 # suíte dos quatro pacotes, sem os testes contra o legado
-docker run --rm --gpus all -v "$PWD/models/pose/yolo26:/app/models/pose/yolo26:ro" senpai/ai-engine:dev-test
+docker run --rm senpai/ai-engine:dev-test
 ```
 
-- **Pesos do modelo:** não entram na imagem. Entram pelo volume somente leitura, e o manifesto e o SHA-256 são conferidos na carga.
-- **Sem GPU:** sem `--gpus all`, o teste rápido falha com "CUDA solicitada, mas indisponível. Não há fallback para CPU", que é o comportamento esperado.
 - **Espaço em disco:**
-  - cada imagem tem cerca de 12 GB, e as duas compartilham as camadas;
   - o cache de build guarda os downloads;
   - o disco virtual do Docker (`D:\Docker`) cresce e não encolhe sozinho;
-  - para ver o uso, rode `docker system df`. Limpar o cache (`docker builder prune`) só com autorização.
-- **Publicação:** a imagem não é publicada em nenhum registro. As bibliotecas CUDA da NVIDIA têm licença própria, e publicar depende de decisão (#5).
+  - as imagens antigas, com CUDA (cerca de 12 GB), continuam no Docker até uma limpeza autorizada;
+  - para ver o uso, rode `docker system df`. Limpar imagens ou o cache (`docker builder prune`) só com autorização.
+- **Publicação:** a imagem não é publicada em nenhum registro.
 
 ## 7. Docker Compose
 
@@ -162,7 +152,7 @@ O arquivo é `infrastructure/docker/compose.yaml`, com o projeto `senpai`. Os co
 | Perfil | Serviços | Observação |
 |---|---|---|
 | `core` | nenhum | backend, banco e armazenamento entram na F05/F06 (ADR 0005) |
-| `ai` | `ai-engine-smoke` | YOLO26 em modo estrito, com GPU; termina sozinho |
+| `ai` | `ai-engine-smoke` | teste rápido do motor, sem GPU e sem modelo; termina sozinho |
 | `full` | `ai-engine-smoke` | `core` + `ai`; hoje igual ao `ai` |
 | `test` | `ai-engine-tests` | suíte dos quatro pacotes, sem os testes contra o legado |
 
@@ -174,8 +164,7 @@ docker compose -f $F --profile test run --rm ai-engine-tests
 docker compose -f $F --profile ai --profile test down        # remove a rede criada pelo run
 ```
 
-- **GPU:** reservada pelo Compose (`deploy.resources.reservations.devices`, driver nvidia, 1 GPU). Rode **um serviço de GPU por vez** (ADR 0002).
-- **Modelo:** `models/pose/yolo26` é montado como volume somente leitura. Nenhuma variável secreta é usada.
+- **GPU e modelo:** nenhum serviço usa GPU nem monta os pesos (ADR 0006, #83). Nenhuma variável secreta é usada.
 - **Healthcheck:** ainda não há serviço contínuo. O teste rápido faz esse papel até a API da F06.
 - **Build:** `docker compose ... build` gera as mesmas imagens da seção 6.
 
@@ -185,19 +174,14 @@ Os manifests ficam em `infrastructure/kubernetes/`. Os comandos são rodados no 
 
 ```
 K=infrastructure/kubernetes
-M=models/pose/yolo26
-kubectl apply -f $K/namespace.yaml -f $K/model-pvc.yaml
-kubectl -n senpai-dev wait --for=condition=Ready pod/model-loader --timeout=120s
-kubectl -n senpai-dev cp $M/manifest.json   model-loader:/model/manifest.json
-kubectl -n senpai-dev cp $M/yolo26n-pose.pt model-loader:/model/yolo26n-pose.pt
-kubectl -n senpai-dev delete pod model-loader
-kubectl apply -f $K/job-tests-cpu.yaml                       # suíte sem GPU e sem legado
+kubectl apply -f $K/namespace.yaml
+kubectl apply -f $K/job-tests-cpu.yaml                       # suíte sem legado
 kubectl -n senpai-dev logs -f job/ai-engine-tests-cpu
-kubectl delete namespace senpai-dev                          # remove tudo, inclusive os pesos copiados
+kubectl delete namespace senpai-dev                          # remove tudo
 ```
 
-- **GPU:** o Kubernetes não usa GPU: a inferência roda só no navegador (ADR 0006). No Docker Desktop com WSL, a GPU nem chega aos pods (achado E12 em `docs/F02-fundacao.md`).
-- **Pesos:** o D: não é visível ao cluster. A cópia vai para um volume local do Docker Desktop. O SHA-256 é conferido na carga do modelo.
+- **GPU e modelo:** o Kubernetes não usa GPU nem os pesos: a inferência roda só no navegador (ADR 0006). Desde #83 não há mais o volume do modelo (`model-pvc.yaml`). No Docker Desktop com WSL, a GPU nem chegava aos pods (achado E12 em `docs/F02-fundacao.md`).
+- **Volume antigo:** se o volume `yolo26-model` de antes de #83 ainda existir no cluster, ele sai com `kubectl delete namespace senpai-dev`, que só deve ser rodado com autorização.
 
 ## 9. CI (GitHub Actions)
 
@@ -205,12 +189,12 @@ O workflow é `.github/workflows/ci.yml`. Roda em cada PR e em cada push no `mai
 
 - **Ambiente:** `ubuntu-24.04` e Python 3.11.9; ações fixadas por SHA; permissão só de leitura.
 - **Dependências:** `requirements/ci-py311-linux.txt`, com hashes. Não inclui torch nem ultralytics (ADR 0006).
-- **Passos:** `ruff check .` e `mypy` em cada pacote; depois o pytest um pacote por vez, sem a marca `legacy`. No ai-engine também sem a marca `gpu`.
+- **Passos:** `ruff check .` e `mypy` em cada pacote; depois o pytest um pacote por vez, sem a marca `legacy`. A marca `gpu` saiu com a inferência (#83).
 - **Cobertura:** mínimo de 80% no CI. Os 100% do `pyproject` continuam valendo para a suíte completa no Windows (seção 3).
 - **Motor do navegador (F04-06):** job `browser-engine`, com Node.js 26.15.0: `npm ci --ignore-scripts`, `npm run check` (tsc, ESLint, Prettier e Vitest com mínimo de 80%) e `npm run poc:build`. O teste com o modelo real se pula, porque a referência local fica fora do Git.
 - **Ferramentas do modelo (F04-06):** job `ferramentas-modelo`, com o mesmo lockfile: pytest de `tools/model/tests`. Os testes que precisam do PyTorch ou do Ultralytics se pulam; sem limite de cobertura, porque `export_onnx.py` e `compare_onnx.py` precisam do modelo.
 - **Checks obrigatórios no `main`** (desde 2026-12-14, #81): os três jobs acima, pelo nome e pelo app do GitHub Actions (`app_id` 15368). Ao renomear um job no `ci.yml`, ajuste a regra no mesmo PR, ou os PRs ficam esperando um check que não existe mais. Rollback: `PATCH .../protection/required_status_checks` só com os checks desejados; nunca `DELETE` na proteção, que apagaria também o PR obrigatório.
-- **O que o CI não roda:** os testes contra o legado, os testes com GPU, os que precisam do modelo e o `npm audit`, que depende da rede. Eles continuam rodando no Windows.
+- **O que o CI não roda:** os testes contra o legado, os que precisam do modelo e do PyTorch (`tools/model`) e o `npm audit`, que depende da rede. Eles continuam rodando no Windows.
 - **Para gerar o lockfile de novo** (na raiz, depois de uma mudança aprovada):
   ```
   uv pip compile requirements\ci.in -c requirements\baseline-py311-win-cu126.txt ^
@@ -223,7 +207,7 @@ O workflow é `.github/workflows/ci.yml`. Roda em cada PR e em cada push no `mai
 O modelo é o `.env.example`, na raiz, e as regras estão no ADR 0007.
 
 - **Segredos:** o arquivo não tem segredos. Um `.env` local é ignorado pelo Git.
-- **Variáveis em uso:** `SENPAI_MODEL_MANIFEST`, `YOLO_CONFIG_DIR` e `YOLO_OFFLINE`. A imagem do motor já as define.
+- **Variáveis em uso:** nenhuma. As do modelo (`SENPAI_MODEL_MANIFEST`, `YOLO_CONFIG_DIR` e `YOLO_OFFLINE`) saíram da imagem com a inferência (#83).
 - **Variáveis das próximas fases:** banco e armazenamento aparecem só como comentário, sem valor. Cada uma entra de fato junto com o código que a lê.
 
 ## 11. Modelo em ONNX (F04)
@@ -238,6 +222,7 @@ Os comandos são rodados na raiz, no `.venv-baseline`. Não baixam nada e não i
 
 - **Exportação:** confere os pesos (SHA-256 e arquitetura) e grava `models/pose/yolo26/yolo26n-pose.onnx`, fora do Git. O bloco `exports.onnx` do `manifest.json` guarda o SHA-256, os parâmetros, as versões e os operadores.
 - **Comparação:** roda o PyTorch em CPU e o ONNX nos mesmos quadros e para (código 1) se a fidelidade da exportação falhar.
+- **Referência PyTorch:** `tools/model/torch_pose.py`, só em CPU e FP32 (decisão D1). Confere o SHA-256 e a arquitetura antes de carregar o modelo, sem fallback. Veio do `ai-engine` em #83. Os testes com o modelo real (`test_torch_pose.py`) rodam aqui, no `.venv-baseline`, e se pulam no CI.
 - **Cabeça e entrada:** a exportação usa a cabeça tradicional, com NMS fora do grafo, e entrada dinâmica, com o mesmo letterbox de retângulo mínimo do `ai-engine`. Não use `nms=False` nem entrada fixa: os dois mudam a pose (achados P1 e P3 em `docs/F04-poc-navegador.md`).
 - **Nova exportação:** o `.onnx` pode não sair igual bit a bit. Depois de exportar de novo, rode a comparação antes de usar o arquivo.
 

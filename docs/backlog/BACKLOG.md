@@ -52,4 +52,5 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | BENCH-CLIENTE | [#74](https://github.com/eduardozim/Senpai-MS/issues/74) | Benchmark de capacidade no equipamento do cliente | tipo:melhoria, tipo:decisao, fase:F04+ | open |
 | F04-05 | [#76](https://github.com/eduardozim/Senpai-MS/issues/76) | Benchmark, equivalência e compatibilidade no navegador | tipo:melhoria, fase:F04+ | closed |
 | F04-06 | [#78](https://github.com/eduardozim/Senpai-MS/issues/78) | ADR 0008, CI do motor do navegador e aceite da F04 | tipo:decisao, fase:F04+, infra | closed |
-| CI-F04 | [#81](https://github.com/eduardozim/Senpai-MS/issues/81) | Exigir no main os checks do motor do navegador e de tools/model | infra, fase:F04+ | open |
+| CI-F04 | [#81](https://github.com/eduardozim/Senpai-MS/issues/81) | Exigir no main os checks do motor do navegador e de tools/model | infra, fase:F04+ | closed |
+| ADR0006-CUDA | [#83](https://github.com/eduardozim/Senpai-MS/issues/83) | Remover a inferência CUDA do ai-engine, a imagem CUDA e a GPU do Compose | infra, fase:F04+ | open |

@@ -1,14 +1,18 @@
-"""Inferência YOLO26 Pose → contrato ``pose.v1``.
+"""Referência PyTorch do YOLO26 Pose, só em CPU (decisão D1 da F04; ADR 0006).
+
+Ferramenta de desenvolvimento, no ``.venv-baseline``: usada para exportar o modelo para ONNX
+(``export_onnx.py``) e para validar o ONNX contra o modelo original (``compare_onnx.py``). Não faz
+parte do produto: no produto, a pose roda só no navegador (ADR 0006).
+
+Veio de ``services/ai-engine/src/senpai_ai_engine/pose.py`` (#83). O caminho em CUDA e FP16 saiu,
+como pede o ADR 0006; o resto não mudou.
 
 Parâmetros preservados do legado (legacy/streamlit/src/vision/pose_detector.py:80-125, 378-404):
-``conf=0.25``, ``imgsz=640``, FP16 na GPU, ``cudnn.benchmark=True``, aquecimento com frame 480x640.
+``conf=0.25``, ``imgsz=640``, aquecimento com frame 480x640.
 
-Diferenças deliberadas (aprovadas na Fase 00/01, achados A1/A2):
-- sem fallback: se o arquivo não existir, o SHA-256 não bater, a arquitetura não for a do
-  manifesto ou não houver CUDA, lança ``ModelLoadError``. Nunca troca de modelo nem cai
-  para CPU/MediaPipe;
-- a saída contém todos os 17 keypoints com a confiança bruta. Filtros e sínteses do legado
-  ficam no ``legacy_adapter`` (interpretação), não na inferência.
+Carregamento estrito (aprovado na Fase 00/01, achados A1/A2): se o arquivo não existir, o SHA-256 não
+bater ou a arquitetura não for a do manifesto, lança ``ModelLoadError``. Nunca troca de modelo. A saída
+contém os 17 keypoints com a confiança bruta.
 """
 
 from __future__ import annotations
@@ -105,49 +109,35 @@ def result_to_pose_frame(
 
 
 class Yolo26PoseEstimator:
-    def __init__(
-        self,
-        manifest_path: str | Path,
-        device: str = "cuda:0",
-        half: bool = True,
-        params: dict[str, Any] | None = None,
-    ) -> None:
+    """YOLO26 Pose no PyTorch, em CPU e FP32."""
+
+    def __init__(self, manifest_path: str | Path, params: dict[str, Any] | None = None) -> None:
         self.manifest = ModelManifest.load(manifest_path)
         verify_weights(self.manifest)
 
         try:
             import numpy as np
-            import torch
             from ultralytics import YOLO
         except ImportError as exc:  # pragma: no cover - depende do ambiente
-            raise ModelLoadError(f"Dependências de inferência ausentes (extra 'cuda'): {exc}") from exc
+            raise ModelLoadError(f"Dependências da referência PyTorch ausentes (.venv-baseline): {exc}") from exc
 
-        if device.startswith("cuda") and not torch.cuda.is_available():
-            raise ModelLoadError("CUDA solicitada, mas indisponível. Não há fallback para CPU.")
-
-        self.device = device
-        self.half = bool(half and device.startswith("cuda"))
         self.params = dict(LEGACY_INFERENCE_PARAMS if params is None else params)
-
-        torch.backends.cudnn.benchmark = True
         try:
             model = YOLO(str(self.manifest.weights_path))
         except Exception as exc:
             raise ModelLoadError(f"Falha ao carregar {self.manifest.weights_path.name}: {exc}") from exc
         verify_architecture(model, self.manifest)
-        model.to(device)
-        if self.half:
-            model.model.half()  # type: ignore[union-attr]  # o ultralytics anota str | None; carregado é nn.Module
+        model.to("cpu")
         self.model = model
-        self.model(np.zeros(WARMUP_SHAPE, dtype=np.uint8), device=device, verbose=False)
+        self.model(np.zeros(WARMUP_SHAPE, dtype=np.uint8), device="cpu", verbose=False)
 
     @property
     def model_info(self) -> ModelInfo:
         return ModelInfo(
             name=self.manifest.name,
             weights_sha256=self.manifest.sha256,
-            runtime="cuda" if self.device.startswith("cuda") else "cpu",
-            precision="fp16" if self.half else "fp32",
+            runtime="cpu",
+            precision="fp32",
             params=dict(self.params),
         )
 
@@ -156,10 +146,10 @@ class Yolo26PoseEstimator:
         return list(
             self.model(
                 list(frames),
-                device=self.device,
+                device="cpu",
                 batch=len(frames),
                 verbose=False,
-                half=self.half,
+                half=False,
                 **self.params,
             )
         )

@@ -48,3 +48,16 @@ Cada item abaixo exige proposta e aprovação próprias, depois que a F04 entreg
 - **Privacidade:** o vídeo não precisa sair do cliente para a inferência. A persistência em armazenamento de objetos continua regida pelo PR-02 e pelo ADR 0003.
 - **Infraestrutura:** o servidor não precisa de GPU. Docker, Kubernetes e a nuvem ficam mais simples e mais baratos.
 - **Escopo:** máquinas sem WebGPU ficam limitadas à velocidade da CPU. Não há servidor de reserva.
+
+## Atualização (2026-12-14)
+
+As pendências acima foram concluídas, cada uma com aprovação própria:
+- **Formato do modelo:** YOLO26 em ONNX, com SHA-256 no manifesto (F04-02, PR #70).
+- **Código CUDA, imagem e Compose (#83):**
+  - o carregador saiu do `services/ai-engine`, junto com a extra `cuda` e a marca `gpu`;
+  - a referência PyTorch da decisão D1 da F04 foi para `tools/model/torch_pose.py`, só em CPU;
+  - a imagem usa o lockfile do CI, sem torch;
+  - o Compose não reserva GPU nem monta os pesos;
+  - o Kubernetes não tem mais o volume do modelo.
+
+O texto acima fica como registro da decisão de 2026-12-11.

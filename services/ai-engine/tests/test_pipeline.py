@@ -724,25 +724,10 @@ def test_analyze_video_without_fps_and_cancelled(tmp_path, profile):
                       capture_factory=lambda p: FakeCapture(10, 30.0, 10, [i * 33.3 for i in range(10)]))
 
 
-# --- GPU: caminho real ------------------------------------------------------------------------
+# O caminho real com o YOLO26 (vídeo montado com bus.jpg) roda em CPU, em
+# tools/model/tests/test_torch_pose.py (#83): o motor não roda mais inferência (ADR 0006).
 
-@pytest.mark.gpu
-@pytest.mark.video
-def test_real_estimator_runs_the_whole_pipeline(tmp_path, estimator, sample_images, profile):
-    """Smoke test: YOLO26 real num vídeo montado com bus.jpg. Verifica o caminho, não avalia golpes."""
-    pytest.importorskip("senpai_video_engine")
-    img = sample_images["bus.jpg"]
-    h, w = img.shape[:2]
-    path = tmp_path / "bus.avi"
-    writer = cv2.VideoWriter(str(path), cv2.VideoWriter_fourcc(*"MJPG"), 30.0, (w, h))
-    for _ in range(12):
-        writer.write(img)
-    writer.release()
-    doc = analyze_video(path, estimator, profile, batch_size=4)
-    schemas.validate(doc)
-    assert doc["tracking"]["frames"] == 12 and doc["read"]["status"] == "COMPLETO"
-    assert doc["pose_model"]["weights_sha256"] == estimator.model_info.weights_sha256
-    assert (doc["video"]["width"], doc["video"]["height"]) == (w, h)
+def test_pipeline_error_is_reexported():
     assert pm.PipelineError is PipelineError
 
 

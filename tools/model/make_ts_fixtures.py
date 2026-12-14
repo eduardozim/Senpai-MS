@@ -240,7 +240,7 @@ def write_model_reference(manifest_path: Path) -> None:
     """Quadros RGBA e a pose do ONNX em Python (CPU), só na máquina local."""
     import onnxruntime as ort
     import ultralytics
-    from senpai_ai_engine.pose import sha256_of
+    from torch_pose import sha256_of
 
     data = json.loads(manifest_path.read_text(encoding="utf-8"))
     info = data["exports"]["onnx"]

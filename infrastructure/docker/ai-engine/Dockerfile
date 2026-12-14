@@ -1,10 +1,11 @@
 # syntax=docker/dockerfile:1
-# Imagem do motor de IA do SenpAI (YOLO26 Pose em CUDA 12.6), sem Streamlit.
+# Imagem do motor de IA do SenpAI (análise sobre a pose.v1), sem Streamlit, sem GPU e sem modelo.
 #
 # Contexto de build: raiz do repositório. Comandos e cuidados: docs/SETUP.md, seção 6.
 #
-# Os pesos do modelo NÃO entram na imagem: monte models/pose/yolo26 em
-# /app/models/pose/yolo26 (somente leitura). O manifesto e o SHA-256 são conferidos na carga.
+# A pose roda só no navegador (ADR 0006): a imagem não tem PyTorch, CUDA nem os pesos (#83).
+# Usa o mesmo lockfile do CI (requirements/ci-py311-linux.txt), que traz também as ferramentas de teste;
+# um lockfile só de execução pode vir com a API da F06.
 #
 # Estágios:
 #   runtime: motor e dependências (lockfile com hashes)
@@ -21,16 +22,10 @@ RUN apt-get update \
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
     PIP_NO_CACHE_DIR=1 \
-    PIP_DISABLE_PIP_VERSION_CHECK=1 \
-    YOLO_CONFIG_DIR=/tmp/ultralytics \
-    YOLO_OFFLINE=1 \
-    SENPAI_MODEL_MANIFEST=/app/models/pose/yolo26/manifest.json
+    PIP_DISABLE_PIP_VERSION_CHECK=1
 
-COPY requirements/engine-py311-linux-cu126.txt /tmp/requirements.txt
-# O torch +cu126 vem do índice do PyTorch; os hashes do lockfile garantem os mesmos arquivos.
-RUN pip install --require-hashes --no-deps \
-        --index-url https://pypi.org/simple --extra-index-url https://download.pytorch.org/whl/cu126 \
-        -r /tmp/requirements.txt \
+COPY requirements/ci-py311-linux.txt /tmp/requirements.txt
+RUN pip install --require-hashes --no-deps --index-url https://pypi.org/simple -r /tmp/requirements.txt \
     && rm /tmp/requirements.txt
 
 WORKDIR /app
@@ -52,8 +47,7 @@ CMD ["python", "/app/smoke.py"]
 
 
 FROM runtime AS test
-# Os testes ficam em /app/<pacote>/tests, com a mesma estrutura do repositório:
-# os conftest localizam os pesos em /app/models/pose/yolo26 (volume).
+# Os testes ficam em /app/<pacote>/tests, com a mesma estrutura do repositório.
 # Dois arquivos de configuração do legado que testes do motor usam como referência (somente dados).
 COPY legacy/streamlit/config/calibration_profiles.json legacy/streamlit/config/exercise_catalog.json \
      /app/legacy/streamlit/config/

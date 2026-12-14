@@ -5,11 +5,10 @@ from __future__ import annotations
 import random
 
 import pytest
-from conftest import fake_result
+from conftest import fake_result, result_to_pose_frame
 from senpai_schemas import COCO17_KEYPOINTS, ModelInfo
 
 from senpai_ai_engine.legacy_adapter import frame_to_legacy, person_to_legacy
-from senpai_ai_engine.pose import result_to_pose_frame
 
 INFO = ModelInfo("yolo26n-pose", "0" * 64, "cuda", "fp16", {"conf": 0.25})
 W, H = 1280, 720

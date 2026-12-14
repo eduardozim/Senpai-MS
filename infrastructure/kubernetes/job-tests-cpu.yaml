@@ -1,6 +1,6 @@
-# Suíte sem GPU e sem legado, na imagem senpai/ai-engine:dev-test (construída localmente;
+# Suíte sem legado, na imagem senpai/ai-engine:dev-test (construída localmente;
 # o Kubernetes do Docker Desktop usa o mesmo motor Docker, então não há registro).
-# Prova que imagem, volume do modelo e Kubernetes funcionam juntos, independentemente da GPU.
+# Prova que imagem e Kubernetes funcionam juntos. Sem GPU e sem o modelo: a pose roda no navegador (ADR 0006, #83).
 apiVersion: batch/v1
 kind: Job
 metadata:
@@ -32,13 +32,8 @@ spec:
             - |
               status=0
               for pkg in packages/kendo-rules packages/schemas services/video-engine services/ai-engine; do
-                # Só o ai-engine declara o marcador gpu; com --strict-markers, os demais o rejeitam.
-                case "$pkg" in
-                  services/ai-engine) expr="not gpu and not legacy" ;;
-                  *) expr="not legacy" ;;
-                esac
-                echo "=== $pkg ($expr)"
-                (cd "/app/$pkg" && python -m pytest -p no:cacheprovider -m "$expr" -q) || status=1
+                echo "=== $pkg"
+                (cd "/app/$pkg" && python -m pytest -p no:cacheprovider -m "not legacy" -q) || status=1
               done
               exit $status
           env:
@@ -52,12 +47,7 @@ spec:
             requests: {cpu: "2", memory: 2Gi}
             limits: {cpu: "4", memory: 6Gi}
           volumeMounts:
-            - {name: model, mountPath: /app/models/pose/yolo26, readOnly: true}
             - {name: tmp, mountPath: /tmp}
       volumes:
-        - name: model
-          persistentVolumeClaim:
-            claimName: yolo26-model
-            readOnly: true
         - name: tmp
           emptyDir: {}

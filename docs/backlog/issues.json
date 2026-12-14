@@ -358,6 +358,13 @@
       "problema": "Desde a F04-06 (PR #79), o CI roda os jobs do motor do navegador e de tools/model, mas só o job Python era obrigatório para o merge no main. Um PR podia entrar com esses dois jobs falhando.",
       "evidencia": "Proteção do main lida em 2026-12-14: um só check obrigatório, do app 15368 (GitHub Actions), strict desligado.",
       "proposta": "Exigir também os checks do motor do navegador e de tools/model, com o mesmo app_id, mudando só required_status_checks. Registrar no SETUP, no PROGRESSO, no CHANGELOG e no espelho do backlog. Rollback: a mesma chamada só com o check anterior; nunca DELETE na proteção."
+    },
+    {
+      "id": "ADR0006-CUDA", "title": "[ADR0006-CUDA] Remover a inferência CUDA do ai-engine, a imagem CUDA e a GPU do Compose",
+      "labels": ["infra", "fase:F04+"],
+      "problema": "Pelo ADR 0006, a pose roda só no navegador, e o CUDA sai do roadmap do produto e também como referência de teste. O services/ai-engine ainda tinha o carregador estrito em CUDA (pose.py) e a extra cuda; a imagem Docker usava torch CUDA (cerca de 12 GB); o Compose reservava GPU; o Kubernetes montava o volume do modelo.",
+      "evidencia": "ADR 0006, seção Pendências desta decisão; F04 aceita em 2026-12-14. As ferramentas da F04 (tools/model) usavam o carregador como referência PyTorch em CPU (decisão D1).",
+      "proposta": "Decisões R1 a R4, aprovadas em 2026-12-14: referência PyTorch movida para tools/model/torch_pose.py, só em CPU e FP32 (R1); testes com o modelo real movidos para tools/model/tests, em CPU (R2); imagem com o lockfile do CI, sem torch, e sem os lockfiles engine (R3); Kubernetes sem o volume do modelo (R4). Sai a marca gpu; o Compose perde a reserva de GPU e o volume dos pesos."
     }
   ]
 }

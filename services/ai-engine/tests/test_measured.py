@@ -5,13 +5,12 @@ from __future__ import annotations
 import random
 
 import pytest
-from conftest import fake_result
+from conftest import fake_result, result_to_pose_frame
 from senpai_schemas import COCO17_KEYPOINTS, ModelInfo
 
 from senpai_ai_engine import measured as ms
 from senpai_ai_engine import motion
 from senpai_ai_engine.legacy_adapter import frame_to_legacy
-from senpai_ai_engine.pose import result_to_pose_frame
 
 LEGACY_FPS = 1000.0 / 33.3  # fps em que a regra nova coincide com o legado
 

@@ -3,7 +3,7 @@
 Uso (na raiz do repositório, no .venv-baseline):
     python tools/model/export_onnx.py [--manifest models/pose/yolo26/manifest.json] [--opset 17]
 
-- Confere os pesos pelo manifesto (SHA-256 e arquitetura), como o carregador estrito do ai-engine.
+- Confere os pesos pelo manifesto (SHA-256 e arquitetura), com o carregador estrito de `torch_pose.py`.
 - Exporta em CPU e FP32, com imgsz 640, grafo simplificado e entrada dinâmica (`dynamic=True`): o consumidor
   usa o mesmo letterbox de retângulo mínimo do ai-engine (`rect=True`; decisão de 2026-12-11, achado P3).
 - Usa a cabeça tradicional, com NMS feito fora do grafo (`nms=None`, padrão do Ultralytics 8.4). É a mesma
@@ -25,6 +25,8 @@ from typing import Any
 
 os.environ["YOLO_OFFLINE"] = "1"
 os.environ["YOLO_AUTOINSTALL"] = "False"
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 IMGSZ = 640
 DEFAULT_OPSET = 17
@@ -73,7 +75,7 @@ def main(argv: list[str] | None = None) -> int:
     import onnxslim
     import torch
     import ultralytics
-    from senpai_ai_engine.pose import ModelManifest, sha256_of, verify_architecture, verify_weights
+    from torch_pose import ModelManifest, sha256_of, verify_architecture, verify_weights
     from ultralytics import YOLO
 
     manifest_path = Path(args.manifest)

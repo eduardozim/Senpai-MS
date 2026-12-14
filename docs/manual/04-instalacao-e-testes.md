@@ -8,7 +8,7 @@ O procedimento detalhado e os cuidados desta máquina (certificados, espaço em 
 |---|---|
 | Sistema operacional | Windows 11. Docker e Linux estão previstos para a F02. |
 | Python | 3.11 (testado com 3.11.9) |
-| GPU | NVIDIA com CUDA 12.6. Referência: RTX 4050 Laptop, **6 GB de VRAM** (ADR 0002). |
+| GPU | Não é exigida pelo motor: a pose roda no navegador, com WebGPU quando houver e CPU como reserva (ADR 0006). O `.venv-baseline` ainda usa o PyTorch com CUDA 12.6 por causa do legado. Referência: RTX 4050 Laptop, **6 GB de VRAM** (ADR 0002). |
 | RAM | 32 GB na máquina de referência |
 | Git e GitHub CLI | Para branches, PRs e issues |
 
@@ -47,7 +47,7 @@ py -3.11 -m venv .venv-baseline
 |---|---|---|
 | `packages/kendo-rules` | `..\..\.venv-baseline\Scripts\python.exe -m pytest --cov` | 138 aprovados, 100% de linhas e ramos (2026-12-10) |
 | `packages/schemas` | idem | 89 aprovados, 100% (2026-12-10) |
-| `services/ai-engine` | idem (inclui testes com GPU) | 1.361 aprovados, 100% (2026-12-10) |
+| `services/ai-engine` | idem | 1.346 aprovados, 100% (2026-12-14, depois de #83) |
 | `services/video-engine` | idem | 53 aprovados, 100% (2026-12-10) |
 | Legado (na raiz) | `.venv-baseline\Scripts\python.exe tools\legacy\run_legacy_tests.py` | 581/581 aprovados (2026-12-10) |
 | Lint e tipos (em cada componente) | `..\..\.venv-baseline\Scripts\ruff.exe check .` e `..\..\.venv-baseline\Scripts\mypy.exe` | sem achados nos quatro componentes (2026-12-10) |
@@ -57,9 +57,8 @@ py -3.11 -m venv .venv-baseline
 - **Cobertura mínima:** cada pacote novo exige **100%** (`fail_under = 100`). O kit exige no mínimo 80% geral e 100% das regras críticas.
 - **Marcadores de teste:**
   - `legacy`: teste diferencial que importa o código legado.
-  - `gpu`: requer CUDA e os pesos do modelo.
 
-  Para rodar sem esses grupos: `pytest -m "not gpu and not legacy"`.
+  Para rodar sem esse grupo: `pytest -m "not legacy"`. A marca `gpu` saiu em #83: os testes com o modelo real rodam em CPU, em `tools/model/tests`.
 
 ### Tipos de teste usados
 
@@ -68,7 +67,7 @@ py -3.11 -m venv .venv-baseline
 | Caracterização / diferencial | Mais de 150 mil casos comparando `decide_strike` com o `calibrator.py` legado | Garantir paridade com o legado |
 | Unidade | Limites, valores nulos, validação de perfil | Comportamento de cada regra |
 | Contrato | Documentos válidos e inválidos contra os JSON Schemas | Evitar quebra entre componentes |
-| GPU real | Inferência YOLO26 em imagens de exemplo do Ultralytics | Carregamento estrito e formato `pose.v1` |
+| Modelo real (CPU) | Inferência YOLO26 em imagens de exemplo do Ultralytics, em `tools/model/tests/test_torch_pose.py` | Carregamento estrito e formato `pose.v1` |
 | Mutação (manual) | Alterar constantes, como 33,3 ms → 33,0 ms, e verificar que os testes falham | Mostrar que os testes detectam mudança de regra |
 
 ### Tolerâncias aprovadas para equivalência
