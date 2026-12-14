@@ -305,8 +305,17 @@ PostgreSQL 17 no Compose, perfil `core` (decisão G6, F05-02, #88). Só local: a
    - `check` confere que os modelos e as migrações descrevem o mesmo esquema;
    - `downgrade` é **destrutivo**: a revisão inicial apaga as tabelas e os dados, inclusive os importados do legado. Só com backup e aprovação do responsável.
    - Para uma revisão nova: altere os modelos em `apps/backend/src/senpai_backend/models/`, rode `revision --autogenerate -m "<descrição>"` contra um banco temporário, revise o arquivo e teste o upgrade e o downgrade.
-6. **Testes:** seção 3, linha "Backend (banco)". Os testes de esquema criam e apagam bancos temporários `senpai_teste_*` no mesmo PostgreSQL; o banco `senpai_db` não é tocado.
-7. **Parar:** `docker compose -f $F --profile core down` remove o contêiner e a rede, mas **mantém o volume** `senpai-pgdata`.
+6. **Importar o legado** (F05-04, #94; decisões J1 a J7 em [F05-banco-migracao.md](F05-banco-migracao.md)):
+   ```
+   .venv-baseline\Scripts\python.exe -m senpai_backend importar-legado --origem legacy\streamlit --relatorio <pasta fora do repositório> --dry-run
+   ```
+   - Sem `--dry-run`, grava. Rode o dry-run antes e confira o relatório.
+   - A origem precisa estar no estado commitado: o comando recusa alterações e arquivos fora do Git em `data/` e `config/`.
+   - A pasta do relatório precisa ficar fora do repositório (por exemplo, `D:\Projetos\Senpai-MS\test-runs\`). O relatório só tem contagens e hashes.
+   - Rodar de novo não duplica: o que já existe conta como repetido.
+   - Saída: `0` importou (ou simulou); `1` a importação falhou e foi desfeita; `2` a origem foi recusada.
+7. **Testes:** seção 3, linha "Backend (banco)". Os testes de esquema criam e apagam bancos temporários `senpai_teste_*` no mesmo PostgreSQL; o banco `senpai_db` não é tocado.
+8. **Parar:** `docker compose -f $F --profile core down` remove o contêiner e a rede, mas **mantém o volume** `senpai-pgdata`.
 
 - **Imagem:** `postgres:17` fixada por digest (17.12 sobre Debian trixie, publicada em 2026-11-24; cerca de 665 MB em disco). Para atualizar, troque o digest no `compose.yaml` e no `ci.yml` no mesmo PR.
 - **Apagar os dados** (`down -v` ou `docker volume rm senpai-pgdata`) só com aprovação do responsável. A partir da F05-04, o volume guarda os dados importados do legado.

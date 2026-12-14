@@ -400,6 +400,13 @@
       "problema": "O banco da F05 se chamava senpai, o mesmo nome do usuário e do projeto do Compose. O responsável pediu um nome que deixe explícito que é o banco.",
       "evidencia": "Decisão do responsável em 2026-12-14. Maiúsculas (SenpaiDB) foram descartadas: o PostgreSQL converte nomes sem aspas para minúsculas.",
       "proposta": "Renomear para senpai_db no Compose, no CI, no .env.example, no SETUP e nos testes. O usuário continua senpai. No banco local: criar senpai_db, aplicar upgrade head e apagar senpai, que só tinha o esquema, sem dados."
+    },
+    {
+      "id": "F05-04", "title": "[F05-04] Importador do legado (staging, dry-run, idempotência e reconciliação)",
+      "labels": ["tipo:melhoria", "dados", "fase:F04+"],
+      "problema": "O esquema da F05-03 está vazio. O AC-05 exige importar o JSON do legado sem perda de campos, de forma idempotente, auditável, validada e reversível, com reconciliação e duas execuções sem duplicatas.",
+      "evidencia": "docs/F05-banco-migracao.md (protocolo, G1 a G7, L1 a L7, I1 a I6); ADR 0003; PR-06 e PR-10; AC-05.",
+      "proposta": "Decisões J1 a J7, aprovadas em 2026-12-14: divisão explícita por arquivo com envelope e remontagem conferida (J1); dry-run como importação completa numa transação desfeita (J2); rejeição estrita (J3); origem internet para data/internet/, config/internet_sources.json, config/ai_knowledge_base.json, rótulos com origin = internet e gabarito_lutas, e todo o legado bloqueado para treino (J4); marcação conservadora de dado pessoal (J5); leitura só do estado commitado do legado (J6); relatórios fora do repositório, só com contagens e hashes (J7). Comando python -m senpai_backend importar-legado."
     }
   ]
 }
