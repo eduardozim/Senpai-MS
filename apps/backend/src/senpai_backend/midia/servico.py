@@ -1,0 +1,318 @@
+"""Casos de uso de sessões, vídeos e keypoints (F06-05, #112; decisões R1 a R9).
+
+- **Permissões** (matriz do plano): só o kendoca cria sessão e envia vídeo e keypoints, e só vê os próprios. O
+  administrador da plataforma não tem acesso. Professor e gestor só verão com o compartilhamento (F06-07).
+- **Respostas negadas** (Q8): dojo de que a pessoa não participa, ou recurso de outro dojo, responde
+  `nao-encontrado`; no próprio dojo, recurso de outra pessoa ou sem o papel, `sem-permissao`. Toda negação gera
+  `acesso.negado` na auditoria.
+- **Envio do vídeo** (R3), em três passos, no formato do S3:
+  1. `criar_video`: o navegador declara SHA-256, tamanho, tipo e dimensões; o vídeo fica `pendente`, e a resposta
+     traz a URL de envio;
+  2. `receber_video`: a URL recebe o arquivo, sem tocar no banco, e confere tamanho, tipo e SHA-256 enquanto grava;
+  3. `concluir_video`: decifra o temporário, confere de novo e move para o lugar definitivo.
+- **Treino:** todo vídeo enviado aqui é `proprio`, com treino bloqueado. O consentimento entra na F06-07.
+- **Auditoria:** só IDs e ação; nunca hash, nome ou conteúdo.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import uuid
+from collections.abc import Callable, Iterable
+from dataclasses import dataclass
+from datetime import datetime, timedelta
+from decimal import Decimal
+
+from sqlalchemy import select
+from sqlalchemy.orm import Session
+
+from senpai_backend.armazenamento.cifra import ObjetoCorrompido
+from senpai_backend.armazenamento.local import (
+    ArmazenamentoLocal,
+    chave_pose,
+    chave_temporaria,
+    chave_video,
+    contexto_pose,
+    contexto_video,
+)
+from senpai_backend.armazenamento.urls import Permissao, Urls
+from senpai_backend.dojos.servico import TODOS, Acesso, Dojos
+from senpai_backend.midia import poses
+from senpai_backend.midia.config import ConfigMidia
+from senpai_backend.midia.erros import ErroMidia
+from senpai_backend.models.dominio import PoseRef, SessaoAnalise, Video
+
+VALIDADE_ENVIO = timedelta(minutes=15)
+VALIDADE_LEITURA = timedelta(minutes=5)
+KENDOCA = frozenset({"kendoca"})
+CAMINHO_OBJETOS = "/api/v1/objetos"
+
+# Bytes iniciais de cada tipo aceito (R4): MP4 tem `ftyp` nos bytes 4 a 8; WebM começa com o cabeçalho EBML.
+ASSINATURA_MINIMA = 12
+
+
+def assinatura_confere(tipo_midia: str, inicio: bytes) -> bool:
+    if tipo_midia == "video/mp4":
+        return inicio[4:8] == b"ftyp"
+    if tipo_midia == "video/webm":
+        return inicio[:4] == b"\x1a\x45\xdf\xa3"
+    return False
+
+
+@dataclass(frozen=True)
+class UrlTemporaria:
+    url: str
+    metodo: str
+    expira_em: datetime
+
+
+@dataclass(frozen=True)
+class Envio:
+    video: Video
+    url: UrlTemporaria
+
+
+@dataclass(frozen=True)
+class DetalheSessao:
+    sessao: SessaoAnalise
+    videos: list[Video]
+    poses: list[PoseRef]
+
+
+def receber_video(armazenamento: ArmazenamentoLocal, permissao: Permissao, trechos: Iterable[bytes]) -> None:
+    """Passo 2 do envio: grava o temporário cifrado. Nada fica no disco se tamanho, tipo ou SHA-256 não baterem."""
+    assert permissao.tamanho is not None and permissao.sha256 is not None
+    inicio = bytearray()
+    with armazenamento.gravar(permissao.chave, permissao.contexto.encode()) as cifrador:
+        for trecho in trechos:
+            if cifrador.tamanho + len(trecho) > permissao.tamanho:
+                raise ErroMidia("objeto-grande")
+            if len(inicio) < ASSINATURA_MINIMA:
+                inicio += trecho[: ASSINATURA_MINIMA - len(inicio)]
+                if len(inicio) >= ASSINATURA_MINIMA and not assinatura_confere(permissao.tipo_midia, bytes(inicio)):
+                    raise ErroMidia("tipo-midia-invalido")
+            cifrador.escrever(trecho)
+        if len(inicio) < ASSINATURA_MINIMA:
+            raise ErroMidia("tipo-midia-invalido")
+        if cifrador.tamanho != permissao.tamanho or cifrador.sha256 != permissao.sha256:
+            raise ErroMidia("objeto-divergente")
+
+
+class Midia:
+    def __init__(
+        self,
+        db: Session,
+        dojos: Dojos,
+        armazenamento: ArmazenamentoLocal,
+        urls: Urls,
+        config: ConfigMidia,
+        agora: Callable[[], datetime],
+    ) -> None:
+        self._db = db
+        self._dojos = dojos
+        self._eu = dojos.usuario_id
+        self._armazenamento = armazenamento
+        self._urls = urls
+        self._config = config
+        self._agora = agora
+
+    # --- Auxiliares ------------------------------------------------------------------------------------------
+
+    def _abrir(self, dojo_id: uuid.UUID, permitidos: frozenset[str]) -> Acesso:
+        return self._dojos.abrir(dojo_id, permitidos, administrador=False)
+
+    def _sessao(self, acesso: Acesso, sessao_id: uuid.UUID) -> SessaoAnalise:
+        sessao = self._db.get(SessaoAnalise, sessao_id)
+        if sessao is None or sessao.dojo_id != acesso.dojo.id:
+            raise self._dojos.negar("nao-encontrado", acesso.dojo.id, "sessao", sessao_id)
+        if sessao.criada_por != self._eu:
+            raise self._dojos.negar("sem-permissao", acesso.dojo.id, "sessao", sessao_id)
+        return sessao
+
+    def _video(self, acesso: Acesso, video_id: uuid.UUID) -> Video:
+        video = self._db.get(Video, video_id)
+        if video is None or video.dojo_id != acesso.dojo.id:
+            raise self._dojos.negar("nao-encontrado", acesso.dojo.id, "video", video_id)
+        sessao = None if video.sessao_id is None else self._db.get(SessaoAnalise, video.sessao_id)
+        if sessao is None or sessao.criada_por != self._eu:
+            raise self._dojos.negar("sem-permissao", acesso.dojo.id, "video", video_id)
+        return video
+
+    def _url(self, permissao: Permissao, metodo: str) -> UrlTemporaria:
+        expira = datetime.fromtimestamp(permissao.expira, self._agora().tzinfo)
+        return UrlTemporaria(f"{CAMINHO_OBJETOS}/{self._urls.emitir(permissao)}", metodo, expira)
+
+    def _recusar(self, erro: ErroMidia, acao: str, dojo_id: uuid.UUID, alvo_tipo: str, alvo_id: uuid.UUID) -> ErroMidia:
+        """Audita a recusa e grava antes do erro, que desfaz o resto da transação."""
+        self._dojos.auditar(acao, dojo_id, alvo_tipo, alvo_id)
+        self._db.commit()
+        return erro
+
+    # --- Sessões ---------------------------------------------------------------------------------------------
+
+    def criar_sessao(self, dojo_id: uuid.UUID, tipo: str, inicio: datetime | None) -> SessaoAnalise:
+        self._abrir(dojo_id, KENDOCA)
+        sessao = SessaoAnalise(id=uuid.uuid4(), dojo_id=dojo_id, tipo=tipo, criada_por=self._eu, inicio=inicio)
+        self._db.add(sessao)
+        self._db.flush()
+        self._dojos.auditar("sessao.criada", dojo_id, "sessao", sessao.id)
+        return sessao
+
+    def ver_sessao(self, dojo_id: uuid.UUID, sessao_id: uuid.UUID) -> DetalheSessao:
+        sessao = self._sessao(self._abrir(dojo_id, TODOS), sessao_id)
+        videos = self._db.scalars(select(Video).where(Video.sessao_id == sessao.id).order_by(Video.criado_em))
+        refs = self._db.scalars(select(PoseRef).where(PoseRef.sessao_id == sessao.id).order_by(PoseRef.criado_em))
+        return DetalheSessao(sessao, list(videos), list(refs))
+
+    # --- Vídeos ----------------------------------------------------------------------------------------------
+
+    def criar_video(
+        self,
+        dojo_id: uuid.UUID,
+        sessao_id: uuid.UUID,
+        *,
+        sha256: str,
+        tamanho: int,
+        tipo_midia: str,
+        largura: int,
+        altura: int,
+        fps: Decimal,
+    ) -> Envio:
+        sessao = self._sessao(self._abrir(dojo_id, KENDOCA), sessao_id)
+        if tamanho > self._config.video_max_bytes:
+            raise ErroMidia("objeto-grande")
+        video = Video(
+            id=uuid.uuid4(),
+            dojo_id=dojo_id,
+            sessao_id=sessao.id,
+            sha256=sha256,
+            tamanho_bytes=tamanho,
+            tipo_midia=tipo_midia,
+            situacao="pendente",
+            largura=largura,
+            altura=altura,
+            fps=fps,
+            origem="proprio",
+            licenca="propria",
+            bloqueado_treino=True,
+        )
+        self._db.add(video)
+        self._db.flush()
+        self._dojos.auditar("video.criado", dojo_id, "video", video.id)
+        permissao = Permissao(
+            operacao="enviar",
+            chave=chave_temporaria(video.id),
+            contexto=contexto_video(video.id).decode(),
+            expira=int((self._agora() + VALIDADE_ENVIO).timestamp()),
+            tipo_midia=tipo_midia,
+            tamanho=tamanho,
+            sha256=sha256,
+        )
+        return Envio(video, self._url(permissao, "PUT"))
+
+    def concluir_video(self, dojo_id: uuid.UUID, video_id: uuid.UUID) -> Video:
+        video = self._video(self._abrir(dojo_id, KENDOCA), video_id)
+        if video.situacao != "pendente":
+            raise ErroMidia("video-indisponivel")
+        temporario = chave_temporaria(video.id)
+        if not self._armazenamento.existe(temporario):
+            raise ErroMidia("video-nao-enviado")
+        resumo = hashlib.sha256()
+        try:
+            objeto = self._armazenamento.abrir(temporario, contexto_video(video.id))
+            tamanho = objeto.tamanho
+            for trecho in objeto.trechos():
+                resumo.update(trecho)
+        except ObjetoCorrompido:
+            tamanho = -1
+        if tamanho != video.tamanho_bytes or resumo.hexdigest() != video.sha256:
+            self._armazenamento.remover(temporario)
+            raise self._recusar(ErroMidia("objeto-divergente"), "video.recusado", dojo_id, "video", video.id)
+        final = chave_video(dojo_id, video.id)
+        self._armazenamento.mover(temporario, final)
+        video.storage_ref = final
+        video.situacao = "disponivel"
+        video.enviado_em = self._agora()
+        self._dojos.auditar("video.enviado", dojo_id, "video", video.id)
+        return video
+
+    def url_video(self, dojo_id: uuid.UUID, video_id: uuid.UUID) -> UrlTemporaria:
+        video = self._video(self._abrir(dojo_id, TODOS), video_id)
+        if video.situacao != "disponivel" or video.storage_ref is None:
+            raise ErroMidia("video-indisponivel")
+        permissao = Permissao(
+            operacao="ler",
+            chave=video.storage_ref,
+            contexto=contexto_video(video.id).decode(),
+            expira=int((self._agora() + VALIDADE_LEITURA).timestamp()),
+            tipo_midia=video.tipo_midia,
+        )
+        return self._url(permissao, "GET")
+
+    def descartar_video(self, dojo_id: uuid.UUID, video_id: uuid.UUID) -> None:
+        """Apaga o arquivo e mantém o registro, com o hash e a data do descarte (ADR 0003; R9)."""
+        video = self._video(self._abrir(dojo_id, TODOS), video_id)
+        if video.situacao not in ("pendente", "disponivel"):
+            raise ErroMidia("video-indisponivel")
+        arquivos = [chave_temporaria(video.id)] + ([video.storage_ref] if video.storage_ref else [])
+        video.storage_ref = None
+        video.situacao = "descartado"
+        video.descartado_em = self._agora()
+        self._dojos.auditar("video.descartado", dojo_id, "video", video.id)
+        # O banco registra o descarte antes de o arquivo sumir: uma falha depois deixa um arquivo órfão, nunca um
+        # registro apontando para um arquivo apagado.
+        self._db.commit()
+        for chave in arquivos:
+            self._armazenamento.remover(chave)
+
+    # --- Keypoints -------------------------------------------------------------------------------------------
+
+    def enviar_poses(
+        self,
+        dojo_id: uuid.UUID,
+        sessao_id: uuid.UUID,
+        video_id: uuid.UUID | None,
+        trechos: Iterable[bytes],
+        *,
+        comprimido: bool,
+    ) -> PoseRef:
+        if not self._config.pesos:
+            raise ErroMidia("pose-nao-configurada")
+        acesso = self._abrir(dojo_id, KENDOCA)
+        sessao = self._sessao(acesso, sessao_id)
+        dimensoes = None
+        if video_id is not None:
+            video = self._video(acesso, video_id)
+            if video.sessao_id != sessao.id:
+                raise self._dojos.negar("nao-encontrado", dojo_id, "video", video_id)
+            if video.situacao != "disponivel":
+                raise ErroMidia("video-indisponivel")
+            dimensoes = (video.largura, video.altura)
+        pose_id = uuid.uuid4()
+        chave = chave_pose(dojo_id, pose_id)
+        validador = poses.ValidadorPoses(self._config.pesos, dimensoes)
+        try:
+            with self._armazenamento.gravar(chave, contexto_pose(pose_id)) as cifrador:
+                recebido = poses.receber(
+                    trechos,
+                    comprimido=comprimido,
+                    saida=cifrador.escrever,
+                    validador=validador,
+                    limite=self._config.pose_max_bytes,
+                )
+        except ErroMidia as erro:
+            raise self._recusar(erro, "pose.recusada", dojo_id, "sessao", sessao.id) from None
+        ref = PoseRef(
+            id=pose_id,
+            dojo_id=dojo_id,
+            sessao_id=sessao.id,
+            video_id=video_id,
+            storage_ref=chave,
+            sha256=recebido.sha256,
+            quadros=recebido.quadros,
+            modelo_sha256=recebido.modelo_sha256,
+        )
+        self._db.add(ref)
+        self._db.flush()
+        self._dojos.auditar("pose.enviada", dojo_id, "pose", pose_id)
+        return ref

@@ -221,10 +221,11 @@ O modelo é o `.env.example`, na raiz, e as regras estão no ADR 0007.
   - `SENPAI_APP_DB_PASSWORD` (F06-04, #110): senha do `senpai_app`, o usuário de banco da API; lida pelo Compose e pelo comando `banco senha-app` (seção 14);
   - `SENPAI_API_PORT` (F06-02, #106): porta da API no `127.0.0.1`, lida pelo Compose; padrão 8000;
   - identidade (F06-03, #108): `SENPAI_CHAVE_SEGREDOS`, `SENPAI_EMAIL_DIR`, `SENPAI_API_ORIGENS`, `SENPAI_APP_URL`, `SENPAI_IDADE_MINIMA`, `SENPAI_SESSAO_INATIVIDADE_MIN` e `SENPAI_SESSAO_MAXIMA_H` (seção 14);
+  - vídeos e keypoints (F06-05, #112): `SENPAI_OBJETOS_DIR`, `SENPAI_POSE_PESOS_SHA256`, `SENPAI_VIDEO_MAX_BYTES` e `SENPAI_POSE_MAX_BYTES` (seção 14);
   - `SENPAI_BUILD_CA_FILE` (#106): opcional, só no build das imagens; caminho no Ubuntu de um PEM com a CA do antivírus (seção 7);
   - `SENPAI_REQUIRE_POSTGRES=1`: só no CI, faz os testes `postgres` falharem em vez de se pular.
 - **Variáveis removidas:** as do modelo (`SENPAI_MODEL_MANIFEST`, `YOLO_CONFIG_DIR` e `YOLO_OFFLINE`) saíram da imagem com a inferência (#83).
-- **Variáveis das próximas fases:** as do armazenamento aparecem só como comentário, sem valor. Cada uma entra de fato junto com o código que a lê.
+- **Variáveis das próximas fases:** as do armazenamento compatível com S3 (F08 ou F12) aparecem só como comentário, sem valor. Cada uma entra de fato junto com o código que a lê.
 
 ## 11. Modelo em ONNX (F04)
 
@@ -363,7 +364,7 @@ FastAPI no uvicorn (F06-02, #106; decisões O1 a O4 em [F06-backend-apis.md](F06
    Sempre com `--no-access-log`: o log de acesso do uvicorn repete o caminho com a query string.
 3. **Rotas de sistema**, sem autenticação e sem dados:
    - `GET /api/v1/health`: 200 com `{"status": "ok"}` enquanto o processo está de pé; não usa o banco;
-   - `GET /api/v1/ready`: 200 com `{"status": "pronto"}` se o banco responde e está na revisão mais nova do Alembic. Senão, 503 com `codigo` `banco-nao-configurado`, `banco-indisponivel` ou `esquema-desatualizado`. Desde a F06-04, também `banco-usuario-dono`, se a API estiver conectada como superusuário, com `BYPASSRLS` ou como dona das tabelas: o RLS não valeria.
+   - `GET /api/v1/ready`: 200 com `{"status": "pronto"}` se o banco responde e está na revisão mais nova do Alembic. Senão, 503 com `codigo` `banco-nao-configurado`, `banco-indisponivel` ou `esquema-desatualizado`. Desde a F06-04, também `banco-usuario-dono`, se a API estiver conectada como superusuário, com `BYPASSRLS` ou como dona das tabelas: o RLS não valeria. Desde a F06-05, também `armazenamento-indisponivel`, se a pasta dos objetos estiver configurada e não aceitar gravação.
 4. **Documentação:** `/api/v1/docs` (Swagger UI, que baixa o JavaScript de um CDN) e `/api/v1/openapi.json`.
 5. **Contrato versionado:** `apps/backend/openapi.json`. Depois de mudar uma rota ou um modelo:
    ```
@@ -433,3 +434,32 @@ Decisões Q1 a Q8 em [F06-backend-apis.md](F06-backend-apis.md). Rotas em `/api/
 6. **Cuidados:**
    - O dojo técnico do legado não é acessível pela API, nem pelo administrador.
    - O downgrade desta revisão (`alembic downgrade 087507b56aad`) apaga convites e administradores e tira as permissões do `senpai_app`; só com aprovação.
+
+### Vídeos e keypoints (F06-05)
+
+Decisões R1 a R9 em [F06-backend-apis.md](F06-backend-apis.md). Rotas em `/api/v1/dojos/{id}/sessoes`, `/api/v1/dojos/{id}/videos` e `/api/v1/objetos`. Dependência nova: o `senpai-schemas` do monorepo, com o `jsonschema` (MIT), que já estava no lockfile.
+
+1. **Configurar** (`.env` local; o Compose repassa ao `senpai_api`):
+   - `SENPAI_OBJETOS_DIR`: pasta dos objetos, fora do repositório, no caminho do Ubuntu (`/mnt/d/...`). Vazia: o Compose usa o volume `senpai-objetos`. Sem pasta (ou sem a `SENPAI_CHAVE_SEGREDOS`), as rotas respondem 503 (`armazenamento-nao-configurado`).
+   - `SENPAI_POSE_PESOS_SHA256`: SHA-256 dos pesos aprovados do modelo de pose, separados por vírgula. Para o modelo atual, é o SHA-256 do `yolo26n-pose.onnx` registrado em `models/pose/yolo26/manifest.json` (bloco `exports.onnx`). Vazia: o envio de keypoints responde 503 (`pose-nao-configurada`).
+   - Opcionais: `SENPAI_VIDEO_MAX_BYTES` (1 GiB) e `SENPAI_POSE_MAX_BYTES` (200 MiB).
+2. **Fluxo** (sessão completa, com MFA; só o kendoca do dojo):
+   1. `POST /dojos/{id}/sessoes` (`tipo`: `luta` ou `treino`; `inicio` opcional).
+   2. `POST /dojos/{id}/sessoes/{sessao_id}/videos` com `sha256`, `tamanho_bytes`, `tipo_midia` (`video/mp4` ou `video/webm`), `largura`, `altura` e `fps`. A resposta traz o vídeo, `pendente`, e a URL de envio (`PUT`, 15 minutos).
+   3. `PUT` do arquivo na URL de envio, exatamente como declarado.
+   4. `POST /dojos/{id}/videos/{video_id}/concluir`: o servidor decifra, confere tamanho e SHA-256 e deixa o vídeo `disponivel`.
+   5. `GET /dojos/{id}/videos/{video_id}/url`: URL de leitura (`GET`, 5 minutos), que aceita `Range` e serve na tag `<video>`.
+   6. `POST /dojos/{id}/sessoes/{sessao_id}/poses[?video_id=...]`, com `Content-Type: application/x-ndjson` (e `Content-Encoding: gzip`, se comprimido): um quadro `pose.v1` por linha.
+   7. `GET /dojos/{id}/sessoes/{sessao_id}` lista os vídeos e os keypoints; `DELETE /dojos/{id}/videos/{video_id}` descarta o vídeo.
+3. **Respostas negadas:** como nos dojos, 404 `nao-encontrado` fora do dojo e 403 `sem-permissao` no próprio dojo (sessão de outra pessoa, ou sem o papel de kendoca). O administrador da plataforma não tem acesso. URL vencida, adulterada ou de outra operação: 403 `url-invalida`.
+4. **Envios abandonados:** com a `SENPAI_DATABASE_URL` do dono e a `SENPAI_OBJETOS_DIR` do Windows (`D:\...`) no ambiente do processo:
+   ```
+   .venv-baseline\Scripts\python.exe -m senpai_backend objetos limpar
+   ```
+   Expira os vídeos pendentes há mais de 24 h e apaga os temporários com mais de 1 h que não sejam de um vídeo pendente (`--horas-pendentes` e `--horas-temporarios` mudam os prazos).
+5. **Cuidados:**
+   - **Cifra:** todo arquivo da pasta é cifrado com a `SENPAI_CHAVE_SEGREDOS`. Sem a chave, os vídeos e keypoints ficam ilegíveis; trocá-la tem o mesmo efeito. Guarde a chave com o backup, separada do backup da pasta.
+   - **URLs:** valem sem cookie até vencer. Não as registre em logs nem as compartilhe.
+   - **Metadados:** largura, altura e fps são os declarados pelo navegador; o servidor não os confere.
+   - **Retenção:** não há prazo automático para os vídeos disponíveis (depende da política por plano, F10). Apagar a pasta ou o volume `senpai-objetos` exige aprovação.
+   - O downgrade desta revisão (`alembic downgrade 57a81cceaa61`) para se houver vídeos ou keypoints; apagá-los antes exige aprovação.

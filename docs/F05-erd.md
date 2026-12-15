@@ -23,7 +23,9 @@ erDiagram
     SESSAO_ANALISE ||--o{ ANALISE : tem
     VIDEO ||--o{ ANALISE : "analisado em"
     ANALISE ||--o| ANALISE : substitui
-    ANALISE ||--o{ POSE_REF : "keypoints em"
+    ANALISE |o--o{ POSE_REF : "keypoints em"
+    SESSAO_ANALISE ||--o{ POSE_REF : "keypoints da sessão (F06-05)"
+    VIDEO |o--o{ POSE_REF : "keypoints do vídeo (F06-05)"
     VIDEO ||--o{ FEATURES_REF : "features em"
     ANALISE ||--o{ EVENTO : tem
     EVENTO ||--o{ AVALIACAO : tem
@@ -74,6 +76,9 @@ erDiagram
         uuid dojo_id FK
         uuid sessao_id FK
         text sha256
+        bigint tamanho_bytes "F06-05"
+        text tipo_midia "video/mp4 | video/webm (F06-05)"
+        text situacao "pendente | disponivel | descartado | expirado (F06-05)"
         int largura
         int altura
         numeric fps "fps real (ADR 0001)"
@@ -81,7 +86,8 @@ erDiagram
         text licenca
         bool bloqueado_treino "internet: sempre true (ADR 0003)"
         uuid consentimento_id FK
-        text storage_ref "nulo depois do descarte (ADR 0003)"
+        text storage_ref "só com o vídeo disponível (ADR 0003; F06-05)"
+        timestamptz enviado_em "F06-05"
         timestamptz descartado_em
     }
     ANALISE {
@@ -98,10 +104,13 @@ erDiagram
     }
     POSE_REF {
         uuid id PK
-        uuid analise_id FK
+        uuid sessao_id FK "F06-05"
+        uuid video_id FK "opcional (F06-05)"
+        uuid analise_id FK "opcional desde a F06-05"
         text storage_ref "keypoints completos no armazenamento (G5)"
-        text sha256
+        text sha256 "do NDJSON sem compressão"
         int quadros
+        text modelo_sha256 "pesos do modelo (F06-05)"
     }
     FEATURES_REF {
         uuid id PK
@@ -252,6 +261,14 @@ erDiagram
 - **Papéis:** `administrador` saiu de `vinculo_dojo.papel`; é papel da plataforma, em `administrador_plataforma` (Q1).
 - **Vínculos:** índice único parcial `uq_vinculo_dojo_kendoca_ativo` (um vínculo ativo de kendoca por pessoa) e `uq_vinculo_dojo_papel_vigente` (um vínculo pendente ou ativo por pessoa, dojo e papel) (Q7).
 - **RLS:** ligado na `dojo` e nas 12 tabelas com `dojo_id`, com as funções `app.usuario_atual()`, `app.dojo_declarado()`, `app.dojo_atual()`, `app.dojos_do_usuario()` e `app.dojo_do_convite()` (Q3 e Q4). O papel `senpai_app` é o usuário de banco da API (Q2).
+
+## 1c. Vídeos e keypoints (F06-05)
+
+Revisão `6a273a868f7c` (#112; decisões R3, R4, R8 e R9 em [F06-backend-apis.md](F06-backend-apis.md)). Sem tabelas novas; as colunas estão no diagrama da seção 1.
+
+- **Vídeo:** `situacao`, `tamanho_bytes`, `tipo_midia` e `enviado_em`. CHECKs: o arquivo (`storage_ref`) só existe com o vídeo `disponivel`, que tem `enviado_em`; o vídeo `descartado`, e só ele, tem `descartado_em`.
+- **Keypoints:** a `pose_ref` pertence à sessão e, se houver, ao vídeo; `analise_id` passou a opcional, porque os keypoints chegam antes da análise. `modelo_sha256` guarda os pesos que geraram os quadros.
+- **Arquivos:** ficam no armazenamento de objetos, cifrados (R6); o banco guarda só a chave do objeto e o SHA-256 do conteúdo.
 
 ## 2. Importação do legado
 

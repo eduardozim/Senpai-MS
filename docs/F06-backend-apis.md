@@ -51,8 +51,8 @@
 | F06-01 | Este plano: decisões N1 a N10, mapa de endpoints e matriz de permissões | incorporada (#104, PR #105) |
 | F06-02 | Esqueleto da API: app, configuração, `/health` e `/ready`, erros RFC 9457, logs sanitizados, OpenAPI conferido no CI, serviço `senpai_api` | incorporada (#106, PR #107); decisões O1 a O4 abaixo |
 | F06-03 | Identidade: cadastro, confirmação de e-mail, login, MFA, sessões, recuperação e e-mail local | incorporada (#108, PR #109); decisões P1 a P8 abaixo |
-| F06-04 | Dojos, convites, vínculos e papéis; usuário de banco da aplicação; RLS; testes de isolamento entre dois dojos | em revisão (#110); decisões Q1 a Q8 abaixo |
-| F06-05 | Armazenamento de objetos e URLs temporárias; vídeos e keypoints | proposta pendente |
+| F06-04 | Dojos, convites, vínculos e papéis; usuário de banco da aplicação; RLS; testes de isolamento entre dois dojos | incorporada (#110, PR #111); decisões Q1 a Q8 abaixo |
+| F06-05 | Armazenamento de objetos e URLs temporárias; vídeos e keypoints | em revisão (#112); decisões R1 a R9 abaixo |
 | F06-06 | Fila, tarefas e WebSocket; sessões, análises (regras no servidor), eventos, revisão e histórico | proposta pendente |
 | F06-07 | Metas, atividades e feedback; consentimento, menores, compartilhamento revogável, exportação e exclusão | proposta pendente |
 | F06-08 | Segurança (dependências e código), testes de autorização em massa, carga básica, relatório de aceite | proposta pendente |
@@ -121,6 +121,32 @@ Cada etapa tem proposta, aprovação e PR próprios. O isolamento entre dojos (F
 
 **Pendente:** suspensão de contas e listagem de dojos pelo administrador; auditoria do dojo pela API (F06-07); limite de convites por pessoa (F06-08); transferência de dojo e convites para menores (F06-07); cadastro livre de dojos (F10); conferir o "Try it out" do Swagger com o cookie `Secure` em `http://127.0.0.1` (F06-08).
 
+### F06-05: decisões do responsável (2026-12-15)
+
+Na proposta, três pontos do plano não fechavam: o envio de vídeo precisava de sessão, prevista só para a F06-06; a `pose_ref` exigia uma análise, que só existe depois dos keypoints; e o PR-02 cita o MinIO, enquanto a N5 escolheu uma pasta local. As decisões abaixo resolvem os dois primeiros; a N5 prevalece no terceiro.
+
+| # | Decisão |
+|---|---|
+| R1 | **Sessão:** `POST /dojos/{id}/sessoes` e `GET /dojos/{id}/sessoes/{sessao_id}` entram na F06-05. Só o kendoca cria, e cada um vê só as próprias. Listagem, análises e o acesso de professor e gestor (que depende do compartilhamento) ficam na F06-06 e na F06-07 |
+| R2 | **Caminhos:** todas as rotas ficam sob `/dojos/{dojo_id}`, como na F06-04: o serviço confere o acesso ao dojo antes de ler a linha. A exceção são as URLs temporárias (`/objetos/{token}`) |
+| R3 | **Envio do vídeo em três passos**, no formato do S3, para trocar a pasta pelo S3 sem mudar o navegador: (1) o navegador declara SHA-256, tamanho, tipo, largura, altura e fps, e recebe a URL de envio; o vídeo fica `pendente`. (2) `PUT /objetos/{token}` grava um temporário, sem tocar no banco, e recusa arquivo maior, de outro tipo ou com outro SHA-256. (3) `POST /dojos/{id}/videos/{video_id}/concluir`, com login, decifra o temporário, confere tamanho e SHA-256 de novo e move para o lugar definitivo; o vídeo fica `disponivel` |
+| R4 | **Formatos e limites:** só `video/mp4` (`ftyp` nos bytes 4 a 8) e `video/webm` (cabeçalho EBML). Tamanho máximo em `SENPAI_VIDEO_MAX_BYTES` (padrão 1 GiB). Origem `proprio`, licença `propria` e treino bloqueado, sempre. Largura, altura e fps são **declarados pelo navegador e não conferidos** (conferir exigiria o ffprobe, dependência nova) |
+| R5 | **URLs temporárias:** token `base64url(JSON).base64url(HMAC-SHA256)`, com subchave da `SENPAI_CHAVE_SEGREDOS`; leva operação, chave e contexto do objeto, validade, tipo e, no envio, tamanho e SHA-256. Envio por 15 min; leitura por 5 min, com `Range`. Vale sem cookie, como no S3; com o cookie, o `Origin` precisa estar em `SENPAI_API_ORIGENS`. Respostas com `no-store`, `nosniff`, `Referrer-Policy: no-referrer` e `Content-Disposition: inline`, sem nome de arquivo. O log grava o modelo da rota, nunca o token |
+| R6 | **Armazenamento:** pacote `senpai_backend.armazenamento`, com implementação em pasta local (`SENPAI_OBJETOS_DIR`, fora do repositório). Chaves só com UUIDs: `dojos/{dojo}/videos/{video}`, `dojos/{dojo}/poses/{pose}` e `tmp/{id}`; conferidas por expressão regular e presas à raiz. Gravação atômica: o objeto só aparece quando termina.<br>**Cifra na aplicação** (decisão do responsável): cada objeto tem uma chave AES-256-GCM aleatória, embrulhada no cabeçalho por uma subchave da `SENPAI_CHAVE_SEGREDOS`, com o ID do objeto como dado associado. O conteúdo vai em blocos de 64 KiB cifrados à parte, com o índice e a marca de último bloco no dado associado: o `Range` decifra só os blocos pedidos, e um arquivo cortado, trocado ou alterado não decifra. O conteúdo em claro nunca vai para o disco. Sem a pasta, 503 `armazenamento-nao-configurado`; o `/ready` confere a pasta quando ela está configurada |
+| R7 | **Keypoints:** `POST /dojos/{id}/sessoes/{sessao_id}/poses`, NDJSON com um quadro `pose.v1` por linha, com ou sem gzip, até `SENPAI_POSE_MAX_BYTES` (padrão 200 MiB). Validados enquanto chegam: JSON Schema `pose.v1`; um só `source_id`, modelo e tamanho de imagem; `frame_index` crescente e tempo que não volta; números finitos; pesos na lista `SENPAI_POSE_PESOS_SHA256` (sem ela, 503 `pose-nao-configurada`); e, com `video_id`, o tamanho da imagem igual ao do vídeo. O erro diz o quadro e o motivo, nunca o conteúdo. Guardados comprimidos e cifrados; o SHA-256 é o do NDJSON sem compressão. Nenhuma regra de Kendo roda aqui |
+| R8 | **Esquema:** revisão `6a273a868f7c`. `video` ganha `situacao` (`pendente`, `disponivel`, `descartado`, `expirado`), `tamanho_bytes`, `tipo_midia` e `enviado_em`, com CHECKs (arquivo só com o vídeo disponível; descarte com data). `pose_ref` ganha `sessao_id` (obrigatório), `video_id` e `modelo_sha256`; `analise_id` deixa de ser obrigatório, e a ligação com a análise fica para a F06-06. A revisão e o downgrade param se as tabelas tiverem linhas. O backend passa a depender de `senpai-schemas[validate]` (o `jsonschema` já estava no lockfile) |
+| R9 | **Descarte e limpeza:** `DELETE /dojos/{id}/videos/{video_id}`, só pelo dono: o banco registra o descarte e depois o arquivo é apagado; ficam o hash, a data e a auditoria (ADR 0003). `python -m senpai_backend objetos limpar` expira o vídeo pendente com mais de 24 h e apaga temporários com mais de 1 h que não sejam de vídeo pendente. Sem retenção automática dos vídeos disponíveis: depende da política por plano (PR-06, F10) |
+
+Também decidido: o vídeo fica sem `consentimento_id` até a F06-07, que traz os consentimentos de serviço e de terceiros filmados; o treino continua bloqueado em todos os vídeos, e menores ainda não se cadastram (P7).
+
+**Feito na F06-05** (observado; como usar: [SETUP.md](SETUP.md), seção 14):
+- Pacotes `senpai_backend.armazenamento` e `senpai_backend.midia` (domínio, sem FastAPI) e rotas `api/rotas/sessoes.py`, `api/rotas/videos.py` e `api/rotas/objetos.py`: 9 rotas novas.
+- O administrador da plataforma não tem acesso a sessões, vídeos e keypoints, conforme a matriz: o serviço de dojos ganha `abrir(..., administrador=False)`.
+- Auditoria: `sessao.criada`, `video.criado`, `video.enviado`, `video.recusado`, `video.descartado`, `video.expirado`, `pose.enviada`, `pose.recusada` e `acesso.negado`, só com IDs.
+- O `senpai_api` ganha a pasta `/objetos` (a `SENPAI_OBJETOS_DIR` do Ubuntu, ou o volume `senpai-objetos`), e a imagem passa a instalar o `senpai-schemas`.
+
+**Pendente:** conferir largura, altura e fps no servidor (exige avaliar o ffprobe); validar os keypoints numa tarefa da fila, se a medição mostrar envios longos demais (F06-06); renovar a URL de envio sem criar outro vídeo; retenção por plano (F10); armazenamento compatível com S3 (F08 ou F12); rotação da chave mestra, que agora também recifra as chaves dos objetos (F12); consentimento no envio (F06-07).
+
 ## Papéis
 
 | Papel | Quem é | Observação |
@@ -150,9 +176,10 @@ Prefixo `/api/v1`. Os nomes podem mudar na etapa que implementa, sempre com o Op
 | Perfil | `GET /me`, `PATCH /me` | F06-03 |
 | Dojos | `POST /dojos`, `GET /dojos/{id}`, `PATCH /dojos/{id}` | F06-04 |
 | Convites e vínculos | `POST /dojos/{id}/convites`, `GET /dojos/{id}/convites`, `DELETE /dojos/{id}/convites/{convite_id}`, `POST /convites/aceitar`, `GET /dojos/{id}/membros`, `PATCH /dojos/{id}/vinculos/{vinculo_id}`, `DELETE /dojos/{id}/vinculos/{vinculo_id}` | F06-04 |
-| Objetos | `POST /sessoes/{id}/videos` (devolve URL temporária de envio), `POST /videos/{id}/concluir` (confere SHA-256), `GET /videos/{id}/url` (URL temporária de leitura), `POST /sessoes/{id}/poses` | F06-05 |
+| Sessões, vídeos e keypoints | `POST /dojos/{id}/sessoes`, `GET /dojos/{id}/sessoes/{sessao_id}`, `POST /dojos/{id}/sessoes/{sessao_id}/videos` (devolve URL temporária de envio), `POST /dojos/{id}/videos/{video_id}/concluir` (confere SHA-256), `GET /dojos/{id}/videos/{video_id}/url` (URL temporária de leitura), `DELETE /dojos/{id}/videos/{video_id}`, `POST /dojos/{id}/sessoes/{sessao_id}/poses` | F06-05 |
+| Objetos | `PUT /objetos/{token}` (envio), `GET /objetos/{token}` (leitura, com `Range`) | F06-05 |
 | Tarefas | `GET /tarefas/{id}`, `POST /tarefas/{id}/cancelar`, `WS /ws` (progresso) | F06-06 |
-| Sessões e análises | `POST /sessoes`, `GET /sessoes`, `GET /sessoes/{id}`, `POST /sessoes/{id}/analises` (com `Idempotency-Key`), `GET /analises/{id}`, `GET /analises/{id}/eventos` | F06-06 |
+| Sessões e análises | `GET /sessoes` (listagem), `POST /sessoes/{id}/analises` (com `Idempotency-Key`), `GET /analises/{id}`, `GET /analises/{id}/eventos`; criar e ver a própria sessão entraram na F06-05 (R1) | F06-06 |
 | Revisão | `POST /eventos/{id}/revisoes`, `GET /eventos/{id}/revisoes` | F06-06 |
 | Histórico | `GET /kendocas/{id}/historico` | F06-06 |
 | Ensino | `POST /dojos/{id}/atividades`, `GET /dojos/{id}/atividades`, `POST /kendocas/{id}/metas`, `GET /kendocas/{id}/metas`, `POST /kendocas/{id}/avaliacoes`, `GET /kendocas/{id}/avaliacoes` | F06-07 |
@@ -208,3 +235,4 @@ Pontos a fechar nas etapas, com proposta:
 - **RLS (N3):** exige que toda conexão da aplicação declare o usuário e o dojo da requisição. Um erro de configuração vira fuga; por isso há testes de isolamento entre dois dojos em cada endpoint.
 - **Fila própria (N4):** volume baixo na F06. Se o treinamento (F09) exigir mais, a fila é reavaliada.
 - **Armazenamento local (N5):** não é durável como um serviço S3. Serve a desenvolvimento e testes; vale o backup do volume.
+- **Cifra dos objetos (F06-05, R6):** perder a `SENPAI_CHAVE_SEGREDOS` torna ilegíveis todos os vídeos e keypoints. A chave vai no backup, separada do backup da pasta. A cifra em blocos é código de segurança nosso, sobre o AES-GCM da `cryptography`; entra na revisão de segurança da F06-08.

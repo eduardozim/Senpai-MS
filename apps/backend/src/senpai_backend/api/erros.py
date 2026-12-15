@@ -19,6 +19,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from senpai_backend.dojos.erros import ErroDojo
 from senpai_backend.identidade.erros import ErroIdentidade
+from senpai_backend.midia.erros import ErroMidia
 
 MEDIA_TYPE = "application/problem+json"
 
@@ -58,6 +59,19 @@ TITULOS: dict[str, str] = {
     "ja-vinculado": "A pessoa já tem esse papel no dojo",
     "kendoca-ja-vinculado": "O kendoca já tem um dojo ativo",
     "ultimo-gestor": "O dojo precisa de ao menos um gestor",
+    # Vídeos e keypoints (F06-05, #112): os status estão em senpai_backend.midia.erros.
+    "armazenamento-nao-configurado": "Armazenamento de objetos não configurado",
+    "armazenamento-indisponivel": "Armazenamento de objetos indisponível",
+    "pose-nao-configurada": "Pesos aprovados do modelo de pose não configurados",
+    "url-invalida": "URL temporária inválida ou vencida",
+    "objeto-grande": "Arquivo maior que o permitido",
+    "tipo-midia-invalido": "Tipo de arquivo não aceito",
+    "intervalo-invalido": "Intervalo de bytes fora do arquivo",
+    "objeto-divergente": "Arquivo diferente do declarado",
+    "video-nao-enviado": "O arquivo do vídeo ainda não foi enviado",
+    "video-indisponivel": "O vídeo não está na situação exigida",
+    "pose-invalida": "Keypoints fora do contrato pose.v1",
+    "pose-modelo-nao-aprovado": "Keypoints de um modelo não aprovado",
 }
 
 _POR_STATUS = {404: "nao-encontrado", 405: "metodo-nao-permitido"}
@@ -136,6 +150,15 @@ async def _dojo(request: Request, exc: Exception) -> JSONResponse:
     return resposta(exc.status, exc.codigo, _request_id(request))
 
 
+async def _midia(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, ErroMidia)
+    erros = None
+    if exc.motivo is not None:
+        local = ["corpo"] if exc.quadro is None else ["quadro", str(exc.quadro)]
+        erros = [ErroCampo(local=local, tipo=exc.motivo)]
+    return resposta(exc.status, exc.codigo, _request_id(request), erros=erros, headers=exc.headers)
+
+
 async def _http(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, StarletteHTTPException)
     codigo = _POR_STATUS.get(exc.status_code, "erro-http")
@@ -153,5 +176,6 @@ def registrar(app: FastAPI) -> None:
     app.add_exception_handler(ProblemaHTTP, _problema)
     app.add_exception_handler(ErroIdentidade, _identidade)
     app.add_exception_handler(ErroDojo, _dojo)
+    app.add_exception_handler(ErroMidia, _midia)
     app.add_exception_handler(StarletteHTTPException, _http)
     app.add_exception_handler(RequestValidationError, _validacao)

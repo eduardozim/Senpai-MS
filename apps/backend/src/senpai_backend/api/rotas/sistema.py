@@ -5,6 +5,8 @@
   `banco-indisponivel` ou `esquema-desatualizado`.
 - **Usuário do banco** (F06-04, #110; Q2): o `/ready` responde 503 `banco-usuario-dono` se a API estiver
   conectada como superusuário, com `BYPASSRLS` ou como dona das tabelas do `app`: o RLS não valeria.
+- **Armazenamento** (F06-05, #112): se configurado, a pasta dos objetos precisa aceitar gravação; senão, 503
+  `armazenamento-indisponivel`. Sem a configuração, o `/ready` não a confere (as rotas de vídeo respondem 503).
 """
 
 from __future__ import annotations
@@ -47,7 +49,12 @@ def health() -> Saude:
     "/ready",
     summary="O banco responde e o esquema está na revisão esperada",
     responses=documentar(
-        503, "banco-nao-configurado", "banco-indisponivel", "esquema-desatualizado", "banco-usuario-dono"
+        503,
+        "banco-nao-configurado",
+        "banco-indisponivel",
+        "esquema-desatualizado",
+        "banco-usuario-dono",
+        "armazenamento-indisponivel",
     ),
 )
 def ready(request: Request) -> Prontidao:
@@ -64,4 +71,9 @@ def ready(request: Request) -> Prontidao:
         raise ProblemaHTTP(503, "banco-usuario-dono")
     if atuais != request.app.state.revisoes:
         raise ProblemaHTTP(503, "esquema-desatualizado")
+    if request.app.state.armazenamento is not None:
+        try:
+            request.app.state.armazenamento.conferir()
+        except OSError:
+            raise ProblemaHTTP(503, "armazenamento-indisponivel") from None
     return Prontidao(status="pronto")

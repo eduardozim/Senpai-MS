@@ -5,6 +5,8 @@
   usuário dono, o `/ready` responde 503 (`banco-usuario-dono`).
 - **Identidade** (F06-03, #108): `senpai_backend.identidade.config`. Sem a chave e a pasta de e-mails, as rotas de
   identidade respondem 503.
+- **Vídeos e keypoints** (F06-05, #112): `senpai_backend.midia.config`. Sem a pasta dos objetos (ou sem a
+  identidade, que dá a chave da cifra), as rotas de sessões, vídeos e keypoints respondem 503.
 - **Origens** (decisão P5): `SENPAI_API_ORIGENS`, lista separada por vírgulas, sem barra no fim. Métodos que
   alteram estado só aceitam um `Origin` dessa lista.
 """
@@ -20,6 +22,8 @@ from sqlalchemy.engine import URL
 from senpai_backend.db import DATABASE_URL_ENV, database_url
 from senpai_backend.identidade import config as config_identidade
 from senpai_backend.identidade.config import ConfigIdentidade
+from senpai_backend.midia import config as config_midia
+from senpai_backend.midia.config import ConfigMidia
 
 PREFIXO = "/api/v1"
 ORIGENS_ENV = "SENPAI_API_ORIGENS"
@@ -30,6 +34,7 @@ class Configuracao:
     database_url: URL | None
     identidade: ConfigIdentidade | None = None
     origens: tuple[str, ...] = field(default=())
+    midia: ConfigMidia | None = None
 
 
 def carregar(env: Mapping[str, str] | None = None) -> Configuracao:
@@ -37,4 +42,9 @@ def carregar(env: Mapping[str, str] | None = None) -> Configuracao:
     source = os.environ if env is None else env
     url = database_url(source) if source.get(DATABASE_URL_ENV, "").strip() else None
     origens = tuple(o.strip().rstrip("/") for o in source.get(ORIGENS_ENV, "").split(",") if o.strip())
-    return Configuracao(database_url=url, identidade=config_identidade.carregar(source), origens=origens)
+    return Configuracao(
+        database_url=url,
+        identidade=config_identidade.carregar(source),
+        origens=origens,
+        midia=config_midia.carregar(source),
+    )

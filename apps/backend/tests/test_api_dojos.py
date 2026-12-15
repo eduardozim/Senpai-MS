@@ -34,6 +34,7 @@ from senpai_backend.dojos import plataforma
 from senpai_backend.dojos.servico import Dojos
 from senpai_backend.identidade.chaves import Chaves
 from senpai_backend.identidade.config import ConfigIdentidade
+from senpai_backend.midia.config import ConfigMidia
 from senpai_backend.models.dominio import LEGACY_DOJO_ID, VinculoDojo
 
 pytestmark = pytest.mark.postgres
@@ -77,7 +78,10 @@ def _codigo(resposta: httpx.Response) -> str:
 
 
 class Mundo:
-    def __init__(self, engine: Engine, papel: tuple[str, str], pasta: Path) -> None:
+    def __init__(
+        self, engine: Engine, papel: tuple[str, str], pasta: Path, midia: ConfigMidia | None = None
+    ) -> None:
+        """`midia` liga sessões, vídeos e keypoints (F06-05, #112)."""
         self.engine = engine
         self.relogio = Relogio()
         self.emails = pasta / "emails"
@@ -85,6 +89,7 @@ class Mundo:
             database_url=como_app(engine.url, papel),
             identidade=ConfigIdentidade(chaves=Chaves(os.urandom(32)), email_dir=self.emails),
             origens=(ORIGEM,),
+            midia=midia,
         )
         self.app: FastAPI = create_app(config, self.relogio)
 

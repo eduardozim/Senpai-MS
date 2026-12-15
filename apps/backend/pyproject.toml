@@ -11,6 +11,7 @@ requires-python = ">=3.11"
 # tzdata: o Windows não traz a base de fusos que o zoneinfo usa (America/Sao_Paulo, L4; F05-04, #94).
 # FastAPI e uvicorn (F06-02, #106, decisão O1): versões compatíveis com o starlette e o uvicorn que o legado prende.
 # Identidade (F06-03, #108, decisão P1): argon2id, TOTP e AES-GCM/HKDF.
+# senpai-schemas (pacote do monorepo, packages/schemas) com o jsonschema: valida os keypoints pose.v1 (F06-05, #112).
 dependencies = [
     "sqlalchemy>=2.1",
     "alembic>=1.20",
@@ -21,6 +22,7 @@ dependencies = [
     "argon2-cffi>=25.1",
     "pyotp>=2.12",
     "cryptography>=51",
+    "senpai-schemas[validate]",
 ]
 
 [project.optional-dependencies]
@@ -60,3 +62,8 @@ line-length = 120
 python_version = "3.11"
 files = ["src"]
 strict = true
+
+# jsonschema sem stubs; senpai_schemas (packages/schemas) sem py.typed (F06-05, #112).
+[[tool.mypy.overrides]]
+module = ["jsonschema", "jsonschema.*", "senpai_schemas"]
+ignore_missing_imports = true

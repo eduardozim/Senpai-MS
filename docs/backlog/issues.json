@@ -478,6 +478,18 @@
       "problema": "A API não tem dojos, convites, vínculos nem papéis, e o banco não isola os dojos: não há RLS, e a API conecta como dona das tabelas (PR-04, AC-04, N3).",
       "evidencia": "docs/F06-backend-apis.md (N3, matriz de permissões e pontos a fechar); docs/F05-banco-migracao.md (I5); app.vinculo_dojo com o papel administrador; nenhuma política de RLS depois da F06-03.",
       "proposta": "Decisões Q1 a Q8, aprovadas em 2026-12-15: administrador como papel da plataforma, concedido só pela linha de comando (Q1); usuário de banco senpai_app, sem DDL e sem acesso ao legado, com /ready recusando o dono (Q2); contexto do RLS por transação, com o dojo do legado fechado no banco (Q3); RLS na dojo e nas tabelas com dojo_id, com teste-guarda (Q4); só o administrador cria dojos (Q5); convites de uso único por 7 dias, aceitos só pela conta do e-mail convidado (Q6); um dojo ativo por kendoca e último gestor protegido (Q7); 404 fora do dojo, 403 sem o papel e auditoria das negações (Q8). Revisão 57a81cceaa61."
+    },
+    {
+      "id": "F06-05",
+      "title": "[F06-05] Armazenamento de objetos, vídeos e keypoints",
+      "labels": [
+        "tipo:melhoria",
+        "seguranca",
+        "fase:F04+"
+      ],
+      "problema": "A API não guarda vídeos nem keypoints: não há armazenamento de objetos, URLs temporárias, envio de vídeo nem envio de pose.v1 (PR-02, PR-06, AC-05, N5, N7). O esquema exigia análise para a pose_ref, e a criação de sessão estava prevista só para a F06-06.",
+      "evidencia": "docs/F06-backend-apis.md (N5, N7 e mapa de endpoints); docs/F05-banco-migracao.md (G5 e G7); app.pose_ref com analise_id obrigatório; app.video sem situação nem tamanho depois da F06-04.",
+      "proposta": "Decisões R1 a R9, aprovadas em 2026-12-15, com vídeos e keypoints cifrados na aplicação: sessão própria do kendoca trazida para a F06-05 (R1); rotas sob /dojos/{id} (R2); envio em três passos, no formato do S3 (R3); só MP4 e WebM, até 1 GiB, treino bloqueado (R4); URLs assinadas com HMAC, 15 min para envio e 5 para leitura, com Range (R5); pasta local fora do repositório, chaves só com UUIDs, AES-256-GCM em blocos com chave por objeto (R6); keypoints em NDJSON validados contra o pose.v1, só de pesos aprovados (R7); colunas novas em video e pose_ref (R8); descarte pelo dono e limpeza de envios abandonados (R9). Revisão 6a273a868f7c."
     }
   ]
 }

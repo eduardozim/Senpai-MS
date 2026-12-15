@@ -3,9 +3,12 @@
 Uma chave mestra de 32 bytes, em base64. Por HKDF-SHA256 saem:
 - a chave AES-256-GCM do segredo do MFA; o ID do usuário entra como dado associado, e um segredo copiado para outra
   conta não decifra;
-- a chave HMAC-SHA256 dos IPs e dos códigos de recuperação.
+- a chave HMAC-SHA256 dos IPs e dos códigos de recuperação;
+- a chave AES-256-GCM que embrulha a chave de cada objeto do armazenamento (F06-05, #112; R6); o ID do objeto entra
+  como dado associado;
+- a chave HMAC-SHA256 das URLs temporárias do armazenamento (R5).
 
-Perder a chave mestra torna os segredos de MFA ilegíveis: guarde-a com o backup do banco (docs/SETUP.md, seção 14).
+Perder a chave mestra torna ilegíveis os segredos de MFA e os vídeos e keypoints guardados: guarde-a com o backup do banco (docs/SETUP.md, seção 14).
 """
 
 from __future__ import annotations
@@ -37,6 +40,8 @@ class Chaves:
             raise ConfigIdentidadeError(f"{CHAVE_ENV} precisa ter {TAMANHO} bytes")
         self._aes = AESGCM(_derivar(mestra, b"senpai/mfa/v1"))
         self._hmac = _derivar(mestra, b"senpai/hmac/v1")
+        self._objetos = AESGCM(_derivar(mestra, b"senpai/objetos/v1"))
+        self._urls = _derivar(mestra, b"senpai/objetos-url/v1")
 
     @classmethod
     def de_base64(cls, texto: str) -> Chaves:
@@ -55,3 +60,14 @@ class Chaves:
 
     def hmac(self, valor: str) -> str:
         return hmac.new(self._hmac, valor.encode("utf-8"), hashlib.sha256).hexdigest()
+
+    def embrulhar(self, chave_objeto: bytes, contexto: bytes) -> bytes:
+        """Cifra a chave de um objeto do armazenamento; `contexto` identifica o objeto."""
+        nonce = os.urandom(_NONCE)
+        return nonce + self._objetos.encrypt(nonce, chave_objeto, contexto)
+
+    def desembrulhar(self, blob: bytes, contexto: bytes) -> bytes:
+        return self._objetos.decrypt(blob[:_NONCE], blob[_NONCE:], contexto)
+
+    def assinar_url(self, dados: bytes) -> bytes:
+        return hmac.new(self._urls, dados, hashlib.sha256).digest()

@@ -12,6 +12,8 @@ Subir localmente: `uvicorn senpai_backend.api.app:create_app --factory --no-acce
 - **Identidade** (F06-03, #108): rotas `/api/v1/auth` e `/api/v1/me`; o e-mail local é criado aqui, se configurado.
 - **Dojos** (F06-04, #110): rotas `/api/v1/dojos` e `/api/v1/convites`. As sessões do banco declaram o contexto do
   RLS em cada transação (`senpai_backend.dojos.contexto`).
+- **Vídeos e keypoints** (F06-05, #112): rotas `/api/v1/dojos/{id}/sessoes`, `/api/v1/dojos/{id}/videos` e
+  `/api/v1/objetos`. O armazenamento local só liga com a pasta dos objetos e a chave da identidade.
 """
 
 from __future__ import annotations
@@ -32,7 +34,9 @@ from sqlalchemy.orm import Session, sessionmaker
 
 from senpai_backend.api import erros, logs
 from senpai_backend.api.config import PREFIXO, Configuracao, carregar
-from senpai_backend.api.rotas import auth, convites, dojos, perfil, sistema
+from senpai_backend.api.rotas import auth, convites, dojos, objetos, perfil, sessoes, sistema, videos
+from senpai_backend.armazenamento.local import ArmazenamentoLocal
+from senpai_backend.armazenamento.urls import Urls
 from senpai_backend.db import create_db_engine
 from senpai_backend.dojos import contexto
 from senpai_backend.identidade.email import EmailEmPasta
@@ -109,6 +113,10 @@ def create_app(config: Configuracao | None = None, relogio: Callable[[], datetim
     app.state.config = config
     app.state.relogio = _agora if relogio is None else relogio
     app.state.email = None if config.identidade is None else EmailEmPasta(config.identidade.email_dir)
+    app.state.urls = None if config.identidade is None else Urls(config.identidade.chaves)
+    app.state.armazenamento = None
+    if config.identidade is not None and config.midia is not None:
+        app.state.armazenamento = ArmazenamentoLocal(config.midia.objetos_dir, config.identidade.chaves)
     erros.registrar(app)
     app.add_middleware(logs.MiddlewareRequisicao)
     app.include_router(sistema.router)
@@ -116,5 +124,8 @@ def create_app(config: Configuracao | None = None, relogio: Callable[[], datetim
     app.include_router(perfil.router)
     app.include_router(dojos.router)
     app.include_router(convites.router)
+    app.include_router(sessoes.router)
+    app.include_router(videos.router)
+    app.include_router(objetos.router)
     app.openapi = lambda: _openapi(app)  # type: ignore[method-assign]
     return app
