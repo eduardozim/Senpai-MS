@@ -116,9 +116,7 @@ class RejeicaoImportacao(Base):
 
 def _registro_pk() -> Mapped[uuid.UUID]:
     # 1:1 com o registro; some junto no rollback por lote.
-    return mapped_column(
-        Uuid, ForeignKey(f"{SCHEMA_LEGADO}.registro_legado.id", ondelete="CASCADE"), primary_key=True
-    )
+    return mapped_column(Uuid, ForeignKey(f"{SCHEMA_LEGADO}.registro_legado.id", ondelete="CASCADE"), primary_key=True)
 
 
 class RevisaoGolpe(Base):

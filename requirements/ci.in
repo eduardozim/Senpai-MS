@@ -20,3 +20,7 @@ psycopg[binary]>=3.3
 fastapi>=0.163
 uvicorn>=0.56
 httpx>=0.28
+# Identidade (F06-03, #108): argon2id, TOTP e AES-GCM/HKDF.
+argon2-cffi>=25.1
+pyotp>=2.12
+cryptography>=51

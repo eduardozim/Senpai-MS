@@ -1,30 +1,39 @@
 """Configuração da API, lida das variáveis de ambiente (F06-02, #106; ADR 0007).
 
 - **Banco:** `SENPAI_DATABASE_URL`, validada por `senpai_backend.db`. Sem ela a API sobe e o `/ready` responde 503;
-  com uma URL inválida a API não sobe. Nesta etapa o banco só serve ao `/ready` (decisão O4).
+  com uma URL inválida a API não sobe. Até a F06-04 a API usa o usuário dono do banco (decisão O4).
+- **Identidade** (F06-03, #108): `senpai_backend.identidade.config`. Sem a chave e a pasta de e-mails, as rotas de
+  identidade respondem 503.
+- **Origens** (decisão P5): `SENPAI_API_ORIGENS`, lista separada por vírgulas, sem barra no fim. Métodos que
+  alteram estado só aceitam um `Origin` dessa lista.
 """
 
 from __future__ import annotations
 
 import os
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 
 from sqlalchemy.engine import URL
 
 from senpai_backend.db import DATABASE_URL_ENV, database_url
+from senpai_backend.identidade import config as config_identidade
+from senpai_backend.identidade.config import ConfigIdentidade
 
 PREFIXO = "/api/v1"
+ORIGENS_ENV = "SENPAI_API_ORIGENS"
 
 
 @dataclass(frozen=True)
 class Configuracao:
     database_url: URL | None
+    identidade: ConfigIdentidade | None = None
+    origens: tuple[str, ...] = field(default=())
 
 
 def carregar(env: Mapping[str, str] | None = None) -> Configuracao:
     """Lê a configuração. Sem `env`, usa as variáveis do processo. URL inválida gera `DatabaseConfigError`."""
     source = os.environ if env is None else env
-    if not source.get(DATABASE_URL_ENV, "").strip():
-        return Configuracao(database_url=None)
-    return Configuracao(database_url=database_url(source))
+    url = database_url(source) if source.get(DATABASE_URL_ENV, "").strip() else None
+    origens = tuple(o.strip().rstrip("/") for o in source.get(ORIGENS_ENV, "").split(",") if o.strip())
+    return Configuracao(database_url=url, identidade=config_identidade.carregar(source), origens=origens)

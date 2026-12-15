@@ -1,0 +1,255 @@
+"""Rotas de identidade em `/api/v1/auth` (F06-03, #108; decisões N1 e P3 a P7).
+
+Fluxo: cadastro → confirmação do e-mail → login (pré-sessão) → MFA (configurar e ativar na primeira vez; verificar
+nas seguintes) → sessão completa. O cadastro e a recuperação respondem 202 com ou sem conta.
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime
+from typing import Annotated, Literal
+
+from fastapi import APIRouter, Depends, Request, Response
+from pydantic import BaseModel, Field, StringConstraints
+
+from senpai_backend.api.config import PREFIXO
+from senpai_backend.api.dependencias import (
+    Autenticado,
+    PreSessao,
+    QualquerSessao,
+    Servico,
+    apagar_cookie,
+    conferir_origem,
+    gravar_cookie,
+    ip,
+)
+from senpai_backend.api.erros import documentar
+
+Nome = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
+
+router = APIRouter(prefix=f"{PREFIXO}/auth", tags=["identidade"], dependencies=[Depends(conferir_origem)])
+
+_ORIGEM = documentar(403, "origem-recusada")
+_SEM_IDENTIDADE = documentar(503, "identidade-nao-configurada", "banco-nao-configurado")
+
+
+def _erros(*itens: dict[int | str, dict[str, object]]) -> dict[int | str, dict[str, object]]:
+    respostas: dict[int | str, dict[str, object]] = {}
+    for item in (_ORIGEM, _SEM_IDENTIDADE, *itens):
+        respostas.update(item)
+    return respostas
+
+
+class Aceito(BaseModel):
+    status: Literal["verifique-o-email"]
+
+
+class Cadastro(BaseModel):
+    email: str = Field(max_length=320)
+    nome: Nome
+    senha: str = Field(max_length=256)
+    data_nascimento: date
+
+
+class TokenEntrada(BaseModel):
+    token: str = Field(min_length=1, max_length=128)
+
+
+class Confirmado(BaseModel):
+    status: Literal["email-confirmado"]
+
+
+class Login(BaseModel):
+    email: str = Field(max_length=320)
+    senha: str = Field(max_length=256)
+
+
+class EtapaLogin(BaseModel):
+    etapa: Literal["configurar_mfa", "verificar_mfa"]
+
+
+class ConfiguracaoMfa(BaseModel):
+    uri: str
+    segredo: str
+
+
+class CodigoMfa(BaseModel):
+    codigo: str = Field(min_length=1, max_length=32)
+
+
+class CodigosRecuperacao(BaseModel):
+    codigos: list[str]
+
+
+class SessaoAberta(BaseModel):
+    status: Literal["autenticado"]
+
+
+class Recuperacao(BaseModel):
+    email: str = Field(max_length=320)
+
+
+class ConcluirRecuperacao(BaseModel):
+    token: str = Field(min_length=1, max_length=128)
+    nova_senha: str = Field(max_length=256)
+
+
+class SenhaRedefinida(BaseModel):
+    status: Literal["senha-redefinida"]
+
+
+class Sessao(BaseModel):
+    id: uuid.UUID
+    criada_em: datetime
+    ultimo_uso_em: datetime
+    expira_em: datetime
+    atual: bool
+
+
+def _agora(request: Request) -> datetime:
+    agora: datetime = request.app.state.relogio()
+    return agora
+
+
+@router.post(
+    "/cadastro",
+    status_code=202,
+    summary="Cria a conta e envia a confirmação por e-mail",
+    responses=_erros(
+        documentar(422, "email-invalido", "senha-fraca", "data-nascimento-invalida", "entrada-invalida"),
+        documentar(403, "menor-requer-responsavel", "origem-recusada"),
+        documentar(429, "muitas-tentativas"),
+    ),
+)
+def cadastro(dados: Cadastro, request: Request, identidade: Servico) -> Aceito:
+    identidade.cadastrar(dados.email, dados.nome, dados.senha, dados.data_nascimento, ip(request))
+    return Aceito(status="verifique-o-email")
+
+
+@router.post(
+    "/email/confirmar",
+    summary="Confirma o e-mail com o token do link",
+    responses=_erros(documentar(400, "token-invalido")),
+)
+def confirmar_email(dados: TokenEntrada, identidade: Servico) -> Confirmado:
+    identidade.confirmar_email(dados.token)
+    return Confirmado(status="email-confirmado")
+
+
+@router.post(
+    "/login",
+    summary="Confere e-mail e senha e abre a pré-sessão do MFA",
+    responses=_erros(
+        documentar(401, "credenciais-invalidas"),
+        documentar(403, "email-nao-confirmado", "conta-suspensa", "origem-recusada"),
+        documentar(429, "muitas-tentativas"),
+    ),
+)
+def login(dados: Login, request: Request, response: Response, identidade: Servico) -> EtapaLogin:
+    resultado = identidade.login(dados.email, dados.senha, ip(request))
+    gravar_cookie(response, resultado.sessao, _agora(request))
+    return EtapaLogin(etapa=resultado.etapa)
+
+
+@router.post(
+    "/mfa/configurar",
+    summary="Gera o segredo TOTP (primeiro login)",
+    responses=_erros(documentar(401, "nao-autenticado", "sessao-expirada"), documentar(409, "mfa-ja-ativo")),
+)
+def mfa_configurar(auth: PreSessao, identidade: Servico) -> ConfiguracaoMfa:
+    uri, segredo = identidade.configurar_mfa(auth)
+    return ConfiguracaoMfa(uri=uri, segredo=segredo)
+
+
+@router.post(
+    "/mfa/ativar",
+    summary="Ativa o MFA com o primeiro código e entrega os códigos de recuperação",
+    responses=_erros(
+        documentar(401, "nao-autenticado", "sessao-expirada", "codigo-mfa-invalido"),
+        documentar(409, "mfa-ja-ativo", "mfa-nao-configurado"),
+        documentar(429, "muitas-tentativas"),
+    ),
+)
+def mfa_ativar(
+    dados: CodigoMfa, auth: PreSessao, request: Request, response: Response, identidade: Servico
+) -> CodigosRecuperacao:
+    sessao, codigos = identidade.ativar_mfa(auth, dados.codigo)
+    gravar_cookie(response, sessao, _agora(request))
+    return CodigosRecuperacao(codigos=codigos)
+
+
+@router.post(
+    "/mfa/verificar",
+    summary="Confere o código TOTP ou um código de recuperação e abre a sessão",
+    responses=_erros(
+        documentar(401, "nao-autenticado", "sessao-expirada", "codigo-mfa-invalido"),
+        documentar(409, "mfa-nao-configurado"),
+        documentar(429, "muitas-tentativas"),
+    ),
+)
+def mfa_verificar(
+    dados: CodigoMfa, auth: PreSessao, request: Request, response: Response, identidade: Servico
+) -> SessaoAberta:
+    gravar_cookie(response, identidade.verificar_mfa(auth, dados.codigo), _agora(request))
+    return SessaoAberta(status="autenticado")
+
+
+@router.post(
+    "/recuperacao",
+    status_code=202,
+    summary="Envia o link de redefinição de senha, se houver conta",
+    responses=_erros(documentar(429, "muitas-tentativas")),
+)
+def recuperacao(dados: Recuperacao, request: Request, identidade: Servico) -> Aceito:
+    identidade.solicitar_recuperacao(dados.email, ip(request))
+    return Aceito(status="verifique-o-email")
+
+
+@router.post(
+    "/recuperacao/concluir",
+    summary="Redefine a senha com o token do link e encerra todas as sessões",
+    responses=_erros(documentar(400, "token-invalido"), documentar(422, "senha-fraca", "entrada-invalida")),
+)
+def recuperacao_concluir(dados: ConcluirRecuperacao, identidade: Servico) -> SenhaRedefinida:
+    identidade.concluir_recuperacao(dados.token, dados.nova_senha)
+    return SenhaRedefinida(status="senha-redefinida")
+
+
+@router.post(
+    "/logout",
+    status_code=204,
+    summary="Encerra a sessão atual",
+    responses=_erros(documentar(401, "nao-autenticado", "sessao-expirada")),
+)
+def logout(auth: QualquerSessao, response: Response, identidade: Servico) -> None:
+    identidade.logout(auth)
+    apagar_cookie(response)
+
+
+@router.get(
+    "/sessoes",
+    summary="Lista as sessões ativas da conta",
+    responses=_erros(documentar(401, "nao-autenticado", "sessao-expirada")),
+)
+def sessoes(auth: Autenticado, identidade: Servico) -> list[Sessao]:
+    return [
+        Sessao(
+            id=s.id,
+            criada_em=s.criada_em,
+            ultimo_uso_em=s.ultimo_uso_em,
+            expira_em=s.expira_em,
+            atual=s.id == auth.sessao.id,
+        )
+        for s in identidade.sessoes(auth)
+    ]
+
+
+@router.delete(
+    "/sessoes/{sessao_id}",
+    status_code=204,
+    summary="Revoga uma sessão da própria conta",
+    responses=_erros(documentar(401, "nao-autenticado", "sessao-expirada"), documentar(404, "sessao-nao-encontrada")),
+)
+def revogar_sessao(sessao_id: uuid.UUID, auth: Autenticado, identidade: Servico) -> None:
+    identidade.revogar(auth, sessao_id)

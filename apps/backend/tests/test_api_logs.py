@@ -54,7 +54,8 @@ def test_cabecalhos_comuns() -> None:
         ok = client.get("/api/v1/health")
         erro = client.get("/api/v1/ready")
     assert ok.headers["x-content-type-options"] == "nosniff"
-    assert "cache-control" not in ok.headers
+    # Desde a F06-03 toda resposta leva no-store: as de identidade têm segredos.
+    assert ok.headers["cache-control"] == "no-store"
     assert erro.headers["x-content-type-options"] == "nosniff"
     assert erro.headers["cache-control"] == "no-store"
     assert ok.headers["x-request-id"] != erro.headers["x-request-id"]

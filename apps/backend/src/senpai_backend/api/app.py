@@ -9,12 +9,14 @@ Subir localmente: `uvicorn senpai_backend.api.app:create_app --factory --no-acce
 - **Telemetria:** a do FastAPI (OpenTelemetry) fica desligada. Ela registraria mensagens de exceção e stack
   traces, que podem conter dados.
 - **Banco:** o engine é criado sem conectar e descartado no fim do processo.
+- **Identidade** (F06-03, #108): rotas `/api/v1/auth` e `/api/v1/me`; o e-mail local é criado aqui, se configurado.
 """
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
+from datetime import UTC, datetime
 from importlib.metadata import version
 from typing import Any
 
@@ -27,8 +29,9 @@ from pydantic.json_schema import models_json_schema
 
 from senpai_backend.api import erros, logs
 from senpai_backend.api.config import PREFIXO, Configuracao, carregar
-from senpai_backend.api.rotas import sistema
+from senpai_backend.api.rotas import auth, perfil, sistema
 from senpai_backend.db import create_db_engine
+from senpai_backend.identidade.email import EmailEmPasta
 
 TITULO = "SenpAI API"
 DESCRICAO = "API do SenpAI. Erros no formato RFC 9457 (`application/problem+json`), com `codigo` estável."
@@ -74,8 +77,12 @@ def _openapi(app: FastAPI) -> dict[str, Any]:
     return app.openapi_schema
 
 
-def create_app(config: Configuracao | None = None) -> FastAPI:
-    """Cria a aplicação. Sem `config`, lê as variáveis de ambiente."""
+def _agora() -> datetime:
+    return datetime.now(UTC)
+
+
+def create_app(config: Configuracao | None = None, relogio: Callable[[], datetime] | None = None) -> FastAPI:
+    """Cria a aplicação. Sem `config`, lê as variáveis de ambiente. `relogio` só muda nos testes."""
     config = carregar() if config is None else config
     logs.configurar()
     app = FastAPI(
@@ -91,8 +98,13 @@ def create_app(config: Configuracao | None = None) -> FastAPI:
     )
     app.state.engine = None if config.database_url is None else create_db_engine(config.database_url)
     app.state.revisoes = revisoes_esperadas()
+    app.state.config = config
+    app.state.relogio = _agora if relogio is None else relogio
+    app.state.email = None if config.identidade is None else EmailEmPasta(config.identidade.email_dir)
     erros.registrar(app)
     app.add_middleware(logs.MiddlewareRequisicao)
     app.include_router(sistema.router)
+    app.include_router(auth.router)
+    app.include_router(perfil.router)
     app.openapi = lambda: _openapi(app)  # type: ignore[method-assign]
     return app

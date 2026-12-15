@@ -16,7 +16,7 @@ py -3.11 -m venv .venv-baseline
 .venv-baseline\Scripts\python.exe -m pip install -e packages\kendo-rules -e packages\schemas -e services\ai-engine -e services\video-engine -e apps\backend
 ```
 
-- O arquivo `requirements/baseline-py311-win-cu126.txt` fixa versão e hash SHA-256 de todos os pacotes. São 126 pacotes, idênticos ao ambiente que passou nos testes. Na F05-02 (#88) entraram SQLAlchemy, Alembic, Mako, psycopg e psycopg-binary; na F06-02 (#106), FastAPI, Pydantic, pydantic-core, annotated-types, typing-inspection, annotated-doc e opentelemetry-api. Nenhum pacote existente mudou de versão.
+- O arquivo `requirements/baseline-py311-win-cu126.txt` fixa versão e hash SHA-256 de todos os pacotes. São 129 pacotes, idênticos ao ambiente que passou nos testes. Na F05-02 (#88) entraram SQLAlchemy, Alembic, Mako, psycopg e psycopg-binary; na F06-02 (#106), FastAPI, Pydantic, pydantic-core, annotated-types, typing-inspection, annotated-doc e opentelemetry-api; na F06-03 (#108), argon2-cffi, argon2-cffi-bindings e pyotp. Nenhum pacote existente mudou de versão.
 - Para regenerar o lockfile depois de uma mudança aprovada de dependência:
   ```
   uv pip freeze --python .venv-baseline\Scripts\python.exe | findstr /v /b "-e pip== senpai-" > freeze.txt
@@ -219,6 +219,7 @@ O modelo é o `.env.example`, na raiz, e as regras estão no ADR 0007.
   - `SENPAI_DB_PASSWORD` e `SENPAI_DB_PORT`: lidas pelo Compose, no `.env` local;
   - `SENPAI_DATABASE_URL`: lida pelo backend, pela API e pelo Alembic, no ambiente do processo; só `postgresql+psycopg://`. No Compose, a da API é montada a partir da senha;
   - `SENPAI_API_PORT` (F06-02, #106): porta da API no `127.0.0.1`, lida pelo Compose; padrão 8000;
+  - identidade (F06-03, #108): `SENPAI_CHAVE_SEGREDOS`, `SENPAI_EMAIL_DIR`, `SENPAI_API_ORIGENS`, `SENPAI_APP_URL`, `SENPAI_IDADE_MINIMA`, `SENPAI_SESSAO_INATIVIDADE_MIN` e `SENPAI_SESSAO_MAXIMA_H` (seção 14);
   - `SENPAI_BUILD_CA_FILE` (#106): opcional, só no build das imagens; caminho no Ubuntu de um PEM com a CA do antivírus (seção 7);
   - `SENPAI_REQUIRE_POSTGRES=1`: só no CI, faz os testes `postgres` falharem em vez de se pular.
 - **Variáveis removidas:** as do modelo (`SENPAI_MODEL_MANIFEST`, `YOLO_CONFIG_DIR` e `YOLO_OFFLINE`) saíram da imagem com a inferência (#83).
@@ -376,3 +377,29 @@ FastAPI no uvicorn (F06-02, #106; decisões O1 a O4 em [F06-backend-apis.md](F06
 
 - **Licenças:** FastAPI, Pydantic, pydantic-core, annotated-types, typing-inspection e annotated-doc (MIT); opentelemetry-api (Apache-2.0); Starlette, uvicorn e httpx (BSD-3-Clause; já estavam no ambiente).
 - **Versão do FastAPI (O1):** 0.163.2, a mais nova compatível com o Starlette 0.52.1 que o Streamlit do legado fixa. Atualizar quando o ambiente do backend se separar do ambiente do legado.
+
+### Identidade (F06-03)
+
+Decisões P1 a P8 em [F06-backend-apis.md](F06-backend-apis.md). Rotas em `/api/v1/auth` e `/api/v1/me`.
+
+1. **Configurar** (`.env` local; o Compose repassa ao `senpai_api`):
+   - `SENPAI_CHAVE_SEGREDOS`: 32 bytes aleatórios em base64 (comando no `.env.example`). Sem ela, as rotas de identidade respondem 503 (`identidade-nao-configurada`).
+   - `SENPAI_EMAIL_DIR`: pasta dos e-mails, fora do repositório, no caminho do Ubuntu (`/mnt/d/...`). Vazia: o Compose usa o volume `senpai-emails`.
+   - `SENPAI_API_ORIGENS`: origens aceitas, como `http://127.0.0.1:8000`. Métodos que alteram estado recusam outro `Origin` (`origem-recusada`); com o cookie de sessão, o `Origin` é obrigatório.
+   - `SENPAI_APP_URL`: endereço dos links dos e-mails. Opcionais: `SENPAI_IDADE_MINIMA` (18), `SENPAI_SESSAO_INATIVIDADE_MIN` (60) e `SENPAI_SESSAO_MAXIMA_H` (12).
+2. **Fluxo:**
+   1. `POST /auth/cadastro` (e-mail, nome, senha, data de nascimento) responde 202 com ou sem conta e grava um `.eml` em `SENPAI_EMAIL_DIR`.
+   2. `POST /auth/email/confirmar` com o `token` do link.
+   3. `POST /auth/login` abre uma pré-sessão de 5 minutos e diz a etapa: `configurar_mfa` (primeira vez) ou `verificar_mfa`.
+   4. Primeira vez: `POST /auth/mfa/configurar` devolve o URI `otpauth://` (para o QR) e o segredo; `POST /auth/mfa/ativar` com o código do app devolve 10 códigos de recuperação, mostrados uma única vez.
+   5. Nas seguintes: `POST /auth/mfa/verificar` com o código do app ou um código de recuperação.
+   6. `GET /me`, `PATCH /me`, `GET /auth/sessoes`, `DELETE /auth/sessoes/{id}`, `POST /auth/logout`.
+   7. Senha esquecida: `POST /auth/recuperacao` (202 sempre) e `POST /auth/recuperacao/concluir` com o token e a senha nova; todas as sessões são encerradas, e o MFA continua valendo.
+3. **Cookie:** `senpai_sessao`, HttpOnly, Secure, SameSite=Strict, `Path=/api`. Os navegadores aceitam Secure em `http://127.0.0.1` e `http://localhost`; fora deles, só com HTTPS. Clientes como o `httpx` não devolvem cookie Secure por http: repasse o cabeçalho `Cookie` à mão.
+4. **Limites:** 5 falhas por conta (senha ou MFA) e 20 falhas de login por IP em 15 minutos; 10 cadastros ou recuperações por IP em 15 minutos; 5 códigos por pré-sessão. Ao estourar, 429 com `Retry-After`.
+5. **Menores:** abaixo de `SENPAI_IDADE_MINIMA`, o cadastro é recusado (`menor-requer-responsavel`) sem gravar nada, até o fluxo do responsável (F06-07).
+6. **Cuidados:**
+   - **Chave:** perder a `SENPAI_CHAVE_SEGREDOS` torna o MFA de todas as contas ilegível; guarde-a junto com o backup do banco (seção 13, item 7). Trocar a chave tem o mesmo efeito; a rotação fica para a F12.
+   - **E-mails:** os `.eml` têm links válidos (confirmação por 24 h, recuperação por 30 min). A pasta fica fora do Git; apague as mensagens antigas.
+   - **Respostas:** todas saem com `Cache-Control: no-store`.
+- **Licenças:** argon2-cffi e argon2-cffi-bindings (MIT), pyotp (MIT), cryptography (Apache-2.0 ou BSD-3-Clause), cffi (MIT-0) e pycparser (BSD-3-Clause).

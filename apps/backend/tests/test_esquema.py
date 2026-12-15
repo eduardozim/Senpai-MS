@@ -43,6 +43,9 @@ APP_TABLES = {
     "revisao",
     "auditoria",
 }
+# Identidade (F06-03, #108): da conta, não de um dojo; ficam fora da regra do `dojo_id`.
+IDENTITY_TABLES = {"credencial", "codigo_recuperacao", "sessao_usuario", "token_uso_unico", "limite_tentativa"}
+APP_TABLES |= IDENTITY_TABLES
 LEGADO_TABLES = {
     "lote_importacao",
     "registro_legado",
@@ -98,7 +101,9 @@ def _dojo(conn: Connection) -> uuid.UUID:
 
 def _usuario(conn: Connection, email: str = "teste@example.invalid") -> uuid.UUID:
     return _one(  # type: ignore[no-any-return]
-        conn, "INSERT INTO app.usuario (email, nome) VALUES (:e, 'Pessoa de teste') RETURNING id", e=email
+        conn,
+        "INSERT INTO app.usuario (email, nome, data_nascimento) VALUES (:e, 'Pessoa de teste', '1990-01-01') RETURNING id",
+        e=email,
     )
 
 
@@ -211,7 +216,7 @@ def test_dates_always_with_time_zone(conn: Connection) -> None:
 
 def test_tenant_column_is_required(engine: Engine) -> None:
     insp = inspect(engine)
-    for table in APP_TABLES - {"dojo", "usuario", "perfil_regra_versao"}:
+    for table in APP_TABLES - IDENTITY_TABLES - {"dojo", "usuario", "perfil_regra_versao"}:
         columns = {col["name"]: col for col in insp.get_columns(table, schema="app")}
         assert "dojo_id" in columns, table
         # Só a auditoria aceita dojo nulo: operações administrativas fora de um dojo.
@@ -249,7 +254,11 @@ def test_dojo_checks(conn: Connection) -> None:
 
 def test_user_and_link_checks(conn: Connection) -> None:
     dojo, user = _dojo(conn), _usuario(conn)
-    _rejects(conn, "INSERT INTO app.usuario (email, nome) VALUES ('teste@example.invalid', 'y')", "uq_usuario_email")
+    novo = "INSERT INTO app.usuario (email, nome, data_nascimento, situacao) VALUES (:e, 'y', '1990-01-01', :s)"
+    _rejects(conn, novo, "uq_usuario_email", e="teste@example.invalid", s="ativa")
+    _rejects(conn, novo, "ck_usuario_email_minusculo", e="Outra@example.invalid", s="ativa")
+    _rejects(conn, novo, "ck_usuario_situacao", e="outra@example.invalid", s="bloqueada")
+    _rejects(conn, "INSERT INTO app.usuario (email, nome) VALUES ('sem-data@example.invalid', 'y')", "data_nascimento")
     sql = "INSERT INTO app.vinculo_dojo (usuario_id, dojo_id, papel, situacao) VALUES (:u, :d, :p, :s)"
     _rejects(conn, sql, "ck_vinculo_dojo_papel", u=user, d=dojo, p="aluno", s="ativo")
     _rejects(conn, sql, "ck_vinculo_dojo_situacao", u=user, d=dojo, p="kendoca", s="suspenso")

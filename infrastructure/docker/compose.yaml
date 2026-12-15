@@ -42,7 +42,9 @@ services:
 
   # API do backend (F06-02, #106): FastAPI no uvicorn, imagem própria (decisão O3). Só local: porta em 127.0.0.1.
   # A URL do banco é montada com a senha do .env (ADR 0007), que por isso só pode ter letras, dígitos e - _ . ~
-  # Até a F06-04 a API usa o banco só no /ready, com o usuário dono do banco (decisão O4).
+  # Até a F06-04 a API usa o usuário dono do banco (decisão O4).
+  # Identidade (F06-03, #108): liga com SENPAI_CHAVE_SEGREDOS. Os e-mails locais vão para /emails: a pasta
+  # SENPAI_EMAIL_DIR do Ubuntu, fora do repositório, ou o volume senpai-emails se ela não estiver definida.
   api:
     profiles: [core, full]
     container_name: senpai_api
@@ -53,6 +55,15 @@ services:
       secrets: [ca_local]
     environment:
       SENPAI_DATABASE_URL: postgresql+psycopg://senpai:${SENPAI_DB_PASSWORD:-}@postgres:5432/senpai_db
+      SENPAI_CHAVE_SEGREDOS: ${SENPAI_CHAVE_SEGREDOS:-}
+      SENPAI_EMAIL_DIR: /emails
+      SENPAI_API_ORIGENS: ${SENPAI_API_ORIGENS:-}
+      SENPAI_APP_URL: ${SENPAI_APP_URL:-}
+      SENPAI_IDADE_MINIMA: ${SENPAI_IDADE_MINIMA:-}
+      SENPAI_SESSAO_INATIVIDADE_MIN: ${SENPAI_SESSAO_INATIVIDADE_MIN:-}
+      SENPAI_SESSAO_MAXIMA_H: ${SENPAI_SESSAO_MAXIMA_H:-}
+    volumes:
+      - ${SENPAI_EMAIL_DIR:-senpai-emails}:/emails
     ports:
       - "127.0.0.1:${SENPAI_API_PORT:-8000}:8000"
     depends_on:
@@ -90,6 +101,9 @@ services:
 volumes:
   pgdata:
     name: senpai-pgdata
+  # E-mails locais da API quando SENPAI_EMAIL_DIR não está definida (F06-03, #108). Têm links com tokens.
+  senpai-emails:
+    name: senpai-emails
 
 # Só para o build: CA opcional de um antivírus que inspeciona o HTTPS (#106; docs/SETUP.md, seção 7).
 # Sem SENPAI_BUILD_CA_FILE, o segredo fica vazio e o build segue igual ao do CI.

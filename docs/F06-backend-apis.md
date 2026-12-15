@@ -49,8 +49,8 @@
 | Etapa | Conteúdo | Situação |
 |---|---|---|
 | F06-01 | Este plano: decisões N1 a N10, mapa de endpoints e matriz de permissões | incorporada (#104, PR #105) |
-| F06-02 | Esqueleto da API: app, configuração, `/health` e `/ready`, erros RFC 9457, logs sanitizados, OpenAPI conferido no CI, serviço `senpai_api` | em revisão (#106); decisões O1 a O4 abaixo |
-| F06-03 | Identidade: cadastro, confirmação de e-mail, login, MFA, sessões, recuperação e e-mail local | proposta pendente |
+| F06-02 | Esqueleto da API: app, configuração, `/health` e `/ready`, erros RFC 9457, logs sanitizados, OpenAPI conferido no CI, serviço `senpai_api` | incorporada (#106, PR #107); decisões O1 a O4 abaixo |
+| F06-03 | Identidade: cadastro, confirmação de e-mail, login, MFA, sessões, recuperação e e-mail local | em revisão (#108); decisões P1 a P8 abaixo |
 | F06-04 | Dojos, convites, vínculos e papéis; usuário de banco da aplicação; RLS; testes de isolamento entre dois dojos | proposta pendente |
 | F06-05 | Armazenamento de objetos e URLs temporárias; vídeos e keypoints | proposta pendente |
 | F06-06 | Fila, tarefas e WebSocket; sessões, análises (regras no servidor), eventos, revisão e histórico | proposta pendente |
@@ -76,6 +76,28 @@ Cada etapa tem proposta, aprovação e PR próprios. O isolamento entre dojos (F
 - **Achado do build:** o Norton intercepta o HTTPS da VM do Docker Desktop. Decisão do responsável (2026-12-15): segredo opcional `ca_local` do BuildKit, nos Dockerfiles da API e do motor, com a CA do antivírus. A verificação continua ligada e a CA não fica na imagem (SETUP, seção 7).
 
 **Pendente:** a documentação em `/api/v1/docs` baixa o Swagger UI de um CDN; decidir na F06-08 se ela fica desligada fora do desenvolvimento. O `opentelemetry-api` entra como dependência do FastAPI, sem uso.
+
+### F06-03: decisões do responsável (2026-12-15)
+
+| # | Decisão |
+|---|---|
+| P1 | **Bibliotecas:** `argon2-cffi` 25.1.0 (argon2id, perfil da RFC 9106 para pouca memória: 64 MiB, 3 iterações, 4 threads), `pyotp` 2.12.5 (TOTP, conferido com os vetores da RFC 6238) e `cryptography` 51.0.1 (já no ambiente; AES-GCM e HKDF). Licenças MIT e Apache-2.0/BSD-3 |
+| P2 | **Modelo:** `usuario` ganha data de nascimento, situação, confirmação de e-mail e `atualizado_em`, e o e-mail fica em minúsculas. Tabelas novas: `credencial` (senha e MFA, separados do perfil), `codigo_recuperacao`, `sessao_usuario`, `token_uso_unico` e `limite_tentativa`. Só hashes; o segredo do MFA, cifrado |
+| P3 | **Login e sessões:** senha → pré-sessão de 5 min, só para o MFA → sessão completa, com token novo. MFA obrigatório, configurado no primeiro login, com 10 códigos de recuperação. Cookie `senpai_sessao` HttpOnly, Secure, SameSite=Strict, `Path=/api`. Sessão: 1 h sem uso ou 12 h no total. Recuperar a senha revoga todas. TOTP de 30 s, 6 dígitos e SHA-1, ±1 passo, sem reuso |
+| P4 | **Enumeração e força bruta:** cadastro e recuperação respondem 202 com ou sem conta; login com erro genérico e tempo igual. Limites: 5 falhas por conta (senha ou MFA), 20 por IP, 10 e-mails por IP, em 15 min; 5 códigos por pré-sessão. O IP só entra como HMAC |
+| P5 | **CSRF:** SameSite=Strict e `Origin` conferido contra `SENPAI_API_ORIGENS` nos métodos que alteram estado; obrigatório com o cookie |
+| P6 | **E-mail local:** interface `EnviadorEmail`; `EmailEmPasta` grava `.eml` em `SENPAI_EMAIL_DIR`, recusada dentro de um repositório Git. Links de confirmação por 24 h e de recuperação por 30 min, uso único |
+| P7 | **Menores:** abaixo de `SENPAI_IDADE_MINIMA` (18), o cadastro é recusado sem gravar nada, até o fluxo do responsável (F06-07) |
+| P8 | **Chave:** `SENPAI_CHAVE_SEGREDOS` (32 bytes, base64), com subchaves por HKDF para o AES-GCM do MFA e o HMAC. Sem ela, 503 `identidade-nao-configurada`. Rotação na F12 |
+
+**Feito na F06-03** (observado; como usar: [SETUP.md](SETUP.md), seção 14):
+- Pacote `senpai_backend.identidade` (domínio, sem FastAPI) e rotas `api/rotas/auth.py` e `api/rotas/perfil.py`: 11 rotas de identidade e `GET`/`PATCH /me`.
+- Revisão `087507b56aad`, aplicada no `senpai_db` em 2026-12-15 sem mexer no legado (6.255 registros) nem na auditoria anterior.
+- Auditoria de cada evento (cadastro, confirmação, login aceito e recusado, MFA ativado e recusado, código de recuperação usado, recuperação, senha redefinida, logout, sessão revogada e perfil alterado), só com o ID do usuário.
+- Toda resposta da API passa a sair com `Cache-Control: no-store`.
+- As tabelas de identidade ficam fora da regra do `dojo_id`: são da conta.
+
+**Pendente:** lista de senhas vazadas (F06-08); troca de e-mail; reconfigurar o MFA com a sessão completa; rotação da chave (F12); provedor de e-mail real (F12).
 
 ## Papéis
 

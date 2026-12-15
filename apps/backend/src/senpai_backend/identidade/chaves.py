@@ -1,0 +1,57 @@
+"""Chaves derivadas da `SENPAI_CHAVE_SEGREDOS` (decisão P8; F06-03, #108).
+
+Uma chave mestra de 32 bytes, em base64. Por HKDF-SHA256 saem:
+- a chave AES-256-GCM do segredo do MFA; o ID do usuário entra como dado associado, e um segredo copiado para outra
+  conta não decifra;
+- a chave HMAC-SHA256 dos IPs e dos códigos de recuperação.
+
+Perder a chave mestra torna os segredos de MFA ilegíveis: guarde-a com o backup do banco (docs/SETUP.md, seção 14).
+"""
+
+from __future__ import annotations
+
+import base64
+import binascii
+import hashlib
+import hmac
+import os
+
+from cryptography.hazmat.primitives import hashes
+from cryptography.hazmat.primitives.ciphers.aead import AESGCM
+from cryptography.hazmat.primitives.kdf.hkdf import HKDF
+
+from senpai_backend.identidade.erros import ConfigIdentidadeError
+
+CHAVE_ENV = "SENPAI_CHAVE_SEGREDOS"
+TAMANHO = 32
+_NONCE = 12
+
+
+def _derivar(mestra: bytes, finalidade: bytes) -> bytes:
+    return HKDF(algorithm=hashes.SHA256(), length=TAMANHO, salt=None, info=finalidade).derive(mestra)
+
+
+class Chaves:
+    def __init__(self, mestra: bytes) -> None:
+        if len(mestra) != TAMANHO:
+            raise ConfigIdentidadeError(f"{CHAVE_ENV} precisa ter {TAMANHO} bytes")
+        self._aes = AESGCM(_derivar(mestra, b"senpai/mfa/v1"))
+        self._hmac = _derivar(mestra, b"senpai/hmac/v1")
+
+    @classmethod
+    def de_base64(cls, texto: str) -> Chaves:
+        try:
+            mestra = base64.b64decode(texto.strip(), validate=True)
+        except (binascii.Error, ValueError):
+            raise ConfigIdentidadeError(f"{CHAVE_ENV} não é base64 válido") from None
+        return cls(mestra)
+
+    def cifrar(self, dado: bytes, contexto: bytes) -> bytes:
+        nonce = os.urandom(_NONCE)
+        return nonce + self._aes.encrypt(nonce, dado, contexto)
+
+    def decifrar(self, blob: bytes, contexto: bytes) -> bytes:
+        return self._aes.decrypt(blob[:_NONCE], blob[_NONCE:], contexto)
+
+    def hmac(self, valor: str) -> str:
+        return hmac.new(self._hmac, valor.encode("utf-8"), hashlib.sha256).hexdigest()
