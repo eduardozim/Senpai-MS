@@ -1,7 +1,7 @@
 # F05: ERD inicial
 
 - **Etapa:** F05-01 (#86), dentro da #85.
-- **Situação:** implementado na F05-03 (#90), revisão `d47c711ce662` do Alembic. A fonte da verdade são os modelos em `apps/backend/src/senpai_backend/models/` e a revisão; este documento os resume.
+- **Situação:** implementado na F05-03 (#90), revisão `d47c711ce662` do Alembic; a identidade entrou na F06-03 (#108), revisão `087507b56aad` (seção 1a). A fonte da verdade são os modelos em `apps/backend/src/senpai_backend/models/` e a revisão; este documento os resume.
 - **Decisões aplicadas:** G1 a G7 e I1 a I6, em [F05-banco-migracao.md](F05-banco-migracao.md).
 - **Schemas** (I1): `app` para o domínio e `legado` para a importação.
 
@@ -45,10 +45,14 @@ erDiagram
     }
     USUARIO {
         uuid id PK
-        text email "único; F06 define identidade e MFA"
+        text email "único, em minúsculas"
         text nome
         text graduacao
+        date data_nascimento "F06-03"
+        text situacao "pendente_email | ativa | suspensa (F06-03)"
+        timestamptz email_confirmado_em "F06-03"
         timestamptz criado_em
+        timestamptz atualizado_em "F06-03"
     }
     VINCULO_DOJO {
         uuid id PK
@@ -163,7 +167,59 @@ erDiagram
 - **Revisões humanas:** preservam a avaliação original (PR-04): a revisão é uma linha nova, e a `avaliacao` não aceita `UPDATE` (trigger, I4).
 - **Auditoria:** só inserção; `UPDATE`, `DELETE` e `TRUNCATE` são recusados (I4).
 - **Reprocessamento:** cria outra `ANALISE` que aponta para a anterior (`substitui_id`), sem sobrescrever (PR-07).
-- **Fora da F05:** as sessões de login (sessões revogáveis do PR-04) dependem do provedor de identidade e entram na F06.
+- **Fora da F05:** as sessões de login (sessões revogáveis do PR-04) entraram na F06-03 (seção 1a).
+
+## 1a. Identidade (F06-03)
+
+Revisão `087507b56aad` (#108; decisões N1 e P2 em [F06-backend-apis.md](F06-backend-apis.md)). As tabelas são da conta, não de um dojo: não têm `dojo_id`.
+
+```mermaid
+erDiagram
+    USUARIO ||--|| CREDENCIAL : tem
+    USUARIO ||--o{ CODIGO_RECUPERACAO : tem
+    USUARIO ||--o{ SESSAO_USUARIO : abre
+    USUARIO ||--o{ TOKEN_USO_UNICO : recebe
+
+    CREDENCIAL {
+        uuid usuario_id PK
+        text senha_hash "argon2id"
+        timestamptz senha_alterada_em
+        bytea mfa_segredo_cifrado "AES-GCM; nulo até configurar"
+        timestamptz mfa_ativado_em
+        bigint mfa_ultimo_passo "TOTP: o mesmo passo não vale duas vezes"
+    }
+    CODIGO_RECUPERACAO {
+        uuid id PK
+        uuid usuario_id FK
+        text codigo_hmac "HMAC-SHA256"
+        timestamptz usado_em
+    }
+    SESSAO_USUARIO {
+        uuid id PK
+        uuid usuario_id FK
+        text token_sha256 "único"
+        text estado "pendente_mfa | ativa"
+        int tentativas_mfa
+        timestamptz ultimo_uso_em
+        timestamptz expira_em
+        timestamptz revogada_em
+    }
+    TOKEN_USO_UNICO {
+        uuid id PK
+        uuid usuario_id FK
+        text finalidade "confirmacao_email | recuperacao"
+        text token_sha256 "único"
+        timestamptz expira_em
+        timestamptz usado_em
+    }
+    LIMITE_TENTATIVA {
+        text chave PK "conta:<uuid> ou ip-*:<hmac>"
+        timestamptz janela_inicio
+        int contagem
+    }
+```
+
+- **Sem segredo em claro:** o banco guarda hashes dos tokens e códigos, o hash argon2id da senha e o segredo do MFA cifrado. O IP só entra como HMAC.
 
 ## 2. Importação do legado
 

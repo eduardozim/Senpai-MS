@@ -6,7 +6,8 @@ Nunca registra query string, cabeçalhos, cookies, corpo nem a mensagem da exce�
 
 O middleware também:
 - gera o ID da requisição e o devolve em `X-Request-ID`;
-- põe `X-Content-Type-Options: nosniff` em toda resposta e `Cache-Control: no-store` nas de erro;
+- põe `X-Content-Type-Options: nosniff` e `Cache-Control: no-store` em toda resposta (desde a F06-03, as de
+  identidade levam segredos);
 - transforma uma exceção não tratada no problema genérico `erro-interno` (500).
 
 O log de acesso do uvicorn repete o caminho com a query string; por isso a imagem o desliga (`--no-access-log`).
@@ -73,8 +74,7 @@ class MiddlewareRequisicao:
                 headers = MutableHeaders(scope=message)
                 headers["X-Request-ID"] = request_id
                 headers["X-Content-Type-Options"] = "nosniff"
-                if status >= 400:
-                    headers["Cache-Control"] = "no-store"
+                headers["Cache-Control"] = "no-store"
             await send(message)
 
         try:

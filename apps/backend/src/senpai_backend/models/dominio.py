@@ -3,7 +3,7 @@
 - **Tenant:** toda tabela com dado de dojo tem `dojo_id` obrigatório. O RLS entra na F06 (decisão I5).
 - **Revisões humanas** são linhas novas: `avaliacao` não aceita `UPDATE` (trigger da migração; PR-04).
 - **Reprocessamento** cria outra `analise` com `substitui_id`, sem sobrescrever (PR-07).
-- **Identidade:** `usuario` é mínimo; a F06 completa com o provedor de identidade, por migrações novas.
+- **Identidade:** `usuario` guarda o perfil; senha, MFA e sessões ficam em `models/identidade.py` (F06-03, #108).
 """
 
 from __future__ import annotations
@@ -47,6 +47,8 @@ EVALUATION_SCHEMAS = ("strike-evaluation.v2",)
 FEATURE_ENVELOPES = ("feature-envelope.v1",)
 VERDICTS = ("VALIDO", "INVALIDO", "INCONCLUSIVO")
 CONSENT_PURPOSES = ("servico", "treino")
+# pendente_email: cadastrada, sem confirmar o e-mail. suspensa: bloqueada pela administração (F06-04).
+USER_STATES = ("pendente_email", "ativa", "suspensa")
 
 _APP = {"schema": SCHEMA_APP}
 
@@ -73,14 +75,26 @@ class Dojo(Base):
 
 
 class Usuario(Base):
+    """Perfil da conta. O e-mail fica em minúsculas, como o cadastro o normaliza (F06-03, #108)."""
+
     __tablename__ = "usuario"
-    __table_args__ = (UniqueConstraint("email"), _APP)
+    __table_args__ = (
+        UniqueConstraint("email"),
+        CheckConstraint("email = lower(email)", name="email_minusculo"),
+        one_of("situacao", USER_STATES, "situacao"),
+        _APP,
+    )
 
     id: Mapped[uuid.UUID] = uuid_pk()
     email: Mapped[str] = mapped_column(Text, nullable=False)
     nome: Mapped[str] = mapped_column(Text, nullable=False)
     graduacao: Mapped[str | None] = mapped_column(Text)
+    # Exigida no cadastro (decisão N8): menores só com o responsável (F06-07).
+    data_nascimento: Mapped[date] = mapped_column(Date, nullable=False)
+    situacao: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'pendente_email'"))
+    email_confirmado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     criado_em: Mapped[datetime] = created_at()
+    atualizado_em: Mapped[datetime] = created_at()
 
 
 class VinculoDojo(Base):

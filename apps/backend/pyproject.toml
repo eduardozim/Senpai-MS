@@ -10,6 +10,7 @@ requires-python = ">=3.11"
 # Versões presas nos lockfiles (requirements/). psycopg 3 é LGPL-3.0, usado sem modificação (decisão H1, #88).
 # tzdata: o Windows não traz a base de fusos que o zoneinfo usa (America/Sao_Paulo, L4; F05-04, #94).
 # FastAPI e uvicorn (F06-02, #106, decisão O1): versões compatíveis com o starlette e o uvicorn que o legado prende.
+# Identidade (F06-03, #108, decisão P1): argon2id, TOTP e AES-GCM/HKDF.
 dependencies = [
     "sqlalchemy>=2.1",
     "alembic>=1.20",
@@ -17,6 +18,9 @@ dependencies = [
     "tzdata>=2024.1; sys_platform == 'win32'",
     "fastapi>=0.163",
     "uvicorn>=0.56",
+    "argon2-cffi>=25.1",
+    "pyotp>=2.12",
+    "cryptography>=51",
 ]
 
 [project.optional-dependencies]

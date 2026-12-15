@@ -37,7 +37,8 @@ def test_arquivo_padrao(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys:
 
 def test_contrato_so_tem_rotas_da_v1() -> None:
     documento = json.loads(contrato.gerar())
-    assert set(documento["paths"]) == {"/api/v1/health", "/api/v1/ready"}
+    assert all(caminho.startswith("/api/v1/") for caminho in documento["paths"])
+    assert {"/api/v1/health", "/api/v1/ready", "/api/v1/auth/login", "/api/v1/me"} <= set(documento["paths"])
     ready = documento["paths"]["/api/v1/ready"]["get"]["responses"]["503"]
     assert ready["content"]["application/problem+json"]["schema"] == {"$ref": "#/components/schemas/Problema"}
     problema = documento["components"]["schemas"]["Problema"]

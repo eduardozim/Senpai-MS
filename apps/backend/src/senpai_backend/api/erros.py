@@ -17,6 +17,8 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from senpai_backend.identidade.erros import ErroIdentidade
+
 MEDIA_TYPE = "application/problem+json"
 
 TITULOS: dict[str, str] = {
@@ -28,6 +30,24 @@ TITULOS: dict[str, str] = {
     "banco-indisponivel": "Banco de dados indisponível",
     "esquema-desatualizado": "Esquema do banco fora da revisão esperada",
     "erro-http": "Erro na requisição",
+    "identidade-nao-configurada": "Identidade não configurada",
+    "origem-recusada": "Origem da requisição recusada",
+    # Identidade (F06-03, #108): os status estão em senpai_backend.identidade.erros.
+    "email-invalido": "E-mail inválido",
+    "senha-fraca": "Senha fora da política",
+    "data-nascimento-invalida": "Data de nascimento inválida",
+    "menor-requer-responsavel": "Cadastro de menor exige o responsável",
+    "token-invalido": "Link inválido, usado ou expirado",
+    "credenciais-invalidas": "E-mail ou senha incorretos",
+    "email-nao-confirmado": "E-mail ainda não confirmado",
+    "conta-suspensa": "Conta suspensa",
+    "nao-autenticado": "Autenticação necessária",
+    "sessao-expirada": "Sessão expirada",
+    "codigo-mfa-invalido": "Código de verificação incorreto",
+    "mfa-ja-ativo": "MFA já ativado",
+    "mfa-nao-configurado": "MFA não configurado",
+    "sessao-nao-encontrada": "Sessão não encontrada",
+    "muitas-tentativas": "Muitas tentativas; aguarde",
 }
 
 _POR_STATUS = {404: "nao-encontrado", 405: "metodo-nao-permitido"}
@@ -95,6 +115,12 @@ async def _problema(request: Request, exc: Exception) -> JSONResponse:
     return resposta(exc.status, exc.codigo, _request_id(request))
 
 
+async def _identidade(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, ErroIdentidade)
+    headers = None if exc.retry_apos is None else {"Retry-After": str(exc.retry_apos)}
+    return resposta(exc.status, exc.codigo, _request_id(request), headers=headers)
+
+
 async def _http(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, StarletteHTTPException)
     codigo = _POR_STATUS.get(exc.status_code, "erro-http")
@@ -110,5 +136,6 @@ async def _validacao(request: Request, exc: Exception) -> JSONResponse:
 def registrar(app: FastAPI) -> None:
     """Instala os tratadores de erro e o esquema `Problema` no OpenAPI."""
     app.add_exception_handler(ProblemaHTTP, _problema)
+    app.add_exception_handler(ErroIdentidade, _identidade)
     app.add_exception_handler(StarletteHTTPException, _http)
     app.add_exception_handler(RequestValidationError, _validacao)

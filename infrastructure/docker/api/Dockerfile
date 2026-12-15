@@ -38,7 +38,9 @@ COPY apps/backend/src apps/backend/src
 RUN pip install --no-deps --no-build-isolation ./apps/backend \
     && rm -rf /app/apps
 
-RUN useradd --create-home --uid 1000 senpai
+# /emails: pasta dos e-mails locais (F06-03, #108), montada pelo Compose; o volume nomeado herda o dono.
+RUN useradd --create-home --uid 1000 senpai \
+    && mkdir /emails && chown senpai:senpai /emails
 USER senpai
 
 EXPOSE 8000
