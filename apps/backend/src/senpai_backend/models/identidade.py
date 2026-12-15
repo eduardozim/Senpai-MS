@@ -5,6 +5,7 @@
 - **Sem segredo em claro:** sessões, tokens de uso único e códigos de recuperação guardam só um hash; o token só
   existe no cookie ou no e-mail.
 - **Limites:** `limite_tentativa` conta falhas por conta e por IP; o IP entra só como HMAC.
+- **Administrador da plataforma** (F06-04, #110): `administrador_plataforma`, fora dos vínculos de dojo.
 """
 
 from __future__ import annotations
@@ -95,3 +96,13 @@ class LimiteTentativa(Base):
     chave: Mapped[str] = mapped_column(Text, primary_key=True)
     janela_inicio: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     contagem: Mapped[int] = mapped_column(Integer, nullable=False)
+
+
+class AdministradorPlataforma(Base):
+    """Quem opera a plataforma (F06-04, #110; Q1). Só a linha de comando, com o usuário dono, grava aqui."""
+
+    __tablename__ = "administrador_plataforma"
+    __table_args__ = (_APP,)
+
+    usuario_id: Mapped[uuid.UUID] = _usuario_fk(primary_key=True)
+    concedido_em: Mapped[datetime] = created_at()

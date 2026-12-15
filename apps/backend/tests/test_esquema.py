@@ -42,9 +42,17 @@ APP_TABLES = {
     "avaliacao",
     "revisao",
     "auditoria",
+    "convite",
 }
 # Identidade (F06-03, #108): da conta, não de um dojo; ficam fora da regra do `dojo_id`.
-IDENTITY_TABLES = {"credencial", "codigo_recuperacao", "sessao_usuario", "token_uso_unico", "limite_tentativa"}
+IDENTITY_TABLES = {
+    "credencial",
+    "codigo_recuperacao",
+    "sessao_usuario",
+    "token_uso_unico",
+    "limite_tentativa",
+    "administrador_plataforma",  # F06-04, #110: papel da plataforma, não de um dojo
+}
 APP_TABLES |= IDENTITY_TABLES
 LEGADO_TABLES = {
     "lote_importacao",
@@ -270,6 +278,41 @@ def test_user_and_link_checks(conn: Connection) -> None:
         "ck_vinculo_dojo_periodo",
         u=user,
         d=dojo,
+    )
+    # F06-04 (#110): administrador saiu dos papéis de vínculo (Q1); um dojo ativo por kendoca e um vínculo
+    # vigente por papel (Q7).
+    _rejects(conn, sql, "ck_vinculo_dojo_papel", u=user, d=dojo, p="administrador", s="ativo")
+    _rejects(conn, sql, "uq_vinculo_dojo_papel_vigente", u=user, d=dojo, p="kendoca", s="pendente")
+    _rejects(conn, sql, "uq_vinculo_dojo_kendoca_ativo", u=user, d=_dojo(conn), p="kendoca", s="ativo")
+    conn.execute(text(sql), {"u": user, "d": dojo, "p": "professor", "s": "ativo"})
+    conn.execute(text(sql), {"u": user, "d": _dojo(conn), "p": "professor", "s": "ativo"})
+    conn.execute(text(sql), {"u": user, "d": dojo, "p": "kendoca", "s": "encerrado"})
+
+
+def test_invite_checks(conn: Connection) -> None:
+    dojo, user = _dojo(conn), _usuario(conn)
+    sql = (
+        "INSERT INTO app.convite (dojo_id, email, papel, token_sha256, criado_por, expira_em, aceito_em, aceito_por, "
+        "revogado_em) VALUES (:d, :e, :p, :h, :u, now() + interval '7 days', :a, :ap, :r)"
+    )
+    ok = {"d": dojo, "e": "a@example.invalid", "p": "kendoca", "h": H1, "u": user, "a": None, "ap": None, "r": None}
+    conn.execute(text(sql), ok)
+    _rejects(conn, sql, "uq_convite_token_sha256", **ok)
+    _rejects(conn, sql, "ck_convite_papel", **{**ok, "h": H2, "p": "administrador"})
+    _rejects(conn, sql, "ck_convite_email_minusculo", **{**ok, "h": H2, "e": "A@example.invalid"})
+    _rejects(conn, sql, "ck_convite_token_sha256_hex", **{**ok, "h": "x"})
+    _rejects(conn, sql, "ck_convite_aceite_completo", **{**ok, "h": H2, "a": "2026-12-15"})
+    _rejects(
+        conn, sql, "ck_convite_aceito_ou_revogado", **{**ok, "h": H2, "a": "2026-12-15", "ap": user, "r": "2026-12-15"}
+    )
+    _rejects(
+        conn,
+        "INSERT INTO app.convite (dojo_id, email, papel, token_sha256, criado_por, criado_em, expira_em) "
+        "VALUES (:d, 'b@example.invalid', 'gestor', :h, :u, now(), now())",
+        "ck_convite_validade",
+        d=dojo,
+        h=H2,
+        u=user,
     )
 
 

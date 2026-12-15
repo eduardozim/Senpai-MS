@@ -66,4 +66,5 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | F06 | [#103](https://github.com/eduardozim/Senpai-MS/issues/103) | Backend e APIs | tipo:melhoria, seguranca, fase:F04+ | open |
 | F06-01 | [#104](https://github.com/eduardozim/Senpai-MS/issues/104) | Plano, decisões, mapa de endpoints e matriz de permissões | tipo:decisao, seguranca, fase:F04+ | closed |
 | F06-02 | [#106](https://github.com/eduardozim/Senpai-MS/issues/106) | Esqueleto da API | tipo:melhoria, seguranca, fase:F04+ | closed |
-| F06-03 | [#108](https://github.com/eduardozim/Senpai-MS/issues/108) | Identidade | tipo:melhoria, seguranca, fase:F04+ | open |
+| F06-03 | [#108](https://github.com/eduardozim/Senpai-MS/issues/108) | Identidade | tipo:melhoria, seguranca, fase:F04+ | closed |
+| F06-04 | [#110](https://github.com/eduardozim/Senpai-MS/issues/110) | Dojos, convites, vínculos, papéis e RLS | tipo:melhoria, seguranca, fase:F04+ | open |

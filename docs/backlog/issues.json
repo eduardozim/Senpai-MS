@@ -466,6 +466,18 @@
       "problema": "A API não tem identidade: cadastro, confirmação de e-mail, login com MFA obrigatório, sessões revogáveis, recuperação e perfil (PR-04, AC-04).",
       "evidencia": "docs/F06-backend-apis.md (N1, N2 e N8); docs/PRODUCT_REQUIREMENTS.md (PR-04); app.usuario sem senha, MFA nem sessões depois da F05.",
       "proposta": "Decisões P1 a P8, aprovadas em 2026-12-15: argon2-cffi, pyotp e cryptography (P1); credencial separada do perfil e só hashes no banco (P2); pré-sessão para o MFA, cookie HttpOnly, Secure e SameSite=Strict, 1 h sem uso e 12 h no total (P3); respostas iguais com ou sem conta e limites por conta e por IP com HMAC (P4); Origin conferido (P5); e-mail local em pasta fora do repositório (P6); cadastro de menor recusado até a F06-07 (P7); chave única com subchaves por HKDF (P8). Revisão 087507b56aad."
+    },
+    {
+      "id": "F06-04",
+      "title": "[F06-04] Dojos, convites, vínculos, papéis e RLS",
+      "labels": [
+        "tipo:melhoria",
+        "seguranca",
+        "fase:F04+"
+      ],
+      "problema": "A API não tem dojos, convites, vínculos nem papéis, e o banco não isola os dojos: não há RLS, e a API conecta como dona das tabelas (PR-04, AC-04, N3).",
+      "evidencia": "docs/F06-backend-apis.md (N3, matriz de permissões e pontos a fechar); docs/F05-banco-migracao.md (I5); app.vinculo_dojo com o papel administrador; nenhuma política de RLS depois da F06-03.",
+      "proposta": "Decisões Q1 a Q8, aprovadas em 2026-12-15: administrador como papel da plataforma, concedido só pela linha de comando (Q1); usuário de banco senpai_app, sem DDL e sem acesso ao legado, com /ready recusando o dono (Q2); contexto do RLS por transação, com o dojo do legado fechado no banco (Q3); RLS na dojo e nas tabelas com dojo_id, com teste-guarda (Q4); só o administrador cria dojos (Q5); convites de uso único por 7 dias, aceitos só pela conta do e-mail convidado (Q6); um dojo ativo por kendoca e último gestor protegido (Q7); 404 fora do dojo, 403 sem o papel e auditoria das negações (Q8). Revisão 57a81cceaa61."
     }
   ]
 }

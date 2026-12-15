@@ -8,6 +8,10 @@
 - `python -m senpai_backend exportar-legado --destino <pasta> [--origem <pasta>]`: exporta em JSON e CSV (F05-05).
 - `python -m senpai_backend openapi [--conferir] [--arquivo <json>]`: grava ou confere o contrato OpenAPI da API
   (F06-02, #106). Não usa o banco.
+- `python -m senpai_backend admin conceder|revogar --email <e-mail>`: concede ou revoga o papel de administrador da
+  plataforma (F06-04, #110; Q1). Usa a `SENPAI_DATABASE_URL` do dono.
+- `python -m senpai_backend banco senha-app`: liga o login do `senpai_app` com a senha de `SENPAI_APP_DB_PASSWORD`
+  (F06-04; Q2). Manda ao servidor só o verificador SCRAM.
 
 Saída: 0 deu certo; 1 falhou ou não confere (e nada foi gravado no banco); 2 entrada recusada.
 
@@ -17,6 +21,7 @@ Mostra a URL sem a senha e, em caso de falha, só o tipo do erro ou uma mensagem
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from collections.abc import Sequence
 from pathlib import Path
@@ -25,6 +30,7 @@ from sqlalchemy.exc import SQLAlchemyError
 
 from senpai_backend.api import contrato
 from senpai_backend.db import DatabaseConfigError, create_db_engine, database_url, safe_url, server_version
+from senpai_backend.dojos import plataforma
 from senpai_backend.legado import conferencia, exportacao, fontes, importador, origem, relatorio, rollback
 
 
@@ -48,6 +54,11 @@ def _parser() -> argparse.ArgumentParser:
     api = sub.add_parser("openapi", help="grava ou confere o contrato OpenAPI da API, sem banco")
     api.add_argument("--conferir", action="store_true", help="só confere; sai com 1 se o arquivo divergir do código")
     api.add_argument("--arquivo", type=Path, help="padrão: apps/backend/openapi.json, numa instalação editável")
+    adm = sub.add_parser("admin", help="concede ou revoga o papel de administrador da plataforma")
+    adm.add_argument("acao", choices=("conceder", "revogar"))
+    adm.add_argument("--email", required=True, help="e-mail de uma conta ativa")
+    ban = sub.add_parser("banco", help="operações no banco com o usuário dono")
+    ban.add_argument("acao", choices=("senha-app",), help="senha-app: liga o login do senpai_app")
     return parser
 
 
@@ -70,6 +81,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _conferir(args.relatorio)
     if args.comando == "exportar-legado":
         return _exportar(args.destino, args.origem)
+    if args.comando == "admin":
+        return _admin(args.acao, args.email)
+    if args.comando == "banco":
+        return _senha_app()
 
     engine = create_db_engine(url)
     try:
@@ -217,3 +232,49 @@ def _openapi(arquivo: Path | None, conferir: bool) -> int:
         return 0
     print(f"contrato diverge do código: {arquivo}. Gere de novo com python -m senpai_backend openapi", file=sys.stderr)
     return 1
+
+
+def _admin(acao: str, email: str) -> int:
+    engine = create_db_engine()
+    try:
+        if acao == "conceder":
+            resultado = plataforma.conceder_administrador(engine, email)
+        else:
+            resultado = plataforma.revogar_administrador(engine, email)
+    except plataforma.PlataformaError as exc:
+        print(f"recusado: {exc}", file=sys.stderr)
+        return 1
+    except SQLAlchemyError as exc:
+        print(f"falhou: erro do banco ({type(exc).__name__})", file=sys.stderr)
+        return 1
+    finally:
+        engine.dispose()
+    mensagens = {
+        "concedido": "papel de administrador concedido",
+        "ja-era": "a conta já era administradora; nada mudou",
+        "revogado": "papel de administrador revogado",
+        "nao-era": "a conta não era administradora; nada mudou",
+    }
+    print(mensagens[resultado])
+    return 0
+
+
+def _senha_app() -> int:
+    try:
+        senha = plataforma.senha_app(os.environ)
+    except plataforma.PlataformaError as exc:
+        print(f"recusado: {exc}", file=sys.stderr)
+        return 2
+    engine = create_db_engine()
+    try:
+        plataforma.definir_senha_app(engine, senha)
+    except plataforma.PlataformaError as exc:
+        print(f"recusado: {exc}", file=sys.stderr)
+        return 1
+    except SQLAlchemyError as exc:
+        print(f"falhou: erro do banco ({type(exc).__name__})", file=sys.stderr)
+        return 1
+    finally:
+        engine.dispose()
+    print(f"login do {plataforma.PAPEL_APP} ligado com a senha de {plataforma.SENHA_APP_ENV}")
+    return 0

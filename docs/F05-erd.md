@@ -58,7 +58,7 @@ erDiagram
         uuid id PK
         uuid usuario_id FK
         uuid dojo_id FK
-        text papel "administrador | gestor | professor | kendoca"
+        text papel "gestor | professor | kendoca (F06-04)"
         text situacao "pendente | ativo | encerrado"
         timestamptz encerrado_em
     }
@@ -220,6 +220,38 @@ erDiagram
 ```
 
 - **Sem segredo em claro:** o banco guarda hashes dos tokens e códigos, o hash argon2id da senha e o segredo do MFA cifrado. O IP só entra como HMAC.
+
+## 1b. Dojos, convites e RLS (F06-04)
+
+Revisão `57a81cceaa61` (#110; decisões Q1 a Q7 em [F06-backend-apis.md](F06-backend-apis.md)).
+
+```mermaid
+erDiagram
+    DOJO ||--o{ CONVITE : tem
+    USUARIO ||--o{ CONVITE : "cria e aceita"
+    USUARIO ||--o| ADMINISTRADOR_PLATAFORMA : "pode ser"
+
+    CONVITE {
+        uuid id PK
+        uuid dojo_id FK
+        text email "minúsculas"
+        text papel "gestor | professor | kendoca"
+        text token_sha256 "único"
+        uuid criado_por FK
+        timestamptz expira_em "7 dias"
+        timestamptz aceito_em
+        uuid aceito_por FK
+        timestamptz revogado_em
+    }
+    ADMINISTRADOR_PLATAFORMA {
+        uuid usuario_id PK
+        timestamptz concedido_em
+    }
+```
+
+- **Papéis:** `administrador` saiu de `vinculo_dojo.papel`; é papel da plataforma, em `administrador_plataforma` (Q1).
+- **Vínculos:** índice único parcial `uq_vinculo_dojo_kendoca_ativo` (um vínculo ativo de kendoca por pessoa) e `uq_vinculo_dojo_papel_vigente` (um vínculo pendente ou ativo por pessoa, dojo e papel) (Q7).
+- **RLS:** ligado na `dojo` e nas 12 tabelas com `dojo_id`, com as funções `app.usuario_atual()`, `app.dojo_declarado()`, `app.dojo_atual()`, `app.dojos_do_usuario()` e `app.dojo_do_convite()` (Q3 e Q4). O papel `senpai_app` é o usuário de banco da API (Q2).
 
 ## 2. Importação do legado
 

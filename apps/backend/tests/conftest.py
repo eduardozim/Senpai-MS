@@ -3,6 +3,8 @@
 - Testes `postgres` usam a `SENPAI_DATABASE_URL`. Sem ela, se pulam; com `SENPAI_REQUIRE_POSTGRES=1` (CI), falham.
 - Testes que mexem no esquema rodam num banco temporário, criado e apagado aqui; nunca no banco configurado
   (decisão I6, F05-03, #90).
+- A API roda como um papel de teste, membro do `senpai_app` (F06-04, #110), criado com senha aleatória e apagado
+  no fim da sessão. A senha do `senpai_app` de verdade nunca muda nos testes.
 """
 
 from __future__ import annotations
@@ -18,12 +20,14 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import Engine, create_engine, text
+from sqlalchemy.engine import URL
 
 from senpai_backend.db import DATABASE_URL_ENV, create_db_engine, database_url
 
 BACKEND_DIR = Path(__file__).resolve().parents[1]
 REQUIRE_ENV = "SENPAI_REQUIRE_POSTGRES"
 TEMP_DB_PREFIX = "senpai_teste_"
+PAPEL_APP = "senpai_app"
 
 
 @pytest.fixture
@@ -74,6 +78,49 @@ def temp_engine(temp_database: str) -> Iterator[Engine]:
         yield engine
     finally:
         engine.dispose()
+
+
+_CRIAR_PAPEL_APP = text(
+    "DO $$ BEGIN "
+    f"IF NOT EXISTS (SELECT 1 FROM pg_catalog.pg_roles WHERE rolname = '{PAPEL_APP}') THEN "
+    f"CREATE ROLE {PAPEL_APP} NOLOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS; "
+    "END IF; END $$"
+)
+
+
+@pytest.fixture(scope="session")
+def _papel_teste() -> Iterator[tuple[str, str, Engine]]:
+    _require_postgres()
+    nome = "senpai_teste_app_" + secrets.token_hex(4)
+    senha = secrets.token_urlsafe(24)
+    admin = create_engine(database_url(), isolation_level="AUTOCOMMIT")
+    with admin.connect() as conn:
+        conn.execute(text(f"CREATE ROLE {nome} LOGIN PASSWORD '{senha}'"))
+    try:
+        yield nome, senha, admin
+    finally:
+        with admin.connect() as conn:
+            conn.execute(text(f"DROP ROLE IF EXISTS {nome}"))
+        admin.dispose()
+
+
+@pytest.fixture
+def papel_app(_papel_teste: tuple[str, str, Engine]) -> tuple[str, str]:
+    """Nome e senha de um papel de login, membro do `senpai_app`, só para os testes.
+
+    O `senpai_app` é o mesmo que a migração da F06-04 cria. A pertença é conferida a cada teste: o downgrade da
+    migração pode remover o `senpai_app` do servidor, e o upgrade o cria de novo, sem membros.
+    """
+    nome, senha, admin = _papel_teste
+    with admin.connect() as conn:
+        conn.execute(_CRIAR_PAPEL_APP)
+        conn.execute(text(f"GRANT {PAPEL_APP} TO {nome}"))
+    return nome, senha
+
+
+def como_app(url: URL, papel: tuple[str, str]) -> URL:
+    """A mesma URL, com o papel de teste da aplicação no lugar do dono."""
+    return url.set(username=papel[0], password=papel[1])
 
 
 # --- Legado (F05-04 e F05-05) ------------------------------------------------------------------------------------

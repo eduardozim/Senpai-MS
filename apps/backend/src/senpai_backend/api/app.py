@@ -10,6 +10,8 @@ Subir localmente: `uvicorn senpai_backend.api.app:create_app --factory --no-acce
   traces, que podem conter dados.
 - **Banco:** o engine é criado sem conectar e descartado no fim do processo.
 - **Identidade** (F06-03, #108): rotas `/api/v1/auth` e `/api/v1/me`; o e-mail local é criado aqui, se configurado.
+- **Dojos** (F06-04, #110): rotas `/api/v1/dojos` e `/api/v1/convites`. As sessões do banco declaram o contexto do
+  RLS em cada transação (`senpai_backend.dojos.contexto`).
 """
 
 from __future__ import annotations
@@ -26,11 +28,13 @@ from fastapi import FastAPI
 from fastapi.openapi.utils import get_openapi
 from fastapi.telemetry import TelemetryConfig
 from pydantic.json_schema import models_json_schema
+from sqlalchemy.orm import Session, sessionmaker
 
 from senpai_backend.api import erros, logs
 from senpai_backend.api.config import PREFIXO, Configuracao, carregar
-from senpai_backend.api.rotas import auth, perfil, sistema
+from senpai_backend.api.rotas import auth, convites, dojos, perfil, sistema
 from senpai_backend.db import create_db_engine
+from senpai_backend.dojos import contexto
 from senpai_backend.identidade.email import EmailEmPasta
 
 TITULO = "SenpAI API"
@@ -97,6 +101,10 @@ def create_app(config: Configuracao | None = None, relogio: Callable[[], datetim
         telemetry=TELEMETRIA_DESLIGADA,
     )
     app.state.engine = None if config.database_url is None else create_db_engine(config.database_url)
+    app.state.sessoes = None
+    if app.state.engine is not None:
+        app.state.sessoes = sessionmaker(app.state.engine, class_=Session)
+        contexto.instalar(app.state.sessoes)
     app.state.revisoes = revisoes_esperadas()
     app.state.config = config
     app.state.relogio = _agora if relogio is None else relogio
@@ -106,5 +114,7 @@ def create_app(config: Configuracao | None = None, relogio: Callable[[], datetim
     app.include_router(sistema.router)
     app.include_router(auth.router)
     app.include_router(perfil.router)
+    app.include_router(dojos.router)
+    app.include_router(convites.router)
     app.openapi = lambda: _openapi(app)  # type: ignore[method-assign]
     return app

@@ -218,6 +218,7 @@ O modelo é o `.env.example`, na raiz, e as regras estão no ADR 0007.
 - **Variáveis em uso (F05-02, #88):**
   - `SENPAI_DB_PASSWORD` e `SENPAI_DB_PORT`: lidas pelo Compose, no `.env` local;
   - `SENPAI_DATABASE_URL`: lida pelo backend, pela API e pelo Alembic, no ambiente do processo; só `postgresql+psycopg://`. No Compose, a da API é montada a partir da senha;
+  - `SENPAI_APP_DB_PASSWORD` (F06-04, #110): senha do `senpai_app`, o usuário de banco da API; lida pelo Compose e pelo comando `banco senha-app` (seção 14);
   - `SENPAI_API_PORT` (F06-02, #106): porta da API no `127.0.0.1`, lida pelo Compose; padrão 8000;
   - identidade (F06-03, #108): `SENPAI_CHAVE_SEGREDOS`, `SENPAI_EMAIL_DIR`, `SENPAI_API_ORIGENS`, `SENPAI_APP_URL`, `SENPAI_IDADE_MINIMA`, `SENPAI_SESSAO_INATIVIDADE_MIN` e `SENPAI_SESSAO_MAXIMA_H` (seção 14);
   - `SENPAI_BUILD_CA_FILE` (#106): opcional, só no build das imagens; caminho no Ubuntu de um PEM com a CA do antivírus (seção 7);
@@ -353,7 +354,7 @@ FastAPI no uvicorn (F06-02, #106; decisões O1 a O4 em [F06-backend-apis.md](F06
    docker compose -f $F --env-file .env --profile core up -d --wait api
    ```
    - O contêiner se chama `senpai_api` e escuta em `127.0.0.1:${SENPAI_API_PORT:-8000}`. Se a porta estiver ocupada, mude `SENPAI_API_PORT` no `.env`.
-   - A URL do banco é montada no `compose.yaml` com a `SENPAI_DB_PASSWORD`. Por isso a senha só pode ter letras, dígitos e `- _ . ~`.
+   - A URL do banco é montada no `compose.yaml` com o usuário `senpai_app` e a `SENPAI_APP_DB_PASSWORD` (F06-04). O contêiner não recebe a senha do dono. Antes do primeiro uso, ligue o login do `senpai_app` ("Dojos e RLS", abaixo).
    - Nesta máquina o build precisa da CA do antivírus (seção 7, "Antivírus no build").
 2. **Sem contêiner** (no Windows, com a `SENPAI_DATABASE_URL` do banco desejado; seção 13, item 3):
    ```
@@ -362,7 +363,7 @@ FastAPI no uvicorn (F06-02, #106; decisões O1 a O4 em [F06-backend-apis.md](F06
    Sempre com `--no-access-log`: o log de acesso do uvicorn repete o caminho com a query string.
 3. **Rotas de sistema**, sem autenticação e sem dados:
    - `GET /api/v1/health`: 200 com `{"status": "ok"}` enquanto o processo está de pé; não usa o banco;
-   - `GET /api/v1/ready`: 200 com `{"status": "pronto"}` se o banco responde e está na revisão mais nova do Alembic. Senão, 503 com `codigo` `banco-nao-configurado`, `banco-indisponivel` ou `esquema-desatualizado`.
+   - `GET /api/v1/ready`: 200 com `{"status": "pronto"}` se o banco responde e está na revisão mais nova do Alembic. Senão, 503 com `codigo` `banco-nao-configurado`, `banco-indisponivel` ou `esquema-desatualizado`. Desde a F06-04, também `banco-usuario-dono`, se a API estiver conectada como superusuário, com `BYPASSRLS` ou como dona das tabelas: o RLS não valeria.
 4. **Documentação:** `/api/v1/docs` (Swagger UI, que baixa o JavaScript de um CDN) e `/api/v1/openapi.json`.
 5. **Contrato versionado:** `apps/backend/openapi.json`. Depois de mudar uma rota ou um modelo:
    ```
@@ -403,3 +404,32 @@ Decisões P1 a P8 em [F06-backend-apis.md](F06-backend-apis.md). Rotas em `/api/
    - **E-mails:** os `.eml` têm links válidos (confirmação por 24 h, recuperação por 30 min). A pasta fica fora do Git; apague as mensagens antigas.
    - **Respostas:** todas saem com `Cache-Control: no-store`.
 - **Licenças:** argon2-cffi e argon2-cffi-bindings (MIT), pyotp (MIT), cryptography (Apache-2.0 ou BSD-3-Clause), cffi (MIT-0) e pycparser (BSD-3-Clause).
+
+### Dojos e RLS (F06-04)
+
+Decisões Q1 a Q8 em [F06-backend-apis.md](F06-backend-apis.md). Rotas em `/api/v1/dojos` e `/api/v1/convites`. Nenhuma dependência nova.
+
+1. **Usuário de banco da API** (uma vez por servidor PostgreSQL, depois das migrações; no Windows, com a `SENPAI_DATABASE_URL` do dono, seção 13, item 3):
+   - Gere a `SENPAI_APP_DB_PASSWORD` no `.env` (comando no `.env.example`; 24 a 256 caracteres entre `A-Z`, `a-z`, `0-9`, `_` e `-`).
+   - Ligue o login, com a variável no ambiente do processo:
+     ```
+     .venv-baseline\Scripts\python.exe -m senpai_backend banco senha-app
+     ```
+     O comando manda ao servidor só o verificador SCRAM-SHA-256; a senha não aparece no SQL nem na saída. Trocar a senha é rodar de novo e recriar o `senpai_api`.
+   - O papel `senpai_app` vale para todo o servidor PostgreSQL. A migração o cria sem login e dá as permissões em cada banco.
+2. **Administrador da plataforma** (Q1): só pela linha de comando, com a URL do dono:
+   ```
+   .venv-baseline\Scripts\python.exe -m senpai_backend admin conceder --email <e-mail de uma conta ativa>
+   .venv-baseline\Scripts\python.exe -m senpai_backend admin revogar --email <e-mail>
+   ```
+3. **Fluxo** (sessão completa, com MFA):
+   1. O administrador cria o dojo com `POST /dojos` (`nome` e `gestor_email`); o gestor recebe um convite por e-mail.
+   2. `POST /convites/aceitar` com o `token` do link, na conta do e-mail convidado. O vínculo nasce ativo.
+   3. O gestor convida com `POST /dojos/{id}/convites` (`email` e `papel`: `gestor`, `professor` ou `kendoca`); o professor convida só kendocas. Convites valem 7 dias.
+   4. `GET /dojos/{id}`, `PATCH /dojos/{id}` (nome), `GET /dojos/{id}/convites`, `DELETE /dojos/{id}/convites/{convite_id}`, `GET /dojos/{id}/membros`, `PATCH /dojos/{id}/vinculos/{vinculo_id}` (papel) e `DELETE /dojos/{id}/vinculos/{vinculo_id}`.
+   5. O `GET /me` mostra `administrador` e os `vinculos` ativos.
+4. **Respostas negadas:** dojo de que a pessoa não participa responde 404 (`nao-encontrado`); no próprio dojo, sem o papel, 403 (`sem-permissao`). Conflitos respondem 409: `kendoca-ja-vinculado`, `ja-vinculado`, `ultimo-gestor` e `convite-encerrado`.
+5. **RLS:** a API declara, em cada transação, o usuário e o dojo da operação. Conectado como dono, o RLS não vale; por isso o `/ready` recusa o dono. Migrações e importação do legado continuam com o `senpai`.
+6. **Cuidados:**
+   - O dojo técnico do legado não é acessível pela API, nem pelo administrador.
+   - O downgrade desta revisão (`alembic downgrade 087507b56aad`) apaga convites e administradores e tira as permissões do `senpai_app`; só com aprovação.
