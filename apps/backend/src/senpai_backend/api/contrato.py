@@ -12,8 +12,14 @@ from pathlib import Path
 from senpai_backend.api.app import create_app
 from senpai_backend.api.config import Configuracao
 
-# src/senpai_backend/api/contrato.py -> apps/backend/openapi.json
+# src/senpai_backend/api/contrato.py -> apps/backend/openapi.json. Só vale num checkout (instalação editável);
+# instalado sem -e, como no CI e na imagem, o caminho cai fora do repositório.
 ARQUIVO = Path(__file__).resolve().parents[3] / "openapi.json"
+
+
+def arquivo_padrao() -> Path | None:
+    """O `openapi.json` do checkout, ou None se o pacote não está instalado a partir do repositório."""
+    return ARQUIVO if (ARQUIVO.parent / "pyproject.toml").is_file() else None
 
 
 def gerar() -> str:

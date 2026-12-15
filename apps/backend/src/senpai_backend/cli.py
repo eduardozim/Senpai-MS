@@ -47,7 +47,7 @@ def _parser() -> argparse.ArgumentParser:
     exp.add_argument("--origem", type=Path, help="legado commitado para comparar os documentos exportados")
     api = sub.add_parser("openapi", help="grava ou confere o contrato OpenAPI da API, sem banco")
     api.add_argument("--conferir", action="store_true", help="só confere; sai com 1 se o arquivo divergir do código")
-    api.add_argument("--arquivo", type=Path, default=contrato.ARQUIVO, help="padrão: apps/backend/openapi.json")
+    api.add_argument("--arquivo", type=Path, help="padrão: apps/backend/openapi.json, numa instalação editável")
     return parser
 
 
@@ -202,7 +202,12 @@ def _exportar(destino: Path, caminho_origem: Path | None) -> int:
     return 0 if resultado.confere else 1
 
 
-def _openapi(arquivo: Path, conferir: bool) -> int:
+def _openapi(arquivo: Path | None, conferir: bool) -> int:
+    if arquivo is None:
+        arquivo = contrato.arquivo_padrao()
+        if arquivo is None:
+            print("sem checkout do backend: indique o arquivo com --arquivo", file=sys.stderr)
+            return 2
     if not conferir:
         contrato.gravar(arquivo)
         print(f"contrato gravado em {arquivo}")

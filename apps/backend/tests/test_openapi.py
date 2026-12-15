@@ -13,10 +13,26 @@ from senpai_backend.api import contrato
 from senpai_backend.api.app import create_app
 from senpai_backend.api.config import Configuracao
 
+BACKEND_DIR = Path(__file__).resolve().parents[1]
+
 
 def test_contrato_versionado_bate_com_o_codigo() -> None:
-    assert contrato.ARQUIVO.name == "openapi.json"
-    assert contrato.confere(contrato.ARQUIVO), "openapi.json desatualizado: rode python -m senpai_backend openapi"
+    # Pelo caminho do repositório: no CI o pacote é instalado sem -e.
+    arquivo = BACKEND_DIR / "openapi.json"
+    assert contrato.confere(arquivo), "openapi.json desatualizado: rode python -m senpai_backend openapi"
+
+
+def test_arquivo_padrao(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
+    (tmp_path / "pyproject.toml").write_text("", encoding="utf-8")
+    monkeypatch.setattr(contrato, "ARQUIVO", tmp_path / "openapi.json")
+    assert contrato.arquivo_padrao() == tmp_path / "openapi.json"
+    assert cli.main(["openapi"]) == 0
+    assert cli.main(["openapi", "--conferir"]) == 0
+
+    (tmp_path / "pyproject.toml").unlink()
+    assert contrato.arquivo_padrao() is None
+    assert cli.main(["openapi", "--conferir"]) == 2
+    assert "--arquivo" in capsys.readouterr().err
 
 
 def test_contrato_so_tem_rotas_da_v1() -> None:
