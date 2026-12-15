@@ -54,7 +54,7 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | F04-06 | [#78](https://github.com/eduardozim/Senpai-MS/issues/78) | ADR 0008, CI do motor do navegador e aceite da F04 | tipo:decisao, fase:F04+, infra | closed |
 | CI-F04 | [#81](https://github.com/eduardozim/Senpai-MS/issues/81) | Exigir no main os checks do motor do navegador e de tools/model | infra, fase:F04+ | closed |
 | ADR0006-CUDA | [#83](https://github.com/eduardozim/Senpai-MS/issues/83) | Remover a inferência CUDA do ai-engine, a imagem CUDA e a GPU do Compose | infra, fase:F04+ | closed |
-| F05 | [#85](https://github.com/eduardozim/Senpai-MS/issues/85) | Banco PostgreSQL e migração do JSON do legado | tipo:melhoria, dados, fase:F04+ | open |
+| F05 | [#85](https://github.com/eduardozim/Senpai-MS/issues/85) | Banco PostgreSQL e migração do JSON do legado | tipo:melhoria, dados, fase:F04+ | closed |
 | F05-01 | [#86](https://github.com/eduardozim/Senpai-MS/issues/86) | Plano, dicionário dos JSON do legado e ERD inicial | tipo:melhoria, dados, fase:F04+ | closed |
 | F05-02 | [#88](https://github.com/eduardozim/Senpai-MS/issues/88) | PostgreSQL 17 no Compose, pacote do backend, Alembic e CI com banco | tipo:melhoria, dados, infra, fase:F04+ | closed |
 | F05-03 | [#90](https://github.com/eduardozim/Senpai-MS/issues/90) | Esquema do banco e migrações (domínio e legado) | tipo:melhoria, dados, fase:F04+ | closed |
@@ -63,3 +63,5 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | F05-05 | [#96](https://github.com/eduardozim/Senpai-MS/issues/96) | Rollback por lote, backup e restauração e exportações iniciais | tipo:melhoria, dados, fase:F04+ | closed |
 | F05-CT | [#98](https://github.com/eduardozim/Senpai-MS/issues/98) | Nome do contêiner do banco: senpai_db | tipo:melhoria, infra, fase:F04+ | closed |
 | F05-06 | [#100](https://github.com/eduardozim/Senpai-MS/issues/100) | Relatório de aceite, ADR 0009 e aceite da F05 | tipo:melhoria, dados, fase:F04+ | closed |
+| F06 | [#103](https://github.com/eduardozim/Senpai-MS/issues/103) | Backend e APIs | tipo:melhoria, seguranca, fase:F04+ | open |
+| F06-01 | [#104](https://github.com/eduardozim/Senpai-MS/issues/104) | Plano, decisões, mapa de endpoints e matriz de permissões | tipo:decisao, seguranca, fase:F04+ | open |

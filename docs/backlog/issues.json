@@ -428,6 +428,20 @@
       "problema": "As etapas F05-01 a F05-05 estão incorporadas, mas a fase não tem relatório de aceite nem ADR, e o AC-05 precisa ser avaliado critério a critério antes do aceite do responsável.",
       "evidencia": "PRs #87, #89, #91, #93, #95, #97 e #99; docs/F05-banco-migracao.md; modelo de aceite de fase em docs/ROADMAP.md; AC-05.",
       "proposta": "Decisões M1 a M3, aprovadas em 2026-12-14: a interface de armazenamento de objetos (G5) é transferida para a F06, com o primeiro uso real, e o item de object storage do AC-05 fica pendente (M1); um único ADR 0009 consolida as decisões da F05 (M2); o checklist do ROADMAP recebe as marcações do responsável, com notas sobre a F01 (parcial, falta #24) e a F03 (aceite condicional), e a F05 só é marcada depois do aceite (M3). Relatório em docs/F05-relatorio-aceite.md."
+    },
+    {
+      "id": "F06", "title": "[F06] Backend e APIs",
+      "labels": ["tipo:melhoria", "seguranca", "fase:F04+"],
+      "problema": "O backend só tem o banco e o importador do legado (F05). Não há API, identidade, autorização, isolamento entre dojos, fila, armazenamento de objetos nem contratos de API. O gate da F06 (AC-04, AC-05 e AC-10) exige fluxos permitidos e negados testados, nenhuma fuga entre dojos e contratos e erros documentados.",
+      "evidencia": "prompts/06_FASE_BACKEND_APIS.md; PR-01, PR-04, PR-05, PR-06 e PR-07; pendências transferidas da F02 (healthchecks, contratos de API e eventos) e da F05 (armazenamento de objetos G5, RLS I5 e L8).",
+      "proposta": "Decisões N1 a N10, aprovadas em 2026-12-14 (docs/F06-backend-apis.md). Etapas F06-01 a F06-08, cada uma com proposta e aprovação próprias."
+    },
+    {
+      "id": "F06-01", "title": "[F06-01] Plano, decisões, mapa de endpoints e matriz de permissões",
+      "labels": ["tipo:decisao", "seguranca", "fase:F04+"],
+      "problema": "A F06 precisa de decisões de identidade, autorização, fila, armazenamento, contratos e privacidade, e de uma matriz de permissões, antes de qualquer endpoint.",
+      "evidencia": "prompts/06_FASE_BACKEND_APIS.md; docs/TECH_STACK.md (decisões a validar: provedor de identidade MFA, armazenamento e retenção); ADR 0006 e ADR 0009.",
+      "proposta": "Decisões N1 a N10, aprovadas em 2026-12-14: identidade própria com MFA TOTP obrigatório e sessões revogáveis no PostgreSQL (N1); e-mail por adaptador local (N2); autorização no serviço e RLS por dojo, com usuário de banco da aplicação (N3); fila no PostgreSQL e progresso por WebSocket (N4); armazenamento de objetos em pasta local com URLs temporárias assinadas (N5); FastAPI, RFC 9457 e OpenAPI conferido no CI (N6); regras no servidor sobre a pose enviada pelo navegador (N7); menores e consentimento sem afirmar conformidade legal (N8); id_legado mantido, sem acesso pela API (N9); serviço senpai_api no Compose (N10). Documento docs/F06-backend-apis.md, só documentação."
     }
   ]
 }
