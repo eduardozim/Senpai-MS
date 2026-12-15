@@ -12,6 +12,8 @@
   plataforma (F06-04, #110; Q1). Usa a `SENPAI_DATABASE_URL` do dono.
 - `python -m senpai_backend banco senha-app`: liga o login do `senpai_app` com a senha de `SENPAI_APP_DB_PASSWORD`
   (F06-04; Q2). Manda ao servidor só o verificador SCRAM.
+- `python -m senpai_backend objetos limpar [--horas-temporarios N] [--horas-pendentes N]`: expira os vídeos com envio
+  abandonado e apaga os temporários velhos de `SENPAI_OBJETOS_DIR` (F06-05, #112; R9). Usa o usuário dono.
 
 Saída: 0 deu certo; 1 falhou ou não confere (e nada foi gravado no banco); 2 entrada recusada.
 
@@ -24,14 +26,18 @@ import argparse
 import os
 import sys
 from collections.abc import Sequence
+from datetime import UTC, datetime
 from pathlib import Path
 
 from sqlalchemy.exc import SQLAlchemyError
 
 from senpai_backend.api import contrato
+from senpai_backend.armazenamento.local import ArmazenamentoLocal
 from senpai_backend.db import DatabaseConfigError, create_db_engine, database_url, safe_url, server_version
 from senpai_backend.dojos import plataforma
 from senpai_backend.legado import conferencia, exportacao, fontes, importador, origem, relatorio, rollback
+from senpai_backend.midia import config as config_midia
+from senpai_backend.midia import limpeza
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -59,6 +65,10 @@ def _parser() -> argparse.ArgumentParser:
     adm.add_argument("--email", required=True, help="e-mail de uma conta ativa")
     ban = sub.add_parser("banco", help="operações no banco com o usuário dono")
     ban.add_argument("acao", choices=("senha-app",), help="senha-app: liga o login do senpai_app")
+    obj = sub.add_parser("objetos", help="manutenção do armazenamento de objetos (SENPAI_OBJETOS_DIR)")
+    obj.add_argument("acao", choices=("limpar",), help="limpar: expira envios abandonados e apaga temporários")
+    obj.add_argument("--horas-temporarios", type=int, default=1, help="idade mínima do temporário (padrão: 1)")
+    obj.add_argument("--horas-pendentes", type=int, default=24, help="idade do vídeo pendente que expira (padrão: 24)")
     return parser
 
 
@@ -85,6 +95,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _admin(args.acao, args.email)
     if args.comando == "banco":
         return _senha_app()
+    if args.comando == "objetos":
+        return _limpar_objetos(args.horas_temporarios, args.horas_pendentes)
 
     engine = create_db_engine(url)
     try:
@@ -277,4 +289,37 @@ def _senha_app() -> int:
     finally:
         engine.dispose()
     print(f"login do {plataforma.PAPEL_APP} ligado com a senha de {plataforma.SENHA_APP_ENV}")
+    return 0
+
+
+def _limpar_objetos(horas_temporarios: int, horas_pendentes: int) -> int:
+    try:
+        config = config_midia.carregar(os.environ)
+    except config_midia.ConfigMidiaError as exc:
+        print(f"erro de configuração: {exc}", file=sys.stderr)
+        return 2
+    if config is None:
+        print(f"erro de configuração: {config_midia.OBJETOS_DIR_ENV} não definida", file=sys.stderr)
+        return 2
+    if horas_temporarios < 1 or horas_pendentes < 1:
+        print("erro: as idades precisam ser de ao menos 1 hora", file=sys.stderr)
+        return 2
+    engine = create_db_engine()
+    try:
+        resultado = limpeza.limpar(
+            engine,
+            ArmazenamentoLocal(config.objetos_dir, None),
+            datetime.now(UTC),
+            horas_temporarios=horas_temporarios,
+            horas_pendentes=horas_pendentes,
+        )
+    except SQLAlchemyError as exc:
+        print(f"falhou: erro do banco ({type(exc).__name__})", file=sys.stderr)
+        return 1
+    except OSError as exc:
+        print(f"falhou: erro na pasta dos objetos ({type(exc).__name__})", file=sys.stderr)
+        return 1
+    finally:
+        engine.dispose()
+    print(f"vídeos expirados: {resultado.videos_expirados}; temporários apagados: {resultado.temporarios_apagados}")
     return 0

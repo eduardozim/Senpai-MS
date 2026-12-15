@@ -1,0 +1,47 @@
+"""Vídeos da própria sessão em `/api/v1/dojos/{id}/videos` (F06-05, #112; R3, R5 e R9).
+
+Só o kendoca dono do vídeo conclui o envio, pede a URL de leitura e descarta. As negações seguem as das sessões.
+"""
+
+from __future__ import annotations
+
+import uuid
+
+from fastapi import APIRouter, Depends
+
+from senpai_backend.api.config import PREFIXO
+from senpai_backend.api.dependencias import ServicoMidia, conferir_origem
+from senpai_backend.api.erros import documentar
+from senpai_backend.api.rotas.sessoes import UrlSaida, VideoSaida, erros_midia, url_saida, video_saida
+
+router = APIRouter(prefix=f"{PREFIXO}/dojos", tags=["videos"], dependencies=[Depends(conferir_origem)])
+
+
+@router.post(
+    "/{dojo_id}/videos/{video_id}/concluir",
+    summary="Confere o arquivo enviado (tamanho e SHA-256) e deixa o vídeo disponível",
+    responses=erros_midia(
+        documentar(409, "video-nao-enviado", "video-indisponivel"), documentar(422, "objeto-divergente")
+    ),
+)
+def concluir(dojo_id: uuid.UUID, video_id: uuid.UUID, servico: ServicoMidia) -> VideoSaida:
+    return video_saida(servico.concluir_video(dojo_id, video_id))
+
+
+@router.get(
+    "/{dojo_id}/videos/{video_id}/url",
+    summary="URL temporária de leitura do vídeo (GET, 5 minutos, aceita Range)",
+    responses=erros_midia(documentar(409, "video-indisponivel")),
+)
+def url(dojo_id: uuid.UUID, video_id: uuid.UUID, servico: ServicoMidia) -> UrlSaida:
+    return url_saida(servico.url_video(dojo_id, video_id))
+
+
+@router.delete(
+    "/{dojo_id}/videos/{video_id}",
+    status_code=204,
+    summary="Descarta o vídeo: apaga o arquivo e mantém o registro, com o hash e a data",
+    responses=erros_midia(documentar(409, "video-indisponivel")),
+)
+def descartar(dojo_id: uuid.UUID, video_id: uuid.UUID, servico: ServicoMidia) -> None:
+    servico.descartar_video(dojo_id, video_id)

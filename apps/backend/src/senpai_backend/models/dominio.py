@@ -14,6 +14,7 @@ from decimal import Decimal
 from typing import Any
 
 from sqlalchemy import (
+    BigInteger,
     Boolean,
     CheckConstraint,
     Date,
@@ -44,6 +45,9 @@ ROLES = ("gestor", "professor", "kendoca")
 LINK_STATES = ("pendente", "ativo", "encerrado")
 SESSION_TYPES = ("luta", "treino")
 VIDEO_ORIGINS = ("proprio", "internet", "legado")
+# Envio em três passos (F06-05, #112; R3): pendente até conferir o arquivo; expirado se o envio for abandonado.
+VIDEO_STATES = ("pendente", "disponivel", "descartado", "expirado")
+VIDEO_MEDIA_TYPES = ("video/mp4", "video/webm")
 ANALYSIS_SCHEMAS = ("match-analysis.v1", "training-analysis.v1")
 EVALUATION_SCHEMAS = ("strike-evaluation.v2",)
 FEATURE_ENVELOPES = ("feature-envelope.v1",)
@@ -206,6 +210,13 @@ class Video(Base):
         CheckConstraint("origem <> 'internet' OR bloqueado_treino", name="internet_bloqueado"),
         # Depois do descarte do vídeo, não sobra referência ao arquivo (ADR 0003).
         CheckConstraint("descartado_em IS NULL OR storage_ref IS NULL", name="descartado_sem_arquivo"),
+        # F06-05 (#112; R3, R4 e R9): o arquivo só existe no armazenamento enquanto o vídeo está disponível.
+        one_of("situacao", VIDEO_STATES, "situacao"),
+        one_of("tipo_midia", VIDEO_MEDIA_TYPES, "tipo_midia"),
+        CheckConstraint("tamanho_bytes > 0", name="tamanho"),
+        CheckConstraint("(situacao = 'disponivel') = (storage_ref IS NOT NULL)", name="arquivo_disponivel"),
+        CheckConstraint("situacao <> 'disponivel' OR enviado_em IS NOT NULL", name="enviado"),
+        CheckConstraint("(situacao = 'descartado') = (descartado_em IS NOT NULL)", name="descarte"),
         _APP,
     )
 
@@ -214,7 +225,12 @@ class Video(Base):
     sessao_id: Mapped[uuid.UUID | None] = mapped_column(
         Uuid, ForeignKey(f"{SCHEMA_APP}.sessao_analise.id"), index=True
     )
+    # SHA-256 do arquivo, declarado pelo navegador e conferido na conclusão do envio (R3).
     sha256: Mapped[str] = mapped_column(Text, nullable=False)
+    tamanho_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
+    tipo_midia: Mapped[str] = mapped_column(Text, nullable=False)
+    situacao: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'pendente'"))
+    # Largura, altura e fps são declarados pelo navegador; o servidor não os confere (R4).
     largura: Mapped[int] = mapped_column(Integer, nullable=False)
     altura: Mapped[int] = mapped_column(Integer, nullable=False)
     # fps real medido (ADR 0001).
@@ -224,6 +240,7 @@ class Video(Base):
     bloqueado_treino: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=true())
     consentimento_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.consentimento.id"))
     storage_ref: Mapped[str | None] = mapped_column(Text)
+    enviado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     descartado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     criado_em: Mapped[datetime] = created_at()
 
@@ -270,19 +287,33 @@ class Analise(Base):
 
 
 class PoseRef(Base):
-    """Keypoints completos ficam no armazenamento (G5); aqui só a referência."""
+    """Keypoints completos ficam no armazenamento (G5); aqui só a referência.
+
+    Desde a F06-05 (#112; R8), os keypoints chegam antes da análise: pertencem à sessão e, se houver, ao vídeo. A
+    ligação com a análise fica para a F06-06.
+    """
 
     __tablename__ = "pose_ref"
-    __table_args__ = (sha256_check(), CheckConstraint("quadros >= 0", name="quadros"), _APP)
+    __table_args__ = (
+        sha256_check(),
+        sha256_check("modelo_sha256"),
+        CheckConstraint("quadros >= 0", name="quadros"),
+        _APP,
+    )
 
     id: Mapped[uuid.UUID] = uuid_pk()
     dojo_id: Mapped[uuid.UUID] = _dojo_fk()
-    analise_id: Mapped[uuid.UUID] = mapped_column(
-        Uuid, ForeignKey(f"{SCHEMA_APP}.analise.id"), nullable=False, index=True
+    sessao_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey(f"{SCHEMA_APP}.sessao_analise.id"), nullable=False, index=True
     )
+    video_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.video.id"), index=True)
+    analise_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.analise.id"), index=True)
     storage_ref: Mapped[str] = mapped_column(Text, nullable=False)
+    # SHA-256 do NDJSON sem compressão: não muda com o nível do gzip.
     sha256: Mapped[str] = mapped_column(Text, nullable=False)
     quadros: Mapped[int] = mapped_column(Integer, nullable=False)
+    # Pesos do modelo que gerou os quadros, todos iguais (R7).
+    modelo_sha256: Mapped[str] = mapped_column(Text, nullable=False)
     criado_em: Mapped[datetime] = created_at()
 
 

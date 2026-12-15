@@ -46,6 +46,8 @@ services:
   # O login do senpai_app é ligado com `python -m senpai_backend banco senha-app` (docs/SETUP.md, seção 14).
   # Identidade (F06-03, #108): liga com SENPAI_CHAVE_SEGREDOS. Os e-mails locais vão para /emails: a pasta
   # SENPAI_EMAIL_DIR do Ubuntu, fora do repositório, ou o volume senpai-emails se ela não estiver definida.
+  # Vídeos e keypoints (F06-05, #112): cifrados com a chave acima, em /objetos: a pasta SENPAI_OBJETOS_DIR do
+  # Ubuntu, fora do repositório, ou o volume senpai-objetos. Apagar a pasta ou o volume exige aprovação.
   api:
     profiles: [core, full]
     container_name: senpai_api
@@ -63,8 +65,13 @@ services:
       SENPAI_IDADE_MINIMA: ${SENPAI_IDADE_MINIMA:-}
       SENPAI_SESSAO_INATIVIDADE_MIN: ${SENPAI_SESSAO_INATIVIDADE_MIN:-}
       SENPAI_SESSAO_MAXIMA_H: ${SENPAI_SESSAO_MAXIMA_H:-}
+      SENPAI_OBJETOS_DIR: /objetos
+      SENPAI_VIDEO_MAX_BYTES: ${SENPAI_VIDEO_MAX_BYTES:-}
+      SENPAI_POSE_MAX_BYTES: ${SENPAI_POSE_MAX_BYTES:-}
+      SENPAI_POSE_PESOS_SHA256: ${SENPAI_POSE_PESOS_SHA256:-}
     volumes:
       - ${SENPAI_EMAIL_DIR:-senpai-emails}:/emails
+      - ${SENPAI_OBJETOS_DIR:-senpai-objetos}:/objetos
     ports:
       - "127.0.0.1:${SENPAI_API_PORT:-8000}:8000"
     depends_on:
@@ -105,6 +112,9 @@ volumes:
   # E-mails locais da API quando SENPAI_EMAIL_DIR não está definida (F06-03, #108). Têm links com tokens.
   senpai-emails:
     name: senpai-emails
+  # Vídeos e keypoints cifrados quando SENPAI_OBJETOS_DIR não está definida (F06-05, #112).
+  senpai-objetos:
+    name: senpai-objetos
 
 # Só para o build: CA opcional de um antivírus que inspeciona o HTTPS (#106; docs/SETUP.md, seção 7).
 # Sem SENPAI_BUILD_CA_FILE, o segredo fica vazio e o build segue igual ao do CI.

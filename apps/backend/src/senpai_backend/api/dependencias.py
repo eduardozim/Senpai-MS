@@ -4,6 +4,9 @@
 - **RLS** (F06-04, #110; Q3): depois da autenticação, o usuário entra no contexto da transação; o dojo, só quando
   o serviço de dojos confere o acesso.
 
+- **Vídeos e keypoints** (F06-05, #112): o serviço usa o de dojos para conferir o acesso; sem o armazenamento,
+  503 `armazenamento-nao-configurado`. `corpo_em_trechos` lê o corpo da requisição dentro de uma rota síncrona.
+
 - **Cookie** (decisão P3): `senpai_sessao`, HttpOnly, Secure, SameSite=Strict e `Path=/api`. Só leva o token;
   o banco guarda o SHA-256 dele.
 - **Origem** (decisão P5): métodos que alteram estado recusam um `Origin` fora de `SENPAI_API_ORIGENS`. Com o
@@ -13,10 +16,11 @@
 
 from __future__ import annotations
 
-from collections.abc import Iterator
+from collections.abc import AsyncIterator, Iterator
 from datetime import datetime
 from typing import Annotated
 
+import anyio.from_thread
 from fastapi import Depends, Request, Response
 from sqlalchemy.orm import Session
 
@@ -24,6 +28,7 @@ from senpai_backend.api.erros import ProblemaHTTP
 from senpai_backend.dojos import contexto
 from senpai_backend.dojos.servico import Dojos
 from senpai_backend.identidade.servico import Autenticacao, Identidade, SessaoEmitida
+from senpai_backend.midia.servico import Midia
 
 COOKIE = "senpai_sessao"
 _METODOS_SEGUROS = frozenset({"GET", "HEAD", "OPTIONS"})
@@ -93,6 +98,32 @@ def dojos(request: Request, auth: Autenticado, db: SessaoDb) -> Dojos:
 
 
 ServicoDojos = Annotated[Dojos, Depends(dojos)]
+
+
+def midia(request: Request, servico_dojos: ServicoDojos, db: SessaoDb) -> Midia:
+    armazenamento = request.app.state.armazenamento
+    config = request.app.state.config.midia
+    if armazenamento is None or config is None:
+        raise ProblemaHTTP(503, "armazenamento-nao-configurado")
+    return Midia(db, servico_dojos, armazenamento, request.app.state.urls, config, request.app.state.relogio)
+
+
+ServicoMidia = Annotated[Midia, Depends(midia)]
+
+
+def corpo_em_trechos(request: Request) -> Iterator[bytes]:
+    """O corpo, trecho a trecho, para uma rota síncrona (que roda numa thread do anyio). Nada fica na memória."""
+    fluxo: AsyncIterator[bytes] = request.stream().__aiter__()
+
+    async def proximo() -> bytes | None:
+        try:
+            return await fluxo.__anext__()
+        except StopAsyncIteration:
+            return None
+
+    while (trecho := anyio.from_thread.run(proximo)) is not None:
+        if trecho:
+            yield trecho
 
 
 def gravar_cookie(response: Response, sessao: SessaoEmitida, agora: datetime) -> None:

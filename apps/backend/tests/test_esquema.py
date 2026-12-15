@@ -330,18 +330,46 @@ def test_tenant_and_foreign_keys(conn: Connection) -> None:
 def test_video_checks(conn: Connection) -> None:
     dojo = _dojo(conn)
     sql = (
-        "INSERT INTO app.video (dojo_id, sha256, largura, altura, fps, origem, licenca, bloqueado_treino, "
-        "storage_ref, descartado_em) VALUES (:d, :h, :w, 720, :fps, :o, 'x', :b, :ref, :desc)"
+        "INSERT INTO app.video (dojo_id, sha256, tamanho_bytes, tipo_midia, situacao, largura, altura, fps, origem, "
+        "licenca, bloqueado_treino, storage_ref, enviado_em, descartado_em) "
+        "VALUES (:d, :h, :t, :m, :s, :w, 720, :fps, :o, 'x', :b, :ref, :env, :desc)"
     )
-    ok = {"d": dojo, "h": H1, "w": 1280, "fps": 29.97, "o": "proprio", "b": False, "ref": "s3://x", "desc": None}
+    quando = "2026-12-14T10:00:00-03:00"
+    ok = {
+        "d": dojo,
+        "h": H1,
+        "t": 1000,
+        "m": "video/mp4",
+        "s": "disponivel",
+        "w": 1280,
+        "fps": 29.97,
+        "o": "proprio",
+        "b": False,
+        "ref": "dojos/x/videos/y",
+        "env": quando,
+        "desc": None,
+    }
     _rejects(conn, sql, "ck_video_sha256_hex", **{**ok, "h": "ABC"})
     _rejects(conn, sql, "ck_video_dimensoes", **{**ok, "w": 0})
     _rejects(conn, sql, "ck_video_fps", **{**ok, "fps": 0})
     _rejects(conn, sql, "ck_video_origem", **{**ok, "o": "youtube"})
     _rejects(conn, sql, "ck_video_internet_bloqueado", **{**ok, "o": "internet", "b": False})
-    _rejects(conn, sql, "ck_video_descartado_sem_arquivo", **{**ok, "desc": "2026-12-14T10:00:00-03:00"})
+    # F06-05 (#112): o arquivo só existe com o vídeo disponível; o descarte tem data e não deixa arquivo.
+    _rejects(conn, sql, "ck_video_tamanho", **{**ok, "t": 0})
+    _rejects(conn, sql, "ck_video_tipo_midia", **{**ok, "m": "video/avi"})
+    _rejects(conn, sql, "ck_video_situacao", **{**ok, "s": "perdido", "ref": None})
+    _rejects(conn, sql, "ck_video_arquivo_disponivel", **{**ok, "ref": None})
+    _rejects(conn, sql, "ck_video_arquivo_disponivel", **{**ok, "s": "pendente"})
+    _rejects(conn, sql, "ck_video_enviado", **{**ok, "env": None})
+    _rejects(conn, sql, "ck_video_descarte", **{**ok, "s": "descartado", "ref": None})
+    _rejects(conn, sql, "ck_video_descarte", **{**ok, "s": "pendente", "ref": None, "desc": quando})
+    # Arquivo e data de descarte juntos violam mais de um CHECK; qualquer um deles barra a linha.
+    _rejects(
+        conn, sql, "ck_video_(descartado_sem_arquivo|arquivo_disponivel|descarte)", **{**ok, "desc": quando}
+    )
     conn.execute(text(sql), ok)
-    conn.execute(text(sql), {**ok, "o": "internet", "b": True, "ref": None, "desc": "2026-12-14T10:00:00-03:00"})
+    conn.execute(text(sql), {**ok, "s": "pendente", "ref": None, "env": None})
+    conn.execute(text(sql), {**ok, "o": "internet", "b": True, "s": "descartado", "ref": None, "desc": quando})
 
 
 def test_analysis_event_and_evaluation_checks(conn: Connection) -> None:
@@ -392,21 +420,25 @@ def test_analysis_event_and_evaluation_checks(conn: Connection) -> None:
 def test_references_and_consent_checks(conn: Connection) -> None:
     dojo = _dojo(conn)
     analise = _analise(conn, dojo)
-    _rejects(
-        conn,
-        "INSERT INTO app.pose_ref (dojo_id, analise_id, storage_ref, sha256, quadros) VALUES (:d, :a, 'x', :h, -1)",
-        "ck_pose_ref_quadros",
-        d=dojo,
-        a=analise,
-        h=H1,
-    )
+    sessao = _sessao(conn, dojo)
     video = _one(
         conn,
-        "INSERT INTO app.video (dojo_id, sha256, largura, altura, fps, origem, licenca) "
-        "VALUES (:d, :h, 640, 480, 30, 'proprio', 'x') RETURNING id",
+        "INSERT INTO app.video (dojo_id, sha256, tamanho_bytes, tipo_midia, largura, altura, fps, origem, licenca) "
+        "VALUES (:d, :h, 10, 'video/webm', 640, 480, 30, 'proprio', 'x') RETURNING id",
         d=dojo,
         h=H1,
     )
+    # Keypoints da sessão (F06-05, #112): a análise é opcional; o modelo tem SHA-256.
+    sql = (
+        "INSERT INTO app.pose_ref (dojo_id, sessao_id, video_id, analise_id, storage_ref, sha256, quadros, "
+        "modelo_sha256) VALUES (:d, :s, :v, :a, 'x', :h, :q, :m)"
+    )
+    ok = {"d": dojo, "s": sessao, "v": video, "a": None, "h": H1, "q": 3, "m": H2}
+    _rejects(conn, sql, "ck_pose_ref_quadros", **{**ok, "q": -1})
+    _rejects(conn, sql, "ck_pose_ref_modelo_sha256_hex", **{**ok, "m": "ABC"})
+    _rejects(conn, sql, "fk_pose_ref_sessao_id", **{**ok, "s": uuid.uuid4()})
+    conn.execute(text(sql), ok)
+    conn.execute(text(sql), {**ok, "v": None, "a": analise})
     sql = (
         "INSERT INTO app.features_ref (dojo_id, video_id, envelope, key_digest, storage_ref, sha256) "
         "VALUES (:d, :v, :env, 'k1', 'x', :h)"

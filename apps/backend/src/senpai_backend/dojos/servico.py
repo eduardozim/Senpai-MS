@@ -113,19 +113,39 @@ class Dojos:
             )
         )
 
-    def _abrir(self, dojo_id: uuid.UUID, permitidos: frozenset[str]) -> Acesso:
-        """Confere o acesso e só então declara o dojo no contexto do RLS."""
+    def _abrir(self, dojo_id: uuid.UUID, permitidos: frozenset[str], *, administrador: bool = True) -> Acesso:
+        """Confere o acesso e só então declara o dojo no contexto do RLS.
+
+        Com `administrador=False`, o administrador da plataforma vale como qualquer pessoa: só entra com um papel no
+        dojo (vídeos e keypoints, F06-05, #112).
+        """
+        admin = self.administrador and administrador
         papeis = self._papeis(dojo_id)
-        if not papeis and not self.administrador:
+        if not papeis and not admin:
             raise self._negar("nao-encontrado", None, "dojo", dojo_id)
         contexto.declarar_dojo(self._db, dojo_id)
         dojo = self._db.get(Dojo, dojo_id)
         if dojo is None:  # não existe, ou é o dojo técnico do legado
             contexto.declarar_dojo(self._db, None)
             raise self._negar("nao-encontrado", None, "dojo", dojo_id)
-        if not self.administrador and not papeis & permitidos:
+        if not admin and not papeis & permitidos:
             raise self._negar("sem-permissao", dojo_id, "dojo", dojo_id)
-        return Acesso(dojo, papeis, self.administrador)
+        return Acesso(dojo, papeis, admin)
+
+    # Usados pelo serviço de vídeos e keypoints (F06-05, #112), com as mesmas regras de acesso e de auditoria.
+
+    @property
+    def usuario_id(self) -> uuid.UUID:
+        return self._eu.id
+
+    def abrir(self, dojo_id: uuid.UUID, permitidos: frozenset[str], *, administrador: bool = True) -> Acesso:
+        return self._abrir(dojo_id, permitidos, administrador=administrador)
+
+    def negar(self, codigo: str, dojo_id: uuid.UUID | None, alvo_tipo: str, alvo_id: uuid.UUID | None) -> ErroDojo:
+        return self._negar(codigo, dojo_id, alvo_tipo, alvo_id)
+
+    def auditar(self, acao: str, dojo_id: uuid.UUID | None, alvo_tipo: str, alvo_id: uuid.UUID | None) -> None:
+        self._auditar(acao, dojo_id, alvo_tipo, alvo_id)
 
     def _inserir(self, *objetos: object) -> None:
         """Grava num savepoint e traduz a violação de um índice único de vínculo."""

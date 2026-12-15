@@ -32,15 +32,19 @@ RUN --mount=type=secret,id=ca_local,required=false \
 
 WORKDIR /app
 # Só o código e o pyproject: sem testes, sem alembic.ini e sem o openapi.json (as migrações vão no pacote).
+# O senpai-schemas (packages/schemas) traz o contrato pose.v1 que valida os keypoints (F06-05, #112).
+COPY packages/schemas/pyproject.toml packages/schemas/pyproject.toml
+COPY packages/schemas/src packages/schemas/src
 COPY apps/backend/pyproject.toml apps/backend/pyproject.toml
 COPY apps/backend/src apps/backend/src
 # --no-build-isolation: usa o setuptools do lockfile (com hash), sem baixar ferramentas de build.
-RUN pip install --no-deps --no-build-isolation ./apps/backend \
-    && rm -rf /app/apps
+RUN pip install --no-deps --no-build-isolation ./packages/schemas ./apps/backend \
+    && rm -rf /app/apps /app/packages
 
-# /emails: pasta dos e-mails locais (F06-03, #108), montada pelo Compose; o volume nomeado herda o dono.
+# /emails: pasta dos e-mails locais (F06-03, #108); /objetos: vídeos e keypoints cifrados (F06-05, #112).
+# As duas são montadas pelo Compose; o volume nomeado herda o dono.
 RUN useradd --create-home --uid 1000 senpai \
-    && mkdir /emails && chown senpai:senpai /emails
+    && mkdir /emails /objetos && chown senpai:senpai /emails /objetos
 USER senpai
 
 EXPOSE 8000
