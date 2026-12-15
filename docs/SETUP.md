@@ -289,7 +289,7 @@ Na mesma página local (`npm run poc`), abra `http://127.0.0.1:5173/bench.html`.
 
 ## 13. Banco local (F05)
 
-PostgreSQL 17 no Compose, perfil `core` (decisão G6, F05-02, #88). Só local: a porta fica em `127.0.0.1`.
+PostgreSQL 17 no Compose, perfil `core` (decisão G6, F05-02, #88). Só local: a porta fica em `127.0.0.1`. O contêiner se chama `senpai_db` (#98); os comandos do Compose usam o nome do serviço, `postgres`.
 
 1. **Senha:** copie o `.env.example` para `.env`, na raiz, e preencha `SENPAI_DB_PASSWORD` com uma senha aleatória. O `.env` fica fora do Git. Sem a senha, o PostgreSQL se recusa a iniciar.
 2. **Subir** (no Ubuntu, na raiz):
