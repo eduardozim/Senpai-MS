@@ -407,6 +407,13 @@
       "problema": "O esquema da F05-03 está vazio. O AC-05 exige importar o JSON do legado sem perda de campos, de forma idempotente, auditável, validada e reversível, com reconciliação e duas execuções sem duplicatas.",
       "evidencia": "docs/F05-banco-migracao.md (protocolo, G1 a G7, L1 a L7, I1 a I6); ADR 0003; PR-06 e PR-10; AC-05.",
       "proposta": "Decisões J1 a J7, aprovadas em 2026-12-14: divisão explícita por arquivo com envelope e remontagem conferida (J1); dry-run como importação completa numa transação desfeita (J2); rejeição estrita (J3); origem internet para data/internet/, config/internet_sources.json, config/ai_knowledge_base.json, rótulos com origin = internet e gabarito_lutas, e todo o legado bloqueado para treino (J4); marcação conservadora de dado pessoal (J5); leitura só do estado commitado do legado (J6); relatórios fora do repositório, só com contagens e hashes (J7). Comando python -m senpai_backend importar-legado."
+    },
+    {
+      "id": "F05-05", "title": "[F05-05] Rollback por lote, backup e restauração e exportações iniciais",
+      "labels": ["tipo:melhoria", "dados", "fase:F04+"],
+      "problema": "O AC-05 exige rollback demonstrado e exportações verificadas, e o PR-09 exige restauração testada. Depois da F05-04, o senpai_db tem o legado importado, mas não há como reverter um lote, fazer backup, restaurar nem exportar. O registro_legado aceita DELETE de qualquer um.",
+      "evidencia": "docs/F05-banco-migracao.md (protocolo, passos 8 a 10); docs/F05-erd.md (rollback de um lote); prompt da F05 (Demonstre rollback e restauração sem apagar fontes); AC-05; PR-06 e PR-09.",
+      "proposta": "Decisões K1 a K6, aprovadas em 2026-12-14: trigger que só aceita DELETE no registro_legado dentro do rollback do próprio lote (K1); comando reverter-lote, numa transação, com auditoria e rejeições preservadas (K2); pg_dump pelo contêiner, com SHA-256, e restauração sempre num banco novo (K3); comando conferir-legado e dry-run depois da restauração (K4); comando exportar-legado em JSON (documentos remontados e conferidos contra a origem) e CSV (tabelas tipadas, com o id_legado em SHA-256, achado L8) (K5); demonstração num banco restaurado, sem alterar o senpai_db nem o legado (K6)."
     }
   ]
 }

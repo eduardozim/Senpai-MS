@@ -3,6 +3,8 @@
 - **Só o estado commitado:** a origem não pode ter alterações nem arquivos fora do Git em `data/` e `config/`.
   Isso protege do vazamento conhecido da suíte do legado (#9), que altera `data/modality_suggestions.json`.
 - **Relatório fora do repositório:** o relatório não pode ficar dentro da árvore do Git da origem.
+- **Saídas fora de qualquer repositório** (F05-05, #96): relatórios de rollback e de conferência e exportações
+  não podem ficar dentro de uma árvore com `.git`.
 """
 
 from __future__ import annotations
@@ -39,6 +41,15 @@ def _git(cwd: Path, *args: str) -> str:
     if result.returncode != 0:
         raise OrigemError(f"git {args[0]} falhou na origem (ela está num repositório Git?)")
     return result.stdout
+
+
+def conferir_destino(pasta: Path) -> Path:
+    """A pasta de saída não pode ficar dentro de um repositório Git: as saídas têm dados do legado (J7, K5)."""
+    destino = pasta.resolve()
+    for parte in (destino, *destino.parents):
+        if (parte / ".git").exists():
+            raise OrigemError("a pasta de saída precisa ficar fora de qualquer repositório Git")
+    return destino
 
 
 def conferir(caminho: Path, relatorio: Path) -> Origem:

@@ -314,10 +314,22 @@ PostgreSQL 17 no Compose, perfil `core` (decisão G6, F05-02, #88). Só local: a
    - A pasta do relatório precisa ficar fora do repositório (por exemplo, `D:\Projetos\Senpai-MS\test-runs\`). O relatório só tem contagens e hashes.
    - Rodar de novo não duplica: o que já existe conta como repetido.
    - Saída: `0` importou (ou simulou); `1` a importação falhou e foi desfeita; `2` a origem foi recusada.
-7. **Testes:** seção 3, linha "Backend (banco)". Os testes de esquema criam e apagam bancos temporários `senpai_teste_*` no mesmo PostgreSQL; o banco `senpai_db` não é tocado.
-8. **Parar:** `docker compose -f $F --profile core down` remove o contêiner e a rede, mas **mantém o volume** `senpai-pgdata`.
+7. **Backup e restauração** (F05-05, #96; no Ubuntu, na raiz):
+   ```
+   tools/db/backup.sh /mnt/d/Projetos/Senpai-MS/backups/db
+   tools/db/restore.sh /mnt/d/Projetos/Senpai-MS/backups/db/<arquivo>.dump <banco novo>
+   ```
+   - O backup gera `senpai_db_<instante UTC>.dump` e o `.sha256` ao lado. Ele tem os dados pessoais do legado, sem criptografia: fica fora do Git.
+   - A restauração confere o SHA-256 e só restaura num banco novo. Depois, aponte a URL para ele e rode `conferir-legado`.
+8. **Conferir, reverter e exportar o legado** (F05-05; no Windows, com a URL do banco desejado):
+   - `python -m senpai_backend conferir-legado --relatorio <pasta>`: recalcula o SHA-256 dos originais e confere as linhas de cada lote.
+   - `python -m senpai_backend reverter-lote <lote> --relatorio <pasta> [--dry-run]`: apaga os registros de um lote real e concluído e o marca como revertido. O ID do lote está no relatório da importação.
+   - `python -m senpai_backend exportar-legado --destino <pasta> [--origem legacy\streamlit]`: exporta os documentos em JSON e as tabelas tipadas em CSV numa pasta nova; com `--origem`, compara com o legado.
+   - As pastas de relatório e de exportação precisam ficar fora de qualquer repositório Git. Saída: `0` deu certo; `1` falhou ou não confere; `2` entrada recusada.
+9. **Testes:** seção 3, linha "Backend (banco)". Os testes de esquema criam e apagam bancos temporários `senpai_teste_*` no mesmo PostgreSQL; o banco `senpai_db` não é tocado.
+10. **Parar:** `docker compose -f $F --profile core down` remove o contêiner e a rede, mas **mantém o volume** `senpai-pgdata`.
 
 - **Imagem:** `postgres:17` fixada por digest (17.12 sobre Debian trixie, publicada em 2026-11-24; cerca de 665 MB em disco). Para atualizar, troque o digest no `compose.yaml` e no `ci.yml` no mesmo PR.
-- **Apagar os dados** (`down -v` ou `docker volume rm senpai-pgdata`) só com aprovação do responsável. A partir da F05-04, o volume guarda os dados importados do legado.
+- **Apagar os dados** (`down -v` ou `docker volume rm senpai-pgdata`) só com aprovação do responsável. A partir da F05-04, o volume guarda os dados importados do legado. Faça um backup antes (item 7).
 - **Porta ocupada:** se já houver outro PostgreSQL na máquina, mude `SENPAI_DB_PORT` no `.env` e a porta da URL.
 - **Licenças:** PostgreSQL (licença PostgreSQL), SQLAlchemy, Alembic e Mako (MIT), psycopg 3 (LGPL-3.0, usado sem modificação; decisão H1). Detalhes em [F05-banco-migracao.md](F05-banco-migracao.md).

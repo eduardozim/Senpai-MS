@@ -481,7 +481,7 @@ def test_typed_tables_checks(conn: Connection) -> None:
     )
 
 
-def test_legacy_rows_are_immutable_but_batch_rollback_deletes(conn: Connection) -> None:
+def test_legacy_rows_are_immutable_and_deleted_only_by_batch_rollback(conn: Connection) -> None:
     lote = _lote(conn)
     registro = _registro(conn, lote)
     typed = {
@@ -505,8 +505,19 @@ def test_legacy_rows_are_immutable_but_batch_rollback_deletes(conn: Connection) 
         "legado.registro_legado não aceita UPDATE",
         r=registro,
     )
-    # Rollback por lote (F05-05): apagar os registros leva junto as linhas tipadas.
-    conn.execute(text("DELETE FROM legado.registro_legado WHERE lote_id = :l"), {"l": lote})
+    # K1 (F05-05): DELETE só no rollback do próprio lote; TRUNCATE nunca.
+    delete = "DELETE FROM legado.registro_legado WHERE lote_id = :l"
+    _rejects(conn, delete, "só aceita DELETE no rollback do próprio lote", l=lote)
+    for table in typed:
+        _rejects(conn, f"DELETE FROM legado.{table}", f"legado.{table} só aceita DELETE no rollback de um lote")
+        _rejects(conn, f"TRUNCATE legado.{table} CASCADE", f"legado.{table} não aceita TRUNCATE")
+    _rejects(conn, "TRUNCATE legado.registro_legado CASCADE", "legado.registro_legado não aceita TRUNCATE")
+    with conn.begin_nested():
+        conn.execute(text("SELECT set_config('senpai.reverter_lote', :o, true)"), {"o": str(_lote(conn))})
+        _rejects(conn, delete, "só aceita DELETE no rollback do próprio lote", l=lote)
+    # Rollback por lote: declarado o lote, apagar os registros leva junto as linhas tipadas.
+    conn.execute(text("SELECT set_config('senpai.reverter_lote', :l, true)"), {"l": str(lote)})
+    conn.execute(text(delete), {"l": lote})
     for table in typed:
         assert _one(conn, f"SELECT count(*) FROM legado.{table}") == 0
 

@@ -9,10 +9,13 @@ from __future__ import annotations
 
 import os
 import secrets
+import subprocess
 from collections.abc import Iterator
 from pathlib import Path
 
+import legado_sintetico as ls
 import pytest
+from alembic import command
 from alembic.config import Config
 from sqlalchemy import Engine, create_engine, text
 
@@ -71,3 +74,52 @@ def temp_engine(temp_database: str) -> Iterator[Engine]:
         yield engine
     finally:
         engine.dispose()
+
+
+# --- Legado (F05-04 e F05-05) ------------------------------------------------------------------------------------
+
+
+@pytest.fixture(scope="module")
+def legado_template(temp_database: str) -> str:
+    """O banco temporário do módulo, migrado; serve de modelo para um banco novo por teste."""
+    command.upgrade(Config(str(BACKEND_DIR / "alembic.ini")), "head")
+    return temp_database
+
+
+@pytest.fixture
+def legado_engine(legado_template: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[Engine]:
+    """Banco novo para o teste, clonado do modelo migrado; a `SENPAI_DATABASE_URL` aponta para ele."""
+    template_url = database_url()
+    name = f"{legado_template}_c{secrets.token_hex(3)}"
+    admin = create_engine(template_url.set(database="postgres"), isolation_level="AUTOCOMMIT")
+    with admin.connect() as conn:
+        conn.execute(text(f'CREATE DATABASE "{name}" TEMPLATE "{legado_template}"'))
+    monkeypatch.setenv(DATABASE_URL_ENV, template_url.set(database=name).render_as_string(hide_password=False))
+    eng = create_db_engine()
+    try:
+        yield eng
+    finally:
+        eng.dispose()
+        with admin.connect() as conn:
+            conn.execute(text(f'DROP DATABASE "{name}" WITH (FORCE)'))
+        admin.dispose()
+
+
+def git(cwd: Path, *args: str) -> None:
+    subprocess.run(
+        ["git", "-c", "user.name=teste", "-c", "user.email=teste@example.invalid", "-C", str(cwd), *args],
+        check=True,
+        capture_output=True,
+    )
+
+
+@pytest.fixture
+def legado_repo(tmp_path: Path) -> Path:
+    """Repositório Git com o legado sintético em `legacy/`, tudo commitado. Devolve a pasta `legacy/`."""
+    raiz = tmp_path / "repo"
+    legado = ls.escrever(raiz / "legacy")
+    (raiz / ".gitignore").write_text("legacy/data/ignorado.json\n", encoding="utf-8")
+    git(raiz, "init", "-q")
+    git(raiz, "add", ".")
+    git(raiz, "commit", "-q", "-m", "legado sintético")
+    return legado
