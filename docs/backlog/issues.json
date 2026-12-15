@@ -421,6 +421,13 @@
       "problema": "O Compose nomeia o contêiner do banco a partir do projeto e do serviço (senpai-postgres-1). No Docker Desktop, o responsável não identifica diretamente a função dos contêineres ativos.",
       "evidencia": "Pedido do responsável em 2026-12-14. infrastructure/docker/compose.yaml não define container_name; nada no repositório se refere a senpai-postgres-1.",
       "proposta": "container_name: senpai_db no serviço postgres do Compose. Convenção senpai_<função> para cada serviço contínuo que entrar depois (por exemplo, senpai_api na F06). O serviço, o volume senpai-pgdata, a porta, a URL, os scripts de backup e o CI não mudam. No banco local, recriar o contêiner com o mesmo volume."
+    },
+    {
+      "id": "F05-06", "title": "[F05-06] Relatório de aceite, ADR 0009 e aceite da F05",
+      "labels": ["tipo:melhoria", "dados", "fase:F04+"],
+      "problema": "As etapas F05-01 a F05-05 estão incorporadas, mas a fase não tem relatório de aceite nem ADR, e o AC-05 precisa ser avaliado critério a critério antes do aceite do responsável.",
+      "evidencia": "PRs #87, #89, #91, #93, #95, #97 e #99; docs/F05-banco-migracao.md; modelo de aceite de fase em docs/ROADMAP.md; AC-05.",
+      "proposta": "Decisões M1 a M3, aprovadas em 2026-12-14: a interface de armazenamento de objetos (G5) é transferida para a F06, com o primeiro uso real, e o item de object storage do AC-05 fica pendente (M1); um único ADR 0009 consolida as decisões da F05 (M2); o checklist do ROADMAP recebe as marcações do responsável, com notas sobre a F01 (parcial, falta #24) e a F03 (aceite condicional), e a F05 só é marcada depois do aceite (M3). Relatório em docs/F05-relatorio-aceite.md."
     }
   ]
 }

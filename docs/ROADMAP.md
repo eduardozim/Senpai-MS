@@ -16,11 +16,11 @@ Fase / escopo aprovado / alterações autorizadas / evidências / cobertura / te
 
 # Checklist de acompanhamento
 
-- [ ] F00 Inventário somente leitura e proposta de preservação do legado.
+- [x] F00 Inventário somente leitura e proposta de preservação do legado.
 - [ ] F01 Dataset de referência, baseline e tolerâncias aprovadas.
-- [ ] F02 Fundação, Docker, Kubernetes local, GPU POC e CI inicial.
-- [ ] F03 Motor de IA desacoplado e regras preservadas.
-- [ ] F04 WebGPU/CUDA e equivalência testados.
+- [x] F02 Fundação, Docker, Kubernetes local, GPU POC e CI inicial.
+- [x] F03 Motor de IA desacoplado e regras preservadas.
+- [x] F04 WebGPU/CUDA e equivalência testados.
 - [ ] F05 Migração JSON idempotente e rollback demonstrado.
 - [ ] F06 Backend e autorização testados.
 - [ ] F07 Frontend e fluxos completos de Lutas/Treinos.
@@ -38,7 +38,14 @@ Para cada item, registrar evidências, issue, commit, aprovação de cada altera
 
 _Esta seção não faz parte do kit._
 
-O checklist acima reproduz o kit e não indica aceite de fase. A situação de cada item fica nos documentos abaixo:
+O texto do checklist reproduz o kit. As marcações são do responsável, em 2026-12-14 (decisão M3, #100):
+- **F00:** concluída (inventário, achados e issues #1 a #23).
+- **F01:** **não marcada:** a baseline dos testes do legado está feita, mas falta medir com o YOLO26 em vídeo de Kendo autorizado (#24).
+- **F02 e F04:** aceitas (relatórios de aceite).
+- **F03:** aceite **condicional** ([ADR 0004](adr/0004-aceite-condicional-f03-e-tolerancias.md)).
+- **F05 em diante:** cada fase só é marcada depois do aceite do responsável.
+
+A situação de cada item fica nos documentos abaixo:
 - registro de progresso: [PROGRESSO.md](PROGRESSO.md);
 - backlog: [backlog/BACKLOG.md](backlog/BACKLOG.md);
 - baseline do legado: [baseline/F01-baseline-legado.md](baseline/F01-baseline-legado.md);
