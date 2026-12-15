@@ -16,3 +16,7 @@ setuptools>=68
 sqlalchemy>=2.1
 alembic>=1.20
 psycopg[binary]>=3.3
+# API (F06-02, #106): FastAPI, uvicorn e httpx (cliente de teste).
+fastapi>=0.163
+uvicorn>=0.56
+httpx>=0.28

@@ -14,7 +14,7 @@ Este registro resume onde o projeto está e o que vem a seguir. Ele não substit
 | F03 Motor de IA | **Aceita de forma condicional em 2026-12-10** (ADR 0004): pendências transferidas para #24, F04, F02 (#6) e F05 | [F03-relatorio-aceite.md](F03-relatorio-aceite.md), [F03-desacoplamento.md](F03-desacoplamento.md) |
 | F04 POC no navegador | **Aceita em 2026-12-14.** WebGPU com fallback para CPU, sem servidor (ADR 0006). ONNX exportado e validado (PR #70); motor do navegador (PR #72); página da POC (PR #75); benchmark em Chrome, Edge e Firefox, com a pose dentro das tolerâncias (PR #77); ADR 0008 e CI do motor do navegador (PR #79). Pendências transferidas para #24, #74, #5, o frontend e a F08 | [F04-relatorio-aceite.md](F04-relatorio-aceite.md), [F04-poc-navegador.md](F04-poc-navegador.md), [ADR 0008](adr/0008-roteamento-fallback-e-tolerancias-da-pose.md) |
 | F05 Banco e migração | **Aceita em 2026-12-14** (#85). Etapas F05-01 a F05-05 incorporadas (PRs #87, #89, #91, #95 e #97), com o banco e o contêiner `senpai_db` (PRs #93 e #99). Legado importado (6.255 registros, sem duplicatas), rollback, restauração e exportações demonstrados. Pendências transferidas para F06 (object storage, RLS e L8), F10/F12 (criptografia do backup) e o ADR de retenção | [F05-relatorio-aceite.md](F05-relatorio-aceite.md), [ADR 0009](adr/0009-banco-e-migracao-do-legado.md), [F05-banco-migracao.md](F05-banco-migracao.md), [F05-erd.md](F05-erd.md) |
-| F06 Backend e APIs | **Em andamento** (#103). F06-01 em revisão (#104): decisões N1 a N10, mapa de endpoints e matriz de permissões | [F06-backend-apis.md](F06-backend-apis.md) |
+| F06 Backend e APIs | **Em andamento** (#103). F06-01 incorporada (PR #105): decisões N1 a N10, mapa de endpoints e matriz de permissões. F06-02 em revisão (#106): esqueleto da API e serviço `senpai_api` | [F06-backend-apis.md](F06-backend-apis.md) |
 | F07–F12 | Não iniciadas | [ROADMAP.md](ROADMAP.md) |
 
 **Aceite de fase:**
@@ -101,11 +101,11 @@ Itens fora do escopo da F03, registrados para desenvolvimento futuro. Cada um pr
 
 ## Passagem de contexto
 
-- **Branch de trabalho:** `chore/banco-senpai-db` (#92); `main` está em `39d7a28` (merge do PR #91).
+- **Branch de trabalho:** `feat/f06-02-esqueleto-api` (#106); `main` está em `f52cbd2` (merge do PR #105).
 - **Último commit de código:** `a6328ab` (CI e ajuste do mypy do ai-engine, sem mudança de comportamento).
 - **Aprovações:** regras do modo treino aprovadas em 2026-12-09 (G1 a G9 e K1); regras do diagnóstico aprovadas em 2026-12-10 (D1 a D7 e as cinco recomendações; adendos ao ADR 0001).
 - **Aceite condicional da F03 em 2026-12-10:** registrado pelo responsável. Ações no GitHub feitas no mesmo dia: #25 e #12 fechadas, issues #42 a #56 criadas e espelhadas em [backlog/BACKLOG.md](backlog/BACKLOG.md).
-- **Issues ativas:** #103 (F06), #104 (F06-01) e #74 (benchmark no equipamento do cliente). #85 (F05) fechada com o registro do aceite; #92, #94, #96, #98 e #100 fechadas pelos PRs #93, #95, #97, #99 e #101. #68 e #78 fechadas em 2026-12-14, com o aceite da F04; #81 fechada pelo PR #82; #83 fechada pelo PR #84; #86 fechada pelo PR #87; #88 fechada pelo PR #89; #90 fechada pelo PR #91.
+- **Issues ativas:** #103 (F06), #106 (F06-02) e #74 (benchmark no equipamento do cliente). #104 (F06-01) fechada pelo PR #105. #85 (F05) fechada com o registro do aceite; #92, #94, #96, #98 e #100 fechadas pelos PRs #93, #95, #97, #99 e #101. #68 e #78 fechadas em 2026-12-14, com o aceite da F04; #81 fechada pelo PR #82; #83 fechada pelo PR #84; #86 fechada pelo PR #87; #88 fechada pelo PR #89; #90 fechada pelo PR #91.
 - **F02 aceita em 2026-12-11:** #59 fechada. Ambiente instalado pelo responsável e validado em 2026-12-10 (etapa F02-01, ADR 0005).
 - **F02-02 (imagem do motor):** incorporada (PR #60, merge `3f3ce6a`).
 - **F02-03 (Compose):** incorporada (PR #61, merge `b61efd1`).
@@ -131,5 +131,6 @@ Itens fora do escopo da F03, registrados para desenvolvimento futuro. Cada um pr
 - **F05-06 (#100):** decisões M1 a M3 aprovadas em 2026-12-14. [Relatório de aceite da F05](F05-relatorio-aceite.md) e [ADR 0009](adr/0009-banco-e-migracao-do-legado.md). A interface de armazenamento de objetos (G5) foi transferida para a F06 (M1).
 - **F05-06:** incorporada (PR #101, merge `ade83db`); #100 fechada.
 - **F05 aceita em 2026-12-14:** pendências transferidas na seção 12 do [relatório](F05-relatorio-aceite.md); #85 fechada.
-- **F06-01 (#104, em revisão):** decisões N1 a N10 aprovadas em 2026-12-14 ([F06-backend-apis.md](F06-backend-apis.md)): identidade própria com MFA obrigatório, RLS por dojo, fila no PostgreSQL, armazenamento local com URLs temporárias, FastAPI com RFC 9457, regras no servidor, menores sem afirmação de conformidade, `id_legado` mantido e serviço `senpai_api`.
-- **Próxima alteração proposta:** F06-02 (esqueleto da API), com proposta própria. Mudar o contrato `pose.v1` para tirar `cuda` dos valores de `runtime` também exige proposta própria.
+- **F06-01:** incorporada (PR #105, merge `f52cbd2`); #104 fechada. Decisões N1 a N10 aprovadas em 2026-12-14 ([F06-backend-apis.md](F06-backend-apis.md)): identidade própria com MFA obrigatório, RLS por dojo, fila no PostgreSQL, armazenamento local com URLs temporárias, FastAPI com RFC 9457, regras no servidor, menores sem afirmação de conformidade, `id_legado` mantido e serviço `senpai_api`.
+- **F06-02 (#106, em revisão):** decisões O1 a O4 aprovadas em 2026-12-14 ([F06-backend-apis.md](F06-backend-apis.md)): FastAPI 0.163.2 (compatível com o Starlette do legado), `/api/v1/health` e `/api/v1/ready`, imagem própria e banco só no `/ready` até a F06-04. Em 2026-12-15, o responsável decidiu passar a CA do Norton ao build como segredo opcional do BuildKit (API e motor), porque o antivírus intercepta o HTTPS da VM do Docker Desktop. O `senpai_api` subiu saudável no Docker local, com `/ready` pronto contra o `senpai_db`. A porta 8000 desta máquina está ocupada por outro programa; a validação usou `SENPAI_API_PORT=8080`.
+- **Próxima alteração proposta:** F06-03 (identidade), com proposta própria. Mudar o contrato `pose.v1` para tirar `cuda` dos valores de `runtime` também exige proposta própria.

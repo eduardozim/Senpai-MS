@@ -5,14 +5,23 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "senpai-backend"
 version = "0.1.0"
-description = "Backend do SenpAI: conexão com o PostgreSQL e migrações (Alembic). A API chega na F06."
+description = "Backend do SenpAI: API HTTP (FastAPI), conexão com o PostgreSQL e migrações (Alembic)."
 requires-python = ">=3.11"
 # Versões presas nos lockfiles (requirements/). psycopg 3 é LGPL-3.0, usado sem modificação (decisão H1, #88).
 # tzdata: o Windows não traz a base de fusos que o zoneinfo usa (America/Sao_Paulo, L4; F05-04, #94).
-dependencies = ["sqlalchemy>=2.1", "alembic>=1.20", "psycopg[binary]>=3.3", "tzdata>=2024.1; sys_platform == 'win32'"]
+# FastAPI e uvicorn (F06-02, #106, decisão O1): versões compatíveis com o starlette e o uvicorn que o legado prende.
+dependencies = [
+    "sqlalchemy>=2.1",
+    "alembic>=1.20",
+    "psycopg[binary]>=3.3",
+    "tzdata>=2024.1; sys_platform == 'win32'",
+    "fastapi>=0.163",
+    "uvicorn>=0.56",
+]
 
 [project.optional-dependencies]
-test = ["pytest>=8", "pytest-cov>=5", "ruff>=0.17", "mypy>=2.4"]
+# httpx: cliente do TestClient do FastAPI.
+test = ["pytest>=8", "pytest-cov>=5", "ruff>=0.17", "mypy>=2.4", "httpx>=0.28"]
 
 [tool.setuptools.packages.find]
 where = ["src"]
