@@ -2,7 +2,7 @@
 
 - **Data:** 2026-12-14
 - **Issues:** #85 (F05), com as etapas #86 (F05-01), #88 (F05-02), #90 (F05-03), #92 (nome do banco), #94 (F05-04), #96 (F05-05), #98 (nome do contêiner) e #100 (F05-06)
-- **Situação:** aguardando a decisão do responsável (seção 10)
+- **Situação:** **aceita** pelo responsável em 2026-12-14, com as pendências da seção 8 transferidas (seção 12)
 
 Este relatório segue o "Modelo de aceite da fase" do [ROADMAP](ROADMAP.md). Neste documento:
 - **Observado** é o que foi executado e medido.
@@ -165,3 +165,15 @@ Aceite da F05, com as pendências da seção 8 transferidas para as fases indica
 Depois do aceite, com propostas próprias, cada uma com aprovação:
 - **Fase seguinte do roadmap:** F06, backend e APIs, incluindo a autorização por dojo (RLS), a interface de armazenamento de objetos (G5) e a decisão sobre o `id_legado` (L8).
 - **Pendências anteriores, ainda abertas:** #24, #74, #5 e a retirada de `cuda` dos valores de `runtime` do `pose.v1`.
+
+## 12. Decisão registrada (2026-12-14)
+
+O responsável deu o **aceite da F05** em 2026-12-14, depois do merge do PR #101 (`ade83db`).
+
+- **Pendências transferidas:**
+  - **F06:** interface de armazenamento de objetos e object storage do AC-05 (G5, M1); autorização por dojo no banco (RLS, I5); decisão sobre o `id_legado` com nome de vídeo em `revisao_golpe` e `rotulo` (L8).
+  - **F10/F12:** criptografia do backup.
+  - **ADR de retenção:** política de retenção do histórico do legado (G4).
+  - **Testes não realizados (seção 5):** shellcheck e CI dos scripts de backup, medição formal da importação e restauração noutro servidor, sem fase definida.
+- **Ações no GitHub:** #85 (F05) fechada pelo merge deste registro. #86, #88, #90, #92, #94, #96, #98 e #100 já estavam fechadas.
+- **Próxima fase:** F06, backend e APIs, com proposta própria.

@@ -21,7 +21,7 @@ Documentos da fase:
 | F05-03 | Esquema e migrações: domínio do produto (ERD, seção 1), tabelas do legado (seção 2) e configuração vigente | incorporada (PR #91, merge `39d7a28`) |
 | F05-04 | Importador: staging, dry-run, chaves idempotentes, transações, SHA-256, relatório de rejeições e reconciliação; duas execuções | incorporada (PR #95, merge `fbeb671`) |
 | F05-05 | Rollback por lote, backup e restauração do banco, exportações iniciais (JSON e CSV) | incorporada (PR #97, merge `592eac6`) |
-| F05-06 | Relatório de aceite, ADR e aceite da fase | em revisão (#100); decisões M1 a M3; [relatório](F05-relatorio-aceite.md) e [ADR 0009](adr/0009-banco-e-migracao-do-legado.md) |
+| F05-06 | Relatório de aceite, ADR e aceite da fase | incorporada (PR #101, merge `ade83db`); F05 aceita em 2026-12-14; decisões M1 a M3; [relatório](F05-relatorio-aceite.md) e [ADR 0009](adr/0009-banco-e-migracao-do-legado.md) |
 
 Cada etapa tem proposta e aprovação próprias. Toda dependência nova (SQLAlchemy, Alembic, psycopg, imagem do PostgreSQL) entra com versão fixa e licença registrada, na etapa que a usa.
 

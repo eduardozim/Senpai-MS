@@ -62,4 +62,4 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | F05-04 | [#94](https://github.com/eduardozim/Senpai-MS/issues/94) | Importador do legado (staging, dry-run, idempotência e reconciliação) | tipo:melhoria, dados, fase:F04+ | closed |
 | F05-05 | [#96](https://github.com/eduardozim/Senpai-MS/issues/96) | Rollback por lote, backup e restauração e exportações iniciais | tipo:melhoria, dados, fase:F04+ | closed |
 | F05-CT | [#98](https://github.com/eduardozim/Senpai-MS/issues/98) | Nome do contêiner do banco: senpai_db | tipo:melhoria, infra, fase:F04+ | closed |
-| F05-06 | [#100](https://github.com/eduardozim/Senpai-MS/issues/100) | Relatório de aceite, ADR 0009 e aceite da F05 | tipo:melhoria, dados, fase:F04+ | open |
+| F05-06 | [#100](https://github.com/eduardozim/Senpai-MS/issues/100) | Relatório de aceite, ADR 0009 e aceite da F05 | tipo:melhoria, dados, fase:F04+ | closed |

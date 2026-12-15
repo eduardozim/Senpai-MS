@@ -4,6 +4,7 @@
 - **Data:** 2026-12-14
 - **Decisão de:** responsável pelo produto.
 - **Issue:** #100 (F05-06), dentro da #85 (F05).
+- **Fase:** F05 aceita pelo responsável em 2026-12-14 ([relatório de aceite](../F05-relatorio-aceite.md), seção 12).
 
 ## Contexto
 
