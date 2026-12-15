@@ -20,8 +20,8 @@ Documentos da fase:
 | F05-02 | PostgreSQL 17 no perfil `core` do Compose, pacote `apps/backend` (SQLAlchemy, Alembic, psycopg), lockfiles e job de CI com Postgres | incorporada (PR #89, merge `eb4b430`) |
 | F05-03 | Esquema e migrações: domínio do produto (ERD, seção 1), tabelas do legado (seção 2) e configuração vigente | incorporada (PR #91, merge `39d7a28`) |
 | F05-04 | Importador: staging, dry-run, chaves idempotentes, transações, SHA-256, relatório de rejeições e reconciliação; duas execuções | incorporada (PR #95, merge `fbeb671`) |
-| F05-05 | Rollback por lote, backup e restauração do banco, exportações iniciais (JSON e CSV) | em revisão (#96); decisões K1 a K6 |
-| F05-06 | Relatório de aceite, ADR e aceite da fase | proposta pendente |
+| F05-05 | Rollback por lote, backup e restauração do banco, exportações iniciais (JSON e CSV) | incorporada (PR #97, merge `592eac6`) |
+| F05-06 | Relatório de aceite, ADR e aceite da fase | em revisão (#100); decisões M1 a M3; [relatório](F05-relatorio-aceite.md) e [ADR 0009](adr/0009-banco-e-migracao-do-legado.md) |
 
 Cada etapa tem proposta e aprovação próprias. Toda dependência nova (SQLAlchemy, Alembic, psycopg, imagem do PostgreSQL) entra com versão fixa e licença registrada, na etapa que a usa.
 
@@ -33,7 +33,7 @@ Cada etapa tem proposta e aprovação próprias. Toda dependência nova (SQLAlch
 | G2 | **O que importar:** todos os arquivos JSON do legado, sem perder campos. Cada registro guarda as colunas principais e o original completo em `jsonb`, com SHA-256, arquivo e posição de origem. A configuração vira tabelas de referência versionadas. Os metadados de modelos entram como histórico; o destino deles é decidido na F09 |
 | G3 | **Dados pessoais do legado** (nomes de revisores e de kenshis, textos livres): importados como estão, marcados como pessoais, só no dojo técnico. Nenhum valor em logs ou relatórios: só contagens e IDs |
 | G4 | **Retenção:** o histórico do legado fica marcado "retenção pendente de política", sem exclusão automática, até o ADR de retenção. A F05 não define prazos |
-| G5 | **Armazenamento de objetos:** interface própria com implementação em sistema de arquivos local, para desenvolvimento e testes. MinIO ou S3 entram quando houver keypoints ou vídeos de verdade (F06/F08), depois de verificar a licença e a distribuição do MinIO |
+| G5 | **Armazenamento de objetos:** interface própria com implementação em sistema de arquivos local, para desenvolvimento e testes. MinIO ou S3 entram quando houver keypoints ou vídeos de verdade (F06/F08), depois de verificar a licença e a distribuição do MinIO. **Transferida para a F06 em 2026-12-14 (M1):** a interface entra junto com o primeiro uso real |
 | G6 | **Banco:** PostgreSQL 17, imagem oficial fixada por digest, só no Compose local. Nada na nuvem (F12) |
 | G7 | **Resultados do sistema novo:** o esquema da F05-03 inclui `match-analysis.v1`, `training-analysis.v1` e o envelope de features, com referência para os keypoints no armazenamento. A gravação pela aplicação entra com a API (F06) |
 
