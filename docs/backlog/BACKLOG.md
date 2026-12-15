@@ -59,4 +59,5 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | F05-02 | [#88](https://github.com/eduardozim/Senpai-MS/issues/88) | PostgreSQL 17 no Compose, pacote do backend, Alembic e CI com banco | tipo:melhoria, dados, infra, fase:F04+ | closed |
 | F05-03 | [#90](https://github.com/eduardozim/Senpai-MS/issues/90) | Esquema do banco e migrações (domínio e legado) | tipo:melhoria, dados, fase:F04+ | closed |
 | F05-DB | [#92](https://github.com/eduardozim/Senpai-MS/issues/92) | Renomear o banco local e do CI para senpai_db | tipo:melhoria, infra, fase:F04+ | closed |
-| F05-04 | [#94](https://github.com/eduardozim/Senpai-MS/issues/94) | Importador do legado (staging, dry-run, idempotência e reconciliação) | tipo:melhoria, dados, fase:F04+ | open |
+| F05-04 | [#94](https://github.com/eduardozim/Senpai-MS/issues/94) | Importador do legado (staging, dry-run, idempotência e reconciliação) | tipo:melhoria, dados, fase:F04+ | closed |
+| F05-05 | [#96](https://github.com/eduardozim/Senpai-MS/issues/96) | Rollback por lote, backup e restauração e exportações iniciais | tipo:melhoria, dados, fase:F04+ | open |

@@ -3,6 +3,11 @@
 - `python -m senpai_backend verificar`: confere a configuração e a conexão com o banco.
 - `python -m senpai_backend importar-legado --origem <pasta> --relatorio <pasta> [--dry-run]`: importa o JSON do
   legado (F05-04, #94).
+- `python -m senpai_backend reverter-lote <lote> --relatorio <pasta> [--dry-run]`: desfaz um lote (F05-05, #96).
+- `python -m senpai_backend conferir-legado --relatorio <pasta>`: confere SHA-256 e contagens no banco (F05-05).
+- `python -m senpai_backend exportar-legado --destino <pasta> [--origem <pasta>]`: exporta em JSON e CSV (F05-05).
+
+Saída: 0 deu certo; 1 falhou ou não confere (e nada foi gravado no banco); 2 entrada recusada.
 
 Mostra a URL sem a senha e, em caso de falha, só o tipo do erro ou uma mensagem sem valores.
 """
@@ -17,7 +22,7 @@ from pathlib import Path
 from sqlalchemy.exc import SQLAlchemyError
 
 from senpai_backend.db import DatabaseConfigError, create_db_engine, database_url, safe_url, server_version
-from senpai_backend.legado import fontes, importador, origem, relatorio
+from senpai_backend.legado import conferencia, exportacao, fontes, importador, origem, relatorio, rollback
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -28,6 +33,15 @@ def _parser() -> argparse.ArgumentParser:
     imp.add_argument("--origem", type=Path, required=True, help="pasta do legado, como legacy/streamlit")
     imp.add_argument("--relatorio", type=Path, required=True, help="pasta do relatório, fora do repositório")
     imp.add_argument("--dry-run", action="store_true", help="importa e desfaz tudo no fim")
+    rev = sub.add_parser("reverter-lote", help="apaga os registros de um lote e o marca como revertido")
+    rev.add_argument("lote", help="ID (UUID) do lote, como aparece no relatório da importação")
+    rev.add_argument("--relatorio", type=Path, required=True, help="pasta do relatório, fora do repositório")
+    rev.add_argument("--dry-run", action="store_true", help="reverte e desfaz tudo no fim")
+    con = sub.add_parser("conferir-legado", help="confere SHA-256 e contagens do legado no banco")
+    con.add_argument("--relatorio", type=Path, required=True, help="pasta do relatório, fora do repositório")
+    exp = sub.add_parser("exportar-legado", help="exporta o legado do banco em JSON e CSV")
+    exp.add_argument("--destino", type=Path, required=True, help="pasta da exportação, fora do repositório")
+    exp.add_argument("--origem", type=Path, help="legado commitado para comparar os documentos exportados")
     return parser
 
 
@@ -42,6 +56,12 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.comando == "importar-legado":
         return _importar(args.origem, args.relatorio, args.dry_run)
+    if args.comando == "reverter-lote":
+        return _reverter(args.lote, args.relatorio, args.dry_run)
+    if args.comando == "conferir-legado":
+        return _conferir(args.relatorio)
+    if args.comando == "exportar-legado":
+        return _exportar(args.destino, args.origem)
 
     engine = create_db_engine(url)
     try:
@@ -85,3 +105,90 @@ def _importar(caminho: Path, pasta_relatorio: Path, dry_run: bool) -> int:
     )
     print(f"relatório: {md_path} e {json_path.name}")
     return 0
+
+
+def _reverter(lote: str, pasta_relatorio: Path, dry_run: bool) -> int:
+    try:
+        origem.conferir_destino(pasta_relatorio)
+    except origem.OrigemError as exc:
+        print(f"relatório recusado: {exc}", file=sys.stderr)
+        return 2
+    engine = create_db_engine()
+    try:
+        resultado = rollback.reverter(engine, lote, dry_run)
+    except rollback.LoteRecusado as exc:
+        print(f"lote recusado: {exc}", file=sys.stderr)
+        return 2
+    except rollback.RollbackError as exc:
+        print(f"rollback desfeito: {exc}", file=sys.stderr)
+        return 1
+    except SQLAlchemyError as exc:
+        print(f"rollback desfeito: erro do banco ({type(exc).__name__})", file=sys.stderr)
+        return 1
+    finally:
+        engine.dispose()
+
+    json_path, md_path = rollback.escrever(resultado, pasta_relatorio)
+    estado = "gravado" if resultado.modo == "real" else "desfeito no fim (dry-run)"
+    print(f"lote {resultado.lote_id} revertido ({estado}): {resultado.registros} registros apagados")
+    print(f"relatório: {md_path} e {json_path.name}")
+    return 0
+
+
+def _conferir(pasta_relatorio: Path) -> int:
+    try:
+        origem.conferir_destino(pasta_relatorio)
+    except origem.OrigemError as exc:
+        print(f"relatório recusado: {exc}", file=sys.stderr)
+        return 2
+    engine = create_db_engine()
+    try:
+        resultado = conferencia.conferir(engine)
+    except SQLAlchemyError as exc:
+        print(f"conferência interrompida: erro do banco ({type(exc).__name__})", file=sys.stderr)
+        return 1
+    finally:
+        engine.dispose()
+
+    json_path, md_path = conferencia.escrever(resultado, pasta_relatorio)
+    problemas = resultado.problemas
+    estado = "confere" if not problemas else f"NÃO confere ({len(problemas)} problema(s))"
+    print(f"{resultado.registros} registros em {len(resultado.lotes)} lotes: {estado}")
+    print(f"relatório: {md_path} e {json_path.name}")
+    return 0 if not problemas else 1
+
+
+def _exportar(destino: Path, caminho_origem: Path | None) -> int:
+    try:
+        pasta = origem.conferir_destino(destino)
+        lidos, commit = None, ""
+        if caminho_origem is not None:
+            fonte = origem.conferir(caminho_origem, pasta)
+            lidos, commit = fontes.ler(fonte.caminho), fonte.commit
+    except (origem.OrigemError, fontes.FonteError) as exc:
+        print(f"entrada recusada: {exc}", file=sys.stderr)
+        return 2
+    engine = create_db_engine()
+    try:
+        resultado = exportacao.exportar(engine, pasta, lidos, commit)
+    except (exportacao.ExportacaoError, fontes.FonteError) as exc:
+        print(f"exportação interrompida: {exc}", file=sys.stderr)
+        return 1
+    except SQLAlchemyError as exc:
+        print(f"exportação interrompida: erro do banco ({type(exc).__name__})", file=sys.stderr)
+        return 1
+    finally:
+        engine.dispose()
+
+    manifesto = resultado.manifesto
+    print(
+        f"exportados {len(manifesto['json'])} documentos JSON e {len(manifesto['csv'])} tabelas CSV em {resultado.pasta}"
+    )
+    comparacao = manifesto["comparacao_com_origem"]
+    if comparacao is None:
+        return 0
+    print(
+        f"comparação com a origem ({comparacao['commit_legado'][:12]}): {comparacao['iguais']} iguais, "
+        f"{len(comparacao['divergentes'])} divergentes"
+    )
+    return 0 if resultado.confere else 1

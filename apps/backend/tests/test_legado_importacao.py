@@ -10,21 +10,16 @@ from __future__ import annotations
 import copy
 import json
 import os
-import secrets
-import subprocess
-from collections.abc import Iterator
 from pathlib import Path
 from typing import Any
 
 import legado_sintetico as ls
 import pytest
-from alembic import command
-from alembic.config import Config
-from sqlalchemy import Connection, Engine, create_engine, text
+from sqlalchemy import Connection, Engine, text
 from sqlalchemy.exc import OperationalError
 
 from senpai_backend import cli
-from senpai_backend.db import DATABASE_URL_ENV, create_db_engine, database_url
+from senpai_backend.db import DATABASE_URL_ENV
 from senpai_backend.legado import fontes, importador, origem, relatorio
 from senpai_backend.models.dominio import LEGACY_DOJO_ID
 
@@ -35,29 +30,9 @@ LEGACY_DIR = BACKEND_DIR.parents[1] / "legacy" / "streamlit"
 TYPED = ("revisao_golpe", "curadoria", "rotulo", "otimizacao_perfil", "video_internet")
 
 
-@pytest.fixture(scope="module")
-def template_db(temp_database: str) -> str:
-    command.upgrade(Config(str(BACKEND_DIR / "alembic.ini")), "head")
-    return temp_database
-
-
 @pytest.fixture
-def engine(template_db: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[Engine]:
-    """Banco novo para o teste, clonado do modelo migrado; a `SENPAI_DATABASE_URL` aponta para ele."""
-    template_url = database_url()
-    name = f"{template_db}_c{secrets.token_hex(3)}"
-    admin = create_engine(template_url.set(database="postgres"), isolation_level="AUTOCOMMIT")
-    with admin.connect() as conn:
-        conn.execute(text(f'CREATE DATABASE "{name}" TEMPLATE "{template_db}"'))
-    monkeypatch.setenv(DATABASE_URL_ENV, template_url.set(database=name).render_as_string(hide_password=False))
-    eng = create_db_engine()
-    try:
-        yield eng
-    finally:
-        eng.dispose()
-        with admin.connect() as conn:
-            conn.execute(text(f'DROP DATABASE "{name}" WITH (FORCE)'))
-        admin.dispose()
+def engine(legado_engine: Engine) -> Engine:
+    return legado_engine
 
 
 def _count(conn: Connection, table: str, where: str = "") -> int:
@@ -250,24 +225,9 @@ def test_repeated_position_in_staging_rolls_back(engine: Engine, tmp_path: Path)
 # --- Origem (J6, J7) ---------------------------------------------------------------------------------------------
 
 
-def _git(cwd: Path, *args: str) -> None:
-    subprocess.run(
-        ["git", "-c", "user.name=teste", "-c", "user.email=teste@example.invalid", "-C", str(cwd), *args],
-        check=True,
-        capture_output=True,
-    )
-
-
 @pytest.fixture
-def repo(tmp_path: Path) -> Path:
-    """Repositório Git com o legado sintético em `legacy/`, tudo commitado."""
-    raiz = tmp_path / "repo"
-    legado = ls.escrever(raiz / "legacy")
-    (raiz / ".gitignore").write_text("legacy/data/ignorado.json\n", encoding="utf-8")
-    _git(raiz, "init", "-q")
-    _git(raiz, "add", ".")
-    _git(raiz, "commit", "-q", "-m", "legado sintético")
-    return legado
+def repo(legado_repo: Path) -> Path:
+    return legado_repo
 
 
 def test_origin_accepts_committed_state(repo: Path, tmp_path: Path) -> None:

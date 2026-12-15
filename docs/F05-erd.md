@@ -253,7 +253,7 @@ erDiagram
 ```
 
 - **Chave idempotente:** a combinação `(arquivo, posicao, sha256)` é única. Importar de novo o mesmo conteúdo não cria linha; conteúdo diferente na mesma posição vira uma versão nova, ligada ao lote. Os `id` do legado não servem sozinhos como chave: `active_learning_curated_history.json` tem 2 repetidos (achado L1).
-- **Tabelas tipadas** (I2): só as 5 famílias grandes, 1:1 com o registro, e **sem colunas pessoais**. O diagrama mostra parte das colunas; a lista completa está em `models/legado.py`. Nomes, kenshis, notas e textos livres ficam só no `original`, que guarda tudo, sem perder campos. Os outros 22 grupos ficam só no `registro_legado`.
+- **Tabelas tipadas** (I2): só as 5 famílias grandes, 1:1 com o registro, e **sem colunas pessoais**, com uma exceção: o `id_legado` de `revisao_golpe` e de `rotulo` contém nomes de arquivos de vídeo (achado L8, F05-05). O diagrama mostra parte das colunas; a lista completa está em `models/legado.py`. Nomes, kenshis, notas e textos livres ficam só no `original`, que guarda tudo, sem perder campos. Os outros 22 grupos ficam só no `registro_legado`.
 - **Imutável** (I4): os registros e as linhas tipadas não aceitam `UPDATE`. Apagar um registro leva junto a linha tipada (`ON DELETE CASCADE`).
 - **Configuração** (`config/`, I3): cada arquivo é um registro com posição `$`. A view `legado.configuracao_vigente` mostra a versão mais nova de cada arquivo, só de lotes concluídos.
-- **Rollback de um lote:** apaga só as linhas daquele lote, em uma transação, e marca o lote como revertido. Nunca toca nos arquivos do legado (F05-05).
+- **Rollback de um lote:** apaga só as linhas daquele lote, em uma transação, e marca o lote como revertido. Nunca toca nos arquivos do legado (F05-05). Fora desse rollback, o `registro_legado` e as tabelas tipadas recusam DELETE e TRUNCATE (K1).

@@ -19,8 +19,8 @@ Documentos da fase:
 | F05-01 | Plano, decisões G1 a G7, dicionário dos JSON do legado e ERD inicial | incorporada (PR #87, merge `a88ec9f`) |
 | F05-02 | PostgreSQL 17 no perfil `core` do Compose, pacote `apps/backend` (SQLAlchemy, Alembic, psycopg), lockfiles e job de CI com Postgres | incorporada (PR #89, merge `eb4b430`) |
 | F05-03 | Esquema e migrações: domínio do produto (ERD, seção 1), tabelas do legado (seção 2) e configuração vigente | incorporada (PR #91, merge `39d7a28`) |
-| F05-04 | Importador: staging, dry-run, chaves idempotentes, transações, SHA-256, relatório de rejeições e reconciliação; duas execuções | em revisão (#94); decisões J1 a J7 |
-| F05-05 | Rollback por lote, backup e restauração do banco, exportações iniciais (JSON e CSV) | proposta pendente |
+| F05-04 | Importador: staging, dry-run, chaves idempotentes, transações, SHA-256, relatório de rejeições e reconciliação; duas execuções | incorporada (PR #95, merge `fbeb671`) |
+| F05-05 | Rollback por lote, backup e restauração do banco, exportações iniciais (JSON e CSV) | em revisão (#96); decisões K1 a K6 |
 | F05-06 | Relatório de aceite, ADR e aceite da fase | proposta pendente |
 
 Cada etapa tem proposta e aprovação próprias. Toda dependência nova (SQLAlchemy, Alembic, psycopg, imagem do PostgreSQL) entra com versão fixa e licença registrada, na etapa que a usa.
@@ -56,7 +56,7 @@ Decisões da F05-03 (2026-12-14, #90):
 | # | Decisão |
 |---|---|
 | I1 | **Schemas:** `app` para o domínio e `legado` para a importação |
-| I2 | **Tabelas tipadas:** só as 5 famílias grandes (`revisao_golpe`, `curadoria`, `rotulo`, `otimizacao_perfil` e `video_internet`), sem colunas pessoais; o resto só no `original` |
+| I2 | **Tabelas tipadas:** só as 5 famílias grandes (`revisao_golpe`, `curadoria`, `rotulo`, `otimizacao_perfil` e `video_internet`), sem colunas pessoais; o resto só no `original`. **Exceção encontrada na F05-05 (L8):** o `id_legado` de `revisao_golpe` e de `rotulo` contém nomes de arquivos de vídeo |
 | I3 | **Configuração:** registros comuns no `registro_legado`, com a view `legado.configuracao_vigente` |
 | I4 | **Imutabilidade:** triggers recusam `UPDATE` no legado e na `avaliacao`, e `UPDATE`, `DELETE` e `TRUNCATE` na `auditoria` |
 | I5 | **RLS:** fica para a F06, com os papéis de acesso |
@@ -106,6 +106,7 @@ Origem: `legacy/streamlit/data` e `legacy/streamlit/config`, versionados no Git.
 | L5 | O `timestamp` de `feedback_dataset.json` (1.212 de 1.212) e o `strike_data.timestamp` de `active_learning_curated_history.json` (1.217) não são datas: são a posição no vídeo, no formato `MM:SS.mmm`. Há também `timestamp_seconds` e `tempo_golpe_s`, em segundos | Mapeado como instante no vídeo, não como data |
 | L6 | Os metadados do `pose_encoder` usam um instante compacto (`AAAAMMDDTHHMMSS`) em `treinado_em`; os outros modelos usam ISO em `trained_at` | Convertido na F05-03, com o original preservado |
 | L7 | Dados pessoais: `reviewer_dan_name` (`feedback_dataset`, `training_history`) e `display_name` (`kenshi_baselines`) são nomes; `kenshi`, `aka` e `shiro` referem praticantes; `notes`, `curator_notes`, `observacoes`, `motivo` e `claim` são texto livre. Nomes de arquivos de vídeo também aparecem como chaves de mapas | Marcados como pessoais (G3). O dicionário não mostra valores nem essas chaves |
+| L8 | Observado na F05-05, só por contagens: o `id_legado` (campo `id` do item) contém nome de arquivo de vídeo em todas as 1.212 linhas de `revisao_golpe` e nas 1.517 de `rotulo`. Nas outras três tabelas tipadas, nenhum. As demais colunas de texto das cinco são categóricas (no máximo 17 valores distintos), e o `id_evento` de `revisao_golpe` (1.212 distintos) não tem nome de arquivo | **Decidido em 2026-12-14:** o CSV da exportação traz só o SHA-256 do `id_legado` (`id_legado_sha256`), nas 5 tabelas. O banco fica como está; tirar ou pseudonimizar a coluna é decisão da F06, com a autorização de acesso |
 
 ## Decisões do importador (F05-04, 2026-12-14)
 
@@ -135,6 +136,37 @@ Depois das duas execuções reais:
 - **Origem e dado pessoal:** internet 1.078 (1.073 marcados como pessoais); legado 5.177 (5.149 marcados como pessoais).
 - **Lotes:** 2, ambos `concluido`; 2 linhas de auditoria; nenhuma rejeição.
 
+## Rollback, backup e exportações (F05-05, 2026-12-14)
+
+| # | Decisão |
+|---|---|
+| K1 | **DELETE protegido:** revisão `a467db8067c2`. O `registro_legado` só aceita DELETE quando a transação declara o lote revertido (`senpai.reverter_lote`) e a linha pertence a ele; as tabelas tipadas só aceitam DELETE durante um rollback (o CASCADE); nenhuma das seis aceita TRUNCATE. O downgrade só tira os triggers |
+| K2 | **Rollback de lote:** `reverter-lote`, numa transação, só para lote real e concluído. Apaga os registros do lote (as linhas tipadas vão junto), marca o lote como `revertido` e grava a auditoria. As rejeições e o lote ficam, como histórico |
+| K3 | **Backup e restauração:** `tools/db/backup.sh` (`pg_dump` em formato custom, pelo contêiner, com `.sha256`) e `tools/db/restore.sh` (confere o SHA-256 e restaura sempre num banco novo; recusa um banco que já existe, inclusive o `senpai_db`) |
+| K4 | **Conferência:** `conferir-legado` recalcula o SHA-256 de todos os originais e compara as linhas de cada lote com as contagens gravadas nele |
+| K5 | **Exportações:** `exportar-legado` grava numa pasta nova os documentos remontados (JSON), as 5 tabelas tipadas (CSV, com o `id_legado` em SHA-256, L8) e um manifesto; com `--origem`, compara cada documento com o legado pelo SHA-256 canônico |
+| K6 | **Demonstração:** num banco restaurado do backup; o `senpai_db` só é lido, e o banco restaurado é apagado no fim |
+
+Demonstração em 2026-12-14 (observada; relatórios em `D:\Projetos\Senpai-MS\test-runs\f05-05\`, backup em `D:\Projetos\Senpai-MS\backups\db\`, fora do Git):
+
+| Passo | Banco | Resultado |
+|---|---|---|
+| `upgrade head` | `senpai_db` | revisão `a467db8067c2`; só os triggers |
+| Backup | `senpai_db` | dump de 1.242.127 bytes, 160 objetos, com `.sha256` |
+| Recusas dos scripts | — | restaurar sobre o `senpai_db`, nome inválido e backup dentro do repositório: recusados, saída 2 |
+| Restauração | `senpai_restauro_20261214` | SHA-256 do dump conferido |
+| Conferência | restaurado | 6.255 registros em 2 lotes: confere |
+| Dry-run do importador | restaurado | 6.255 lidos, 0 importados, 6.255 repetidos, 0 rejeitados |
+| DELETE direto | restaurado | recusado pelo trigger da K1 (veio no dump) |
+| Rollback do lote "real 1", dry-run e real | restaurado | 6.255 registros apagados |
+| Conferência | restaurado | 0 registros em 2 lotes: confere |
+| Rollback do mesmo lote de novo | restaurado | recusado: lote já revertido (saída 2) |
+| Importação real | restaurado | 6.255 importados, 0 repetidos; tabelas tipadas com 1.212, 1.240, 1.517, 1.214 e 774 linhas |
+| Conferência | restaurado | 6.255 registros em 3 lotes: confere |
+| Conferência | `senpai_db` | 6.255 registros em 2 lotes: confere |
+| Exportação com `--origem` | `senpai_db` | 39 documentos iguais à origem, 0 divergentes; 5 CSV (1.212, 1.240, 1.517, 1.214 e 774 linhas), nenhum com nome de arquivo de vídeo |
+| Apagar o banco restaurado | — | `DROP DATABASE`; sobra só o `senpai_db` |
+
 ## Protocolo de migração (F05-04 e F05-05)
 
 1. **Foto da origem:** SHA-256 de cada arquivo e o commit do legado, gravados no lote.
@@ -156,5 +188,7 @@ Os relatórios de importação e reconciliação ficam fora do repositório e s�
 - **Dados pessoais (G3):** o dojo técnico concentra nomes e textos livres. O acesso só existe depois da autorização no backend (F06).
 - **Retenção (G4):** sem política aprovada, o histórico fica guardado sem prazo. É uma pendência explícita, não um padrão.
 - **Arquivos do legado mudando:** o legado congelado não deve mudar. Se mudar, o SHA-256 no lote mostra a diferença.
+- **Backup sem criptografia (K3):** o dump tem os dados pessoais do legado em texto claro, fora do Git, em `D:\Projetos\Senpai-MS\backups\db\`. A criptografia fica para F10/F12.
+- **`id_legado` com nome de vídeo (L8):** a coluna está no banco; o CSV traz só o hash. A correção do esquema fica para a F06.
 - **Object storage (AC-05):** o AC-05 pede arquivos grandes em object storage. O legado não tem keypoints nem vídeos em JSON; a F05 entrega a interface e a implementação local (G5), e o MinIO ou S3 fica para F06/F08. Isso é uma limitação do aceite da F05, a registrar no relatório.
 - **Dependências novas:** SQLAlchemy, Alembic, psycopg e a imagem do PostgreSQL entram na F05-02, com versões fixas e licenças registradas.

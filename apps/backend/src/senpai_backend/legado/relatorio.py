@@ -80,13 +80,18 @@ def como_markdown(dados: dict[str, Any]) -> str:
     return "\n".join(linhas) + "\n"
 
 
-def escrever(resultado: Resultado, pasta: Path, agora: datetime | None = None) -> tuple[Path, Path]:
-    gerado_em = agora or datetime.now(UTC)
-    dados = como_dict(resultado, gerado_em)
+def gravar(pasta: Path, nome: str, dados: dict[str, Any], markdown: str, gerado_em: datetime) -> tuple[Path, Path]:
+    """Grava `<nome>_<instante UTC>_<modo>.json` e `.md`. Usado pela importação, pelo rollback e pela conferência."""
     pasta.mkdir(parents=True, exist_ok=True)
-    base = pasta / f"importacao_legado_{gerado_em.strftime('%Y%m%dT%H%M%SZ')}_{resultado.modo}"
+    base = pasta / f"{nome}_{gerado_em.strftime('%Y%m%dT%H%M%SZ')}_{dados['modo']}"
     json_path = base.with_suffix(".json")
     md_path = base.with_suffix(".md")
     json_path.write_text(json.dumps(dados, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    md_path.write_text(como_markdown(dados), encoding="utf-8")
+    md_path.write_text(markdown, encoding="utf-8")
     return json_path, md_path
+
+
+def escrever(resultado: Resultado, pasta: Path, agora: datetime | None = None) -> tuple[Path, Path]:
+    gerado_em = agora or datetime.now(UTC)
+    dados = como_dict(resultado, gerado_em)
+    return gravar(pasta, "importacao_legado", dados, como_markdown(dados), gerado_em)
