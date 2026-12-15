@@ -13,6 +13,7 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Alterado
 
+- **Nome do contêiner do banco (#98):** `senpai_db`, no lugar de `senpai-postgres-1`. Convenção `senpai_<função>` para os serviços contínuos. Num ambiente já criado, `docker compose … up -d postgres` recria o contêiner com o mesmo volume e os mesmos dados.
 - **Nome do banco (#92):** `senpai_db` no Compose, no CI, no `.env.example` e na documentação; o usuário continua `senpai`. Num volume já existente, crie o banco `senpai_db` e rode `alembic upgrade head` (docs/SETUP.md, seção 13).
 - **Referência PyTorch (#83):** o carregamento estrito do YOLO26 passa para `tools/model/torch_pose.py`, só em CPU e FP32 (decisão D1 da F04). As ferramentas `export_onnx.py`, `compare_onnx.py` e `make_ts_fixtures.py` passam a usá-lo. Os testes com o modelo real rodam em CPU em `tools/model/tests/test_torch_pose.py`.
 - **Imagem do motor (#83):** o teste rápido (`smoke.py`) confere os pacotes e uma `pose.v1` sintética, sem modelo.

@@ -9,6 +9,9 @@
 #
 # Healthcheck: o motor ainda não é um serviço contínuo (sem servidor); o teste rápido faz esse papel
 # até a API da F06.
+#
+# Nomes: cada serviço contínuo tem `container_name: senpai_<função>`, para identificar a função no Docker
+# Desktop (#98). Os comandos continuam usando o nome do serviço (`docker compose exec postgres …`).
 name: senpai
 
 services:
@@ -17,6 +20,7 @@ services:
   # sem ela, o PostgreSQL se recusa a iniciar. O volume guarda os dados entre execuções: apagá-lo exige aprovação.
   postgres:
     profiles: [core, full]
+    container_name: senpai_db
     image: postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9
     environment:
       POSTGRES_USER: senpai

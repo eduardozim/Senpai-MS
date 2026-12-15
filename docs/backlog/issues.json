@@ -414,6 +414,13 @@
       "problema": "O AC-05 exige rollback demonstrado e exportações verificadas, e o PR-09 exige restauração testada. Depois da F05-04, o senpai_db tem o legado importado, mas não há como reverter um lote, fazer backup, restaurar nem exportar. O registro_legado aceita DELETE de qualquer um.",
       "evidencia": "docs/F05-banco-migracao.md (protocolo, passos 8 a 10); docs/F05-erd.md (rollback de um lote); prompt da F05 (Demonstre rollback e restauração sem apagar fontes); AC-05; PR-06 e PR-09.",
       "proposta": "Decisões K1 a K6, aprovadas em 2026-12-14: trigger que só aceita DELETE no registro_legado dentro do rollback do próprio lote (K1); comando reverter-lote, numa transação, com auditoria e rejeições preservadas (K2); pg_dump pelo contêiner, com SHA-256, e restauração sempre num banco novo (K3); comando conferir-legado e dry-run depois da restauração (K4); comando exportar-legado em JSON (documentos remontados e conferidos contra a origem) e CSV (tabelas tipadas, com o id_legado em SHA-256, achado L8) (K5); demonstração num banco restaurado, sem alterar o senpai_db nem o legado (K6)."
+    },
+    {
+      "id": "F05-CT", "title": "[F05-CT] Nome do contêiner do banco: senpai_db",
+      "labels": ["tipo:melhoria", "infra", "fase:F04+"],
+      "problema": "O Compose nomeia o contêiner do banco a partir do projeto e do serviço (senpai-postgres-1). No Docker Desktop, o responsável não identifica diretamente a função dos contêineres ativos.",
+      "evidencia": "Pedido do responsável em 2026-12-14. infrastructure/docker/compose.yaml não define container_name; nada no repositório se refere a senpai-postgres-1.",
+      "proposta": "container_name: senpai_db no serviço postgres do Compose. Convenção senpai_<função> para cada serviço contínuo que entrar depois (por exemplo, senpai_api na F06). O serviço, o volume senpai-pgdata, a porta, a URL, os scripts de backup e o CI não mudam. No banco local, recriar o contêiner com o mesmo volume."
     }
   ]
 }
