@@ -42,7 +42,8 @@ services:
 
   # API do backend (F06-02, #106): FastAPI no uvicorn, imagem própria (decisão O3). Só local: porta em 127.0.0.1.
   # A URL do banco é montada com a senha do .env (ADR 0007), que por isso só pode ter letras, dígitos e - _ . ~
-  # Até a F06-04 a API usa o usuário dono do banco (decisão O4).
+  # Dojos e RLS (F06-04, #110; Q2): a API conecta como senpai_app, sujeito ao RLS, e não recebe a senha do dono.
+  # O login do senpai_app é ligado com `python -m senpai_backend banco senha-app` (docs/SETUP.md, seção 14).
   # Identidade (F06-03, #108): liga com SENPAI_CHAVE_SEGREDOS. Os e-mails locais vão para /emails: a pasta
   # SENPAI_EMAIL_DIR do Ubuntu, fora do repositório, ou o volume senpai-emails se ela não estiver definida.
   api:
@@ -54,7 +55,7 @@ services:
       dockerfile: infrastructure/docker/api/Dockerfile
       secrets: [ca_local]
     environment:
-      SENPAI_DATABASE_URL: postgresql+psycopg://senpai:${SENPAI_DB_PASSWORD:-}@postgres:5432/senpai_db
+      SENPAI_DATABASE_URL: postgresql+psycopg://senpai_app:${SENPAI_APP_DB_PASSWORD:-}@postgres:5432/senpai_db
       SENPAI_CHAVE_SEGREDOS: ${SENPAI_CHAVE_SEGREDOS:-}
       SENPAI_EMAIL_DIR: /emails
       SENPAI_API_ORIGENS: ${SENPAI_API_ORIGENS:-}

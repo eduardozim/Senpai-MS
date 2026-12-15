@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from senpai_backend.dojos.erros import ErroDojo
 from senpai_backend.identidade.erros import ErroIdentidade
 
 MEDIA_TYPE = "application/problem+json"
@@ -48,6 +49,15 @@ TITULOS: dict[str, str] = {
     "mfa-nao-configurado": "MFA não configurado",
     "sessao-nao-encontrada": "Sessão não encontrada",
     "muitas-tentativas": "Muitas tentativas; aguarde",
+    # Dojos (F06-04, #110): os status estão em senpai_backend.dojos.erros.
+    "banco-usuario-dono": "API conectada ao banco com o usuário dono",
+    "sem-permissao": "Sem permissão para esta ação",
+    "convite-invalido": "Convite inválido, usado ou expirado",
+    "convite-outro-email": "O convite é para outro e-mail",
+    "convite-encerrado": "Convite já aceito, revogado ou expirado",
+    "ja-vinculado": "A pessoa já tem esse papel no dojo",
+    "kendoca-ja-vinculado": "O kendoca já tem um dojo ativo",
+    "ultimo-gestor": "O dojo precisa de ao menos um gestor",
 }
 
 _POR_STATUS = {404: "nao-encontrado", 405: "metodo-nao-permitido"}
@@ -121,6 +131,11 @@ async def _identidade(request: Request, exc: Exception) -> JSONResponse:
     return resposta(exc.status, exc.codigo, _request_id(request), headers=headers)
 
 
+async def _dojo(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, ErroDojo)
+    return resposta(exc.status, exc.codigo, _request_id(request))
+
+
 async def _http(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, StarletteHTTPException)
     codigo = _POR_STATUS.get(exc.status_code, "erro-http")
@@ -137,5 +152,6 @@ def registrar(app: FastAPI) -> None:
     """Instala os tratadores de erro e o esquema `Problema` no OpenAPI."""
     app.add_exception_handler(ProblemaHTTP, _problema)
     app.add_exception_handler(ErroIdentidade, _identidade)
+    app.add_exception_handler(ErroDojo, _dojo)
     app.add_exception_handler(StarletteHTTPException, _http)
     app.add_exception_handler(RequestValidationError, _validacao)

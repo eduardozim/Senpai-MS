@@ -22,11 +22,12 @@ from sqlalchemy import case, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
+from senpai_backend import auditoria
 from senpai_backend.identidade import senhas, tokens, totp
 from senpai_backend.identidade.config import ConfigIdentidade
 from senpai_backend.identidade.email import EnviadorEmail, Mensagem
 from senpai_backend.identidade.erros import ErroIdentidade
-from senpai_backend.models.dominio import Auditoria, Usuario
+from senpai_backend.models.dominio import Usuario
 from senpai_backend.models.identidade import (
     CodigoRecuperacao,
     Credencial,
@@ -91,7 +92,7 @@ class Identidade:
     # --- Auxiliares ------------------------------------------------------------------------------------------
 
     def _auditar(self, acao: str, usuario_id: uuid.UUID | None) -> None:
-        self._db.add(Auditoria(ator_id=usuario_id, acao=f"identidade.{acao}", alvo_tipo="usuario", alvo_id=usuario_id))
+        auditoria.registrar(self._db, f"identidade.{acao}", ator_id=usuario_id, alvo_tipo="usuario", alvo_id=usuario_id)
 
     def _chave_ip(self, prefixo: str, ip: str) -> str:
         return f"{prefixo}:{self._config.chaves.hmac(ip)}"

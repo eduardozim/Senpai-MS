@@ -50,8 +50,8 @@
 |---|---|---|
 | F06-01 | Este plano: decisões N1 a N10, mapa de endpoints e matriz de permissões | incorporada (#104, PR #105) |
 | F06-02 | Esqueleto da API: app, configuração, `/health` e `/ready`, erros RFC 9457, logs sanitizados, OpenAPI conferido no CI, serviço `senpai_api` | incorporada (#106, PR #107); decisões O1 a O4 abaixo |
-| F06-03 | Identidade: cadastro, confirmação de e-mail, login, MFA, sessões, recuperação e e-mail local | em revisão (#108); decisões P1 a P8 abaixo |
-| F06-04 | Dojos, convites, vínculos e papéis; usuário de banco da aplicação; RLS; testes de isolamento entre dois dojos | proposta pendente |
+| F06-03 | Identidade: cadastro, confirmação de e-mail, login, MFA, sessões, recuperação e e-mail local | incorporada (#108, PR #109); decisões P1 a P8 abaixo |
+| F06-04 | Dojos, convites, vínculos e papéis; usuário de banco da aplicação; RLS; testes de isolamento entre dois dojos | em revisão (#110); decisões Q1 a Q8 abaixo |
 | F06-05 | Armazenamento de objetos e URLs temporárias; vídeos e keypoints | proposta pendente |
 | F06-06 | Fila, tarefas e WebSocket; sessões, análises (regras no servidor), eventos, revisão e histórico | proposta pendente |
 | F06-07 | Metas, atividades e feedback; consentimento, menores, compartilhamento revogável, exportação e exclusão | proposta pendente |
@@ -99,11 +99,33 @@ Cada etapa tem proposta, aprovação e PR próprios. O isolamento entre dojos (F
 
 **Pendente:** lista de senhas vazadas (F06-08); troca de e-mail; reconfigurar o MFA com a sessão completa; rotação da chave (F12); provedor de e-mail real (F12).
 
+### F06-04: decisões do responsável (2026-12-15)
+
+| # | Decisão |
+|---|---|
+| Q1 | **Administrador da plataforma:** tabela `administrador_plataforma`, fora dos vínculos; o papel `administrador` sai do CHECK de `vinculo_dojo` (a migração para se houver vínculo com ele). Concedido e revogado só pela linha de comando (`python -m senpai_backend admin conceder\|revogar --email`), com o usuário dono e auditoria sem e-mail. Nenhuma rota cria administradores |
+| Q2 | **Usuário de banco da aplicação:** papel `senpai_app`, criado pela migração sem login.<br>• `SELECT`, `INSERT` e `UPDATE` nas tabelas do `app`; `DELETE` só em `limite_tentativa`; na `auditoria`, só `SELECT` e `INSERT`. Sem DDL e sem acesso ao schema `legado`.<br>• Senha em `SENPAI_APP_DB_PASSWORD`, aplicada por `python -m senpai_backend banco senha-app`, que manda ao servidor só o verificador SCRAM-SHA-256.<br>• O `senpai_api` conecta como `senpai_app` e não recebe a senha do dono.<br>• O `/ready` responde 503 `banco-usuario-dono` com superusuário, `BYPASSRLS` ou dono das tabelas do `app`.<br>• O `senpai` fica para migrações e importação, sem `FORCE ROW LEVEL SECURITY` |
+| Q3 | **Contexto do RLS:** cada transação declara `senpai.usuario_id` e `senpai.dojo_id` com `set_config(..., true)`, de novo no começo de cada transação. `app.dojo_atual()` devolve o dojo declarado, ou nulo se for o dojo técnico do legado. Sem contexto, nenhuma linha de dojo aparece. O serviço confere a permissão antes de declarar o dojo; não há bandeira de administrador no banco |
+| Q4 | **Políticas:** RLS na `dojo` e nas 12 tabelas com `dojo_id`.<br>• Conteúdo (`convite`, sessões, vídeos, análises, referências, eventos, avaliações, revisões, consentimentos): `dojo_id = app.dojo_atual()` para ler e gravar.<br>• `dojo`: o dojo declarado ou os dojos com vínculo ativo do próprio usuário; criar só com o ID declarado e tipo `real`.<br>• `vinculo_dojo`: os do dojo declarado ou os do próprio usuário.<br>• `auditoria`: grava sem dojo ou no dojo declarado; lê só o dojo declarado.<br>• Identidade e `usuario`: sem RLS, porque não são de um dojo.<br>• Um teste-guarda falha se uma tabela com `dojo_id` ficar sem RLS ou sem política |
+| Q5 | **Criação de dojo:** só o administrador. O primeiro gestor recebe um convite na mesma chamada. Cadastro livre de dojos fica para a F10, com proposta |
+| Q6 | **Convites:** token de uso único, válido por 7 dias, guardado só como SHA-256. Aceite só com a sessão completa e pela conta com o e-mail convidado. A resposta a quem convida é igual com ou sem conta. O gestor convida qualquer papel; o professor, só kendocas. Um convite novo para o mesmo e-mail e papel substitui o pendente. `app.dojo_do_convite()` (`SECURITY DEFINER`) devolve só o dojo do token, para a API declarar o contexto |
+| Q7 | **Vínculos:** um vínculo ativo de kendoca por pessoa e um vínculo vigente por pessoa, dojo e papel, com índices únicos (valem também em corrida). Professor e gestor podem estar em vários dojos. Trocar o papel encerra o vínculo e cria outro; encerrar não apaga a linha. O gestor e o administrador encerram qualquer vínculo; cada pessoa, os próprios. O último gestor não sai (409 `ultimo-gestor`) |
+| Q8 | **Negações:** dojo de que a pessoa não participa responde 404 `nao-encontrado`, sem revelar se existe; no próprio dojo, sem o papel, 403 `sem-permissao`. Toda negação gera `acesso.negado` na auditoria |
+
+**Feito na F06-04** (observado; como usar: [SETUP.md](SETUP.md), seção 14):
+- Pacote `senpai_backend.dojos` (domínio, sem FastAPI) e rotas `api/rotas/dojos.py` e `api/rotas/convites.py`: 10 rotas novas. O `GET /me` ganha `administrador` e `vinculos`.
+- Convites e vínculos ficam sob o caminho do dojo (`/dojos/{id}/convites/{convite_id}` e `/dojos/{id}/vinculos/{vinculo_id}`), e não em `/convites/{id}` e `/vinculos/{id}`: o serviço precisa do dojo para conferir o acesso e declarar o contexto antes de ler a linha.
+- Revisão `57a81cceaa61`, aplicada no `senpai_db` em 2026-12-15 sem mexer no legado (6.255 registros).
+- A auditoria passa a ser gravada sem `RETURNING` (`senpai_backend.auditoria`): com o RLS, a linha sem dojo não passaria na política de leitura.
+- Testes de isolamento entre dois dojos em cada rota, e testes do RLS conectados como um papel membro do `senpai_app`.
+
+**Pendente:** suspensão de contas e listagem de dojos pelo administrador; auditoria do dojo pela API (F06-07); limite de convites por pessoa (F06-08); transferência de dojo e convites para menores (F06-07); cadastro livre de dojos (F10); conferir o "Try it out" do Swagger com o cookie `Secure` em `http://127.0.0.1` (F06-08).
+
 ## Papéis
 
 | Papel | Quem é | Observação |
 |---|---|---|
-| **Administrador** | Opera a plataforma (dojos, suspensões, auditoria) | Não vê conteúdo privado de sessões. No esquema da F05 ele é um papel do vínculo; a F06-04 propõe como tratá-lo como papel da plataforma |
+| **Administrador** | Opera a plataforma (dojos, suspensões, auditoria) | Não vê conteúdo privado de sessões. Desde a F06-04, é papel da plataforma (`administrador_plataforma`), concedido só pela linha de comando (Q1) |
 | **Gestor** | Administra um dojo: convites, vínculos e papéis | Vê metadados do dojo, não o conteúdo privado das sessões, salvo compartilhamento |
 | **Professor** | Cria atividades, metas, avaliações e feedback | Só para alunos que o **autorizaram** (privado por padrão; PR-04) |
 | **Kendoca** | Praticante | Um único dojo ativo (PR-04). Dono dos próprios dados |
@@ -127,7 +149,7 @@ Prefixo `/api/v1`. Os nomes podem mudar na etapa que implementa, sempre com o Op
 | Identidade | `POST /auth/cadastro`, `POST /auth/email/confirmar`, `POST /auth/login`, `POST /auth/mfa/verificar`, `POST /auth/mfa/configurar`, `POST /auth/mfa/ativar`, `POST /auth/recuperacao`, `POST /auth/recuperacao/concluir`, `POST /auth/logout`, `GET /auth/sessoes`, `DELETE /auth/sessoes/{id}` | F06-03 |
 | Perfil | `GET /me`, `PATCH /me` | F06-03 |
 | Dojos | `POST /dojos`, `GET /dojos/{id}`, `PATCH /dojos/{id}` | F06-04 |
-| Convites e vínculos | `POST /dojos/{id}/convites`, `GET /dojos/{id}/convites`, `DELETE /convites/{id}`, `POST /convites/aceitar`, `GET /dojos/{id}/membros`, `PATCH /vinculos/{id}`, `DELETE /vinculos/{id}` | F06-04 |
+| Convites e vínculos | `POST /dojos/{id}/convites`, `GET /dojos/{id}/convites`, `DELETE /dojos/{id}/convites/{convite_id}`, `POST /convites/aceitar`, `GET /dojos/{id}/membros`, `PATCH /dojos/{id}/vinculos/{vinculo_id}`, `DELETE /dojos/{id}/vinculos/{vinculo_id}` | F06-04 |
 | Objetos | `POST /sessoes/{id}/videos` (devolve URL temporária de envio), `POST /videos/{id}/concluir` (confere SHA-256), `GET /videos/{id}/url` (URL temporária de leitura), `POST /sessoes/{id}/poses` | F06-05 |
 | Tarefas | `GET /tarefas/{id}`, `POST /tarefas/{id}/cancelar`, `WS /ws` (progresso) | F06-06 |
 | Sessões e análises | `POST /sessoes`, `GET /sessoes`, `GET /sessoes/{id}`, `POST /sessoes/{id}/analises` (com `Idempotency-Key`), `GET /analises/{id}`, `GET /analises/{id}/eventos` | F06-06 |
@@ -155,7 +177,7 @@ Todas as linhas valem só dentro do dojo do vínculo ativo, exceto identidade e 
 | Criar dojo | S | N | N | N | N | N |
 | Editar dados do dojo | S | S | N | N | N | N |
 | Convidar e gerir vínculos e papéis | S | S | convidar kendocas | N | N | N |
-| Aceitar convite | — | — | — | — | — | S |
+| Aceitar convite para o próprio e-mail | S | S | S | S | S | S |
 | Listar membros do dojo | S (metadados) | S (metadados) | S (nomes e graduações) | N | N | N |
 | Criar sessão e enviar vídeo e pose | N | N | N | próprio | N | N |
 | Ver sessões, análises e eventos | N | autorizado | autorizado | próprio | menor | N |
@@ -170,9 +192,9 @@ Todas as linhas valem só dentro do dojo do vínculo ativo, exceto identidade e 
 | Acessar o dojo técnico do legado | N | N | N | N | N | N |
 
 Pontos a fechar nas etapas, com proposta:
-- **Criação de dojo:** quem pode criar e se exige aprovação do administrador (F06-04).
-- **Administrador:** papel da plataforma ou do vínculo, com ajuste do esquema (F06-04).
-- **Professor em mais de um dojo:** o PR-04 limita só o kendoca a um dojo (F06-04).
+- **Criação de dojo:** fechado na F06-04: só o administrador (Q5).
+- **Administrador:** fechado na F06-04: papel da plataforma (Q1).
+- **Professor em mais de um dojo:** fechado na F06-04: permitido; só o kendoca fica limitado a um dojo (Q7).
 - **Transferência de dojo** com preservação de privacidade e histórico, "a validar" no PR-04 (F06-07).
 
 ## Riscos

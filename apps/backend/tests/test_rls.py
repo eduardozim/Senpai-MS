@@ -1,0 +1,241 @@
+"""RLS e permissões do `senpai_app` no PostgreSQL (F06-04, #110; decisões N3, Q2 a Q4).
+
+Os dados são gravados com o dono; as consultas, com o papel de teste da aplicação, membro do `senpai_app`. Cada
+teste usa um banco novo, clonado do modelo migrado.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import uuid
+from collections.abc import Iterator
+from contextlib import contextmanager
+from dataclasses import dataclass
+
+import pytest
+from conftest import como_app
+from sqlalchemy import Connection, Engine, create_engine, text
+from sqlalchemy.exc import DBAPIError, ProgrammingError
+
+from senpai_backend.models.dominio import LEGACY_DOJO_ID
+
+pytestmark = pytest.mark.postgres
+
+TABELAS_VISIVEIS = ("dojo", "vinculo_dojo", "sessao_analise", "auditoria", "convite")
+
+
+def _resumo(texto: str) -> str:
+    return hashlib.sha256(texto.encode()).hexdigest()
+
+
+@dataclass
+class Base:
+    dono: Engine
+    app: Engine
+    a: uuid.UUID
+    b: uuid.UUID
+    u1: uuid.UUID
+    u2: uuid.UUID
+
+    @contextmanager
+    def como(self, usuario: uuid.UUID | None = None, dojo: uuid.UUID | None = None) -> Iterator[Connection]:
+        """Uma transação do `senpai_app` com o contexto declarado, como a API faz; desfeita no fim."""
+        with self.app.connect() as conn, conn.begin() as transacao:
+            conn.execute(
+                text("SELECT set_config('senpai.usuario_id', :u, true), set_config('senpai.dojo_id', :d, true)"),
+                {"u": "" if usuario is None else str(usuario), "d": "" if dojo is None else str(dojo)},
+            )
+            yield conn
+            transacao.rollback()
+
+    def contagens(self, conn: Connection) -> dict[str, int]:
+        return {t: conn.execute(text(f"SELECT count(*) FROM app.{t}")).scalar_one() for t in TABELAS_VISIVEIS}
+
+
+def _um(conn: Connection, sql: str, **params: object) -> uuid.UUID:
+    valor = conn.execute(text(sql), params).scalar_one()
+    assert isinstance(valor, uuid.UUID)
+    return valor
+
+
+@pytest.fixture
+def base(legado_engine: Engine, papel_app: tuple[str, str]) -> Iterator[Base]:
+    with legado_engine.begin() as conn:
+        a = _um(conn, "INSERT INTO app.dojo (nome, tipo) VALUES ('A', 'real') RETURNING id")
+        b = _um(conn, "INSERT INTO app.dojo (nome, tipo) VALUES ('B', 'real') RETURNING id")
+        usuario = (
+            "INSERT INTO app.usuario (email, nome, data_nascimento, situacao) "
+            "VALUES (:e, 'Pessoa', '1990-01-01', 'ativa') RETURNING id"
+        )
+        u1 = _um(conn, usuario, e="u1@example.invalid")
+        u2 = _um(conn, usuario, e="u2@example.invalid")
+        vinculo = "INSERT INTO app.vinculo_dojo (usuario_id, dojo_id, papel, situacao) VALUES (:u, :d, :p, 'ativo')"
+        conn.execute(text(vinculo), {"u": u1, "d": a, "p": "kendoca"})
+        conn.execute(text(vinculo), {"u": u2, "d": b, "p": "gestor"})
+        for dojo in (a, b, LEGACY_DOJO_ID):
+            conn.execute(text("INSERT INTO app.sessao_analise (dojo_id, tipo) VALUES (:d, 'luta')"), {"d": dojo})
+            conn.execute(
+                text(
+                    "INSERT INTO app.convite (dojo_id, email, papel, token_sha256, criado_por, expira_em) "
+                    "VALUES (:d, 'x@example.invalid', 'kendoca', :h, :u, now() + interval '1 day')"
+                ),
+                {"d": dojo, "h": _resumo(str(dojo)), "u": u1},
+            )
+        for dojo in (a, b, None):
+            conn.execute(text("INSERT INTO app.auditoria (dojo_id, acao) VALUES (:d, 'teste')"), {"d": dojo})
+    app = create_engine(como_app(legado_engine.url, papel_app))
+    try:
+        yield Base(legado_engine, app, a, b, u1, u2)
+    finally:
+        app.dispose()
+
+
+def _recusa(
+    conn: Connection, sql: str, trecho: str, erro: type[DBAPIError] = ProgrammingError, **params: object
+) -> None:
+    with pytest.raises(erro, match=trecho), conn.begin_nested():
+        conn.execute(text(sql), params)
+
+
+def test_sem_contexto_nada_aparece(base: Base) -> None:
+    with base.como() as conn:
+        assert base.contagens(conn) == dict.fromkeys(TABELAS_VISIVEIS, 0)
+
+
+def test_contexto_do_dojo_mostra_so_o_dojo(base: Base) -> None:
+    with base.como(dojo=base.a) as conn:
+        assert base.contagens(conn) == dict.fromkeys(TABELAS_VISIVEIS, 1)
+        ids = {r for (r,) in conn.execute(text("SELECT dojo_id FROM app.sessao_analise"))}
+        assert ids == {base.a}
+        assert conn.execute(text("SELECT id FROM app.dojo")).scalar_one() == base.a
+
+
+def test_usuario_ve_os_proprios_vinculos_e_dojos(base: Base) -> None:
+    with base.como(usuario=base.u1) as conn:
+        assert conn.execute(text("SELECT dojo_id FROM app.vinculo_dojo")).scalar_one() == base.a
+        assert conn.execute(text("SELECT id FROM app.dojo")).scalar_one() == base.a
+        # Os próprios vínculos não abrem o conteúdo do dojo.
+        assert conn.execute(text("SELECT count(*) FROM app.sessao_analise")).scalar_one() == 0
+    # Vínculo encerrado não mostra o dojo.
+    with base.dono.begin() as conn:
+        conn.execute(
+            text("UPDATE app.vinculo_dojo SET situacao = 'encerrado', encerrado_em = now() WHERE dojo_id = :a"),
+            {"a": base.a},
+        )
+    with base.como(usuario=base.u1) as conn:
+        assert conn.execute(text("SELECT count(*) FROM app.dojo")).scalar_one() == 0
+
+
+def test_gravar_em_outro_dojo_falha(base: Base) -> None:
+    rls = "row-level security"
+    with base.como(usuario=base.u1, dojo=base.a) as conn:
+        conn.execute(text("INSERT INTO app.sessao_analise (dojo_id, tipo) VALUES (:d, 'treino')"), {"d": base.a})
+        _recusa(conn, "INSERT INTO app.sessao_analise (dojo_id, tipo) VALUES (:d, 'treino')", rls, d=base.b)
+        _recusa(conn, "UPDATE app.sessao_analise SET dojo_id = :d", rls, d=base.b)
+        assert (
+            conn.execute(
+                text("UPDATE app.sessao_analise SET tipo = 'treino' WHERE dojo_id = :d"), {"d": base.b}
+            ).rowcount
+            == 0
+        )
+        _recusa(conn, "INSERT INTO app.auditoria (dojo_id, acao) VALUES (:d, 'x')", rls, d=base.b)
+        conn.execute(text("INSERT INTO app.auditoria (dojo_id, acao) VALUES (NULL, 'x')"))
+        _recusa(
+            conn,
+            "INSERT INTO app.vinculo_dojo (usuario_id, dojo_id, papel, situacao) VALUES (:u, :d, 'professor', 'ativo')",
+            rls,
+            u=base.u1,
+            d=base.b,
+        )
+        # A auditoria aceita a linha sem dojo, mas não a mostra.
+        assert conn.execute(text("SELECT count(*) FROM app.auditoria WHERE dojo_id IS NULL")).scalar_one() == 0
+
+
+def test_dojo_do_legado_fica_fechado(base: Base) -> None:
+    with base.como(dojo=LEGACY_DOJO_ID) as conn:
+        assert base.contagens(conn) == dict.fromkeys(TABELAS_VISIVEIS, 0)
+        _recusa(
+            conn,
+            "INSERT INTO app.sessao_analise (dojo_id, tipo) VALUES (:d, 'luta')",
+            "row-level security",
+            d=LEGACY_DOJO_ID,
+        )
+        assert conn.execute(text("SELECT app.dojo_atual()")).scalar_one() is None
+        assert (
+            conn.execute(text("SELECT app.dojo_do_convite(:h)"), {"h": _resumo(str(LEGACY_DOJO_ID))}).scalar() is None
+        )
+
+
+def test_dojo_do_convite(base: Base) -> None:
+    with base.como() as conn:
+        assert conn.execute(text("SELECT app.dojo_do_convite(:h)"), {"h": _resumo(str(base.a))}).scalar() == base.a
+        assert conn.execute(text("SELECT app.dojo_do_convite(:h)"), {"h": _resumo("outro")}).scalar() is None
+        # A função não abre o convite: sem o dojo declarado, ele continua invisível.
+        assert conn.execute(text("SELECT count(*) FROM app.convite")).scalar_one() == 0
+
+
+def test_criar_dojo_so_com_o_id_declarado(base: Base) -> None:
+    novo = uuid.uuid4()
+    sql = "INSERT INTO app.dojo (id, nome, tipo, privado, somente_leitura) VALUES (:i, 'N', :t, true, :s)"
+    with base.como(dojo=novo) as conn:
+        _recusa(conn, sql, "row-level security", i=uuid.uuid4(), t="real", s=False)
+        _recusa(conn, sql, "row-level security", i=novo, t="tecnico_legado", s=True)
+        conn.execute(text(sql), {"i": novo, "t": "real", "s": False})
+        assert conn.execute(text("SELECT id FROM app.dojo")).scalar_one() == novo
+        _recusa(conn, "UPDATE app.dojo SET tipo = 'tecnico_legado', somente_leitura = true", "row-level security")
+
+
+@pytest.mark.parametrize(
+    "sql",
+    [
+        "SELECT count(*) FROM legado.registro_legado",
+        "UPDATE app.auditoria SET acao = 'x'",
+        "DELETE FROM app.auditoria",
+        "DELETE FROM app.dojo",
+        "DELETE FROM app.vinculo_dojo",
+        "DELETE FROM app.sessao_analise",
+        "INSERT INTO app.administrador_plataforma (usuario_id) VALUES (gen_random_uuid())",
+        (
+            "INSERT INTO app.perfil_regra_versao (nome, versao, parametros, aprovador, aprovado_em) "
+            "VALUES ('x', 99, '{}', 'x', '2026-12-15')"
+        ),
+        "CREATE TABLE app.intrusa (id int)",
+        "ALTER TABLE app.dojo DISABLE ROW LEVEL SECURITY",
+        "TRUNCATE app.sessao_analise",
+    ],
+)
+def test_senpai_app_nao_tem_essas_permissoes(base: Base, sql: str) -> None:
+    with base.como(usuario=base.u1, dojo=base.a) as conn:
+        _recusa(conn, sql, "permission denied|must be owner")
+
+
+def test_senpai_app_le_o_que_precisa(base: Base) -> None:
+    with base.como() as conn:
+        assert conn.execute(text("SELECT count(*) FROM app.administrador_plataforma")).scalar_one() == 0
+        assert conn.execute(text("SELECT count(*) FROM alembic_version")).scalar_one() == 1
+        conn.execute(text("DELETE FROM app.limite_tentativa"))
+        papel = conn.execute(
+            text(
+                "SELECT rolsuper OR rolbypassrls OR rolcreaterole OR rolcreatedb "
+                "FROM pg_catalog.pg_roles WHERE rolname = 'senpai_app'"
+            )
+        ).scalar_one()
+        assert papel is False
+
+
+def test_toda_tabela_de_dojo_tem_rls(base: Base) -> None:
+    """Guarda (Q4): uma tabela nova com `dojo_id` e sem RLS faz este teste falhar."""
+    with base.dono.connect() as conn:
+        linhas = conn.execute(
+            text(
+                "SELECT c.relname, c.relrowsecurity, "
+                "(SELECT count(*) FROM pg_catalog.pg_policies p WHERE p.schemaname = 'app' AND p.tablename = c.relname) "
+                "FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace "
+                "WHERE n.nspname = 'app' AND c.relkind = 'r' AND (c.relname = 'dojo' OR EXISTS ("
+                "SELECT 1 FROM pg_catalog.pg_attribute a WHERE a.attrelid = c.oid AND a.attname = 'dojo_id' "
+                "AND NOT a.attisdropped))"
+            )
+        ).all()
+    assert len(linhas) == 13  # `dojo` e as 12 tabelas com `dojo_id`
+    for tabela, ligado, politicas in linhas:
+        assert ligado and politicas >= 1, tabela

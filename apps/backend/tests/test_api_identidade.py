@@ -1,6 +1,7 @@
 """API de identidade contra o PostgreSQL (F06-03, #108): fluxos completos, casos negados e limites.
 
-Cada teste usa um banco novo, clonado do modelo migrado. O relógio é controlado pelo teste.
+Cada teste usa um banco novo, clonado do modelo migrado. O relógio é controlado pelo teste. A API conecta com o
+papel de teste da aplicação, sujeito ao RLS (F06-04, #110).
 """
 
 from __future__ import annotations
@@ -18,6 +19,7 @@ from pathlib import Path
 import httpx
 import pyotp
 import pytest
+from conftest import como_app
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 
@@ -112,9 +114,9 @@ class Ambiente:
         assert r.status_code == 200, r.text
 
 
-def _config(tmp_path: Path, engine: Engine) -> Configuracao:
+def _config(tmp_path: Path, engine: Engine, papel: tuple[str, str]) -> Configuracao:
     return Configuracao(
-        database_url=engine.url,
+        database_url=como_app(engine.url, papel),
         identidade=ConfigIdentidade(chaves=Chaves(os.urandom(32)), email_dir=tmp_path / "emails"),
         origens=(ORIGEM,),
     )
@@ -126,9 +128,9 @@ def _client(config: Configuracao, relogio: Relogio | None = None) -> TestClient:
 
 
 @pytest.fixture
-def amb(legado_engine: Engine, tmp_path: Path) -> Iterator[Ambiente]:
+def amb(legado_engine: Engine, tmp_path: Path, papel_app: tuple[str, str]) -> Iterator[Ambiente]:
     relogio = Relogio()
-    with _client(_config(tmp_path, legado_engine), relogio) as client:
+    with _client(_config(tmp_path, legado_engine, papel_app), relogio) as client:
         yield Ambiente(client, relogio, tmp_path / "emails", legado_engine)
 
 
@@ -545,9 +547,10 @@ def test_origem(amb: Ambiente) -> None:
     assert _codigo(amb.client.get("/api/v1/me")) == "nao-autenticado"
 
 
-def test_identidade_ou_banco_nao_configurados(legado_engine: Engine) -> None:
+def test_identidade_ou_banco_nao_configurados(legado_engine: Engine, papel_app: tuple[str, str]) -> None:
     corpo = {"email": EMAIL, "senha": SENHA}
-    with _client(Configuracao(database_url=legado_engine.url, origens=(ORIGEM,))) as client:
+    url = como_app(legado_engine.url, papel_app)
+    with _client(Configuracao(database_url=url, origens=(ORIGEM,))) as client:
         assert _codigo(client.post("/api/v1/auth/login", json=corpo)) == "identidade-nao-configurada"
     with _client(Configuracao(database_url=None, origens=(ORIGEM,))) as client:
         assert _codigo(client.post("/api/v1/auth/login", json=corpo)) == "banco-nao-configurado"

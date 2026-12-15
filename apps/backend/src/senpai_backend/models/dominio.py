@@ -1,6 +1,6 @@
 """Domínio do produto, schema `app` (F05-03, #90; ERD da F05-01, seção 1).
 
-- **Tenant:** toda tabela com dado de dojo tem `dojo_id` obrigatório. O RLS entra na F06 (decisão I5).
+- **Tenant:** toda tabela com dado de dojo tem `dojo_id` obrigatório, com RLS desde a F06-04 (#110; decisões I5 e N3).
 - **Revisões humanas** são linhas novas: `avaliacao` não aceita `UPDATE` (trigger da migração; PR-04).
 - **Reprocessamento** cria outra `analise` com `substitui_id`, sem sobrescrever (PR-07).
 - **Identidade:** `usuario` guarda o perfil; senha, MFA e sessões ficam em `models/identidade.py` (F06-03, #108).
@@ -19,6 +19,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     Numeric,
     Text,
@@ -38,7 +39,8 @@ LEGACY_DOJO_ID = uuid.UUID("00000000-0000-4000-8000-000000000001")
 LEGACY_DOJO_NAME = "Legado v0.4.2.0"
 
 DOJO_TYPES = ("real", "tecnico_legado")
-ROLES = ("administrador", "gestor", "professor", "kendoca")
+# Papéis no dojo. O administrador é papel da plataforma, em `administrador_plataforma` (F06-04, #110; Q1).
+ROLES = ("gestor", "professor", "kendoca")
 LINK_STATES = ("pendente", "ativo", "encerrado")
 SESSION_TYPES = ("luta", "treino")
 VIDEO_ORIGINS = ("proprio", "internet", "legado")
@@ -103,6 +105,21 @@ class VinculoDojo(Base):
         one_of("papel", ROLES, "papel"),
         one_of("situacao", LINK_STATES, "situacao"),
         CheckConstraint("encerrado_em IS NULL OR encerrado_em >= criado_em", name="periodo"),
+        # Um só dojo ativo por kendoca (PR-04) e um vínculo vigente por usuário, dojo e papel (F06-04, Q7).
+        Index(
+            "uq_vinculo_dojo_kendoca_ativo",
+            "usuario_id",
+            unique=True,
+            postgresql_where=text("papel = 'kendoca' AND situacao = 'ativo'"),
+        ),
+        Index(
+            "uq_vinculo_dojo_papel_vigente",
+            "usuario_id",
+            "dojo_id",
+            "papel",
+            unique=True,
+            postgresql_where=text("situacao IN ('pendente', 'ativo')"),
+        ),
         _APP,
     )
 
@@ -115,6 +132,34 @@ class VinculoDojo(Base):
     situacao: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'pendente'"))
     criado_em: Mapped[datetime] = created_at()
     encerrado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Convite(Base):
+    """Convite para um dojo (F06-04, #110; Q6): token de uso único, guardado só como SHA-256."""
+
+    __tablename__ = "convite"
+    __table_args__ = (
+        one_of("papel", ROLES, "papel"),
+        sha256_check("token_sha256"),
+        UniqueConstraint("token_sha256"),
+        CheckConstraint("email = lower(email)", name="email_minusculo"),
+        CheckConstraint("expira_em > criado_em", name="validade"),
+        CheckConstraint("aceito_em IS NULL OR revogado_em IS NULL", name="aceito_ou_revogado"),
+        CheckConstraint("(aceito_em IS NULL) = (aceito_por IS NULL)", name="aceite_completo"),
+        _APP,
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    dojo_id: Mapped[uuid.UUID] = _dojo_fk()
+    email: Mapped[str] = mapped_column(Text, nullable=False)
+    papel: Mapped[str] = mapped_column(Text, nullable=False)
+    token_sha256: Mapped[str] = mapped_column(Text, nullable=False)
+    criado_por: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.usuario.id"), nullable=False)
+    criado_em: Mapped[datetime] = created_at()
+    expira_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    aceito_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    aceito_por: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.usuario.id"))
+    revogado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class SessaoAnalise(Base):

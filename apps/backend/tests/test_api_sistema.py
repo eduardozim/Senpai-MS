@@ -6,6 +6,7 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from alembic.script import ScriptDirectory
+from conftest import como_app
 from fastapi.testclient import TestClient
 from sqlalchemy.engine import make_url
 
@@ -75,9 +76,9 @@ def test_ready_com_banco_inalcancavel(capsys: pytest.CaptureFixture[str]) -> Non
 
 
 @pytest.mark.postgres
-def test_ready_confere_a_revisao(temp_database: str, alembic_config: Config) -> None:
+def test_ready_confere_a_revisao(temp_database: str, alembic_config: Config, papel_app: tuple[str, str]) -> None:
     """Banco vazio: esquema desatualizado. Depois do upgrade: pronto."""
-    app = create_app(Configuracao(database_url=database_url()))
+    app = create_app(Configuracao(database_url=como_app(database_url(), papel_app)))
     assert app.state.engine.url.database == temp_database
     with TestClient(app) as client:
         vazio = client.get("/api/v1/ready")
@@ -88,3 +89,9 @@ def test_ready_confere_a_revisao(temp_database: str, alembic_config: Config) -> 
         pronto = client.get("/api/v1/ready")
         assert pronto.status_code == 200
         assert pronto.json() == {"status": "pronto"}
+
+    # Com o usuário dono, o RLS não valeria: a API não fica pronta (F06-04, Q2).
+    with TestClient(create_app(Configuracao(database_url=database_url()))) as client:
+        dono = client.get("/api/v1/ready")
+        assert dono.status_code == 503
+        assert dono.json()["codigo"] == "banco-usuario-dono"

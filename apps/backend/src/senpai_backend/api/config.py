@@ -1,7 +1,8 @@
 """Configuração da API, lida das variáveis de ambiente (F06-02, #106; ADR 0007).
 
 - **Banco:** `SENPAI_DATABASE_URL`, validada por `senpai_backend.db`. Sem ela a API sobe e o `/ready` responde 503;
-  com uma URL inválida a API não sobe. Até a F06-04 a API usa o usuário dono do banco (decisão O4).
+  com uma URL inválida a API não sobe. Desde a F06-04 (#110), a URL usa o `senpai_app`, sujeito ao RLS; com o
+  usuário dono, o `/ready` responde 503 (`banco-usuario-dono`).
 - **Identidade** (F06-03, #108): `senpai_backend.identidade.config`. Sem a chave e a pasta de e-mails, as rotas de
   identidade respondem 503.
 - **Origens** (decisão P5): `SENPAI_API_ORIGENS`, lista separada por vírgulas, sem barra no fim. Métodos que
