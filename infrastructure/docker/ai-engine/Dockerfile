@@ -24,9 +24,18 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1 \
     PIP_DISABLE_PIP_VERSION_CHECK=1
 
+# ca_local: segredo opcional do BuildKit com a CA de um antivírus que inspeciona o HTTPS da máquina (#106).
+# Quando presente, é somada às CAs do pip só neste RUN; a verificação continua ligada e a CA não fica na imagem.
+# Sem ele (CI e demais máquinas), o pip usa só as CAs dele. Ver docs/SETUP.md, seção 7.
 COPY requirements/ci-py311-linux.txt /tmp/requirements.txt
-RUN pip install --require-hashes --no-deps --index-url https://pypi.org/simple -r /tmp/requirements.txt \
-    && rm /tmp/requirements.txt
+RUN --mount=type=secret,id=ca_local,required=false \
+    set -eu; \
+    if [ -s /run/secrets/ca_local ]; then \
+        cat "$(python -c 'import pip._vendor.certifi as c; print(c.where())')" /run/secrets/ca_local > /tmp/ca.pem; \
+        export PIP_CERT=/tmp/ca.pem; \
+    fi; \
+    pip install --require-hashes --no-deps --index-url https://pypi.org/simple -r /tmp/requirements.txt; \
+    rm -f /tmp/requirements.txt /tmp/ca.pem
 
 WORKDIR /app
 COPY packages/kendo-rules packages/kendo-rules

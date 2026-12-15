@@ -6,6 +6,8 @@
 - `python -m senpai_backend reverter-lote <lote> --relatorio <pasta> [--dry-run]`: desfaz um lote (F05-05, #96).
 - `python -m senpai_backend conferir-legado --relatorio <pasta>`: confere SHA-256 e contagens no banco (F05-05).
 - `python -m senpai_backend exportar-legado --destino <pasta> [--origem <pasta>]`: exporta em JSON e CSV (F05-05).
+- `python -m senpai_backend openapi [--conferir] [--arquivo <json>]`: grava ou confere o contrato OpenAPI da API
+  (F06-02, #106). Não usa o banco.
 
 Saída: 0 deu certo; 1 falhou ou não confere (e nada foi gravado no banco); 2 entrada recusada.
 
@@ -21,6 +23,7 @@ from pathlib import Path
 
 from sqlalchemy.exc import SQLAlchemyError
 
+from senpai_backend.api import contrato
 from senpai_backend.db import DatabaseConfigError, create_db_engine, database_url, safe_url, server_version
 from senpai_backend.legado import conferencia, exportacao, fontes, importador, origem, relatorio, rollback
 
@@ -42,11 +45,16 @@ def _parser() -> argparse.ArgumentParser:
     exp = sub.add_parser("exportar-legado", help="exporta o legado do banco em JSON e CSV")
     exp.add_argument("--destino", type=Path, required=True, help="pasta da exportação, fora do repositório")
     exp.add_argument("--origem", type=Path, help="legado commitado para comparar os documentos exportados")
+    api = sub.add_parser("openapi", help="grava ou confere o contrato OpenAPI da API, sem banco")
+    api.add_argument("--conferir", action="store_true", help="só confere; sai com 1 se o arquivo divergir do código")
+    api.add_argument("--arquivo", type=Path, default=contrato.ARQUIVO, help="padrão: apps/backend/openapi.json")
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = _parser().parse_args(argv)
+    if args.comando == "openapi":
+        return _openapi(args.arquivo, args.conferir)
 
     try:
         url = database_url()
@@ -192,3 +200,15 @@ def _exportar(destino: Path, caminho_origem: Path | None) -> int:
         f"{len(comparacao['divergentes'])} divergentes"
     )
     return 0 if resultado.confere else 1
+
+
+def _openapi(arquivo: Path, conferir: bool) -> int:
+    if not conferir:
+        contrato.gravar(arquivo)
+        print(f"contrato gravado em {arquivo}")
+        return 0
+    if contrato.confere(arquivo):
+        print(f"contrato confere: {arquivo}")
+        return 0
+    print(f"contrato diverge do código: {arquivo}. Gere de novo com python -m senpai_backend openapi", file=sys.stderr)
+    return 1

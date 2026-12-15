@@ -48,8 +48,8 @@
 
 | Etapa | Conteúdo | Situação |
 |---|---|---|
-| F06-01 | Este plano: decisões N1 a N10, mapa de endpoints e matriz de permissões | em revisão (#104) |
-| F06-02 | Esqueleto da API: app, configuração, `/health` e `/ready`, erros RFC 9457, logs sanitizados, OpenAPI conferido no CI, serviço `senpai_api` | proposta pendente |
+| F06-01 | Este plano: decisões N1 a N10, mapa de endpoints e matriz de permissões | incorporada (#104, PR #105) |
+| F06-02 | Esqueleto da API: app, configuração, `/health` e `/ready`, erros RFC 9457, logs sanitizados, OpenAPI conferido no CI, serviço `senpai_api` | em revisão (#106); decisões O1 a O4 abaixo |
 | F06-03 | Identidade: cadastro, confirmação de e-mail, login, MFA, sessões, recuperação e e-mail local | proposta pendente |
 | F06-04 | Dojos, convites, vínculos e papéis; usuário de banco da aplicação; RLS; testes de isolamento entre dois dojos | proposta pendente |
 | F06-05 | Armazenamento de objetos e URLs temporárias; vídeos e keypoints | proposta pendente |
@@ -58,6 +58,24 @@
 | F06-08 | Segurança (dependências e código), testes de autorização em massa, carga básica, relatório de aceite | proposta pendente |
 
 Cada etapa tem proposta, aprovação e PR próprios. O isolamento entre dojos (F06-04) é testado antes de qualquer endpoint com dados de dojo.
+
+### F06-02: decisões do responsável (2026-12-14)
+
+| # | Decisão |
+|---|---|
+| O1 | **FastAPI 0.163.2**, com Pydantic 2.14.4: a versão mais nova compatível com o Starlette 0.52.1 e o uvicorn 0.56.0 que o Streamlit do legado fixa no ambiente de referência. A 0.168.1 exige o Starlette 1.10. Atualizar quando o ambiente do backend se separar do ambiente do legado |
+| O2 | `/api/v1/health`: o processo está de pé, sem banco. `/api/v1/ready`: o banco responde e está na revisão mais nova do Alembic; senão, 503 com `banco-nao-configurado`, `banco-indisponivel` ou `esquema-desatualizado` |
+| O3 | Imagem própria (`infrastructure/docker/api/Dockerfile`), no modelo da do motor: base fixada por digest, lockfile do CI com hashes e usuário sem privilégios (uid 1000). Um lockfile só de execução fica para depois |
+| O4 | Até a F06-04, a API usa a `SENPAI_DATABASE_URL` atual só no `/ready`, com o usuário dono do banco. Nenhuma rota lê dados |
+
+**Feito na F06-02** (observado; como usar: [SETUP.md](SETUP.md), seção 14):
+- Pacote `senpai_backend.api`: `create_app()`, configuração, erros RFC 9457 com `codigo` estável, log JSON por requisição sem caminho bruto, query, cabeçalhos, cookies ou corpo, e cabeçalhos `X-Request-ID`, `X-Content-Type-Options` e `Cache-Control: no-store` nos erros.
+- Telemetria do FastAPI (OpenTelemetry) desligada no código: quando ligada, registra mensagens de exceção e stack traces.
+- Contrato `apps/backend/openapi.json`, com o comando `python -m senpai_backend openapi [--conferir]` e um teste que o compara com o código.
+- Serviço `api` no Compose (contêiner `senpai_api`, perfis `core` e `full`, porta em `127.0.0.1`).
+- **Achado do build:** o Norton intercepta o HTTPS da VM do Docker Desktop. Decisão do responsável (2026-12-15): segredo opcional `ca_local` do BuildKit, nos Dockerfiles da API e do motor, com a CA do antivírus. A verificação continua ligada e a CA não fica na imagem (SETUP, seção 7).
+
+**Pendente:** a documentação em `/api/v1/docs` baixa o Swagger UI de um CDN; decidir na F06-08 se ela fica desligada fora do desenvolvimento. O `opentelemetry-api` entra como dependência do FastAPI, sem uso.
 
 ## Papéis
 

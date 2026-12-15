@@ -7,6 +7,8 @@
 !packages/schemas/
 !services/video-engine/
 !services/ai-engine/
+!apps/backend/pyproject.toml
+!apps/backend/src/
 !infrastructure/docker/
 !legacy/streamlit/config/calibration_profiles.json
 !legacy/streamlit/config/exercise_catalog.json

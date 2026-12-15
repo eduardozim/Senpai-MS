@@ -1,14 +1,14 @@
 # Compose local do SenpAI. Comandos e cuidados: docs/SETUP.md, seção 7. Decisões: ADR 0005.
 #
 # Perfis (kit, prompt da F02):
-#   core: banco (PostgreSQL 17, F05-02, #88). Backend e armazenamento entram na fase que os usa (F06),
+#   core: banco (PostgreSQL 17, F05-02, #88) e API (F06-02, #106). O armazenamento entra na etapa que o usa,
 #         sem serviços sem necessidade comprovada.
 #   ai:   motor de IA, sem GPU e sem modelo (a pose roda no navegador, ADR 0006; #83).
 #   full: core + ai.
 #   test: suíte dos pacotes no contêiner.
 #
-# Healthcheck: o motor ainda não é um serviço contínuo (sem servidor); o teste rápido faz esse papel
-# até a API da F06.
+# Healthcheck: o banco responde ao pg_isready; a API, ao /api/v1/health. O motor não é um serviço contínuo
+# (sem servidor): o teste rápido faz esse papel.
 #
 # Nomes: cada serviço contínuo tem `container_name: senpai_<função>`, para identificar a função no Docker
 # Desktop (#98). Os comandos continuam usando o nome do serviço (`docker compose exec postgres …`).
@@ -40,6 +40,33 @@ services:
       retries: 12
     restart: "no"
 
+  # API do backend (F06-02, #106): FastAPI no uvicorn, imagem própria (decisão O3). Só local: porta em 127.0.0.1.
+  # A URL do banco é montada com a senha do .env (ADR 0007), que por isso só pode ter letras, dígitos e - _ . ~
+  # Até a F06-04 a API usa o banco só no /ready, com o usuário dono do banco (decisão O4).
+  api:
+    profiles: [core, full]
+    container_name: senpai_api
+    image: senpai/api:dev
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/api/Dockerfile
+      secrets: [ca_local]
+    environment:
+      SENPAI_DATABASE_URL: postgresql+psycopg://senpai:${SENPAI_DB_PASSWORD:-}@postgres:5432/senpai_db
+    ports:
+      - "127.0.0.1:${SENPAI_API_PORT:-8000}:8000"
+    depends_on:
+      postgres:
+        condition: service_healthy
+    healthcheck:
+      # Sem curl na imagem: o próprio Python faz a requisição.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/api/v1/health', timeout=3)"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+      start_period: 10s
+    restart: "no"
+
   ai-engine-smoke:
     profiles: [ai, full]
     image: senpai/ai-engine:dev
@@ -47,6 +74,7 @@ services:
       context: ../..
       dockerfile: infrastructure/docker/ai-engine/Dockerfile
       target: runtime
+      secrets: [ca_local]
     restart: "no"
 
   ai-engine-tests:
@@ -56,8 +84,15 @@ services:
       context: ../..
       dockerfile: infrastructure/docker/ai-engine/Dockerfile
       target: test
+      secrets: [ca_local]
     restart: "no"
 
 volumes:
   pgdata:
     name: senpai-pgdata
+
+# Só para o build: CA opcional de um antivírus que inspeciona o HTTPS (#106; docs/SETUP.md, seção 7).
+# Sem SENPAI_BUILD_CA_FILE, o segredo fica vazio e o build segue igual ao do CI.
+secrets:
+  ca_local:
+    file: ${SENPAI_BUILD_CA_FILE:-/dev/null}

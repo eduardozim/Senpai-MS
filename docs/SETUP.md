@@ -16,7 +16,7 @@ py -3.11 -m venv .venv-baseline
 .venv-baseline\Scripts\python.exe -m pip install -e packages\kendo-rules -e packages\schemas -e services\ai-engine -e services\video-engine -e apps\backend
 ```
 
-- O arquivo `requirements/baseline-py311-win-cu126.txt` fixa versão e hash SHA-256 de todos os pacotes. São 119 pacotes, idênticos ao ambiente que passou nos testes. Na F05-02 (#88) entraram SQLAlchemy, Alembic, Mako, psycopg e psycopg-binary, sem mudar nenhum pacote existente.
+- O arquivo `requirements/baseline-py311-win-cu126.txt` fixa versão e hash SHA-256 de todos os pacotes. São 126 pacotes, idênticos ao ambiente que passou nos testes. Na F05-02 (#88) entraram SQLAlchemy, Alembic, Mako, psycopg e psycopg-binary; na F06-02 (#106), FastAPI, Pydantic, pydantic-core, annotated-types, typing-inspection, annotated-doc e opentelemetry-api. Nenhum pacote existente mudou de versão.
 - Para regenerar o lockfile depois de uma mudança aprovada de dependência:
   ```
   uv pip freeze --python .venv-baseline\Scripts\python.exe | findstr /v /b "-e pip== senpai-" > freeze.txt
@@ -152,9 +152,9 @@ O arquivo é `infrastructure/docker/compose.yaml`, com o projeto `senpai`. Os co
 
 | Perfil | Serviços | Observação |
 |---|---|---|
-| `core` | `postgres` | PostgreSQL 17 local (F05-02, #88; seção 13). Backend e armazenamento entram na F06 |
+| `core` | `postgres`, `api` | PostgreSQL 17 local (F05-02, #88; seção 13) e API (F06-02, #106; seção 14). O armazenamento entra na etapa que o usa |
 | `ai` | `ai-engine-smoke` | teste rápido do motor, sem GPU e sem modelo; termina sozinho |
-| `full` | `postgres`, `ai-engine-smoke` | `core` + `ai` |
+| `full` | `postgres`, `api`, `ai-engine-smoke` | `core` + `ai` |
 | `test` | `ai-engine-tests` | suíte dos quatro pacotes, sem os testes contra o legado |
 
 ```
@@ -166,9 +166,14 @@ docker compose -f $F --profile ai --profile test down        # remove a rede cri
 ```
 
 - **GPU e modelo:** nenhum serviço usa GPU nem monta os pesos (ADR 0006, #83).
-- **Segredos:** só o `postgres` usa um, a `SENPAI_DB_PASSWORD` do `.env` local (seção 13). O Compose procura o `.env` na pasta do `compose.yaml`; por isso, na raiz, passe `--env-file .env`.
-- **Healthcheck:** o `postgres` usa `pg_isready` por TCP. O motor ainda não é serviço contínuo: o teste rápido faz esse papel até a API da F06.
-- **Build:** `docker compose ... build` gera as mesmas imagens da seção 6.
+- **Segredos:** o `postgres` e a `api` usam a `SENPAI_DB_PASSWORD` do `.env` local (seções 13 e 14). O Compose procura o `.env` na pasta do `compose.yaml`; por isso, na raiz, passe `--env-file .env`.
+- **Healthcheck:** o `postgres` usa `pg_isready` por TCP; a `api`, o `/api/v1/health`. O motor não é serviço contínuo: o teste rápido faz esse papel.
+- **Build:** `docker compose ... build` gera as mesmas imagens da seção 6, mais a `senpai/api:dev` (seção 14).
+- **Antivírus no build (#106):** nesta máquina o Norton também intercepta o HTTPS da VM do Docker Desktop, e o `pip install` do build falha com `CERTIFICATE_VERIFY_FAILED`. O Ubuntu do WSL não é afetado. Nunca desative a verificação; em vez disso:
+  1. Exporte só o certificado público da CA raiz do antivírus (no Norton, "Norton Web/Mail Shield Root", em `Cert:\CurrentUser\Root`) para um PEM fora do repositório, como `C:\Users\<usuário>\.senpai\ca-local.pem`.
+  2. No `.env` local, defina `SENPAI_BUILD_CA_FILE=/mnt/c/Users/<usuário>/.senpai/ca-local.pem`.
+  3. O Compose passa o arquivo como segredo `ca_local` do BuildKit. Os Dockerfiles o somam às CAs do pip só no `RUN` da instalação: a CA não fica em nenhuma camada. Sem a variável, o segredo fica vazio e o build é igual ao do CI.
+  4. Com `docker build` direto, passe `--secret id=ca_local,src=<pem>`.
 
 ## 8. Kubernetes local
 
@@ -212,7 +217,9 @@ O modelo é o `.env.example`, na raiz, e as regras estão no ADR 0007.
 - **Segredos:** o arquivo não tem segredos. Um `.env` local é ignorado pelo Git.
 - **Variáveis em uso (F05-02, #88):**
   - `SENPAI_DB_PASSWORD` e `SENPAI_DB_PORT`: lidas pelo Compose, no `.env` local;
-  - `SENPAI_DATABASE_URL`: lida pelo backend e pelo Alembic, no ambiente do processo; só `postgresql+psycopg://`;
+  - `SENPAI_DATABASE_URL`: lida pelo backend, pela API e pelo Alembic, no ambiente do processo; só `postgresql+psycopg://`. No Compose, a da API é montada a partir da senha;
+  - `SENPAI_API_PORT` (F06-02, #106): porta da API no `127.0.0.1`, lida pelo Compose; padrão 8000;
+  - `SENPAI_BUILD_CA_FILE` (#106): opcional, só no build das imagens; caminho no Ubuntu de um PEM com a CA do antivírus (seção 7);
   - `SENPAI_REQUIRE_POSTGRES=1`: só no CI, faz os testes `postgres` falharem em vez de se pular.
 - **Variáveis removidas:** as do modelo (`SENPAI_MODEL_MANIFEST`, `YOLO_CONFIG_DIR` e `YOLO_OFFLINE`) saíram da imagem com a inferência (#83).
 - **Variáveis das próximas fases:** as do armazenamento aparecem só como comentário, sem valor. Cada uma entra de fato junto com o código que a lê.
@@ -333,3 +340,39 @@ PostgreSQL 17 no Compose, perfil `core` (decisão G6, F05-02, #88). Só local: a
 - **Apagar os dados** (`down -v` ou `docker volume rm senpai-pgdata`) só com aprovação do responsável. A partir da F05-04, o volume guarda os dados importados do legado. Faça um backup antes (item 7).
 - **Porta ocupada:** se já houver outro PostgreSQL na máquina, mude `SENPAI_DB_PORT` no `.env` e a porta da URL.
 - **Licenças:** PostgreSQL (licença PostgreSQL), SQLAlchemy, Alembic e Mako (MIT), psycopg 3 (LGPL-3.0, usado sem modificação; decisão H1). Detalhes em [F05-banco-migracao.md](F05-banco-migracao.md).
+
+## 14. API local (F06)
+
+FastAPI no uvicorn (F06-02, #106; decisões O1 a O4 em [F06-backend-apis.md](F06-backend-apis.md)). Rotas em `/api/v1`.
+
+1. **No Compose** (no Ubuntu, na raiz; sobe o `postgres` antes, se preciso):
+   ```
+   F=infrastructure/docker/compose.yaml
+   docker compose -f $F --env-file .env --profile core build api
+   docker compose -f $F --env-file .env --profile core up -d --wait api
+   ```
+   - O contêiner se chama `senpai_api` e escuta em `127.0.0.1:${SENPAI_API_PORT:-8000}`. Se a porta estiver ocupada, mude `SENPAI_API_PORT` no `.env`.
+   - A URL do banco é montada no `compose.yaml` com a `SENPAI_DB_PASSWORD`. Por isso a senha só pode ter letras, dígitos e `- _ . ~`.
+   - Nesta máquina o build precisa da CA do antivírus (seção 7, "Antivírus no build").
+2. **Sem contêiner** (no Windows, com a `SENPAI_DATABASE_URL` do banco desejado; seção 13, item 3):
+   ```
+   .venv-baseline\Scripts\python.exe -m uvicorn senpai_backend.api.app:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log
+   ```
+   Sempre com `--no-access-log`: o log de acesso do uvicorn repete o caminho com a query string.
+3. **Rotas de sistema**, sem autenticação e sem dados:
+   - `GET /api/v1/health`: 200 com `{"status": "ok"}` enquanto o processo está de pé; não usa o banco;
+   - `GET /api/v1/ready`: 200 com `{"status": "pronto"}` se o banco responde e está na revisão mais nova do Alembic. Senão, 503 com `codigo` `banco-nao-configurado`, `banco-indisponivel` ou `esquema-desatualizado`.
+4. **Documentação:** `/api/v1/docs` (Swagger UI, que baixa o JavaScript de um CDN) e `/api/v1/openapi.json`.
+5. **Contrato versionado:** `apps/backend/openapi.json`. Depois de mudar uma rota ou um modelo:
+   ```
+   .venv-baseline\Scripts\python.exe -m senpai_backend openapi            # grava
+   .venv-baseline\Scripts\python.exe -m senpai_backend openapi --conferir # confere; sai com 1 se divergir
+   ```
+   O teste `tests/test_openapi.py` falha se o arquivo divergir do código; assim o CI cobra o contrato.
+6. **Erros:** sempre `application/problem+json` (RFC 9457), com `type`, `title`, `status`, `codigo` (estável, para o cliente) e `request_id`. Erros de validação trazem só o local e o tipo, nunca o valor enviado. Um 500 não descreve a falha.
+7. **Logs:** uma linha JSON por requisição no stdout, com `request_id`, método, modelo da rota (nunca o caminho bruto), status, duração e, se houve exceção, só o tipo dela. Não entram query string, cabeçalhos, cookies nem corpo. O ID volta no cabeçalho `X-Request-ID`.
+8. **Telemetria:** a do FastAPI (OpenTelemetry) fica desligada no código, mesmo com `FASTAPI_OTEL_AUTO_CONFIGURE=true`. O pacote `opentelemetry-api` vem como dependência do FastAPI; sem um SDK configurado, ele não exporta nada.
+9. **Parar:** `docker compose -f $F --profile core stop api` (ou `rm -sf api`). O banco continua de pé.
+
+- **Licenças:** FastAPI, Pydantic, pydantic-core, annotated-types, typing-inspection e annotated-doc (MIT); opentelemetry-api (Apache-2.0); Starlette, uvicorn e httpx (BSD-3-Clause; já estavam no ambiente).
+- **Versão do FastAPI (O1):** 0.163.2, a mais nova compatível com o Starlette 0.52.1 que o Streamlit do legado fixa. Atualizar quando o ambiente do backend se separar do ambiente do legado.

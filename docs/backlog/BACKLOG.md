@@ -64,4 +64,5 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | F05-CT | [#98](https://github.com/eduardozim/Senpai-MS/issues/98) | Nome do contêiner do banco: senpai_db | tipo:melhoria, infra, fase:F04+ | closed |
 | F05-06 | [#100](https://github.com/eduardozim/Senpai-MS/issues/100) | Relatório de aceite, ADR 0009 e aceite da F05 | tipo:melhoria, dados, fase:F04+ | closed |
 | F06 | [#103](https://github.com/eduardozim/Senpai-MS/issues/103) | Backend e APIs | tipo:melhoria, seguranca, fase:F04+ | open |
-| F06-01 | [#104](https://github.com/eduardozim/Senpai-MS/issues/104) | Plano, decisões, mapa de endpoints e matriz de permissões | tipo:decisao, seguranca, fase:F04+ | open |
+| F06-01 | [#104](https://github.com/eduardozim/Senpai-MS/issues/104) | Plano, decisões, mapa de endpoints e matriz de permissões | tipo:decisao, seguranca, fase:F04+ | closed |
+| F06-02 | [#106](https://github.com/eduardozim/Senpai-MS/issues/106) | Esqueleto da API | tipo:melhoria, seguranca, fase:F04+ | open |

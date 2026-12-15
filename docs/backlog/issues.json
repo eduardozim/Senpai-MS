@@ -442,6 +442,18 @@
       "problema": "A F06 precisa de decisões de identidade, autorização, fila, armazenamento, contratos e privacidade, e de uma matriz de permissões, antes de qualquer endpoint.",
       "evidencia": "prompts/06_FASE_BACKEND_APIS.md; docs/TECH_STACK.md (decisões a validar: provedor de identidade MFA, armazenamento e retenção); ADR 0006 e ADR 0009.",
       "proposta": "Decisões N1 a N10, aprovadas em 2026-12-14: identidade própria com MFA TOTP obrigatório e sessões revogáveis no PostgreSQL (N1); e-mail por adaptador local (N2); autorização no serviço e RLS por dojo, com usuário de banco da aplicação (N3); fila no PostgreSQL e progresso por WebSocket (N4); armazenamento de objetos em pasta local com URLs temporárias assinadas (N5); FastAPI, RFC 9457 e OpenAPI conferido no CI (N6); regras no servidor sobre a pose enviada pelo navegador (N7); menores e consentimento sem afirmar conformidade legal (N8); id_legado mantido, sem acesso pela API (N9); serviço senpai_api no Compose (N10). Documento docs/F06-backend-apis.md, só documentação."
+    },
+    {
+      "id": "F06-02",
+      "title": "[F06-02] Esqueleto da API",
+      "labels": [
+        "tipo:melhoria",
+        "seguranca",
+        "fase:F04+"
+      ],
+      "problema": "A F06 precisa de uma API real antes dos endpoints de domínio: aplicação, configuração, verificação de saúde e prontidão, formato de erro, logs sem dados e contrato OpenAPI versionado.",
+      "evidencia": "docs/F06-backend-apis.md (N6 e N10); prompts/06_FASE_BACKEND_APIS.md; o Streamlit do legado fixa starlette 0.52.1 e uvicorn 0.56.0 no ambiente de referência.",
+      "proposta": "Decisões O1 a O4, aprovadas em 2026-12-14: FastAPI 0.163.2, compatível com o Starlette do legado (O1); /api/v1/health e /api/v1/ready, este conferindo o banco e a revisão do Alembic (O2); imagem própria com base fixada por digest, lockfile do CI com hashes e usuário sem privilégios (O3); banco só no /ready até a F06-04 (O4). Erros RFC 9457 com codigo estável, log JSON por requisição sem dados, telemetria do FastAPI desligada, openapi.json conferido por teste, serviço senpai_api no Compose. Em 2026-12-15: CA do antivírus passada ao build como segredo opcional do BuildKit."
     }
   ]
 }

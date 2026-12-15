@@ -1,0 +1,183 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "SenpAI API",
+    "description": "API do SenpAI. Erros no formato RFC 9457 (`application/problem+json`), com `codigo` estável.",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/api/v1/health": {
+      "get": {
+        "tags": [
+          "sistema"
+        ],
+        "summary": "O processo da API está de pé",
+        "operationId": "health_api_v1_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Saude"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/ready": {
+      "get": {
+        "tags": [
+          "sistema"
+        ],
+        "summary": "O banco responde e o esquema está na revisão esperada",
+        "operationId": "ready_api_v1_ready_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Prontidao"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Banco de dados não configurado (`banco-nao-configurado`); Banco de dados indisponível (`banco-indisponivel`); Esquema do banco fora da revisão esperada (`esquema-desatualizado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Prontidao": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "pronto",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "Prontidao"
+      },
+      "Saude": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "ok",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "Saude"
+      },
+      "ErroCampo": {
+        "properties": {
+          "local": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Local",
+            "type": "array"
+          },
+          "tipo": {
+            "title": "Tipo",
+            "type": "string"
+          }
+        },
+        "required": [
+          "local",
+          "tipo"
+        ],
+        "title": "ErroCampo",
+        "type": "object"
+      },
+      "Problema": {
+        "description": "Corpo de erro (RFC 9457) com as extensões `codigo`, `request_id` e `erros`.",
+        "properties": {
+          "type": {
+            "title": "Type",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "integer"
+          },
+          "codigo": {
+            "title": "Codigo",
+            "type": "string"
+          },
+          "detail": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Detail"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Request Id"
+          },
+          "erros": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ErroCampo"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "default": null,
+            "title": "Erros"
+          }
+        },
+        "required": [
+          "type",
+          "title",
+          "status",
+          "codigo"
+        ],
+        "title": "Problema",
+        "type": "object"
+      }
+    }
+  }
+}
