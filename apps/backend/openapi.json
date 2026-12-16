@@ -229,7 +229,7 @@
             }
           },
           "403": {
-            "description": "E-mail ainda não confirmado (`email-nao-confirmado`); Conta suspensa (`conta-suspensa`); A conta espera a confirmação do responsável (`aguardando-responsavel`); Origem da requisição recusada (`origem-recusada`)",
+            "description": "E-mail ainda não confirmado (`email-nao-confirmado`); Conta suspensa (`conta-suspensa`); A conta espera a confirmação do responsável (`aguardando-responsavel`); A conta tem exclusão agendada; use o link do e-mail para cancelar (`exclusao-pendente`); Origem da requisição recusada (`origem-recusada`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -659,6 +659,87 @@
               "application/problem+json": {
                 "schema": {
                   "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/exclusao/cancelar": {
+      "post": {
+        "tags": [
+          "identidade"
+        ],
+        "summary": "Cancela a exclusão agendada da conta com o token do e-mail (F06-07c2); a conta volta à situação anterior",
+        "operationId": "exclusao_cancelar_api_v1_auth_exclusao_cancelar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExclusaoCancelada"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Link inválido, usado ou expirado (`token-invalido`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A exclusão já começou ou terminou e não pode mais ser cancelada (`exclusao-em-execucao`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
                 }
               }
             }
@@ -2518,7 +2599,7 @@
         "tags": [
           "sessoes"
         ],
-        "summary": "Envia os keypoints pose.v1 da sessão, validados quadro a quadro",
+        "summary": "Envia os keypoints pose.v1 da sessão, validados quadro a quadro; exige o consentimento de serviço vigente",
         "operationId": "enviar_poses_api_v1_dojos__dojo_id__sessoes__sessao_id__poses_post",
         "parameters": [
           {
@@ -2583,7 +2664,7 @@
             }
           },
           "403": {
-            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "description": "Sem permissão para esta ação (`sem-permissao`); Falta o consentimento de serviço vigente neste dojo (`consentimento-ausente`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3080,10 +3161,11 @@
         ],
         "responses": {
           "200": {
-            "description": "O vídeo inteiro",
+            "description": "O vídeo inteiro, ou o ZIP da exportação",
             "content": {
               "video/mp4": {},
-              "video/webm": {}
+              "video/webm": {},
+              "application/zip": {}
             }
           },
           "206": {
@@ -6158,6 +6240,772 @@
           }
         }
       }
+    },
+    "/api/v1/me/exportacao": {
+      "post": {
+        "tags": [
+          "privacidade"
+        ],
+        "summary": "Pede a exportação dos próprios dados (ZIP, pronto em alguns minutos, válido por 7 dias)",
+        "operationId": "exportar_api_v1_me_exportacao_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoExportacao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportacaoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Já há uma exportação em andamento (`exportacao-em-andamento`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/exportacoes": {
+      "get": {
+        "tags": [
+          "privacidade"
+        ],
+        "summary": "As últimas exportações pedidas",
+        "operationId": "exportacoes_api_v1_me_exportacoes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ExportacaoSaida"
+                  },
+                  "type": "array",
+                  "title": "Response Exportacoes Api V1 Me Exportacoes Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/exportacoes/{exportacao_id}/url": {
+      "get": {
+        "tags": [
+          "privacidade"
+        ],
+        "summary": "URL de download do ZIP (GET, 5 minutos)",
+        "operationId": "url_exportacao_api_v1_me_exportacoes__exportacao_id__url_get",
+        "parameters": [
+          {
+            "name": "exportacao_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Exportacao Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UrlSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A exportação não está pronta ou já expirou (`exportacao-indisponivel`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/exclusao": {
+      "post": {
+        "tags": [
+          "privacidade"
+        ],
+        "summary": "Agenda a exclusão da conta para daqui a 7 dias; exige senha e MFA e encerra as sessões",
+        "operationId": "excluir_api_v1_me_exclusao_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reautenticacao"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExclusaoAgendada"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Senha ou código de verificação incorretos (`reautenticacao-invalida`); Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A conta já tem exclusão agendada (`exclusao-em-andamento`); O dojo precisa de ao menos um gestor (`ultimo-gestor`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Muitas tentativas; aguarde (`muitas-tentativas`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/responsaveis/menores/{menor_id}/exportacao": {
+      "post": {
+        "tags": [
+          "privacidade"
+        ],
+        "summary": "Pede a exportação dos dados do menor",
+        "operationId": "exportar_menor_api_v1_responsaveis_menores__menor_id__exportacao_post",
+        "parameters": [
+          {
+            "name": "menor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Menor Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoExportacao"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExportacaoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Já há uma exportação em andamento (`exportacao-em-andamento`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/responsaveis/menores/{menor_id}/exportacoes": {
+      "get": {
+        "tags": [
+          "privacidade"
+        ],
+        "summary": "As últimas exportações pedidas para o menor",
+        "operationId": "exportacoes_menor_api_v1_responsaveis_menores__menor_id__exportacoes_get",
+        "parameters": [
+          {
+            "name": "menor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Menor Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ExportacaoSaida"
+                  },
+                  "title": "Response Exportacoes Menor Api V1 Responsaveis Menores  Menor Id  Exportacoes Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/responsaveis/menores/{menor_id}/exportacoes/{exportacao_id}/url": {
+      "get": {
+        "tags": [
+          "privacidade"
+        ],
+        "summary": "URL de download do ZIP do menor (GET, 5 minutos)",
+        "operationId": "url_exportacao_menor_api_v1_responsaveis_menores__menor_id__exportacoes__exportacao_id__url_get",
+        "parameters": [
+          {
+            "name": "menor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Menor Id"
+            }
+          },
+          {
+            "name": "exportacao_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Exportacao Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UrlSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A exportação não está pronta ou já expirou (`exportacao-indisponivel`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/responsaveis/menores/{menor_id}/exclusao": {
+      "post": {
+        "tags": [
+          "privacidade"
+        ],
+        "summary": "Agenda a exclusão da conta do menor; exige a senha e o MFA do responsável",
+        "operationId": "excluir_menor_api_v1_responsaveis_menores__menor_id__exclusao_post",
+        "parameters": [
+          {
+            "name": "menor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Menor Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Reautenticacao"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExclusaoAgendada"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Senha ou código de verificação incorretos (`reautenticacao-invalida`); Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A conta já tem exclusão agendada (`exclusao-em-andamento`); O dojo precisa de ao menos um gestor (`ultimo-gestor`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Muitas tentativas; aguarde (`muitas-tentativas`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -6946,6 +7794,147 @@
         ],
         "title": "EventoSaida",
         "description": "Golpe avaliado (com `avaliacao`) ou de tipo indeterminado (`golpe_indeterminado`, sem avaliação)."
+      },
+      "ExclusaoAgendada": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "exclusao-agendada",
+            "title": "Status"
+          },
+          "executar_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Executar Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "executar_em"
+        ],
+        "title": "ExclusaoAgendada"
+      },
+      "ExclusaoCancelada": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "const": "exclusao-cancelada",
+            "title": "Status"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status"
+        ],
+        "title": "ExclusaoCancelada"
+      },
+      "ExportacaoSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "situacao": {
+            "type": "string",
+            "enum": [
+              "pendente",
+              "executando",
+              "concluida",
+              "falhou",
+              "cancelada"
+            ],
+            "title": "Situacao"
+          },
+          "erro": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Erro",
+            "description": "Código da falha, quando `falhou`"
+          },
+          "incluir_midia": {
+            "type": "boolean",
+            "title": "Incluir Midia"
+          },
+          "criada_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criada Em"
+          },
+          "concluida_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concluida Em"
+          },
+          "expira_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expira Em"
+          },
+          "tamanho_bytes": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tamanho Bytes"
+          },
+          "sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sha256",
+            "description": "SHA-256 do ZIP"
+          },
+          "disponivel": {
+            "type": "boolean",
+            "title": "Disponivel",
+            "description": "Pronta e dentro do prazo: GET .../url entrega o link"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "situacao",
+          "erro",
+          "incluir_midia",
+          "criada_em",
+          "concluida_em",
+          "expira_em",
+          "tamanho_bytes",
+          "sha256",
+          "disponivel"
+        ],
+        "title": "ExportacaoSaida"
       },
       "HTTPValidationError": {
         "properties": {
@@ -7796,6 +8785,18 @@
         ],
         "title": "ParecerSaida"
       },
+      "PedidoExportacao": {
+        "properties": {
+          "incluir_midia": {
+            "type": "boolean",
+            "title": "Incluir Midia",
+            "description": "Inclui os vídeos e os keypoints, decifrados, no ZIP",
+            "default": false
+          }
+        },
+        "type": "object",
+        "title": "PedidoExportacao"
+      },
       "Perfil": {
         "properties": {
           "id": {
@@ -7985,6 +8986,28 @@
           "status"
         ],
         "title": "Prontidao"
+      },
+      "Reautenticacao": {
+        "properties": {
+          "senha": {
+            "type": "string",
+            "maxLength": 256,
+            "title": "Senha"
+          },
+          "codigo": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Codigo",
+            "description": "Código do aplicativo ou um código de recuperação"
+          }
+        },
+        "type": "object",
+        "required": [
+          "senha",
+          "codigo"
+        ],
+        "title": "Reautenticacao"
       },
       "Recuperacao": {
         "properties": {
@@ -8361,7 +9384,7 @@
               }
             ],
             "title": "Erro",
-            "description": "Código da falha, quando `falhou`: `keypoints-indisponiveis` (o arquivo dos keypoints sumiu ou não confere), `keypoints-ilegiveis` (os keypoints não são pose.v1), `sem-quadros` (não há quadros para analisar), `fps-indisponivel` (um só quadro: não há como medir o fps), `sem-praticantes` (nenhum praticante foi rastreado), `trechos-invalidos` (os trechos do treino não cobrem quadros), `perfil-invalido` (o perfil aprovado não passou na conferência das regras), `tempo-esgotado` (a análise passou do tempo máximo), `tentativas-esgotadas` (falhas passageiras em todas as tentativas), `erro-interno` (falha inesperada; o log guarda só o tipo)"
+            "description": "Código da falha, quando `falhou`: `keypoints-indisponiveis` (o arquivo dos keypoints sumiu ou não confere), `keypoints-ilegiveis` (os keypoints não são pose.v1), `sem-quadros` (não há quadros para analisar), `fps-indisponivel` (um só quadro: não há como medir o fps), `sem-praticantes` (nenhum praticante foi rastreado), `trechos-invalidos` (os trechos do treino não cobrem quadros), `perfil-invalido` (o perfil aprovado não passou na conferência das regras), `tempo-esgotado` (a análise passou do tempo máximo), `midia-ilegivel` (um vídeo ou keypoints da exportação deixou de decifrar no meio da leitura (F06-07c2)), `tentativas-esgotadas` (falhas passageiras em todas as tentativas), `erro-interno` (falha inesperada; o log guarda só o tipo)"
           },
           "analise_id": {
             "anyOf": [

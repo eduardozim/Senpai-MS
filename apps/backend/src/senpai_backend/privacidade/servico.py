@@ -206,6 +206,11 @@ class Privacidade:
         self._db.commit()
         raise ErroPrivacidade("nao-encontrado")
 
+    def menor_tutelado(self, menor_id: uuid.UUID) -> Usuario:
+        """O menor, se a pessoa é o responsável confirmado dele; senão `nao-encontrado` (F06-07c2: exportação e
+        exclusão pelo responsável)."""
+        return self._menor(menor_id)
+
     def _dojos_do_menor(self, menor_id: uuid.UUID) -> list[uuid.UUID]:
         resultado = self._db.execute(text("SELECT app.dojos_do_menor(:m)"), {"m": menor_id})
         return sorted(resultado.scalars(), key=str)

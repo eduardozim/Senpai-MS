@@ -58,6 +58,7 @@ IDENTITY_TABLES = {
     "limite_tentativa",
     "administrador_plataforma",  # F06-04, #110: papel da plataforma, não de um dojo
     "responsavel",  # F06-07c1, #118: responsável pelo menor, da conta
+    "exportacao",  # F06-07c2, #118: exportação dos dados, da conta
 }
 APP_TABLES |= IDENTITY_TABLES
 LEGADO_TABLES = {
@@ -233,8 +234,9 @@ def test_tenant_column_is_required(engine: Engine) -> None:
     for table in APP_TABLES - IDENTITY_TABLES - {"dojo", "usuario", "perfil_regra_versao"}:
         columns = {col["name"]: col for col in insp.get_columns(table, schema="app")}
         assert "dojo_id" in columns, table
-        # Só a auditoria aceita dojo nulo: operações administrativas fora de um dojo.
-        assert columns["dojo_id"]["nullable"] is (table == "auditoria"), table
+        # Só a auditoria e a tarefa aceitam dojo nulo: operações administrativas fora de um dojo e as tarefas da conta
+        # (exportação e exclusão, F06-07c2), que o check `ck_tarefa_dojo` amarra ao tipo.
+        assert columns["dojo_id"]["nullable"] is (table in {"auditoria", "tarefa"}), table
 
 
 def test_typed_legacy_tables_have_no_personal_columns(engine: Engine) -> None:
@@ -583,6 +585,50 @@ def test_consent_and_guardian_checks(conn: Connection) -> None:
     _rejects(conn, pedido, "uq_responsavel_vigente", **(base | {"t": H2}))
     _rejects(conn, pedido, "uq_responsavel_token_sha256", **(base | {"f": "2099-01-01"}))
     conn.execute(text(pedido), base | {"t": None, "x": None, "f": "2099-01-01"})  # encerrado: não conta
+
+
+def test_account_task_and_export_checks(conn: Connection) -> None:
+    """Tarefas da conta, exportação e as situações novas (F06-07c2, #118; T8 e T10)."""
+    dojo, titular = _dojo(conn), _usuario(conn)
+    tarefa = (
+        "INSERT INTO app.tarefa (id, dojo_id, solicitante_id, titular_id, tipo, chave_idempotencia, pedido_sha256, "
+        "parametros) VALUES (:i, :d, :u, :t, :k, :c, :h, '{}') RETURNING id"
+    )
+    base = {"i": uuid.uuid4(), "d": None, "u": titular, "t": titular, "k": "exportacao", "c": "c1", "h": H1}
+    _rejects(conn, tarefa, "ck_tarefa_tipo", **(base | {"k": "outra"}))
+    _rejects(conn, tarefa, "ck_tarefa_dojo", **(base | {"d": dojo}))
+    _rejects(conn, tarefa, "ck_tarefa_titular", **(base | {"t": None}))
+    _rejects(conn, tarefa, "ck_tarefa_dojo", **(base | {"k": "analise", "t": None}))
+    _rejects(conn, tarefa, "ck_tarefa_titular", **(base | {"k": "analise", "d": dojo}))
+    tarefa_id = conn.execute(text(tarefa), base).scalar_one()
+    conn.execute(text(tarefa), base | {"i": uuid.uuid4(), "k": "exclusao", "c": "c2"})
+    # Sem análise, a tarefa da conta conclui.
+    conn.execute(
+        text("UPDATE app.tarefa SET situacao = 'concluida', concluida_em = now() WHERE id = :i"), {"i": tarefa_id}
+    )
+
+    exportacao = (
+        "INSERT INTO app.exportacao (titular_id, solicitante_id, tarefa_id, storage_ref, sha256, tamanho_bytes, "
+        "concluida_em, expira_em, apagada_em) VALUES (:u, :u, :t, :r, :s, :n, :c, :x, :a)"
+    )
+    pronta = {"u": titular, "t": tarefa_id, "r": "contas/x", "s": H1, "n": 10, "c": "2026-12-16", "x": "2026-12-23"}
+    pronta |= {"a": None}
+    _rejects(conn, exportacao, "ck_exportacao_sha256_hex", **(pronta | {"s": "ABC"}))
+    _rejects(conn, exportacao, "ck_exportacao_arquivo_completo", **(pronta | {"s": None}))
+    _rejects(conn, exportacao, "ck_exportacao_arquivo_completo", **(pronta | {"x": "2026-12-01"}))
+    _rejects(conn, exportacao, "ck_exportacao_apagada_sem_arquivo", **(pronta | {"a": "2026-12-24"}))
+    conn.execute(text(exportacao), pronta)
+    _rejects(conn, exportacao, "uq_exportacao_tarefa_id", **pronta)
+
+    estados = "UPDATE app.usuario SET situacao = :s WHERE id = :u"
+    for situacao in ("exclusao_pendente", "excluida"):
+        conn.execute(text(estados), {"s": situacao, "u": titular})
+    token = (
+        "INSERT INTO app.token_uso_unico (usuario_id, finalidade, token_sha256, expira_em) "
+        "VALUES (:u, :f, :h, now())"
+    )
+    _rejects(conn, token, "ck_token_uso_unico_finalidade", u=titular, f="outra", h=H2)
+    conn.execute(text(token), {"u": titular, "f": "cancelar_exclusao", "h": H2})
 
 
 def test_share_checks(conn: Connection) -> None:

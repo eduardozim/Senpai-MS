@@ -4,6 +4,7 @@
   expressão regular, e o caminho final precisa ficar dentro da raiz.
   - `dojos/{dojo}/videos/{video}`: vídeo concluído;
   - `dojos/{dojo}/poses/{pose}`: keypoints `pose.v1` em NDJSON com gzip;
+  - `contas/{titular}/exportacoes/{exportacao}`: ZIP da exportação dos dados (F06-07c2, #118; T8);
   - `tmp/{id}`: vídeo enviado e ainda não conferido;
   - `tmp/.parcial-{id}`: arquivo em gravação, que só vira objeto quando termina (troca atômica).
 - **Cifra:** todo objeto é gravado no formato de `cifra.py`. O conteúdo em claro nunca vai para o disco.
@@ -26,7 +27,9 @@ from senpai_backend.armazenamento.cifra import Cifrador, Decifrador, Embrulho
 TEMPORARIOS = "tmp"
 _PARCIAL = ".parcial-"
 _UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-_CHAVE = re.compile(rf"^(dojos/{_UUID}/(videos|poses)/{_UUID}|tmp/(\.parcial-)?[0-9a-f]{{32}})$")
+_CHAVE = re.compile(
+    rf"^(dojos/{_UUID}/(videos|poses)/{_UUID}|contas/{_UUID}/exportacoes/{_UUID}|tmp/(\.parcial-)?[0-9a-f]{{32}})$"
+)
 
 
 def chave_video(dojo_id: uuid.UUID, video_id: uuid.UUID) -> str:
@@ -35,6 +38,10 @@ def chave_video(dojo_id: uuid.UUID, video_id: uuid.UUID) -> str:
 
 def chave_pose(dojo_id: uuid.UUID, pose_id: uuid.UUID) -> str:
     return f"dojos/{dojo_id}/poses/{pose_id}"
+
+
+def chave_exportacao(titular_id: uuid.UUID, exportacao_id: uuid.UUID) -> str:
+    return f"contas/{titular_id}/exportacoes/{exportacao_id}"
 
 
 def chave_temporaria(objeto_id: uuid.UUID) -> str:
@@ -47,6 +54,10 @@ def contexto_video(video_id: uuid.UUID) -> bytes:
 
 def contexto_pose(pose_id: uuid.UUID) -> bytes:
     return f"pose:{pose_id}".encode()
+
+
+def contexto_exportacao(exportacao_id: uuid.UUID) -> bytes:
+    return f"exportacao:{exportacao_id}".encode()
 
 
 class ChaveInvalida(ValueError):

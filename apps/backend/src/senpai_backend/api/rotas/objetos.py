@@ -2,7 +2,8 @@
 
 - `PUT`: recebe o arquivo do vídeo (passo 2 do envio). Grava um temporário cifrado e confere tamanho, tipo e
   SHA-256 enquanto lê; não toca no banco. Uma origem fora de `SENPAI_API_ORIGENS` é recusada, como nas outras rotas.
-- `GET`: entrega o vídeo decifrado, com `Range` (a tag `<video>` pede trechos).
+- `GET`: entrega o vídeo decifrado, com `Range` (a tag `<video>` pede trechos). A exportação dos dados (ZIP, F06-07c2)
+  vem como anexo (`Content-Disposition: attachment`).
 
 O token é a autorização, sem cookie, como uma URL pré-assinada do S3. Token adulterado, vencido ou de outra
 operação responde 403 (`url-invalida`). O log registra o modelo da rota, nunca o token.
@@ -23,6 +24,7 @@ from senpai_backend.armazenamento.local import ArmazenamentoLocal
 from senpai_backend.armazenamento.urls import Operacao, Permissao, UrlInvalida, Urls
 from senpai_backend.midia.erros import ErroMidia
 from senpai_backend.midia.servico import receber_video
+from senpai_backend.privacidade.conta import TIPO_ZIP
 
 router = APIRouter(prefix=f"{PREFIXO}/objetos", tags=["objetos"], dependencies=[Depends(conferir_origem)])
 
@@ -114,7 +116,10 @@ def enviar(token: str, request: Request) -> Response:
     summary="Entrega o vídeo pela URL de leitura; aceita Range",
     response_class=StreamingResponse,
     responses={
-        200: {"description": "O vídeo inteiro", "content": {"video/mp4": {}, "video/webm": {}}},
+        200: {
+            "description": "O vídeo inteiro, ou o ZIP da exportação",
+            "content": {"video/mp4": {}, "video/webm": {}, "application/zip": {}},
+        },
         206: {"description": "O trecho pedido em Range"},
         **_ERROS,
         **documentar(404, "nao-encontrado"),
@@ -137,7 +142,9 @@ def ler(token: str, request: Request) -> StreamingResponse:
     headers = {
         "Accept-Ranges": "bytes",
         "Content-Length": str(fim - inicio),
-        "Content-Disposition": "inline",
+        "Content-Disposition": (
+            'attachment; filename="senpai-exportacao.zip"' if permissao.tipo_midia == TIPO_ZIP else "inline"
+        ),
         "Referrer-Policy": "no-referrer",
         "Cross-Origin-Resource-Policy": "same-origin",
     }

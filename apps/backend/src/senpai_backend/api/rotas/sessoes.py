@@ -219,9 +219,10 @@ _CORPO_POSES: dict[str, Any] = {
 @router.post(
     "/{dojo_id}/sessoes/{sessao_id}/poses",
     status_code=201,
-    summary="Envia os keypoints pose.v1 da sessão, validados quadro a quadro",
+    summary="Envia os keypoints pose.v1 da sessão, validados quadro a quadro; exige o consentimento de serviço vigente",
     openapi_extra=_CORPO_POSES,
     responses=erros_midia(
+        documentar(403, "sem-permissao", "consentimento-ausente", "conta-suspensa", "origem-recusada"),
         documentar(409, "video-indisponivel"),
         documentar(413, "objeto-grande"),
         documentar(415, "tipo-midia-invalido"),

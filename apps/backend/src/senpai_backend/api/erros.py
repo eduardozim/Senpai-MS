@@ -103,6 +103,14 @@ TITULOS: dict[str, str] = {
     "consentimento-conflito": "Outro pedido concedeu a mesma finalidade ao mesmo tempo; tente de novo",
     "responsavel-menor": "O responsável precisa ser maior de idade",
     "responsavel-outro-email": "O pedido de responsável é para outro e-mail",
+    # Exportação e exclusão (F06-07c2, #118): os status estão em senpai_backend.privacidade.erros e
+    # senpai_backend.identidade.erros.
+    "exportacao-em-andamento": "Já há uma exportação em andamento",
+    "exportacao-indisponivel": "A exportação não está pronta ou já expirou",
+    "reautenticacao-invalida": "Senha ou código de verificação incorretos",
+    "exclusao-pendente": "A conta tem exclusão agendada; use o link do e-mail para cancelar",
+    "exclusao-em-andamento": "A conta já tem exclusão agendada",
+    "exclusao-em-execucao": "A exclusão já começou ou terminou e não pode mais ser cancelada",
 }
 
 _POR_STATUS = {404: "nao-encontrado", 405: "metodo-nao-permitido"}

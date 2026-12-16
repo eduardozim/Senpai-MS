@@ -12,6 +12,8 @@
 - **Consentimentos** (F06-07c1, #118; T6 e T7): cada consentimento guarda a versão do termo aceito e há no máximo um
   vigente por titular, dojo e finalidade. O vídeo guarda o consentimento de serviço e a versão da declaração sobre
   terceiros filmados.
+- **Exportação e exclusão** (F06-07c2, #118; T8 e T10): tarefas da conta, sem dojo, na mesma fila. A exclusão apaga
+  os dados do titular por uma função do banco e deixa a linha do usuário anonimizada.
 - **Identidade:** `usuario` guarda o perfil; senha, MFA e sessões ficam em `models/identidade.py` (F06-03, #108).
 """
 
@@ -65,9 +67,20 @@ CONSENT_PURPOSES = ("servico", "treino")
 # pendente_email: cadastrada, sem confirmar o e-mail. suspensa: bloqueada pela administração (F06-04).
 # pendente_responsavel: menor de idade esperando o responsável confirmar. suspensa_responsavel: o responsável revogou o
 # consentimento de serviço (F06-07c1, #118; T7).
-USER_STATES = ("pendente_email", "pendente_responsavel", "ativa", "suspensa", "suspensa_responsavel")
+# exclusao_pendente: a exclusão foi pedida e pode ser cancelada em 7 dias. excluida: dados apagados, linha anonimizada
+# (F06-07c2, #118; T10).
+USER_STATES = (
+    "pendente_email",
+    "pendente_responsavel",
+    "ativa",
+    "suspensa",
+    "suspensa_responsavel",
+    "exclusao_pendente",
+    "excluida",
+)
 # Fila (F06-06, #114; S1 a S5).
-TASK_KINDS = ("analise",)
+# Exportação e exclusão são da conta, sem dojo (F06-07c2, #118).
+TASK_KINDS = ("analise", "exportacao", "exclusao")
 TASK_STATES = ("pendente", "executando", "concluida", "falhou", "cancelada")
 TASK_FINAL_STATES = ("concluida", "falhou", "cancelada")
 REVIEW_DECISIONS = ("confirma", "discorda", "falso_positivo")
@@ -602,7 +615,14 @@ class Tarefa(Base):
         CheckConstraint("max_tentativas > 0 AND tentativas BETWEEN 0 AND max_tentativas", name="tentativas"),
         CheckConstraint("progresso >= 0 AND (total IS NULL OR progresso <= total)", name="progresso"),
         CheckConstraint("(situacao = 'executando') = (reservada_ate IS NOT NULL)", name="reserva"),
-        CheckConstraint("(situacao = 'concluida') = (analise_id IS NOT NULL)", name="resultado"),
+        CheckConstraint(
+            "(tipo = 'analise' AND (situacao = 'concluida') = (analise_id IS NOT NULL)) "
+            "OR (tipo <> 'analise' AND analise_id IS NULL)",
+            name="resultado",
+        ),
+        # A análise é de um dojo; exportação e exclusão são da conta de um titular (F06-07c2, #118).
+        CheckConstraint("(tipo = 'analise') = (dojo_id IS NOT NULL)", name="dojo"),
+        CheckConstraint("(tipo = 'analise') = (titular_id IS NULL)", name="titular"),
         CheckConstraint("(situacao = 'falhou') = (erro IS NOT NULL)", name="erro"),
         CheckConstraint(
             "(situacao IN ('concluida', 'falhou', 'cancelada')) = (concluida_em IS NOT NULL)", name="encerramento"
@@ -612,10 +632,13 @@ class Tarefa(Base):
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
-    dojo_id: Mapped[uuid.UUID] = _dojo_fk()
+    # Nulo só na exportação e na exclusão, que são da conta (F06-07c2, #118).
+    dojo_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.dojo.id"), index=True)
     solicitante_id: Mapped[uuid.UUID] = mapped_column(
         Uuid, ForeignKey(f"{SCHEMA_APP}.usuario.id"), nullable=False, index=True
     )
+    # Dono dos dados da exportação ou da exclusão: o próprio solicitante, ou o menor, quando o responsável pede.
+    titular_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.usuario.id"), index=True)
     tipo: Mapped[str] = mapped_column(Text, nullable=False)
     situacao: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'pendente'"))
     chave_idempotencia: Mapped[str] = mapped_column(Text, nullable=False)

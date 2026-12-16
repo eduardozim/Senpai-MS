@@ -29,6 +29,7 @@ FALHAS: dict[str, str] = {
     "trechos-invalidos": "os trechos do treino não cobrem quadros",
     "perfil-invalido": "o perfil aprovado não passou na conferência das regras",
     "tempo-esgotado": "a análise passou do tempo máximo",
+    "midia-ilegivel": "um vídeo ou keypoints da exportação deixou de decifrar no meio da leitura (F06-07c2)",
     "tentativas-esgotadas": "falhas passageiras em todas as tentativas",
     "erro-interno": "falha inesperada; o log guarda só o tipo",
 }

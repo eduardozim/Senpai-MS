@@ -34,6 +34,7 @@ from senpai_backend.dojos.servico import Dojos
 from senpai_backend.ensino.servico import Ensino
 from senpai_backend.identidade.servico import Autenticacao, Identidade, SessaoEmitida
 from senpai_backend.midia.servico import Midia
+from senpai_backend.privacidade.conta import Exportacoes
 from senpai_backend.privacidade.servico import Privacidade
 
 COOKIE = "senpai_sessao"
@@ -145,6 +146,17 @@ def privacidade(request: Request, servico_dojos: ServicoDojos, db: SessaoDb) -> 
 
 
 ServicoPrivacidade = Annotated[Privacidade, Depends(privacidade)]
+
+
+def exportacoes(
+    request: Request, servico_dojos: ServicoDojos, servico_privacidade: ServicoPrivacidade, db: SessaoDb
+) -> Exportacoes:
+    urls = request.app.state.urls
+    assert urls is not None  # existe sempre que a identidade está configurada
+    return Exportacoes(db, servico_dojos, servico_privacidade, urls, request.app.state.relogio)
+
+
+ServicoExportacoes = Annotated[Exportacoes, Depends(exportacoes)]
 
 
 def corpo_em_trechos(request: Request) -> Iterator[bytes]:

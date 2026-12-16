@@ -6,6 +6,7 @@
   existe no cookie ou no e-mail.
 - **Limites:** `limite_tentativa` conta falhas por conta e por IP; o IP entra só como HMAC.
 - **Administrador da plataforma** (F06-04, #110): `administrador_plataforma`, fora dos vínculos de dojo.
+- **Exportação** (F06-07c2, #118; T8): `exportacao` guarda o arquivo ZIP cifrado de uma exportação, por 7 dias.
 - **Responsável pelo menor** (F06-07c1, #118; T7): `responsavel` liga a conta do menor à de um adulto, confirmada pelo
   link enviado ao e-mail que o menor indicou. Guarda só o SHA-256 do token.
 """
@@ -15,13 +16,27 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import BigInteger, CheckConstraint, DateTime, ForeignKey, Index, Integer, LargeBinary, Text, Uuid, text
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    LargeBinary,
+    Text,
+    Uuid,
+    false,
+    text,
+)
 from sqlalchemy.orm import Mapped, mapped_column
 
 from senpai_backend.models.base import SCHEMA_APP, Base, created_at, one_of, sha256_check, uuid_pk
 
 SESSION_STATES = ("pendente_mfa", "ativa")
-TOKEN_PURPOSES = ("confirmacao_email", "recuperacao")
+# cancelar_exclusao: link para desistir da exclusão da conta em 7 dias (F06-07c2, #118; T10).
+TOKEN_PURPOSES = ("confirmacao_email", "recuperacao", "cancelar_exclusao")
 
 _APP = {"schema": SCHEMA_APP}
 
@@ -142,3 +157,39 @@ class Responsavel(Base):
     confirmado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     encerrado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     criado_em: Mapped[datetime] = created_at()
+
+
+class Exportacao(Base):
+    """Exportação dos dados de um titular (F06-07c2, #118; T8).
+
+    Criada com a tarefa da fila; o trabalhador grava o ZIP cifrado e preenche `storage_ref`, `sha256` (do ZIP em
+    claro) e `tamanho_bytes`. Vale até `expira_em` (7 dias); a limpeza apaga o arquivo e preenche `apagada_em`.
+    `solicitante_id` é o titular, ou o responsável quando ele pede pelo menor.
+    """
+
+    __tablename__ = "exportacao"
+    __table_args__ = (
+        sha256_check("sha256"),
+        CheckConstraint(
+            "storage_ref IS NULL OR (sha256 IS NOT NULL AND tamanho_bytes >= 0 AND concluida_em IS NOT NULL "
+            "AND expira_em > concluida_em)",
+            name="arquivo_completo",
+        ),
+        CheckConstraint("apagada_em IS NULL OR storage_ref IS NULL", name="apagada_sem_arquivo"),
+        _APP,
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    titular_id: Mapped[uuid.UUID] = _usuario_fk()
+    solicitante_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.usuario.id"), nullable=False)
+    tarefa_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey(f"{SCHEMA_APP}.tarefa.id"), nullable=False, unique=True
+    )
+    incluir_midia: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
+    storage_ref: Mapped[str | None] = mapped_column(Text)
+    sha256: Mapped[str | None] = mapped_column(Text)
+    tamanho_bytes: Mapped[int | None] = mapped_column(BigInteger)
+    concluida_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    expira_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    apagada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    criada_em: Mapped[datetime] = created_at()

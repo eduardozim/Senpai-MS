@@ -199,6 +199,63 @@ def test_dojos_do_menor(base: Base) -> None:
         assert conn.execute(sql, {"m": base.u1}).scalars().all() == []
 
 
+def _tarefa_da_conta(base: Base, tipo: str, situacao: str = "pendente") -> uuid.UUID:
+    with base.dono.begin() as conn:
+        return _um(
+            conn,
+            "INSERT INTO app.tarefa (solicitante_id, titular_id, tipo, situacao, chave_idempotencia, pedido_sha256, "
+            "parametros, reservada_ate, tentativas) VALUES (:u, :u, :k, :s, :c, :h, '{}', :r, :n) RETURNING id",
+            u=base.u1,
+            k=tipo,
+            s=situacao,
+            c=f"{tipo}:{uuid.uuid4()}",
+            h=_resumo(tipo),
+            r=None if situacao == "pendente" else "2099-01-01",
+            n=0 if situacao == "pendente" else 1,
+        )
+
+
+def test_tarefa_da_conta_e_funcoes_da_exclusao(base: Base) -> None:
+    """A tarefa sem dojo aparece só ao titular e a quem pediu; as funções da exclusão exigem o pedido em execução
+    (F06-07c2, #118; T8 e T10)."""
+    tarefa = _tarefa_da_conta(base, "exportacao")
+    contar = text("SELECT count(*) FROM app.tarefa")
+    with base.como(usuario=base.u1) as conn:
+        assert conn.execute(contar).scalar_one() == 1
+        assert conn.execute(text("SELECT * FROM app.dojos_do_titular()")).scalars().all() == [base.a]
+        assert conn.execute(text("SELECT app.unico_gestor(:u)"), {"u": base.u1}).scalar_one() is False
+    with base.como(usuario=base.u2) as conn:
+        assert conn.execute(contar).scalar_one() == 0
+        assert conn.execute(text("SELECT app.unico_gestor(:u)"), {"u": base.u2}).scalar_one() is True
+        _recusa(conn, "SELECT app.unico_gestor(:u)", "só o titular ou o responsável", u=base.u1)
+    # Nem com o dojo do titular declarado.
+    with base.como(usuario=base.u2, dojo=base.a) as conn:
+        assert conn.execute(contar).scalar_one() == 0
+        alterar = text("UPDATE app.tarefa SET progresso = 1 WHERE id = :t")
+        assert conn.execute(alterar, {"t": tarefa}).rowcount == 0
+    with base.como() as conn:
+        assert conn.execute(text("SELECT * FROM app.dojos_do_titular()")).scalars().all() == []
+
+    excluir = "SELECT app.excluir_titular(:u, now())"
+    arquivos = "SELECT * FROM app.arquivos_do_titular(:u)"
+    # Sem pedido em execução, nem com a conta em exclusão pendente, nada acontece.
+    for sql in (excluir, arquivos):
+        with base.como(usuario=base.u1) as conn:
+            _recusa(conn, sql, "exclusão sem pedido em execução", u=base.u1)
+    with base.dono.begin() as conn:
+        conn.execute(text("UPDATE app.usuario SET situacao = 'exclusao_pendente' WHERE id = :u"), {"u": base.u1})
+    _tarefa_da_conta(base, "exclusao", "executando")
+    # Outra pessoa declarada não exclui o titular.
+    with base.como(usuario=base.u2) as conn:
+        _recusa(conn, excluir, "exclusão sem pedido em execução", u=base.u1)
+    with base.como(usuario=base.u1) as conn:
+        assert conn.execute(text(arquivos), {"u": base.u1}).scalars().all() == []
+        conn.execute(text(excluir), {"u": base.u1})
+        assert conn.execute(text("SELECT situacao FROM app.usuario WHERE id = :u"), {"u": base.u1}).scalar_one() == (
+            "excluida"
+        )
+
+
 def test_criar_dojo_so_com_o_id_declarado(base: Base) -> None:
     novo = uuid.uuid4()
     sql = "INSERT INTO app.dojo (id, nome, tipo, privado, somente_leitura) VALUES (:i, 'N', :t, true, :s)"
@@ -238,6 +295,8 @@ def test_criar_dojo_so_com_o_id_declarado(base: Base) -> None:
         # F06-07c1 (#118): consentimento se revoga e o pedido de responsável se encerra; nenhum se apaga.
         "DELETE FROM app.consentimento",
         "DELETE FROM app.responsavel",
+        # F06-07c2 (#118): a exportação vence e só a limpeza (dono) apaga o arquivo; a linha fica.
+        "DELETE FROM app.exportacao",
     ],
 )
 def test_senpai_app_nao_tem_essas_permissoes(base: Base, sql: str) -> None:

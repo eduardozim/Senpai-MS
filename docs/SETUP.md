@@ -533,5 +533,24 @@ Decisões T6, T7 e T9, com as respostas de 2026-12-16, em [F06-backend-apis.md](
    3. O responsável vê `GET /responsaveis/menores` e `GET /responsaveis/menores/{menor_id}` (perfil, vínculos ativos e consentimentos), e concede ou revoga em `/responsaveis/menores/{menor_id}/dojos/{dojo_id}/consentimentos`. Revogar o de serviço suspende a conta do menor; conceder de novo a reativa.
 4. **Data de nascimento** (só a administração, com o usuário dono): `.venv-baseline\Scripts\python.exe -m senpai_backend admin data-nascimento --email <e-mail> --data AAAA-MM-DD`. A idade mínima vem de `SENPAI_IDADE_MINIMA` (padrão 18), a mesma da API.
 5. **Cuidados:**
-   - Os vídeos enviados antes da F06-07c1 ficam sem consentimento nem declaração (campos nulos). O envio de keypoints ainda não exige o consentimento.
+   - Os vídeos enviados antes da F06-07c1 ficam sem consentimento nem declaração (campos nulos). Desde a F06-07c2, o envio de keypoints também exige o consentimento de serviço.
    - O downgrade desta revisão (`alembic downgrade 8b2d4f6e1a93`) para se houver consentimentos, pedidos de responsável, contas nas situações novas ou vídeos com a declaração; apagá-los antes exige aprovação.
+
+### Exportação e exclusão da conta (F06-07c2)
+
+Decisões T8 e T10 e recomendações P1 a P5 em [F06-backend-apis.md](F06-backend-apis.md). Rotas em `/api/v1/me/exportacao`, `/api/v1/me/exportacoes`, `/api/v1/me/exclusao`, `/api/v1/auth/exclusao/cancelar` e, pelo menor, em `/api/v1/responsaveis/menores/{id}/...`. Sem dependência nova. O trabalhador (`senpai_worker`) executa as duas tarefas.
+
+1. **Migração** (uma vez, com a `SENPAI_DATABASE_URL` do dono no ambiente do processo): `.venv-baseline\Scripts\python.exe -m alembic -c apps\backend\alembic.ini upgrade head`. Depois, reconstruir a imagem e subir `api` e `worker` de novo.
+2. **Exportação:**
+   1. `POST /me/exportacao` com `{"incluir_midia": false}` (ou `true`, para os vídeos e os keypoints) responde 202 com a exportação `pendente`.
+   2. Acompanhe em `GET /me/exportacoes`. Quando `disponivel` for `true`, `GET /me/exportacoes/{id}/url` dá a URL (GET, 5 minutos). O ZIP vem como anexo; o `sha256` da lista confere o arquivo.
+   3. O arquivo vale 7 dias. `python -m senpai_backend objetos limpar` apaga as exportações vencidas, além dos envios abandonados.
+3. **Exclusão:**
+   1. `POST /me/exclusao` com `{"senha": ..., "codigo": ...}` (código do aplicativo ou de recuperação). Responde 202 com `executar_em` (daqui a 7 dias), apaga o cookie e bloqueia a conta.
+   2. Para desistir, abra o link do e-mail (`/cancelar-exclusao?token=...`), que chama `POST /auth/exclusao/cancelar` com `{"token": ...}`. Depois do prazo, o trabalhador apaga os dados e o link não vale mais.
+   3. O responsável faz o mesmo pelo menor, em `/responsaveis/menores/{menor_id}/exportacao` e `/responsaveis/menores/{menor_id}/exclusao`, com a própria senha e o próprio MFA.
+4. **Cuidados:**
+   - Não há como desfazer a exclusão depois que o trabalhador roda. As cópias de segurança do volume guardam os dados até a rotação delas.
+   - Quem é o único gestor ativo de um dojo recebe `ultimo-gestor`: outra pessoa precisa assumir a gestão antes.
+   - Uma exclusão que falhe de vez (`exclusao.falhou` na auditoria) deixa a conta bloqueada: precisa da operação.
+   - O downgrade desta revisão (`alembic downgrade 5e7a9c1d3f40`) para se houver tarefas da conta, exportações, contas em exclusão ou excluídas, ou tokens de cancelamento; apagá-los antes exige aprovação.

@@ -11,10 +11,15 @@
   próprio e-mail, a conta fica `pendente_responsavel` e o responsável recebe o link de confirmação; até ele confirmar,
   o login responde `aguardando-responsavel` (e reenvia o link vencido). Quando o menor atinge a idade mínima, o
   vínculo com o responsável termina no login seguinte.
+- **Exclusão da conta** (F06-07c2, #118; T10): exige a senha e o MFA de novo. A conta fica `exclusao_pendente` na hora,
+  com as sessões encerradas, e a tarefa de exclusão só fica disponível ao trabalhador depois do prazo (7 dias). O link
+  enviado por e-mail cancela e devolve a conta à situação anterior. O responsável pede pelo menor com a própria senha e
+  o próprio MFA; o link vai para ele. Quem é o único gestor ativo de um dojo não pede (P2).
 """
 
 from __future__ import annotations
 
+import hashlib
 import re
 import uuid
 from collections.abc import Callable
@@ -22,16 +27,17 @@ from dataclasses import dataclass
 from datetime import date, datetime, timedelta
 from typing import Literal
 
-from sqlalchemy import case, select, update
+from sqlalchemy import case, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
 
 from senpai_backend import auditoria
+from senpai_backend.dojos import contexto
 from senpai_backend.identidade import senhas, tokens, totp
 from senpai_backend.identidade.config import ConfigIdentidade
 from senpai_backend.identidade.email import EnviadorEmail, Mensagem
 from senpai_backend.identidade.erros import ErroIdentidade
-from senpai_backend.models.dominio import Usuario
+from senpai_backend.models.dominio import Tarefa, Usuario
 from senpai_backend.models.identidade import (
     CodigoRecuperacao,
     Credencial,
@@ -300,6 +306,8 @@ class Identidade:
         agora = self._agora()
         if idade(usuario.data_nascimento, agora.date()) >= self._config.idade_minima:
             tutela.encerrar(self._db, usuario, agora, usuario.id)
+        if usuario.situacao == "exclusao_pendente":
+            raise ErroIdentidade("exclusao-pendente")
         if usuario.situacao in ("suspensa", "suspensa_responsavel"):
             raise ErroIdentidade("conta-suspensa")
         if usuario.email_confirmado_em is None:
@@ -368,31 +376,37 @@ class Identidade:
         self._auditar("mfa_ativado", auth.usuario.id)
         return self._concluir_login(auth), codigos
 
-    def verificar_mfa(self, auth: Autenticacao, codigo: str) -> SessaoEmitida:
-        credencial = self._db.get_one(Credencial, auth.usuario.id)
-        if credencial.mfa_ativado_em is None:
-            raise ErroIdentidade("mfa-nao-configurado")
+    def _segundo_fator(self, credencial: Credencial, codigo: str) -> bool:
+        """Confere o código TOTP ou um código de recuperação e o gasta. False se não confere."""
         codigo = codigo.strip()
         if totp.eh_codigo_totp(codigo):
             passo = totp.conferir(self._segredo(credencial), codigo, self._agora(), credencial.mfa_ultimo_passo)
             if passo is None:
-                raise self._falha_mfa(auth)
+                return False
             credencial.mfa_ultimo_passo = passo
-        else:
-            hmac_ = self._config.chaves.hmac(tokens.normalizar_codigo(codigo))
-            linha = self._db.scalars(
-                select(CodigoRecuperacao)
-                .where(
-                    CodigoRecuperacao.usuario_id == auth.usuario.id,
-                    CodigoRecuperacao.codigo_hmac == hmac_,
-                    CodigoRecuperacao.usado_em.is_(None),
-                )
-                .with_for_update()
-            ).one_or_none()
-            if linha is None:
-                raise self._falha_mfa(auth)
-            linha.usado_em = self._agora()
-            self._auditar("codigo_recuperacao_usado", auth.usuario.id)
+            return True
+        hmac_ = self._config.chaves.hmac(tokens.normalizar_codigo(codigo))
+        linha = self._db.scalars(
+            select(CodigoRecuperacao)
+            .where(
+                CodigoRecuperacao.usuario_id == credencial.usuario_id,
+                CodigoRecuperacao.codigo_hmac == hmac_,
+                CodigoRecuperacao.usado_em.is_(None),
+            )
+            .with_for_update()
+        ).one_or_none()
+        if linha is None:
+            return False
+        linha.usado_em = self._agora()
+        self._auditar("codigo_recuperacao_usado", credencial.usuario_id)
+        return True
+
+    def verificar_mfa(self, auth: Autenticacao, codigo: str) -> SessaoEmitida:
+        credencial = self._db.get_one(Credencial, auth.usuario.id)
+        if credencial.mfa_ativado_em is None:
+            raise ErroIdentidade("mfa-nao-configurado")
+        if not self._segundo_fator(credencial, codigo):
+            raise self._falha_mfa(auth)
         return self._concluir_login(auth)
 
     # --- Sessões ---------------------------------------------------------------------------------------------
@@ -499,3 +513,93 @@ class Identidade:
             usuario.graduacao = campos["graduacao"]
         usuario.atualizado_em = self._agora()
         self._auditar("perfil_alterado", usuario.id)
+
+    # --- Exclusão da conta (F06-07c2, #118; T10) -------------------------------------------------------------
+
+    def _reautenticar(self, auth: Autenticacao, senha: str, codigo: str) -> None:
+        """Senha e MFA de novo, com o limite de tentativas da conta. A falha é gravada antes do erro."""
+        chave = f"conta:{auth.usuario.id}"
+        self._conferir_limite(chave, LIMITE_CONTA)
+        credencial = self._db.get_one(Credencial, auth.usuario.id)
+        if not senhas.conferir(credencial.senha_hash, senha) or not self._segundo_fator(credencial, codigo):
+            self._contar(chave)
+            self._auditar("reautenticacao_recusada", auth.usuario.id)
+            self._db.commit()
+            raise ErroIdentidade("reautenticacao-invalida")
+        self._zerar(chave)
+
+    def pedir_exclusao(self, auth: Autenticacao, senha: str, codigo: str, titular: Usuario) -> datetime:
+        """Agenda a exclusão do titular (a própria conta, ou a do menor, pelo responsável). Devolve quando ela roda.
+
+        Exige o usuário declarado no RLS (`autenticado`): a tarefa da conta e `app.unico_gestor` dependem dele.
+        """
+        self._reautenticar(auth, senha, codigo)
+        if titular.situacao in ("exclusao_pendente", "excluida"):
+            raise ErroIdentidade("exclusao-em-andamento")
+        if self._db.scalar(text("SELECT app.unico_gestor(:t)"), {"t": titular.id}):
+            raise ErroIdentidade("ultimo-gestor")
+        agora = self._agora()
+        executar_em = agora + self._config.prazo_exclusao
+        tarefa_id = uuid.uuid4()
+        chave = f"exclusao:{tarefa_id}"
+        self._db.add(
+            Tarefa(
+                id=tarefa_id,
+                dojo_id=None,
+                solicitante_id=auth.usuario.id,
+                titular_id=titular.id,
+                tipo="exclusao",
+                situacao="pendente",
+                chave_idempotencia=chave,
+                pedido_sha256=hashlib.sha256(chave.encode()).hexdigest(),
+                parametros={"situacao_anterior": titular.situacao},
+                tentativas=0,
+                max_tentativas=3,
+                disponivel_em=executar_em,
+                progresso=0,
+                criada_em=agora,
+            )
+        )
+        titular.situacao = "exclusao_pendente"
+        titular.atualizado_em = agora
+        self._revogar_todas(titular.id)
+        token = self._emitir_token(titular.id, "cancelar_exclusao", self._config.prazo_exclusao)
+        auditoria.registrar(
+            self._db, "identidade.exclusao_solicitada", ator_id=auth.usuario.id, alvo_tipo="usuario", alvo_id=titular.id
+        )
+        propria = titular.id == auth.usuario.id
+        self._enviar(
+            auth.usuario.email,
+            "SenpAI: exclusão de conta agendada",
+            (
+                "A exclusão da sua conta no SenpAI"
+                if propria
+                else "A exclusão da conta do menor sob sua responsabilidade"
+            )
+            + " foi pedida e roda em 7 dias. Até lá, a conta fica bloqueada.\n"
+            "Depois, os dados são apagados e não há como recuperá-los; as cópias de segurança são descartadas no ciclo "
+            "normal delas.\n\nPara cancelar, abra o link abaixo antes do prazo (uso único):\n\n"
+            f"{self._config.app_url}/cancelar-exclusao?token={token}\n\n"
+            "Se você não pediu, abra o link para cancelar e troque a senha.\n",
+        )
+        return executar_em
+
+    def cancelar_exclusao(self, token: str) -> None:
+        """Pelo link do e-mail, enquanto a tarefa não começou: a conta volta à situação anterior."""
+        linha = self._usar_token(token, "cancelar_exclusao")
+        contexto.declarar_usuario(self._db, linha.usuario_id)
+        usuario = self._db.get_one(Usuario, linha.usuario_id, with_for_update=True)
+        tarefa = self._db.scalars(
+            select(Tarefa)
+            .where(Tarefa.titular_id == usuario.id, Tarefa.tipo == "exclusao", Tarefa.situacao == "pendente")
+            .with_for_update()
+        ).one_or_none()
+        if tarefa is None or usuario.situacao != "exclusao_pendente":
+            raise ErroIdentidade("exclusao-em-execucao")
+        agora = self._agora()
+        tarefa.situacao = "cancelada"
+        tarefa.cancelamento_pedido_em = agora
+        tarefa.concluida_em = agora
+        usuario.situacao = tarefa.parametros["situacao_anterior"]
+        usuario.atualizado_em = agora
+        self._auditar("exclusao_cancelada", usuario.id)

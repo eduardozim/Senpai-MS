@@ -13,6 +13,9 @@
   tipo indeterminado vira evento sem avaliação. O treino fica só no documento.
 - **Log** (S10): uma linha JSON por tarefa encerrada, com o ID, a situação, o código da falha e, se houve, o tipo
   da exceção. Nunca keypoints, notas, nomes ou mensagens.
+- **Tarefas da conta** (F06-07c2, #118): exportação e exclusão não têm dojo. O trabalhador declara o titular como
+  usuário do RLS e chama `privacidade.trabalho`. As falhas seguem as mesmas regras; a auditoria usa o tipo da tarefa
+  (`exportacao.falhou`, `exclusao.falhou`).
 """
 
 from __future__ import annotations
@@ -29,7 +32,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from typing import Any
 
-from sqlalchemy import text, update
+from sqlalchemy import select, text, update
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session, sessionmaker
 
@@ -50,6 +53,7 @@ from senpai_backend.models.dominio import (
     Tarefa,
     Video,
 )
+from senpai_backend.privacidade import trabalho
 
 RESERVA = timedelta(seconds=60)
 TEMPO_MAXIMO = timedelta(minutes=30)
@@ -80,7 +84,7 @@ def _registrar(**campos: object) -> None:
 @dataclass(frozen=True)
 class Reserva:
     tarefa_id: uuid.UUID
-    dojo_id: uuid.UUID
+    dojo_id: uuid.UUID | None  # nulo nas tarefas da conta (F06-07c2)
     solicitante_id: uuid.UUID
 
 
@@ -215,6 +219,11 @@ class Trabalhador:
         with self._fabrica() as db:
             contexto.declarar_usuario(db, reserva.solicitante_id)
             contexto.declarar_dojo(db, reserva.dojo_id)
+            if reserva.dojo_id is None:
+                # Tarefa da conta: o trabalhador age em nome do titular (o responsável pode ter pedido pelo menor).
+                titular = db.scalars(select(Tarefa.titular_id).where(Tarefa.id == reserva.tarefa_id)).one()
+                assert titular is not None
+                contexto.declarar_usuario(db, titular)
             self._executar(db, reserva)
         return True
 
@@ -234,23 +243,52 @@ class Trabalhador:
     def _executar(self, db: Session, reserva: Reserva) -> None:
         tarefa = db.get_one(Tarefa, reserva.tarefa_id)
         tentativa = tarefa.tentativas
+        tipo = tarefa.tipo
         try:
-            self._analisar(db, tarefa, tentativa)
+            if tipo == "analise":
+                self._analisar(db, tarefa, tentativa)
+            else:
+                self._da_conta(db, tarefa, tentativa)
         except ReservaPerdida:
             db.rollback()
             _registrar(evento="reserva-perdida", tarefa_id=reserva.tarefa_id)
         except Cancelada:
             db.rollback()
-            self._encerrar(db, reserva, tentativa, "cancelada", None, "analise.cancelada")
+            self._encerrar(db, reserva, tentativa, "cancelada", None, f"{tipo}.cancelada")
         except ErroAnalise as erro:
             db.rollback()
-            self._encerrar(db, reserva, tentativa, "falhou", erro.codigo, "analise.falhou")
+            self._encerrar(db, reserva, tentativa, "falhou", erro.codigo, f"{tipo}.falhou")
         except (SQLAlchemyError, OSError) as exc:
             db.rollback()
-            self._repetir(db, reserva, tentativa, type(exc).__name__)
+            self._repetir(db, reserva, tentativa, type(exc).__name__, tipo)
         except Exception as exc:  # noqa: BLE001 - defeito: definitivo, e o log guarda só o tipo
             db.rollback()
-            self._encerrar(db, reserva, tentativa, "falhou", "erro-interno", "analise.falhou", type(exc).__name__)
+            self._encerrar(db, reserva, tentativa, "falhou", "erro-interno", f"{tipo}.falhou", type(exc).__name__)
+
+    def _concluir(self, db: Session, tarefa_id: uuid.UUID, tentativa: int, **valores: object) -> None:
+        """Conclui a tarefa na transação aberta; `ReservaPerdida` se ela já não é deste trabalhador."""
+        alterou = db.execute(
+            update(Tarefa)
+            .where(Tarefa.id == tarefa_id, Tarefa.situacao == "executando", Tarefa.tentativas == tentativa)
+            .values(situacao="concluida", reservada_ate=None, concluida_em=self._agora(), **valores)
+            .returning(Tarefa.id)
+        ).first()
+        if alterou is None:
+            raise ReservaPerdida
+
+    def _da_conta(self, db: Session, tarefa: Tarefa, tentativa: int) -> None:
+        tarefa_id = tarefa.id
+
+        def concluir() -> None:
+            self._concluir(db, tarefa_id, tentativa)
+
+        if tarefa.tipo == "exportacao":
+            controle = Controle(db, tarefa_id, tentativa, self._agora)
+            trabalho.exportar(db, self._armazenamento, tarefa, controle.raise_if_cancelled, concluir, self._agora)
+        else:
+            trabalho.excluir(db, self._armazenamento, tarefa, concluir, self._agora)
+        db.commit()
+        _registrar(evento="tarefa", tarefa_id=tarefa_id, situacao="concluida")
 
     def _analisar(self, db: Session, tarefa: Tarefa, tentativa: int) -> None:
         parametros = tarefa.parametros
@@ -305,21 +343,7 @@ class Trabalhador:
             db.add_all([linha for linha in linhas if isinstance(linha, Evento)])
             db.flush()
             db.add_all([linha for linha in linhas if isinstance(linha, Avaliacao)])
-        agora = self._agora()
-        alterou = db.execute(
-            update(Tarefa)
-            .where(Tarefa.id == tarefa.id, Tarefa.situacao == "executando", Tarefa.tentativas == tentativa)
-            .values(
-                situacao="concluida",
-                analise_id=analise.id,
-                reservada_ate=None,
-                concluida_em=agora,
-                progresso=len(quadros),
-            )
-            .returning(Tarefa.id)
-        ).first()
-        if alterou is None:
-            raise ReservaPerdida
+        self._concluir(db, tarefa.id, tentativa, analise_id=analise.id, progresso=len(quadros))
         auditoria.registrar(
             db, "analise.concluida", ator_id=None, alvo_tipo="analise", alvo_id=analise.id, dojo_id=tarefa.dojo_id
         )
@@ -349,14 +373,14 @@ class Trabalhador:
         db.commit()
         _registrar(evento="tarefa", tarefa_id=reserva.tarefa_id, situacao=situacao, erro=erro, excecao=excecao)
 
-    def _repetir(self, db: Session, reserva: Reserva, tentativa: int, excecao: str) -> None:
+    def _repetir(self, db: Session, reserva: Reserva, tentativa: int, excecao: str, tipo: str) -> None:
         """Falha passageira: volta à fila com espera, ou falha de vez depois da última tentativa."""
         tarefa = db.get_one(Tarefa, reserva.tarefa_id)
         if tarefa.situacao != "executando" or tarefa.tentativas != tentativa:
             db.rollback()
             return
         if tentativa >= tarefa.max_tentativas:
-            self._encerrar(db, reserva, tentativa, "falhou", "tentativas-esgotadas", "analise.falhou", excecao)
+            self._encerrar(db, reserva, tentativa, "falhou", "tentativas-esgotadas", f"{tipo}.falhou", excecao)
             return
         tarefa.situacao = "pendente"
         tarefa.reservada_ate = None

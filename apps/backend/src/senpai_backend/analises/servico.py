@@ -179,7 +179,12 @@ class Analises:
         abertas = self._db.scalar(
             select(func.count())
             .select_from(Tarefa)
-            .where(Tarefa.solicitante_id == self._eu, Tarefa.situacao.not_in(TASK_FINAL_STATES))
+            .where(
+                Tarefa.solicitante_id == self._eu,
+                # Exportação e exclusão da conta não ocupam a fila do kendoca (F06-07c2, #118).
+                Tarefa.tipo == "analise",
+                Tarefa.situacao.not_in(TASK_FINAL_STATES),
+            )
         )
         if (abertas or 0) >= MAX_ABERTAS:
             raise ErroAnalise("fila-cheia")
