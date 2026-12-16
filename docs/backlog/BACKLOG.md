@@ -3,7 +3,7 @@
 Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edite à mão.
 
 | ID | Issue | Título | Rótulos | Situação |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | A1 | [#1](https://github.com/eduardozim/Senpai-MS/issues/1) | Modelo "YOLO26" é YOLOv8n renomeado e há troca silenciosa de modelo | tipo:bug, resolvido-no-novo, fase:F03 | closed |
 | A2 | [#2](https://github.com/eduardozim/Senpai-MS/issues/2) | Resultado depende do hardware: MediaPipe na CPU e YOLO na GPU | tipo:bug, resolvido-no-novo, fase:F03 | closed |
 | A3 | [#3](https://github.com/eduardozim/Senpai-MS/issues/3) | GPU real tem 6 GB de VRAM (planejamento assumia 32 GB) | tipo:decisao, infra, fase:F02 | closed |

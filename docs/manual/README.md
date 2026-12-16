@@ -12,7 +12,7 @@ Este manual descreve a solução como ela está **nesta versão**. Ele separa tr
 Funcionalidade planejada nunca aparece como pronta.
 
 | # | Capítulo | Conteúdo |
-|---|---|---|
+| --- | --- | --- |
 | 1 | [Visão geral](01-visao-geral.md) | O que é o SenpAI, objetivo da modernização, situação atual |
 | 2 | [Arquitetura e estrutura](02-arquitetura-e-estrutura.md) | Organização do repositório, componentes, fluxo de dados, contratos |
 | 3 | [Funcionalidades](03-funcionalidades.md) | O que o sistema novo faz, o que o legado faz e o estado da migração |

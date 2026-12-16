@@ -5,7 +5,7 @@ Motor de IA do SenpAI, independente do Streamlit. Recebe a pose pronta (`pose.v1
 A inferência roda só no navegador (ADR 0006). O antigo carregador em CUDA (`pose.py`) saiu em #83: a referência PyTorch de desenvolvimento, só em CPU, está em `tools/model/torch_pose.py`. Os pipelines recebem a pose por um `PoseEstimator` (`Protocol`), sem depender de PyTorch.
 
 | Módulo | Papel | Dependências |
-|---|---|---|
+| --- | --- | --- |
 | `legacy_adapter` | `pose.v1` → landmarks no formato do legado, com as mesmas sínteses do legado | Python puro |
 | `motion` | Pilares biomecânicos: alvo, fumikomi, postura e zanshin | Python puro |
 | `measured` | Os mesmos pilares com medição explícita (ADR 0001) | Python puro |
@@ -25,7 +25,7 @@ Saiu do motor em #83 (ADR 0006). A referência PyTorch de `tools/model/torch_pos
 ## Mapeamento legado → novo
 
 | Legado | Novo | Equivalência verificada |
-|---|---|---|
+| --- | --- | --- |
 | `src/vision/pose_detector.py:80-125, 378-404` (carga e inferência YOLO) | `tools/model/torch_pose.Yolo26PoseEstimator` (antes `pose`, saiu do motor em #83); no produto, o motor do navegador | parâmetros iguais; fallback removido (aprovado) |
 | `pose_detector.py:235-315` (`_single_yolo_result_to_landmarks`) | `legacy_adapter.person_to_legacy` | diferencial: 3.000 frames aleatórios, casos montados à mão e **saídas reais do YOLO26** (desde #83, em `tools/model/tests/test_torch_pose.py`, em CPU); px/py exatos; x/y com tolerância de 1e-6 (o legado divide em float32) |
 | `src/analytics/biomechanics.py:16-27, 54-94` (ângulo e alvo sem oponente) | `motion.calculate_angle_3d`, `motion.evaluate_target_impact` | diferencial: 4.000 casos, tolerância de 1e-9 |
@@ -83,7 +83,7 @@ cd services/ai-engine
 O módulo `measured` aplica as regras novas. O `motion` continua igual ao legado e serve de referência para comparação. Detalhes em `docs/adr/0001-regras-kendo-medicao-explicita.md`.
 
 | Função | Mudança | Issue |
-|---|---|---|
+| --- | --- | --- |
 | `observed` | Remove os pontos sintetizados pelo adaptador | #11, #14 |
 | `measure_target` | Sem pulso observado ou sem o ponto de referência do golpe, o alvo fica não medido (antes eram notas fixas de 0,5 a 0,7) | #14, #15 |
 | `measure_fumikomi` | Usa o fps real. Sem pé observado, com os pés parados ou fora da janela, fica não medido | #10, #11, #15 |
@@ -118,7 +118,7 @@ Quando há medida, os valores são iguais aos do legado (tolerância de 1e-9), u
 **Limitações do legado preservadas:**
 
 | # | Comportamento | Onde |
-|---|---|---|
+| --- | --- | --- |
 | R1 | Pulso ou pé ausente é copiado do frame anterior, deslocado pelo movimento (origem `carried`) | `combatant.py`, `CombatantProfile.update` |
 | R2 | Lutador ausente é projetado por até 60 frames (`track_buffer`); depois o pipeline interpola lacunas de até 10 frames | `get_persisted_landmarks`, `interpolate_track` |
 | R3 | `px`/`py` de pontos copiados ou projetados assumem 640x480, qualquer que seja o vídeo | idem |
@@ -154,7 +154,7 @@ O filtro aprendido e o classificador de técnica do legado **não foram portados
 **Achados:**
 
 | # | Achado |
-|---|---|
+| --- | --- |
 | S1 | Limiares e janelas em frames de 30 fps: a 60 fps o deslocamento por frame cai pela metade e golpes deixam de ser detectados. |
 | S2 | Sem pulso, ombro ou quadril no impacto, o tipo vira "MEN"; sem cotovelo, o legado não chega a "DO". |
 | S3 | A velocidade usa o pulso direito, que pode ter sido copiado do frame anterior ou interpolado. |
@@ -200,7 +200,7 @@ O detector do legado marca o início e o fim da luta; só valem golpes entre ele
 **Achados:**
 
 | # | Achado |
-|---|---|
+| --- | --- |
 | K1 | Sem Sonkyō detectado, o legado inventa um no início e outro no fim do vídeo e informa os dois como presentes. O relatório diz "Detectado" e o classificador de modalidade recebe "tem Sonkyō" sempre. |
 | K2 | Nesse caso, ~1,5 s do começo e do fim do vídeo ficam fora da luta: golpes nesses trechos somem. |
 | K3 | Em vídeo curto sem Sonkyō, o fim da luta cai depois do último frame (10 frames: fim no frame 11). |
@@ -234,7 +234,7 @@ O rastreador do legado acompanha vários praticantes no dojo:
 **Achados:**
 
 | # | Achado | Situação |
-|---|---|---|
+| --- | --- | --- |
 | T1 | O histórico de quem entra no meio do vídeo começa na confirmação do ID: a posição *i* deixa de ser o frame *i*. Os intervalos de presença começam em 1 e incluem frames que não estão no histórico. | Confirmado: entrou no frame 50, 48 entradas em vez de 50 |
 | T2 | O Re-ID aceita qualquer um: a escala de similaridade leva correlação e cosseno de [-1, 1] para [0, 1], e aparências sem relação já dão ~0,5; o limiar é 0,46. A segunda melhor nota é calculada e não é usada. Um histograma constante (recorte liso) dá correlação 1,0 com qualquer outro. | Confirmado em cena sintética: pessoas diferentes com o mesmo bogu tiveram 0,81–0,97 (100% aceitas); a mesma pessoa, 0,96–0,99 |
 | T3 | Até 3 s depois de alguém sumir, qualquer pessoa a até 0,42 da última posição herda o ID, sem checar aparência. | Confirmado |
@@ -279,7 +279,7 @@ Com poses completas e fps = 1000/33,3, os valores são os do legado (teste de eq
 **Achados:**
 
 | # | Achado | Situação |
-|---|---|---|
+| --- | --- | --- |
 | M1 | O pipeline não passa os dados do shinai: todo golpe recebe Hasuji 0,75, "válido" e "ângulo medido" igual ao ideal, e esse valor entra com 15% na nota total. A tabela de ângulos descreve o plano do corte; o rastreador mede a inclinação do shinai na imagem. | Confirmado; com o shinai quase horizontal de um Men visto de lado, a nota seria 0,05 (eliminado) |
 | M2 | Atacante sem pose no impacto vira Ku-totsu (nota 0). | Confirmado |
 | M3 | Ku-totsu fixo com distância horizontal entre quadris acima de 0,52, antes do limiar do perfil (0,55): subir o limiar do perfil não muda esses casos, e o monitoramento da #13 não vê esse limite. | Confirmado: perfil com 0,60 e quadris a 0,53 continua Ku-totsu |
@@ -349,7 +349,7 @@ Encadeia as etapas na ordem do legado (`process_video`, pipeline.py:232-680):
 **Achados:**
 
 | # | Achado | Situação |
-|---|---|---|
+| --- | --- | --- |
 | P1 | Sem pose do atacante no impacto, o legado usa a pose do lutador que mais aparece no vídeo, que pode ser o oponente, para a postura e o ângulo. | Confirmado com a transcrição do legado; inalcançável no fluxo atual (o impacto exige pulso) |
 | P2 | Para escolher o lutador principal do Sonkyō, o legado conta poses projetadas e interpoladas. | Leitura do código |
 | P3 | O estilo individual grava a inclinação da coluna do **oponente** como se fosse do atacante. | Leitura do código; não portado (F09) |

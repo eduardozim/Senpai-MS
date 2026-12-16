@@ -30,7 +30,7 @@ A F04-05 mediu, em 2026-12-14, numa máquina só (Windows 11, RTX 4050 e AMD int
 ### E2. Critérios de fallback
 
 | Situação | O que o motor faz |
-|---|---|
+| --- | --- |
 | Navegador sem WebGPU | Usa a CPU e informa o motivo |
 | O modelo não abre no WebGPU | Usa a CPU e informa o motivo |
 | Perda do dispositivo WebGPU | Emite a perda e o fallback, passa para a CPU antes do próximo quadro e marca cada quadro seguinte com `runtime: "cpu"` |
@@ -56,7 +56,7 @@ Cada fonte tem um worker com sessão própria do ONNX Runtime. O worker comparti
 Valem para a comparação do navegador com o ONNX em Python e do WebGPU com a CPU, nos mesmos quadros e parâmetros. Quem confere é `tools/model/compare_browser.py`.
 
 | Medida | Tolerância | Maior diferença medida (F04-05) |
-|---|---|---|
+| --- | --- | --- |
 | Número de pessoas | igual em cada quadro | igual em todos |
 | Coordenadas dos 17 pontos | até 0,01 px, no quadro original | 0,0003 px |
 | Caixa | até 0,01 px | 0,0004 px |

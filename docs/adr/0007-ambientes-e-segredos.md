@@ -20,7 +20,7 @@ Situação em 2026-12-11:
 ### 1. Ambientes
 
 | Ambiente | Onde roda | Situação |
-|---|---|---|
+| --- | --- | --- |
 | dev | máquina de desenvolvimento: Docker Compose (projeto `senpai`) e Kubernetes do Docker Desktop (namespace `senpai-dev`) | em uso |
 | test | GitHub Actions (`.github/workflows/ci.yml`) e o perfil `test` do Compose | em uso |
 | homologação | a definir na F11 | não provisionado |

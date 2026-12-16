@@ -84,7 +84,7 @@ O `kendo-rules` não depende de nada, nem do `schemas`. Ele recebe números e pe
 Regras de decisão do Yūko-datotsu. É Python puro: sem I/O e sem visão computacional.
 
 | Módulo | Responsabilidade |
-|---|---|
+| --- | --- |
 | `decision` | Pesos dos pilares (global e por golpe), nota total, sub-limiares, eliminatórios FIK, Ku-totsu. Idêntico ao legado. |
 | `evaluation` | Avaliação completa: decisão, probabilidade calibrada e relatório. Idêntico ao legado. |
 | `platt` | Probabilidade calibrada de Ippon (Platt Scaling), só inferência. |
@@ -97,7 +97,7 @@ Regras de decisão do Yūko-datotsu. É Python puro: sem I/O e sem visão comput
 ### `packages/schemas` — `senpai-schemas` 0.5.0
 
 | Contrato | Uso |
-|---|---|
+| --- | --- |
 | `pose.v1` | Saída da inferência: frame, timestamp, pessoas, 17 keypoints COCO (x, y, confiança), modelo e hash. |
 | `strike-evaluation.v1` | Resultado no formato do legado: notas sempre preenchidas. |
 | `strike-evaluation.v2` | Resultado com medição explícita. Tem estes campos:<br>• `status` (VALIDO/INVALIDO/INCONCLUSIVO);<br>• pilares que aceitam `null`;<br>• `unmeasured`, com o motivo de cada pilar não medido;<br>• `approximated`;<br>• `fps` e `profile_version`;<br>• `evidence` opcional, com Maai 3D e limiar.<br>Não tem campo de áudio. |
@@ -110,7 +110,7 @@ Também oferece dataclasses Python (`PoseFrame`, `Person`, `Keypoint`, `ModelInf
 ### `services/ai-engine` — `senpai-ai-engine` 0.1.0
 
 | Módulo | Responsabilidade |
-|---|---|
+| --- | --- |
 | `pose` | Saiu do motor em #83 (ADR 0006). No produto, a pose vem do motor do navegador (`packages/browser-engine`). A referência PyTorch de desenvolvimento, só em CPU, com o mesmo carregamento estrito (SHA-256 e arquitetura `Pose26`, `conf=0.25` e `imgsz=640`), está em `tools/model/torch_pose.py`. |
 | `legacy_adapter` | Converte `pose.v1` para os landmarks do legado e informa os pontos `synthesized`. |
 | `motion` | Biomecânica idêntica ao legado: ângulo 3D, alvo, fumikomi, postura e zanshin. |
@@ -127,7 +127,7 @@ Também oferece dataclasses Python (`PoseFrame`, `Person`, `Keypoint`, `ModelInf
 ### `services/video-engine` — `senpai-video-engine` 0.1.0
 
 | Módulo | Responsabilidade |
-|---|---|
+| --- | --- |
 | `source` | Só arquivo local (URLs recusadas). Abre o vídeo e mede tamanho, fps do arquivo e a origem dos instantes, sem valores padrão. |
 | `reader` | Leitura em lote com prefetch numa thread. Cada frame tem índice real e instante em ms. O relatório diz se a leitura foi completa, o fps medido e se o fps é variável. |
 | `cancel` | `CancelToken` e `Cancelled`: cancelamento a cada frame, com a thread aguardada. |

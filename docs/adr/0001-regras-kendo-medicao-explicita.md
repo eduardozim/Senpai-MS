@@ -17,7 +17,7 @@ Além disso, o legado devolve dados de áudio simulados e altera perfis de calib
 ## Decisões
 
 | Issue | Decisão | Onde |
-|---|---|---|
+| --- | --- | --- |
 | #15 (B5) | Pilar não medido tem nota `null` e um motivo. Nunca recebe nota padrão. O veredito tem três estados: **VALIDO**, **INVALIDO** ou **INCONCLUSIVO**. Uma falha medida que elimina o golpe (Ku-totsu, pilar eliminatório, Action Spotting ou falta de contato) dá INVALIDO. Se faltar alguma medida, o resultado é INCONCLUSIVO, nunca válido. Com tudo medido, a decisão é exatamente a do legado. | `kendo-rules/verdict.py`, `post_rules.resolve_measured_inputs`, `ai-engine/measured.py` |
 | #11 (A11) | Tornozelos inventados e pés copiados do tornozelo não são usados. Sem pé observado, o fumikomi fica não medido. | `ai-engine/measured.py` (`observed`, `measure_fumikomi`) |
 | #14 (B4) | Pulso espelhado não é usado. Sem pulso observado, o alvo fica não medido. | `ai-engine/measured.py` (`measure_target`) |
@@ -62,7 +62,7 @@ Pesos, sub-limiares, regras eliminatórias, a combinação com o Hasuji (15%), o
 **Decisões do responsável** (recomendações aprovadas):
 
 | Achado | Decisão | Onde |
-|---|---|---|
+| --- | --- | --- |
 | S1: limiares e janelas do detector em frames de 30 fps | Converter pelo fps real, como no fumikomi (#10): deslocamentos pela duração do frame e janelas em ms. Com fps = 1000/33,3 o resultado é idêntico ao do legado. | `strikes.measured.Timing` |
 | S2: tipo "MEN" quando faltam pontos no impacto | O tipo fica indeterminado (`None`), com o motivo registrado. Isso vale também para a falta de cotovelo quando a mão está na altura do tronco, caso em que o legado não consegue chegar a DO. | `strikes.measured.classify_technique` |
 | S7: golpe de Shiro descartado quando está a menos de 16 frames de um de Aka | Os dois golpes ficam, marcados como `simultaneous` para revisão. | `strikes.measured.detect_match_strikes_measured` |
@@ -75,7 +75,7 @@ Pesos, sub-limiares, regras eliminatórias, a combinação com o Hasuji (15%), o
 **Decisões do responsável** (recomendações aprovadas):
 
 | Achado | Decisão | Onde |
-|---|---|---|
+| --- | --- | --- |
 | K1/K2: sem Sonkyō detectado, o legado inventa limites e informa "detectado" | Nenhum limite inventado: o limite fica ausente, a luta vai até a ponta do vídeo e o estado é `NAO_DETECTADO` ou `PARCIAL`. | `sonkyo.measured.detect_match_bounds` |
 | K3/K8: limite fora do vídeo, fim de intervalo inconsistente, pontas suavizadas com zero | Limites sempre dentro do vídeo; fim inclusivo; pontas suavizadas com os vizinhos existentes. | idem |
 | K4: correção manual altera limiares globais e grava em disco | A correção vale só para o vídeo, marcada como manual. Não há aprendizado automático; ele fica para a Fase 09, com autorização (ADR 0003). | idem |
@@ -90,7 +90,7 @@ Pesos, sub-limiares, regras eliminatórias, a combinação com o Hasuji (15%), o
 **Decisões do responsável** (recomendações aprovadas):
 
 | Achado | Decisão | Onde |
-|---|---|---|
+| --- | --- | --- |
 | T1: histórico desalinhado do vídeo | Histórico pelo índice real do frame, incluindo os frames da confirmação; intervalos a partir de 0. | `reid.measured.TrainingTracker` |
 | T2: Re-ID aceita aparências sem relação | Sem Re-ID automático até calibração com vídeos reais rotulados. Quem volta ganha ID novo, com sugestão de junção (nota não calibrada); a junção é do usuário. | `TrainingTracker.merge_suggestions` |
 | T3: troca de ID por posição | A religação por posição continua, e cada uma é registrada (tempo sumido, distância). | `ReassociationEvent` |
@@ -106,7 +106,7 @@ Pesos, sub-limiares, regras eliminatórias, a combinação com o Hasuji (15%), o
 **Decisões do responsável** (recomendações aprovadas):
 
 | Achado | Decisão | Onde |
-|---|---|---|
+| --- | --- | --- |
 | M1: o Hasuji nunca é medido; o legado dá 0,75 a todo golpe | O Hasuji fica não medido (`sem_medida_do_fio`) e deixa de ser pilar exigido: sem medida, aparece em `unmeasured` mas não torna o golpe inconclusivo, e a nota total é a dos outros quatro pilares. Com medida, entra na nota (15%) e na verificação eliminatória como antes. Ligar o ângulo do rastreador de shinai não foi adotado: é a inclinação na imagem, não o fio. | `kendo-rules/verdict.py` (`OPTIONAL_PILLARS`), `multimodal.measured.measure_hasuji` |
 | M2/M4: colisão sem atacante vira Ku-totsu; sem oponente, nota pela altura do pulso na tela | Colisão não medida nos dois casos. | `multimodal.measured.measure_collision` |
 | M5: pontos e ponta do shinai inventados | Só pontos observados, pulso e cotovelo do mesmo lado. A ponta vem do rastreador de shinai; sem ela, é projetada pelo antebraço (0,28, como no legado) e a colisão é marcada como aproximação, como o zanshin. | idem |
@@ -125,7 +125,7 @@ Pesos, sub-limiares, regras eliminatórias, a combinação com o Hasuji (15%), o
 **Decisões do responsável** (recomendações aprovadas):
 
 | Achado | Decisão | Onde |
-|---|---|---|
+| --- | --- | --- |
 | V1: fps e tamanho inventados | Sem valores padrão. Instantes do decodificador ou, se não forem crescentes, do fps do arquivo; sem nenhum dos dois, o vídeo é recusado. | `video-engine/source.probe` |
 | V2/V3: vídeo truncado tratado como completo | O relatório traz os frames lidos e sai `INCOMPLETO` quando ficam abaixo do cabeçalho; erro da leitura chega a quem lê. | `video-engine/reader.VideoReader` |
 | V4: fps variável ignorado | Cada frame leva índice real e instante; o fps é medido pelos instantes e o fps variável é sinalizado. | idem |
@@ -142,7 +142,7 @@ Pesos, sub-limiares, regras eliminatórias, a combinação com o Hasuji (15%), o
 **Decisões do responsável** (recomendações aprovadas):
 
 | Achado | Decisão | Onde |
-|---|---|---|
+| --- | --- | --- |
 | Encadeamento | Pipeline de luta no modo explícito: pose → rastreamento → só pontos observados → Sonkyō → golpes → multimodal e câmera → pilares com o fps real → veredito com um perfil aprovado (`ProfileVersion`). A imagem só serve ao rastreamento e não é guardada. | `ai-engine/pipeline.match` |
 | P1: pose de outro lutador | Sem pose observada do atacante no impacto, a postura fica sem medida; nunca se usa a pose de outro lutador. | `pipeline.match.evaluate_strike_measured` |
 | P2: lutador principal | Os dois lutadores entram juntos nos limites da luta, sem lutador principal. | `pipeline.match.analyze_tracks` |
@@ -164,7 +164,7 @@ Pesos, sub-limiares, regras eliminatórias, a combinação com o Hasuji (15%), o
 **Decisões do responsável** (recomendações aprovadas):
 
 | Achado | Decisão | Onde |
-|---|---|---|
+| --- | --- | --- |
 | G1: todo golpe do treino sai "válido, nota 85", escrito no código | Os golpes do treino são repetições (frame, instante e tipo), sem veredito. | `ai-engine/training.measured` |
 | G2: notas padrão nos pilares (50, 75, 80, 78, 72, 0,78, 0,75, ritmo 80, fadiga 85) | Submétrica sem medida fica `None` com o motivo; pilar com submétrica obrigatória sem medida fica `None`. O Ki-Ken-Tai-Ichi continua opcional, como no legado. | `training.measured.kenshi_training` |
 | G3: regra fixa de modalidade com confianças escritas à mão | A modalidade é informada pelo usuário, para o vídeo inteiro ou por trecho. Sem ela, fica "não informada". A regra fixa vira sugestão, marcada como heurística e sem confiança. | `training.measured.analyze_training`, `suggest_modality` |
@@ -186,7 +186,7 @@ Pesos, sub-limiares, regras eliminatórias, a combinação com o Hasuji (15%), o
 **Decisões do responsável** (recomendações aprovadas):
 
 | Achado ou ponto | Decisão | Onde |
-|---|---|---|
+| --- | --- | --- |
 | D1: as notas padrão (G2) viravam achados e pontos fortes; um pilar nunca medido podia aparecer como "ponto forte" | Só o que foi medido entra no diagnóstico; o resto vai para `unmeasured`, com o motivo. | `ai-engine/training.diagnosis.diagnose` |
 | Onde o diagnóstico aparece | Em cada praticante do vídeo inteiro e de cada bloco de modalidade, sem repetir por trecho. | `training.video.training_document` |
 | Modalidade não informada | Achados e pontos fortes, sem exercícios (o formato solo, dupla ou bogu é desconhecido), com o motivo em `exercises_reason`. | `diagnose` |

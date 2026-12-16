@@ -19,7 +19,7 @@ resultado = kr.evaluate_strike(perfil, target, fumikomi, posture, zanshin,
 ## Mapeamento legado → novo
 
 | Regra | Legado | Novo |
-|---|---|---|
+| --- | --- | --- |
 | Pesos globais e por tipo de golpe; ordem de resolução: perfil por golpe → padrão por golpe → global | `src/engine/calibrator.py:21,32-43`, `mathematical_calibrator.py:36-62` | `decision.resolve_weights` |
 | Nota total: soma ponderada de 4 pilares; Hasuji entra com 15% | `calibrator.py:22,66-72` | `decision.decide_strike` |
 | Validade: nota ≥ mínimo; Ku-totsu invalida; sub-limiares com códigos de falha; eliminatórios FIK estritos por padrão | `calibrator.py:23-29,74-92` | `decision.decide_strike` |
@@ -67,7 +67,7 @@ cd packages/kendo-rules
 As funções acima continuam reproduzindo o legado. As regras novas ficam ao lado delas, em módulos próprios. A decisão completa está em `docs/adr/0001-regras-kendo-medicao-explicita.md`.
 
 | Módulo | Regra | Issue |
-|---|---|---|
+| --- | --- | --- |
 | `verdict.evaluate_measured_strike` | Veredito VALIDO, INVALIDO ou INCONCLUSIVO; pilar não medido nunca recebe nota padrão. O Hasuji é opcional (`OPTIONAL_PILLARS`): sem medida, aparece em `unmeasured` mas não torna o golpe inconclusivo (adendo de 2026-12-09, M1) | #15, #16, #25 |
 | `post_rules.resolve_measured_inputs` | Entradas multimodais ausentes ficam `None` (antes eram 0,60, 0,75 e 0,70) | #15 |
 | `governance.propose` / `governance.approve` | Perfil só muda com aprovação humana e ganha nova versão | #17 |

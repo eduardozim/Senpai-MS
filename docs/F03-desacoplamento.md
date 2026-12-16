@@ -9,7 +9,7 @@ O critério de aceite da fase (AC-01/06/10) exige duas coisas: equivalência com
 A tabela completa, com todas as camadas, está no ADR 0004.
 
 | Camada | Tolerância | Motivo |
-|---|---|---|
+| --- | --- | --- |
 | Regras de decisão (`kendo-rules`) | **0** (resultado idêntico) | mesma aritmética e mesma ordem de operações |
 | Biomecânica (`motion`) | 1e-9 absoluto | o legado usa numpy; aqui é `math` |
 | Coordenadas normalizadas (`legacy_adapter`) | 1e-6 absoluto | o legado divide em float32; px e py são exatos |
@@ -17,7 +17,7 @@ A tabela completa, com todas as camadas, está no ADR 0004.
 ## Situação por componente
 
 | Componente | Situação | Evidência |
-|---|---|---|
+| --- | --- | --- |
 | Regras de Kendo (decisão, pesos, Platt, perfis, pós-regras) | ✅ portado | `packages/kendo-rules`: 138 testes; diferencial com mais de 150 mil casos |
 | Contratos `pose.v1`, `strike-evaluation.v1/v2`, `match-analysis.v1` e `training-analysis.v1` | ✅ definidos | `packages/schemas`: 89 testes |
 | Pose YOLO26 (CUDA, sem fallback) | ✅ portado | `services/ai-engine`: rejeita o falso YOLO26 do legado |
@@ -38,7 +38,7 @@ A tabela completa, com todas as camadas, está no ADR 0004.
 ## Divergências em relação ao legado
 
 | # | Divergência | Situação |
-|---|---|---|
+| --- | --- | --- |
 | D1 | Sem fallback de modelo nem de CPU/MediaPipe (A1/A2) | aplicada, aprovada na F01 |
 | D2 | `pose.v1` traz os 17 pontos brutos; filtros e sínteses ficam no adaptador | só muda a forma; o resultado é o mesmo |
 | D3 | Pontos sintetizados e pilares com valor padrão são sinalizados (`synthesized`, `defaulted`) | acréscimo; a regra não muda |
@@ -46,7 +46,7 @@ A tabela completa, com todas as camadas, está no ADR 0004.
 ## Achados novos
 
 | # | Achado | Local |
-|---|---|---|
+| --- | --- | --- |
 | A10 | O fumikomi supõe 30 fps fixos | `biomechanics.py:179` |
 | A11 | O tornozelo é inventado a partir do quadril quando os dois faltam, e o fumikomi é medido nele | `pose_detector.py:280-292` |
 | A12 | `evaluate_hasuji` está definido duas vezes; a segunda definição sobrescreve a primeira e devolve outro tipo | `biomechanics.py:96, 249` |
@@ -67,7 +67,7 @@ As funções que reproduzem o legado continuam disponíveis e passam nos testes 
 ## Achados do rastreamento (2026-12-09)
 
 | # | Achado | Local |
-|---|---|---|
+| --- | --- | --- |
 | R1 | Pulso ou pé ausente é copiado do frame anterior | `combatant_tracker.py:47-74` |
 | R2 | Lutador ausente é projetado por até 60 frames e depois interpolado (até 10) | `combatant_tracker.py:97-130`, `pipeline.py:487` |
 | R3 | `px`/`py` projetados assumem 640x480 | `combatant_tracker.py:58, 72, 117` |
@@ -79,7 +79,7 @@ R1 e R2 foram resolvidos para a medição explícita pelo adendo de 2026-12-09 a
 ## Achados da detecção de golpes (2026-12-09)
 
 | # | Achado |
-|---|---|
+| --- | --- |
 | S1 | Limiares e janelas em frames de 30 fps: a 60 fps o deslocamento por frame cai pela metade e golpes deixam de ser detectados. |
 | S2 | Sem pulso, ombro ou quadril no impacto, o tipo vira "MEN"; sem cotovelo, o legado não chega a "DO". |
 | S3 | A velocidade usa o pulso direito, que pode ter sido copiado do frame anterior ou interpolado. |
@@ -98,7 +98,7 @@ O achado S10 importa para as próximas fases: hoje nenhum filtro descarta falsos
 ## Achados da detecção do Sonkyō (2026-12-09)
 
 | # | Achado |
-|---|---|
+| --- | --- |
 | K1 | Sem Sonkyō detectado, o legado inventa um no início e outro no fim do vídeo e informa os dois como presentes. O relatório diz "Detectado" e o classificador de modalidade recebe "tem Sonkyō" sempre. |
 | K2 | Nesse caso, ~1,5 s do começo e do fim do vídeo ficam fora da luta: golpes nesses trechos somem. |
 | K3 | Em vídeo curto sem Sonkyō, o fim da luta cai depois do último frame (10 frames: fim no frame 11). |
@@ -117,7 +117,7 @@ As recomendações para K1–K4 e K6–K8 foram aprovadas pelo responsável (ade
 ## Achados do rastreamento do modo treino e do ReID (2026-12-09)
 
 | # | Achado | Situação |
-|---|---|---|
+| --- | --- | --- |
 | T1 | O histórico de quem entra no meio do vídeo começa na confirmação do ID: a posição *i* deixa de ser o frame *i*. Os intervalos de presença começam em 1 e incluem frames que não estão no histórico. | Confirmado: entrou no frame 50, 48 entradas em vez de 50 |
 | T2 | O Re-ID aceita qualquer um: a escala de similaridade leva correlação e cosseno de [-1, 1] para [0, 1], e aparências sem relação já dão ~0,5; o limiar é 0,46. A segunda melhor nota é calculada e não é usada. Um histograma constante (recorte liso) dá correlação 1,0 com qualquer outro. | Confirmado em cena sintética: pessoas diferentes com o mesmo bogu tiveram 0,81–0,97 (100% aceitas); a mesma pessoa, 0,96–0,99 |
 | T3 | Até 3 s depois de alguém sumir, qualquer pessoa a até 0,42 da última posição herda o ID, sem checar aparência. | Confirmado |
@@ -136,7 +136,7 @@ As recomendações para T1–T6 foram aprovadas pelo responsável (adendo de 202
 ## Achados da avaliação multimodal e da câmera (2026-12-09)
 
 | # | Achado | Situação |
-|---|---|---|
+| --- | --- | --- |
 | M1 | O pipeline não passa os dados do shinai: todo golpe recebe Hasuji 0,75, "válido" e "ângulo medido" igual ao ideal, e esse valor entra com 15% na nota total. A tabela de ângulos descreve o plano do corte; o rastreador mede a inclinação do shinai na imagem. | Confirmado |
 | M2 | Atacante sem pose no impacto vira Ku-totsu. | Confirmado |
 | M3 | Ku-totsu fixo com distância horizontal entre quadris acima de 0,52, antes do limiar do perfil (0,55); o monitoramento da #13 não vê esse limite. | Confirmado |
@@ -160,7 +160,7 @@ As recomendações para M1–M5, M7–M9 e C1–C4 foram aprovadas pelo respons�
 ## Achados da leitura de vídeo, do cancelamento e da persistência (2026-12-09)
 
 | # | Achado | Situação |
-|---|---|---|
+| --- | --- | --- |
 | V1 | Sem fps no arquivo, o legado assume 30; sem tamanho, 640x480. | Confirmado com leitor simulado |
 | V2 | Número de frames e duração vêm do cabeçalho, que é estimativa. | Leitura do código |
 | V3 | Vídeo truncado é analisado como completo; o erro da thread de leitura nunca é consultado. | Confirmado: cabeçalho de 40 frames, 15 lidos, sem erro |
@@ -181,7 +181,7 @@ As recomendações para V1–V9 foram aprovadas pelo responsável (adendo de 202
 ## Achados da análise de ponta a ponta (2026-12-09)
 
 | # | Achado | Situação |
-|---|---|---|
+| --- | --- | --- |
 | P1 | Sem pose do atacante no impacto, o legado usa a pose do lutador que mais aparece no vídeo (que pode ser o oponente) para a postura e o ângulo. | Confirmado com a transcrição do legado; inalcançável no fluxo atual, porque o impacto exige o pulso do atacante |
 | P2 | O lutador principal do Sonkyō é escolhido contando poses projetadas e interpoladas. | Leitura do código |
 | P3 | O estilo individual grava a inclinação da coluna do oponente como se fosse do atacante. | Leitura do código; não portado (F09) |
@@ -201,7 +201,7 @@ As recomendações (pipeline no modo explícito, P1, contrato `match-analysis.v1
 ## Achados da análise do modo treino (2026-12-09)
 
 | # | Achado | Situação |
-|---|---|---|
+| --- | --- | --- |
 | G1 | Todo golpe do treino recebe "válido, nota 85", escrito no código, sem avaliação. | Leitura do código (`pipeline.py`, `_finish_training_analysis`) |
 | G2 | Notas padrão nos pilares: 50/50/50 sem pose; 75, 80, 78 e 72 quando falta um ponto; 0,78 e 0,75 sem golpes; ritmo 80 com menos de 3 golpes; fadiga 85 em vídeo curto. | Confirmado por teste diferencial |
 | G3 | A regra fixa de modalidade devolve confianças escritas à mão (0,92, 0,88…); sem golpes, "ashi-sabaki 70%". | Confirmado por teste diferencial, em todos os ramos |
@@ -225,7 +225,7 @@ As recomendações foram aprovadas pelo responsável (adendo de 2026-12-09 ao AD
 ## Achados do diagnóstico pedagógico do modo treino (2026-12-10)
 
 | # | Achado | Situação |
-|---|---|---|
+| --- | --- | --- |
 | D1 | As notas padrão dos pilares (G2) entram no diagnóstico: um histórico sem ombros vira "ponto forte" em ritmo e linha central. | Confirmado por teste |
 | D2 | O nível do exercício (iniciante a avançado) nunca entra na escolha; exercícios com bogu ou avançados (por exemplo, kakari-geiko curto) podem ser indicados a qualquer praticante. | Leitura do código |
 | D3 | Sem metadado da modalidade, o formato vira `solo_or_pair` e o filtro de formato deixa passar tudo. Só acontece com modalidade desconhecida. | Leitura do código |
@@ -252,7 +252,7 @@ As recomendações foram aprovadas pelo responsável (adendo de 2026-12-10 ao AD
 O ruff e o mypy acharam código do legado que calcula valores e não os usa. Ficou como está, com `noqa` e motivo: removê-lo seria mudança de comportamento em potencial (algumas dessas linhas podem lançar exceção) e precisa de decisão.
 
 | # | Achado | Onde | Situação |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | L1 | A avaliação do alvo calcula se a ponta do shinai está dentro da faixa da zona (`x_in_range`, `y_in_range`), mas a nota não usa esse resultado: só a distância conta. | `multimodal/yuko.py`, `TargetImpactEvaluator.evaluate_target_collision` | Leitura do código e ruff (F841) |
 | L2 | A estimativa do ângulo da câmera calcula a diferença de altura (`dy`) e não a usa. A reconstrução 3D lê o quadril esquerdo e calcula `base_z` e `sin_a` sem usá-los. | `multimodal/camera.py`, `estimate_camera_angle` e `reconstruct_3d_landmarks` | Leitura do código e ruff (F841) |
 | L3 | A extração do snapshot de aparência lê o nariz e não o usa. | `reid/signature.py`, `extract_snapshot` | Leitura do código e ruff (F841) |

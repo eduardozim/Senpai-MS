@@ -11,7 +11,7 @@ Sistema de análise de Kendo. Está em migração incremental de um app Streamli
 O plano está em 13 fases, cada uma com aprovação explícita.
 
 | Pasta | Papel | Fase |
-|---|---|---|
+| --- | --- | --- |
 | `legacy/streamlit/` | App Streamlit v0.4.2.0 congelado. É a referência de comportamento para os testes de caracterização. | — |
 | `packages/kendo-rules/` | Regras de Kendo portadas do legado, mais as regras aprovadas no ADR 0001 | 03 |
 | `packages/schemas/` | Contratos versionados (JSON Schema) | 03 |

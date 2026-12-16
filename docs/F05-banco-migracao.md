@@ -15,7 +15,7 @@ Documentos da fase:
 ## Etapas
 
 | Etapa | Conteúdo | Situação |
-|---|---|---|
+| --- | --- | --- |
 | F05-01 | Plano, decisões G1 a G7, dicionário dos JSON do legado e ERD inicial | incorporada (PR #87, merge `a88ec9f`) |
 | F05-02 | PostgreSQL 17 no perfil `core` do Compose, pacote `apps/backend` (SQLAlchemy, Alembic, psycopg), lockfiles e job de CI com Postgres | incorporada (PR #89, merge `eb4b430`) |
 | F05-03 | Esquema e migrações: domínio do produto (ERD, seção 1), tabelas do legado (seção 2) e configuração vigente | incorporada (PR #91, merge `39d7a28`) |
@@ -28,7 +28,7 @@ Cada etapa tem proposta e aprovação próprias. Toda dependência nova (SQLAlch
 ## Decisões do responsável (2026-12-14)
 
 | # | Decisão |
-|---|---|
+| --- | --- |
 | G1 | **Dono dos dados do legado:** um dojo técnico "Legado v0.4.2.0", privado e somente leitura, recebe todo o histórico. Nenhum usuário real ganha acesso a ele sem decisão própria na F06 |
 | G2 | **O que importar:** todos os arquivos JSON do legado, sem perder campos. Cada registro guarda as colunas principais e o original completo em `jsonb`, com SHA-256, arquivo e posição de origem. A configuração vira tabelas de referência versionadas. Os metadados de modelos entram como histórico; o destino deles é decidido na F09 |
 | G3 | **Dados pessoais do legado** (nomes de revisores e de kenshis, textos livres): importados como estão, marcados como pessoais, só no dojo técnico. Nenhum valor em logs ou relatórios: só contagens e IDs |
@@ -45,7 +45,7 @@ Decisões já aprovadas que valem nesta fase:
 Decisões da F05-02 (2026-12-14, #88):
 
 | # | Decisão |
-|---|---|
+| --- | --- |
 | H1 | **Driver:** psycopg 3 (LGPL-3.0), usado sem modificação. A alternativa permissiva avaliada foi o pg8000 (BSD-3) |
 | H2 | **CI:** o backend roda no job Python obrigatório, com um PostgreSQL 17 do próprio job; a proteção do `main` não muda |
 | H3 | **Ambiente Windows:** os pacotes entram no `.venv-baseline`, com o lockfile gerado de novo |
@@ -54,7 +54,7 @@ Decisões da F05-02 (2026-12-14, #88):
 Decisões da F05-03 (2026-12-14, #90):
 
 | # | Decisão |
-|---|---|
+| --- | --- |
 | I1 | **Schemas:** `app` para o domínio e `legado` para a importação |
 | I2 | **Tabelas tipadas:** só as 5 famílias grandes (`revisao_golpe`, `curadoria`, `rotulo`, `otimizacao_perfil` e `video_internet`), sem colunas pessoais; o resto só no `original`. **Exceção encontrada na F05-05 (L8):** o `id_legado` de `revisao_golpe` e de `rotulo` contém nomes de arquivos de vídeo |
 | I3 | **Configuração:** registros comuns no `registro_legado`, com a view `legado.configuracao_vigente` |
@@ -69,7 +69,7 @@ O esquema está resumido em [F05-erd.md](F05-erd.md).
 Versões presas em `requirements/baseline-py311-win-cu126.txt` e `requirements/ci-py311-linux.txt`, com hashes.
 
 | Componente | Versão | Licença | Observação |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | PostgreSQL (imagem oficial `postgres:17`) | 17.12, digest `sha256:97fb5337…af1a9` | PostgreSQL License (permissiva) | Só no Compose local e no CI (G6) |
 | SQLAlchemy | 2.1.10 | MIT | |
 | Alembic | 1.20.1 | MIT | |
@@ -85,7 +85,7 @@ Origem: `legacy/streamlit/data` e `legacy/streamlit/config`, versionados no Git.
 - **Maiores coleções:**
 
 | Arquivo | Itens | Conteúdo |
-|---|---|---|
+| --- | --- | --- |
 | `data/label_bank.json` | 1.517 | rótulos por vídeo |
 | `data/active_learning_curated_history.json` | 1.240 | dúvidas de golpes curadas, com revisor e Dan |
 | `data/training_history.json` | 1.214 | rodadas de otimização de perfis |
@@ -98,7 +98,7 @@ Origem: `legacy/streamlit/data` e `legacy/streamlit/config`, versionados no Git.
 ### Achados
 
 | # | Achado | Situação |
-|---|---|---|
+| --- | --- | --- |
 | L1 | `active_learning_curated_history.json`: 2 dos 1.240 `id` se repetem. O `id` do legado não serve sozinho como chave idempotente | A chave é `(arquivo, posição, SHA-256)` (ERD, seção 2). Os repetidos entram como estão e vão para o relatório de reconciliação |
 | L2 | `label_bank.json`: o campo `value` é booleano em 1.189 rótulos e texto em 328 | Preservado no `jsonb`; a coluna tipada da F05-03 trata os dois tipos sem converter |
 | L3 | `gabarito_lutas.json`: 73 dos 87 itens são idênticos a outro item (inferido: gabaritos vazios, ainda não preenchidos) | Entram todos; a reconciliação conta os idênticos |
@@ -111,7 +111,7 @@ Origem: `legacy/streamlit/data` e `legacy/streamlit/config`, versionados no Git.
 ## Decisões do importador (F05-04, 2026-12-14)
 
 | # | Decisão |
-|---|---|
+| --- | --- |
 | J1 | **Divisão explícita por arquivo:** uma tabela fixa diz como cada um dos 39 arquivos vira registros (lista, mapa, coleção dentro do documento, linhas do JSONL ou documento inteiro). O que não é item vai num registro-envelope, na posição `$`. Depois da carga, o importador remonta cada arquivo a partir do banco e confere o SHA-256 contra a origem. Arquivo fora da tabela, ou esperado e ausente, para a importação |
 | J2 | **Dry-run:** a importação completa, numa transação desfeita no fim. Mostra exatamente o que a execução real faria |
 | J3 | **Rejeição estrita:** dado que não converte (data inválida, tipo inesperado, `\u0000`) é rejeitado com arquivo, posição e motivo, sem o valor. Arquivo que não é JSON válido em UTF-8, com chave repetida ou `NaN`, para a importação. Se aparecer rejeição no legado real, a execução para e é reportada |
@@ -125,7 +125,7 @@ Origem: `legacy/streamlit/data` e `legacy/streamlit/config`, versionados no Git.
 Legado congelado (`legacy/streamlit`, estado commitado), banco `senpai_db` na revisão `d47c711ce662`. Relatórios em `D:\Projetos\Senpai-MS\test-runs\f05-04\`, fora do repositório.
 
 | Execução | Lidos | Importados | Repetidos | Rejeitados | Reconciliação e remontagem |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | dry-run | 6.255 | 6.255 | 0 | 0 | 39 de 39 arquivos; nada gravado |
 | real 1 | 6.255 | 6.255 | 0 | 0 | 39 de 39 arquivos |
 | real 2 | 6.255 | 0 | 6.255 | 0 | 39 de 39 arquivos |
@@ -139,7 +139,7 @@ Depois das duas execuções reais:
 ## Rollback, backup e exportações (F05-05, 2026-12-14)
 
 | # | Decisão |
-|---|---|
+| --- | --- |
 | K1 | **DELETE protegido:** revisão `a467db8067c2`. O `registro_legado` só aceita DELETE quando a transação declara o lote revertido (`senpai.reverter_lote`) e a linha pertence a ele; as tabelas tipadas só aceitam DELETE durante um rollback (o CASCADE); nenhuma das seis aceita TRUNCATE. O downgrade só tira os triggers |
 | K2 | **Rollback de lote:** `reverter-lote`, numa transação, só para lote real e concluído. Apaga os registros do lote (as linhas tipadas vão junto), marca o lote como `revertido` e grava a auditoria. As rejeições e o lote ficam, como histórico |
 | K3 | **Backup e restauração:** `tools/db/backup.sh` (`pg_dump` em formato custom, pelo contêiner, com `.sha256`) e `tools/db/restore.sh` (confere o SHA-256 e restaura sempre num banco novo; recusa um banco que já existe, inclusive o `senpai_db`) |
@@ -150,7 +150,7 @@ Depois das duas execuções reais:
 Demonstração em 2026-12-14 (observada; relatórios em `D:\Projetos\Senpai-MS\test-runs\f05-05\`, backup em `D:\Projetos\Senpai-MS\backups\db\`, fora do Git):
 
 | Passo | Banco | Resultado |
-|---|---|---|
+| --- | --- | --- |
 | `upgrade head` | `senpai_db` | revisão `a467db8067c2`; só os triggers |
 | Backup | `senpai_db` | dump de 1.242.127 bytes, 160 objetos, com `.sha256` |
 | Recusas dos scripts | — | restaurar sobre o `senpai_db`, nome inválido e backup dentro do repositório: recusados, saída 2 |

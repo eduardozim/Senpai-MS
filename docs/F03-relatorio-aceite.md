@@ -26,7 +26,7 @@ Ao longo da fase, o responsável aprovou um segundo modo de cálculo, o **modo e
 ## 2. Alterações autorizadas
 
 | Entrega | Commit | Merge |
-|---|---|---|
+| --- | --- | --- |
 | PR #26: regras de Kendo (`67ce009`, `6ca21b5`, `1abe4ed`), contratos `pose.v1` e `strike-evaluation.v1/v2` e pose YOLO26 estrita (`97e934a`, `e1dfd24`), biomecânica com medição explícita (`98bb2fe`), ADR 0001 (`4d6798e`), executor seguro do legado (`82647d1`), lockfile (`a7abc7d`), kit de governança, ADRs 0002 e 0003, manual e versão `1.0.0-alpha.1` | 17 commits, de `9b6ac53` a `9b8cf94` | `cd0f1d5` |
 | PR #27: rastreamento Aka/Shiro e shinai | `e5de687` | `e2d1e52` |
 | PR #28: detecção de golpes e Action Spotting | `33b9861` | `0a8f664` |
@@ -48,7 +48,7 @@ Cada alteração teve proposta e aprovação próprias. As decisões de regra es
 ### 3.1 Testes (observado em 2026-12-10, no commit `ce98945`)
 
 | Alvo | Resultado | Cobertura |
-|---|---|---|
+| --- | --- | --- |
 | `packages/kendo-rules` | 138 aprovados | 100% de linhas e ramos |
 | `packages/schemas` | 89 aprovados | 100% |
 | `services/video-engine` | 53 aprovados | 100% |
@@ -61,7 +61,7 @@ Os commits seguintes deste relatório só mudam documentação.
 ### 3.2 Equivalência com o legado (observado)
 
 | Componente | Evidência | Tolerância |
-|---|---|---|
+| --- | --- | --- |
 | Regras de decisão | mais de 150 mil casos contra o `calibrator.py` | 0 |
 | Biomecânica | 4 mil históricos | 1e-9 |
 | Conversão de pose para o formato do legado | saídas reais do YOLO26 | 1e-6 |
@@ -96,7 +96,7 @@ Os commits seguintes deste relatório só mudam documentação.
 ## 5. Testes não realizados e motivo
 
 | Teste | Motivo | Para onde vai |
-|---|---|---|
+| --- | --- | --- |
 | Equivalência em vídeo de Kendo real | os vídeos autorizados ainda não foram fornecidos | #24 (F01) |
 | Equivalência legado × WebGPU | o WebGPU é escopo da F04 | F04 |
 | E2E, carga e benchmarks por hardware | ainda não há serviço nem interface; os benchmarks dependem dos vídeos | F06, F07, F11 e #24 |
@@ -119,7 +119,7 @@ Os commits seguintes deste relatório só mudam documentação.
 ## 7. Critérios aceitos e pendentes
 
 | Critério | Atendido nesta fase | Pendente |
-|---|---|---|
+| --- | --- | --- |
 | **AC-01** (PR-01/10) | Inventário do legado (F00); branch `legacy/streamlit-v0.4.2.0` preservada; rastreabilidade legado → novo por módulo | Comparação Streamlit × nova solução com vídeos de referência (#24) |
 | **AC-06** (PR-07) | Equivalência legado × CUDA dentro das tolerâncias aprovadas, em cenas sintéticas; tracking e troca de identidade testados nas cenas | Dataset anotado de referência (#24); WebGPU (F04); sincronização e fusão multicâmera (F08); revisão humana e reprocessamento sem sobrescrita (F05/F06) |
 | **AC-10** (PR-10) | Cobertura de 100% (mínimo de 80%); regras críticas cobertas; lint e tipos; testes unitários, de integração e de regressão; documentação técnica dos componentes | E2E, segurança, carga e benchmarks (F06, F07, F11); revisão automatizada em CI (F02); API, manual de usuário, guia administrativo e runbooks (fases seguintes) |
@@ -135,7 +135,7 @@ Os commits seguintes deste relatório só mudam documentação.
 **Tratado** quer dizer: corrigido no modo explícito com aprovação do responsável. O modo idêntico ao legado mantém o comportamento antigo, só para provar a equivalência. O detalhe de cada achado está em [F03-desacoplamento.md](F03-desacoplamento.md).
 
 | Estado | Achados | Quantidade |
-|---|---|---|
+| --- | --- | --- |
 | **Tratado** | A10, A11, A13, R1, R2, S1, S2, S3, S7, K1, K2, K3, K4, K6, K7, K8, K9 (também na cópia), T1, T2, T3, T4, T5, T6, T10, M1, M2, M4, M5, M7, M8, M9, C1, C2, C4, V1 a V9, P1, P2, P5, G1, G2, G3, G5, G6, G6b, G7 (= D4), G8, G9, D1, D4, D5 | 58 |
 | **Resolvido no motor novo; issue aberta até o aceite** | A12 (#12): o motor novo tem um único `HasujiEvaluator` | 1 |
 | **Decisão pendente do responsável** | P6 (#17), M3; Maai em fração da imagem (ligado a C1) | 2 + Maai |
@@ -183,7 +183,7 @@ O responsável registrou o **aceite condicional** da F03 e autorizou as ações 
 - **#52 a #56:** os 19 achados só documentados, agrupados por área:
 
 | Issue | Área | Achados |
-|---|---|---|
+| --- | --- | --- |
 | #52 | Rastreamento e ReID | R3, R5, T7, T9, L3 |
 | #53 | Detecção de golpes | S4, S5, S6, S9, S10 |
 | #54 | Sonkyō e leitura de tempos | K5, K10, L4 |

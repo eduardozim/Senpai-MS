@@ -5,7 +5,7 @@ Contratos versionados que o backend, o frontend e o ai-engine compartilham.
 Os arquivos JSON Schema (draft 2020-12) em `src/senpai_schemas/json/` são a referência oficial. O pacote Python oferece tipos e validação. O frontend, em TypeScript, poderá gerar seus tipos a partir dos mesmos arquivos.
 
 | Contrato | Arquivo | Conteúdo |
-|---|---|---|
+| --- | --- | --- |
 | `pose.v1` | `pose.v1.schema.json` | Saída bruta do estimador para um frame: fonte, índice, timestamp, dimensões da imagem, modelo (SHA-256, runtime, precisão, parâmetros) e pessoas, cada uma com os 17 keypoints COCO e a confiança. **Só pontos observados.** |
 | `strike-evaluation.v2` | `strike-evaluation.v2.schema.json` | Substitui a v1 nas regras aprovadas: `status` (VALIDO, INVALIDO ou INCONCLUSIVO), pilares que podem ser `null`, `unmeasured` com o motivo, `approximated`, `fps` e `profile_version`. Não tem campo de áudio (#4, #15, #16, #17). |
 | `match-analysis.v1` | `match-analysis.v1.schema.json` | Análise de uma luta (#25): SHA-256 do vídeo (sem nome de arquivo), relatório da leitura, fps usado, modelo, perfil aprovado e versão, ressalvas (`flags`), frames por origem da pose, limites da luta, cada golpe como documento `strike-evaluation.v2` mais um bloco `context`, golpes de tipo indeterminado com o motivo e a contagem por veredito. **Não tem placar** (V10, F07). A ressalva `sem_imagem` (0.6.0, F06-06) marca a análise feita no servidor só sobre os pontos da pose. |
