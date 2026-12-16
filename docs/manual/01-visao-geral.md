@@ -31,7 +31,7 @@ A migração segue 13 fases (F00–F12), cada uma com gate de aceite ([ROADMAP.m
 ## 1.3 Situação na versão 1.0.0-alpha.1
 
 | Área | Situação |
-|---|---|
+| --- | --- |
 | Legado Streamlit | Preservado e congelado: branch `legacy/streamlit-v0.4.2.0`, tag `v0.4.2.0-legacy` e cópia em `legacy/streamlit/`. A suíte passa com **581/581** pelo executor seguro. |
 | Engenharia reversa e baseline (F00–F01) | Inventário, achados e baseline dos testes do legado concluídos. Falta medir a baseline em vídeo de Kendo autorizado (#24). |
 | Motor de IA (F03) | **Em andamento.** Já estão prontos, com testes:<br>• regras de Kendo;<br>• contratos versionados;<br>• inferência YOLO26 estrita;<br>• biomecânica com medição explícita;<br>• rastreamento, detecção de golpes, Sonkyō, ReID, multimodal e câmera;<br>• leitura de vídeo (`video-engine`);<br>• análise de luta de ponta a ponta (PR #33).<br>Faltam a análise do modo treino, a gravação das features (F05) e a equivalência em vídeo real (#24). Situação detalhada em [PROGRESSO.md](../PROGRESSO.md). |

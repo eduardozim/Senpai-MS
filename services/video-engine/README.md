@@ -3,7 +3,7 @@
 Leitura de vídeo do SenpAI, independente do motor de IA e do Streamlit. Usa só numpy e OpenCV.
 
 | Módulo | Papel |
-|---|---|
+| --- | --- |
 | `source` | Valida a origem (só arquivo local), abre o vídeo e mede os metadados (`probe`) |
 | `reader` | Leitura em lote com prefetch numa thread, índice real e instante de cada frame, relatório da leitura (`VideoReader`, `read_all`) |
 | `cancel` | Cancelamento cooperativo (`CancelToken`, `Cancelled`) |
@@ -27,7 +27,7 @@ report = reader.report                     # COMPLETO ou INCOMPLETO, fps medido,
 ## Mapeamento legado → novo
 
 | Legado | Novo | Equivalência verificada |
-|---|---|---|
+| --- | --- | --- |
 | `src/pipeline.py:43-152` (`AsyncVideoBatchReader`) | `reader.VideoReader` | diferencial: frames idênticos pixel a pixel com `frame_step` 1, 2 e 3 e lotes de 1, 5, 7 e 64; também em vídeo truncado |
 | `src/utils/feature_cache.py` (cache em pickle) | `features` (envelope JSON) | **não portado** como cache: a gravação em disco fica para a F05 |
 
@@ -36,7 +36,7 @@ report = reader.report                     # COMPLETO ou INCOMPLETO, fps medido,
 Registradas como adendo ao ADR 0001:
 
 | # | Achado no legado | Aqui |
-|---|---|---|
+| --- | --- | --- |
 | V1 | Sem fps no arquivo, assume 30; sem tamanho, 640x480. | Tamanho do primeiro frame; instantes do decodificador ou do fps do arquivo; sem nenhum dos dois, `fps_indisponivel`. |
 | V2 | Número de frames e duração vêm do cabeçalho. | O relatório traz os frames lidos de fato; o cabeçalho é referência. |
 | V3 | Vídeo truncado é analisado como completo; o erro da thread é guardado e nunca consultado. | `INCOMPLETO` com o motivo; erro da thread chega a quem lê. **Confirmado:** arquivo truncado com cabeçalho de 40 frames, 15 lidos, sem erro no legado. |

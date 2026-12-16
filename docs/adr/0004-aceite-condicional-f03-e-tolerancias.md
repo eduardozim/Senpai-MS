@@ -20,7 +20,7 @@
 A F03 pode ser aceita com estas pendências transferidas:
 
 | Pendência | Vai para |
-|---|---|
+| --- | --- |
 | Equivalência e baseline em vídeo de Kendo real | #24 (F01) |
 | Equivalência legado × WebGPU | F04 |
 | Revisão automatizada em CI, Docker e Kubernetes | F02 (#6) |
@@ -32,7 +32,7 @@ A F03 pode ser aceita com estas pendências transferidas:
 ### 2. Tolerâncias aprovadas para equivalência com o legado
 
 | Camada | Tolerância |
-|---|---|
+| --- | --- |
 | Regras de decisão (`kendo-rules`) | 0 (idêntico) |
 | Rastreamento Aka/Shiro e shinai | 0 |
 | Detecção de golpes e Action Spotting | 0 |

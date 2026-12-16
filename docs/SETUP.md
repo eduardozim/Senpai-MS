@@ -36,7 +36,7 @@ Os pesos não ficam no Git. Para baixá-los, siga `models/pose/yolo26/MODEL.md`.
 ## 3. Testes
 
 | Alvo | Comando (na raiz) |
-|---|---|
+| --- | --- |
 | Regras de Kendo | `cd packages\kendo-rules && ..\..\.venv-baseline\Scripts\python.exe -m pytest --cov` |
 | Contratos | `cd packages\schemas && ..\..\.venv-baseline\Scripts\python.exe -m pytest --cov` |
 | Motor de IA | `cd services\ai-engine && ..\..\.venv-baseline\Scripts\python.exe -m pytest --cov` |
@@ -151,7 +151,7 @@ docker run --rm senpai/ai-engine:dev-test
 O arquivo é `infrastructure/docker/compose.yaml`, com o projeto `senpai`. Os comandos são rodados no Ubuntu, na raiz do repositório.
 
 | Perfil | Serviços | Observação |
-|---|---|---|
+| --- | --- | --- |
 | `core` | `postgres`, `api` | PostgreSQL 17 local (F05-02, #88; seção 13) e API (F06-02, #106; seção 14). O armazenamento entra na etapa que o usa |
 | `ai` | `ai-engine-smoke` | teste rápido do motor, sem GPU e sem modelo; termina sozinho |
 | `full` | `postgres`, `api`, `ai-engine-smoke` | `core` + `ai` |

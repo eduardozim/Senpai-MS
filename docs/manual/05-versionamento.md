@@ -5,7 +5,7 @@
 O SenpAI tem **uma versão de sistema** e várias **versões de componentes**. Elas são independentes de propósito: mudar a regra de Kendo não é o mesmo que publicar uma versão do sistema, e um resultado antigo precisa dizer exatamente com qual regra e qual modelo foi calculado.
 
 | O quê | Onde fica | Formato | Exemplo atual |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | **Sistema** | `VERSION` (raiz) + tag Git | SemVer 2.0 | `1.0.0-alpha.1` |
 | Pacote de regras | `packages/kendo-rules/pyproject.toml` e `__version__` | SemVer | `0.3.0` |
 | Pacote de contratos | `packages/schemas/pyproject.toml` | SemVer | `0.5.0` |
@@ -23,7 +23,7 @@ Cada versão do sistema registra no [CHANGELOG.md](../../CHANGELOG.md) a **matri
 Formato: `MAIOR.MENOR.CORREÇÃO[-pré-release]`.
 
 | Muda | Quando |
-|---|---|
+| --- | --- |
 | **MAIOR** (2.0.0) | Quebra de compatibilidade para quem usa o sistema: API pública, contrato removido, migração de dados obrigatória |
 | **MENOR** (1.1.0) | Funcionalidade nova compatível |
 | **CORREÇÃO** (1.0.1) | Correção compatível, sem funcionalidade nova |
@@ -34,7 +34,7 @@ Formato: `MAIOR.MENOR.CORREÇÃO[-pré-release]`.
 O "Senpai AI 1.0" do kit é o produto homologado (Fase 11). Até lá:
 
 | Pré-release | Quando é publicada | Significado |
-|---|---|---|
+| --- | --- | --- |
 | `1.0.0-alpha.N` | Ao fim de um conjunto aprovado de entregas das fases F00–F08 | Funcionalidades incompletas; não usar em produção |
 | `1.0.0-beta.N` | Quando todos os fluxos do PR-01 ao PR-08 existirem (proposta: depois da F10) | Funcionalidades completas, em estabilização |
 | `1.0.0-rc.N` | Durante a homologação (F11) | Candidata; só correções |
@@ -52,7 +52,7 @@ A cada publicação, o `N` sobe (`alpha.1`, `alpha.2`…). Os marcos de `beta` e
 ## 5.3 Branches
 
 | Branch | Papel | Regras |
-|---|---|---|
+| --- | --- | --- |
 | `main` | Linha principal; cada versão do sistema é uma tag nela | Recebe mudanças **somente por PR** revisado. Sem push direto, sem force-push. Hoje é regra de processo; a proteção técnica da branch no GitHub ainda não está configurada. |
 | `legacy/streamlit-v0.4.2.0` | Legado preservado | Nunca alterada |
 | `feat/<assunto>` | Funcionalidade nova | Criada a partir da `main` |
@@ -80,7 +80,7 @@ Co-Authored-By: ... ← quando houver coautoria (por exemplo, agente de IA)
 ```
 
 | Tipo | Uso | Efeito na versão |
-|---|---|---|
+| --- | --- | --- |
 | `feat` | Funcionalidade nova | MENOR |
 | `fix` | Correção | CORREÇÃO |
 | `docs` | Documentação | nenhum |

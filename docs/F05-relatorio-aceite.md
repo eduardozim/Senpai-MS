@@ -25,7 +25,7 @@ Entregáveis: ERD, dicionário, migrações, importador, relatório de reconcili
 ## 2. Alterações autorizadas
 
 | Etapa | Conteúdo | Decisões | PR e merge |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | F05-01 (#86) | Plano, dicionário dos JSON do legado (`tools/legacy/inventory_json.py`, sem valores) e ERD | G1 a G7 | PR #87, `a88ec9f` |
 | F05-02 (#88) | PostgreSQL 17 no Compose, pacote `apps/backend`, Alembic, lockfiles e CI com banco | H1 a H4 | PR #89, `eb4b430` |
 | F05-03 (#90) | Esquema inicial: `app` (14 tabelas) e `legado` (8 tabelas e uma view), triggers de imutabilidade e dojo técnico | I1 a I6, L4 | PR #91, `39d7a28` |
@@ -53,7 +53,7 @@ Todas as alterações foram aprovadas pelo responsável em 2026-12-14, etapa a e
 ### 3.3 Importação (F05-04)
 
 | Execução | Lidos | Importados | Repetidos | Rejeitados |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | dry-run | 6.255 | 6.255 | 0 | 0 |
 | real 1 | 6.255 | 6.255 | 0 | 0 |
 | real 2 | 6.255 | 0 | 6.255 | 0 |
@@ -67,7 +67,7 @@ Todas as alterações foram aprovadas pelo responsável em 2026-12-14, etapa a e
 Num banco restaurado do backup do `senpai_db`:
 
 | Passo | Resultado |
-|---|---|
+| --- | --- |
 | Backup (`tools/db/backup.sh`) | dump de 1.242.127 bytes, 160 objetos, com `.sha256` |
 | Restauração (`tools/db/restore.sh`) | SHA-256 conferido; banco novo `senpai_restauro_20261214` |
 | Conferência | 6.255 registros em 2 lotes: confere |
@@ -91,7 +91,7 @@ Num banco restaurado do backup do `senpai_db`:
 ## 4. Cobertura
 
 | Pacote | Cobertura | Observação |
-|---|---|---|
+| --- | --- | --- |
 | `apps/backend` | 100% (linhas e ramos) | Exigida no `pyproject.toml`; as revisões do Alembic ficam fora da medida, mas têm testes de upgrade e downgrade |
 
 Regras críticas da fase cobertas por testes positivos e negativos:
@@ -122,7 +122,7 @@ Regras críticas da fase cobertas por testes positivos e negativos:
 ## 7. Dependências novas
 
 | Componente | Versão | Licença |
-|---|---|---|
+| --- | --- | --- |
 | PostgreSQL (imagem oficial) | 17.12, fixada por digest | PostgreSQL License |
 | SQLAlchemy | 2.1.10 | MIT |
 | Alembic | 1.20.1 | MIT |
@@ -133,7 +133,7 @@ Regras críticas da fase cobertas por testes positivos e negativos:
 ## 8. Critérios aceitos e pendentes
 
 | Critério (AC-05 e prompt da fase) | Situação |
-|---|---|
+| --- | --- |
 | Duas execuções sem duplicatas | cumprido (seção 3.3) |
 | Contagens, checksums e validação de campos | cumprido |
 | Relatório de rejeições | cumprido; 0 rejeições no legado real |

@@ -7,7 +7,7 @@ Este registro resume onde o projeto está e o que vem a seguir. Ele não substit
 ## Situação por fase
 
 | Fase | Situação | Detalhes |
-|---|---|---|
+| --- | --- | --- |
 | F00 Engenharia reversa | Concluída: inventário, achados e issues #1–#23 | [backlog/BACKLOG.md](backlog/BACKLOG.md) |
 | F01 Baseline | Baseline dos testes do legado concluída (581/581 pelo executor seguro). **Falta** medir a baseline com YOLO26 em vídeo de Kendo autorizado (#24): os vídeos ainda não foram fornecidos. | [baseline/F01-baseline-legado.md](baseline/F01-baseline-legado.md) |
 | F02 Fundação | **Aceita em 2026-12-11.** Monorepo, lockfile com hashes e kit de governança prontos. Ambiente de contêineres validado em 2026-12-10: Docker, GPU no contêiner e Kubernetes (ADR 0005). Imagem do motor (PR #60) e Compose (PR #61) incorporados. Kubernetes incorporado (PR #62), sem GPU no cluster (E12; inferência só no navegador, ADR 0006). CI incorporado (PR #65) e exigido no merge do `main`. Ambientes e segredos no ADR 0007 (PR #66). Pendências transferidas para F06, F11 e F12. | [F02-relatorio-aceite.md](F02-relatorio-aceite.md), [F02-fundacao.md](F02-fundacao.md), [manual/01-visao-geral.md](manual/01-visao-geral.md) |
@@ -18,6 +18,7 @@ Este registro resume onde o projeto está e o que vem a seguir. Ele não substit
 | F07–F12 | Não iniciadas | [ROADMAP.md](ROADMAP.md) |
 
 **Aceite de fase:**
+
 - **F03:** aceite condicional registrado em 2026-12-10, no [relatório](F03-relatorio-aceite.md) e no [ADR 0004](adr/0004-aceite-condicional-f03-e-tolerancias.md).
 - **F02:** aceite registrado em 2026-12-11, no [relatório](F02-relatorio-aceite.md).
 - **F04:** aceite registrado em 2026-12-14, no [relatório](F04-relatorio-aceite.md).
@@ -28,7 +29,7 @@ Este registro resume onde o projeto está e o que vem a seguir. Ele não substit
 ## F03: o que já foi entregue
 
 | Entrega | Conteúdo | Situação |
-|---|---|---|
+| --- | --- | --- |
 | Commits iniciais em `main` | Regras de Kendo (`kendo-rules`), contratos `pose.v1` e `strike-evaluation.v1/v2`, inferência YOLO26 estrita, biomecânica com medição explícita, ADR 0001, executor seguro do legado e lockfile | incorporados |
 | PR #26 | Versão `1.0.0-alpha.1`: manual, versionamento, kit de governança, ADRs 0002 e 0003 | incorporado |
 | PR #27 | Rastreamento Aka/Shiro e shinai | incorporado |
@@ -56,7 +57,7 @@ Cada entrega tem teste diferencial contra o legado (tolerância 0, ou 1e-6 nos v
 ## Testes (última execução: 2026-12-10, todos os alvos, depois do lint e dos tipos)
 
 | Alvo | Resultado |
-|---|---|
+| --- | --- |
 | `packages/kendo-rules` | 138 aprovados, 100% de linhas e ramos |
 | `packages/schemas` | 89 aprovados, 100% |
 | `services/ai-engine` | 1.361 aprovados, 100% (inclui testes com GPU); mutação do `training`: 36 de 36 detectadas; do diagnóstico: 30 de 30 |
@@ -69,7 +70,7 @@ As cenas dos testes do motor são sintéticas. Nenhum resultado em vídeo de Ken
 ## Decisões que esperam o responsável
 
 | Item | Decisão | Onde |
-|---|---|---|
+| --- | --- | --- |
 | P6 | Manter ou não o sub-limiar de 0,76 do Hasuji na versão 1 dos perfis | [F03-desacoplamento.md](F03-desacoplamento.md), #17 |
 | M3 | Limite fixo de Ku-totsu de 0,52 (distância entre quadris), fora do monitoramento da #13 | [F03-desacoplamento.md](F03-desacoplamento.md) |
 | Maai | Normalizar pelo tamanho do corpo em vez da fração da imagem (mudança de regra; depende de vídeo real) | [F03-desacoplamento.md](F03-desacoplamento.md) |
@@ -87,7 +88,7 @@ Outras issues abertas: #7 (vídeos do YouTube sem licença), #18 (drift com base
 Itens fora do escopo da F03, registrados para desenvolvimento futuro. Cada um precisa de proposta e aprovação próprias.
 
 | Pendência | Origem no legado | Quando | Observação |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Texto em Markdown do diagnóstico do treino (#42) | `training_feedback.diagnosis_markdown` | F07 | apresentação |
 | Narrativa do Sensei por IA (#43) | `training_narrative` | F07 | |
 | Evolução entre sessões de treino (#44) | `training_progress` | F05 | depende do histórico armazenado |

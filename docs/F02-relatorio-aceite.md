@@ -28,7 +28,7 @@ Durante a fase, o responsável decidiu que a inferência roda só no navegador (
 ## 2. Alterações autorizadas
 
 | Etapa | Conteúdo | PR e merge |
-|---|---|---|
+| --- | --- | --- |
 | F02-01 | ADR 0005, SETUP seção 5 e evidências do ambiente | #58, `c4601a7` |
 | F02-02 | Lockfile de Linux e imagem do motor de IA, com teste rápido do YOLO26 | #60, `3f3ce6a` |
 | F02-03 | Docker Compose com os perfis `core`, `ai`, `full` e `test` | #61, `b61efd1` |
@@ -51,7 +51,7 @@ Antes da F02-01, o monorepo, o lockfile com hashes e o kit de governança já ex
 ### 3.2 Relatório de GPU
 
 | Onde | Resultado |
-|---|---|
+| --- | --- |
 | Ubuntu no WSL | `nvidia-smi` disponível pelo driver do Windows |
 | Contêiner (`docker run --gpus all`) | RTX 4050 Laptop, driver 621.24, 6.141 MiB |
 | Imagem do motor | Python 3.11.9, torch 2.14.1+cu126, CUDA 12.6; YOLO26 em modo estrito (SHA-256 `eb3bb826…22a9`), FP16; 4 pessoas em `bus.jpg` |
@@ -62,7 +62,7 @@ Antes da F02-01, o monorepo, o lockfile com hashes e o kit de governança já ex
 ### 3.3 Testes
 
 | Onde | Resultado |
-|---|---|
+| --- | --- |
 | Contêiner da imagem `test` e Compose (`ai-engine-tests`), com GPU, sem legado | kendo-rules 97, schemas 89, video-engine 47 e ai-engine 379 aprovados; 1 pulado (achado A1, `.pt` falso do legado fora da imagem) |
 | Kubernetes, Job `ai-engine-tests-cpu`, sem GPU e sem legado | `Complete` em 95 s: 97, 89, 47 e 370 aprovados |
 | GitHub Actions, 3 execuções (PR #65 e push no `main`) | aprovadas; ruff e mypy sem problemas; 97, 89, 47 e 370 aprovados |
@@ -80,7 +80,7 @@ Antes da F02-01, o monorepo, o lockfile com hashes e o kit de governança já ex
 ## 4. Cobertura
 
 | Onde | kendo-rules | schemas | video-engine | ai-engine |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | CI, sem legado e sem GPU (mínimo de 80%) | 100% | 100% | 100% | 87,56% |
 | Windows, suíte completa (última execução: F03, 2026-12-10, commit `ce98945`) | 100% | 100% | 100% | 100% |
 
@@ -97,7 +97,7 @@ A F02 não mudou código de produção. A única mudança em código de configur
 ## 6. Plano de capacidade (valores medidos)
 
 | Recurso | Valor | Fonte |
-|---|---|---|
+| --- | --- | --- |
 | GPU | RTX 4050 Laptop, 6 GB de VRAM | ADR 0002 |
 | RAM e CPU da máquina | 32 GB, Ryzen 7 | ADR 0002 |
 | Limite do WSL | 16 GB de memória, 8 processadores, 8 GB de swap | `.wslconfig` |
@@ -127,7 +127,7 @@ Nenhuma dessas capacidades é prometida antes da medição (ADR 0002).
 ## 8. Critérios aceitos e pendentes
 
 | Critério | Situação |
-|---|---|
+| --- | --- |
 | Execução local com Compose comprovada | cumprido (F02-03) |
 | Execução local com Kubernetes comprovada | cumprido, sem GPU (F02-04) |
 | GPU validada ou bloqueio explícito | validada no Docker e no Compose; no Kubernetes, bloqueio registrado (E12) e fora do escopo pelo ADR 0006 |

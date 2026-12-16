@@ -108,7 +108,7 @@ Legenda:
 O inventário vem do legado v0.4.2.0 (`legacy/streamlit/app.py` e `manual.md`). "Destino" indica em que fase cada item entra no sistema novo. Tudo continua disponível no legado.
 
 | Funcionalidade do legado | Situação no novo | Fase / issue |
-|---|---|---|
+| --- | --- | --- |
 | **Lutas:** análise de vídeo gravado (upload, YouTube, demo) com avaliação de Yūko-datotsu | Regras, biomecânica e pipeline de vídeo no motor ✅; interface e placar 🟡 | F03 (#25), F06–F07 |
 | **Lutas:** tempo real com 1 a 4 câmeras (webcam/RTSP) e placar Sanbon-shobu | 🟡 | F08 |
 | **Lutas:** análise de streaming (YouTube Live, Twitch, HLS, RTMP) | 🟡, depende de licença e direitos das fontes | F08 |
@@ -130,7 +130,7 @@ O inventário vem do legado v0.4.2.0 (`legacy/streamlit/app.py` e `manual.md`). 
 As funcionalidades abaixo vêm do PR-02 ao PR-10. **Nenhuma existe ainda.**
 
 | Funcionalidade | Requisito | Fase |
-|---|---|---|
+| --- | --- | --- |
 | Docker Compose, Kubernetes local (sem GPU, ADR 0006), CI | PR-09 | F02 |
 | Pose no navegador: WebGPU, com fallback para CPU indicado na tela (ADR 0006) | PR-02 | F04 |
 | PostgreSQL e migração dos JSON | PR-06 | F05 |

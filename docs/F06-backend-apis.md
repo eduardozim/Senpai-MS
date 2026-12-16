@@ -21,7 +21,7 @@
 ## Decisões do responsável (2026-12-14)
 
 | # | Decisão |
-|---|---|
+| --- | --- |
 | N1 | **Identidade própria, no backend:**<br>• e-mail e senha com hash argon2id;<br>• MFA por TOTP **obrigatório para todos**, com códigos de recuperação;<br>• sessões opacas no PostgreSQL, em cookie HttpOnly, Secure e SameSite=Strict, revogáveis pelo usuário;<br>• recuperação por e-mail com token curto e de uso único.<br>O Keycloak foi avaliado e não adotado. |
 | N2 | **E-mail:** adaptador com implementação local, que grava as mensagens numa pasta fora do repositório. Provedor real só na F12, com aprovação |
 | N3 | **Autorização em duas barreiras:**<br>• no serviço, a matriz de permissões abaixo, testada endpoint a endpoint, com casos permitidos e negados;<br>• no PostgreSQL, **RLS** por `dojo_id`, com um usuário de banco só da aplicação, que não é dono das tabelas (o `senpai` fica para as migrações).<br>O dojo técnico do legado fica **sem acesso** pela API |
@@ -36,7 +36,7 @@
 **Fora da F06:**
 
 | Assunto | Fase |
-|---|---|
+| --- | --- |
 | Interface | F07 |
 | Streaming e multicâmera | F08 |
 | Quotas e cobrança (AC-09) | F10 |
@@ -47,7 +47,7 @@
 ## Etapas
 
 | Etapa | Conteúdo | Situação |
-|---|---|---|
+| --- | --- | --- |
 | F06-01 | Este plano: decisões N1 a N10, mapa de endpoints e matriz de permissões | incorporada (#104, PR #105) |
 | F06-02 | Esqueleto da API: app, configuração, `/health` e `/ready`, erros RFC 9457, logs sanitizados, OpenAPI conferido no CI, serviço `senpai_api` | incorporada (#106, PR #107); decisões O1 a O4 abaixo |
 | F06-03 | Identidade: cadastro, confirmação de e-mail, login, MFA, sessões, recuperação e e-mail local | incorporada (#108, PR #109); decisões P1 a P8 abaixo |
@@ -62,7 +62,7 @@ Cada etapa tem proposta, aprovação e PR próprios. O isolamento entre dojos (F
 ### F06-02: decisões do responsável (2026-12-14)
 
 | # | Decisão |
-|---|---|
+| --- | --- |
 | O1 | **FastAPI 0.163.2**, com Pydantic 2.14.4: a versão mais nova compatível com o Starlette 0.52.1 e o uvicorn 0.56.0 que o Streamlit do legado fixa no ambiente de referência. A 0.168.1 exige o Starlette 1.10. Atualizar quando o ambiente do backend se separar do ambiente do legado |
 | O2 | `/api/v1/health`: o processo está de pé, sem banco. `/api/v1/ready`: o banco responde e está na revisão mais nova do Alembic; senão, 503 com `banco-nao-configurado`, `banco-indisponivel` ou `esquema-desatualizado` |
 | O3 | Imagem própria (`infrastructure/docker/api/Dockerfile`), no modelo da do motor: base fixada por digest, lockfile do CI com hashes e usuário sem privilégios (uid 1000). Um lockfile só de execução fica para depois |
@@ -80,7 +80,7 @@ Cada etapa tem proposta, aprovação e PR próprios. O isolamento entre dojos (F
 ### F06-03: decisões do responsável (2026-12-15)
 
 | # | Decisão |
-|---|---|
+| --- | --- |
 | P1 | **Bibliotecas:** `argon2-cffi` 25.1.0 (argon2id, perfil da RFC 9106 para pouca memória: 64 MiB, 3 iterações, 4 threads), `pyotp` 2.12.5 (TOTP, conferido com os vetores da RFC 6238) e `cryptography` 51.0.1 (já no ambiente; AES-GCM e HKDF). Licenças MIT e Apache-2.0/BSD-3 |
 | P2 | **Modelo:** `usuario` ganha data de nascimento, situação, confirmação de e-mail e `atualizado_em`, e o e-mail fica em minúsculas. Tabelas novas: `credencial` (senha e MFA, separados do perfil), `codigo_recuperacao`, `sessao_usuario`, `token_uso_unico` e `limite_tentativa`. Só hashes; o segredo do MFA, cifrado |
 | P3 | **Login e sessões:** senha → pré-sessão de 5 min, só para o MFA → sessão completa, com token novo. MFA obrigatório, configurado no primeiro login, com 10 códigos de recuperação. Cookie `senpai_sessao` HttpOnly, Secure, SameSite=Strict, `Path=/api`. Sessão: 1 h sem uso ou 12 h no total. Recuperar a senha revoga todas. TOTP de 30 s, 6 dígitos e SHA-1, ±1 passo, sem reuso |
@@ -102,7 +102,7 @@ Cada etapa tem proposta, aprovação e PR próprios. O isolamento entre dojos (F
 ### F06-04: decisões do responsável (2026-12-15)
 
 | # | Decisão |
-|---|---|
+| --- | --- |
 | Q1 | **Administrador da plataforma:** tabela `administrador_plataforma`, fora dos vínculos; o papel `administrador` sai do CHECK de `vinculo_dojo` (a migração para se houver vínculo com ele). Concedido e revogado só pela linha de comando (`python -m senpai_backend admin conceder\|revogar --email`), com o usuário dono e auditoria sem e-mail. Nenhuma rota cria administradores |
 | Q2 | **Usuário de banco da aplicação:** papel `senpai_app`, criado pela migração sem login.<br>• `SELECT`, `INSERT` e `UPDATE` nas tabelas do `app`; `DELETE` só em `limite_tentativa`; na `auditoria`, só `SELECT` e `INSERT`. Sem DDL e sem acesso ao schema `legado`.<br>• Senha em `SENPAI_APP_DB_PASSWORD`, aplicada por `python -m senpai_backend banco senha-app`, que manda ao servidor só o verificador SCRAM-SHA-256.<br>• O `senpai_api` conecta como `senpai_app` e não recebe a senha do dono.<br>• O `/ready` responde 503 `banco-usuario-dono` com superusuário, `BYPASSRLS` ou dono das tabelas do `app`.<br>• O `senpai` fica para migrações e importação, sem `FORCE ROW LEVEL SECURITY` |
 | Q3 | **Contexto do RLS:** cada transação declara `senpai.usuario_id` e `senpai.dojo_id` com `set_config(..., true)`, de novo no começo de cada transação. `app.dojo_atual()` devolve o dojo declarado, ou nulo se for o dojo técnico do legado. Sem contexto, nenhuma linha de dojo aparece. O serviço confere a permissão antes de declarar o dojo; não há bandeira de administrador no banco |
@@ -126,7 +126,7 @@ Cada etapa tem proposta, aprovação e PR próprios. O isolamento entre dojos (F
 Na proposta, três pontos do plano não fechavam: o envio de vídeo precisava de sessão, prevista só para a F06-06; a `pose_ref` exigia uma análise, que só existe depois dos keypoints; e o PR-02 cita o MinIO, enquanto a N5 escolheu uma pasta local. As decisões abaixo resolvem os dois primeiros; a N5 prevalece no terceiro.
 
 | # | Decisão |
-|---|---|
+| --- | --- |
 | R1 | **Sessão:** `POST /dojos/{id}/sessoes` e `GET /dojos/{id}/sessoes/{sessao_id}` entram na F06-05. Só o kendoca cria, e cada um vê só as próprias. Listagem, análises e o acesso de professor e gestor (que depende do compartilhamento) ficam na F06-06 e na F06-07 |
 | R2 | **Caminhos:** todas as rotas ficam sob `/dojos/{dojo_id}`, como na F06-04: o serviço confere o acesso ao dojo antes de ler a linha. A exceção são as URLs temporárias (`/objetos/{token}`) |
 | R3 | **Envio do vídeo em três passos**, no formato do S3, para trocar a pasta pelo S3 sem mudar o navegador: (1) o navegador declara SHA-256, tamanho, tipo, largura, altura e fps, e recebe a URL de envio; o vídeo fica `pendente`. (2) `PUT /objetos/{token}` grava um temporário, sem tocar no banco, e recusa arquivo maior, de outro tipo ou com outro SHA-256. (3) `POST /dojos/{id}/videos/{video_id}/concluir`, com login, decifra o temporário, confere tamanho e SHA-256 de novo e move para o lugar definitivo; o vídeo fica `disponivel` |
@@ -150,7 +150,7 @@ Também decidido: o vídeo fica sem `consentimento_id` até a F06-07, que traz o
 ### F06-06: decisões do responsável (2026-12-15)
 
 | # | Decisão |
-|---|---|
+| --- | --- |
 | S1 | **Fila no banco:** tabela `tarefa`, com RLS por dojo. O trabalhador reserva a próxima tarefa pela função `app.reservar_tarefa` (`SECURITY DEFINER`, `FOR UPDATE SKIP LOCKED`), a única que enxerga todos os dojos; depois de reservar, ele declara o usuário e o dojo da tarefa e segue sujeito ao RLS |
 | S2 | **Trabalhador separado:** `python -m senpai_backend trabalhador`, serviço `senpai_worker` do Compose (perfil `core`), na mesma imagem da API, sem porta |
 | S3 | **Reserva e tentativas:** reserva de 60 s, renovada a cada lote de 64 quadros. Até 3 tentativas, com espera de 30 s, 2 min e 8 min, só para falha de banco ou de disco. Erro de conteúdo falha na hora, com código. Até 30 min por tentativa. No máximo 3 tarefas abertas por pessoa; a quarta recebe 429 `fila-cheia` |
@@ -185,7 +185,7 @@ Pontos fechados na mesma aprovação:
 ### F06-07: decisões do responsável (2026-12-15)
 
 | # | Decisão |
-|---|---|
+| --- | --- |
 | T0 | **Três partes**, cada uma com issue, migração, PR e merge próprios: F06-07a (#116), compartilhamento, acesso de professor e gestor, revisão de eventos e auditoria do dojo; F06-07b (#117), ensino; F06-07c (#118), privacidade. O merge de cada parte tem autorização própria |
 | T1 | **Compartilhamento:** tabela `compartilhamento`. O kendoca concede a uma pessoa do próprio dojo com vínculo ativo de professor ou gestor, sem a opção "todos os professores". Escopos: `analises` (sessões, análises, eventos, revisões e histórico) e `videos` (URL de leitura), este desligado por padrão. A revogação vale na hora, conferida a cada requisição; o acesso também acaba quando termina o vínculo de quem recebeu |
 | T2 | **Acesso:** quem recebe só lê; não pede análise, não cancela, não descarta. Sem compartilhamento, 403; outro dojo e o administrador da plataforma, 404 |
@@ -249,7 +249,7 @@ Pontos fechados na mesma aprovação:
 ## Papéis
 
 | Papel | Quem é | Observação |
-|---|---|---|
+| --- | --- | --- |
 | **Administrador** | Opera a plataforma (dojos, suspensões, auditoria) | Não vê conteúdo privado de sessões. Desde a F06-04, é papel da plataforma (`administrador_plataforma`), concedido só pela linha de comando (Q1) |
 | **Gestor** | Administra um dojo: convites, vínculos e papéis | Vê metadados do dojo, não o conteúdo privado das sessões, salvo compartilhamento |
 | **Professor** | Cria atividades, metas, avaliações e feedback | Só para alunos que o **autorizaram** (privado por padrão; PR-04) |
@@ -269,7 +269,7 @@ Regras gerais:
 Prefixo `/api/v1`. Os nomes podem mudar na etapa que implementa, sempre com o OpenAPI atualizado.
 
 | Domínio | Endpoints | Etapa |
-|---|---|---|
+| --- | --- | --- |
 | Sistema | `GET /health`, `GET /ready` (sem autenticação, sem dados) | F06-02 |
 | Identidade | `POST /auth/cadastro`, `POST /auth/email/confirmar`, `POST /auth/login`, `POST /auth/mfa/verificar`, `POST /auth/mfa/configurar`, `POST /auth/mfa/ativar`, `POST /auth/recuperacao`, `POST /auth/recuperacao/concluir`, `POST /auth/logout`, `GET /auth/sessoes`, `DELETE /auth/sessoes/{id}` | F06-03 |
 | Perfil | `GET /me`, `PATCH /me` | F06-03 |
@@ -299,7 +299,7 @@ Legenda:
 Todas as linhas valem só dentro do dojo do vínculo ativo, exceto identidade e perfil.
 
 | Ação | Administrador | Gestor | Professor | Kendoca | Responsável | Sem vínculo |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | Identidade, MFA e sessões | próprio | próprio | próprio | próprio | próprio | próprio |
 | Ver e editar perfil | próprio | próprio | próprio | próprio | próprio e menor | próprio |
 | Criar dojo | S | N | N | N | N | N |

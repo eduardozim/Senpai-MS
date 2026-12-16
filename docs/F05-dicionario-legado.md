@@ -12,7 +12,7 @@ Gerado por `tools/legacy/inventory_json.py` a partir de `legacy/streamlit/data` 
 ## Resumo
 
 | Arquivo | Arquivos | Bytes | Itens da coleção principal | Itens idênticos | Erros |
-|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- |
 | `config/ai_knowledge_base.json` | 1 | 157603 | 101 | 0 | — |
 | `config/calibration_profiles.json` | 1 | 3814 | 0 | 0 | — |
 | `config/exercise_catalog.json` | 1 | 19056 | 19 | 0 | — |
@@ -48,7 +48,7 @@ Gerado por `tools/legacy/inventory_json.py` a partir de `legacy/streamlit/data` 
 - `$.sources`: 101 chaves; formas: ID gerado (prefixo e hexadecimal) (101)
 
 | Caminho | Tipos | Presente | Nulos | Formatos de texto | Unidade | Observações |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `$` | objeto (1) | 1 | 0 | — | — | — |
 | `$.version` | texto (1) | 1 | 0 | texto (1) | — | — |
 | `$.last_updated` | texto (1) | 1 | 0 | data e hora ISO (1) | — | — |
@@ -314,7 +314,7 @@ Gerado por `tools/legacy/inventory_json.py` a partir de `legacy/streamlit/data` 
 - `$.rigido.weights_by_strike_type`: 4 chaves; formas: identificador em maiúsculas (4)
 
 | Caminho | Tipos | Presente | Nulos | Formatos de texto | Unidade | Observações |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `$` | objeto (1) | 1 | 0 | — | — | — |
 | `$.permissivo` | objeto (1) | 1 | 0 | — | — | — |
 | `$.permissivo.name` | texto (1) | 1 | 0 | caminho (1) | — | — |
@@ -398,7 +398,7 @@ Gerado por `tools/legacy/inventory_json.py` a partir de `legacy/streamlit/data` 
 ## `config/exercise_catalog.json`
 
 | Caminho | Tipos | Presente | Nulos | Formatos de texto | Unidade | Observações |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `$` | objeto (1) | 1 | 0 | — | — | — |
 | `$._sobre` | texto (1) | 1 | 0 | texto (1) | — | — |
 | `$.versao` | inteiro (1) | 1 | 0 | — | — | — |
@@ -430,7 +430,7 @@ Gerado por `tools/legacy/inventory_json.py` a partir de `legacy/streamlit/data` 
 ## `config/internet_sources.json`
 
 | Caminho | Tipos | Presente | Nulos | Formatos de texto | Unidade | Observações |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `$` | objeto (1) | 1 | 0 | — | — | — |
 | `$.regras` | lista (1) | 1 | 0 | — | — | — |
 | `$.regras[]` | objeto (3) | 3 | 0 | — | — | — |
@@ -451,7 +451,7 @@ Gerado por `tools/legacy/inventory_json.py` a partir de `legacy/streamlit/data` 
 ## `config/settings.json`
 
 | Caminho | Tipos | Presente | Nulos | Formatos de texto | Unidade | Observações |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `$` | objeto (1) | 1 | 0 | — | — | — |
 | `$.processing_device` | texto (1) | 1 | 0 | texto (1) | — | — |
 | `$.vision_model` | texto (1) | 1 | 0 | texto (1) | — | — |
@@ -459,7 +459,7 @@ Gerado por `tools/legacy/inventory_json.py` a partir de `legacy/streamlit/data` 
 ## `data/active_learning_curated_history.json`
 
 | Caminho | Tipos | Presente | Nulos | Formatos de texto | Unidade | Observações |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `$` | lista (1) | 1 | 0 | — | — | — |
 | `$[]` | objeto (1240) | 1240 | 0 | — | — | — |
 | `$[].id` | texto (1240) | 1240 | 0 | texto (1240) | — | identificador: 1238 distintos em 1240, **2 repetidos** |
@@ -525,7 +525,7 @@ Gerado por `tools/legacy/inventory_json.py` a partir de `legacy/streamlit/data` 
 ## `data/active_learning_queue.json`
 
 | Caminho | Tipos | Presente | Nulos | Formatos de texto | Unidade | Observações |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `$` | lista (1) | 1 | 0 | — | — | — |
 | `$[]` | objeto (36) | 36 | 0 | — | — | — |
 | `$[].id` | texto (36) | 36 | 0 | texto (36) | — | identificador: 36 distintos em 36 |
@@ -583,7 +583,7 @@ Gerado por `tools/legacy/inventory_json.py` a partir de `legacy/streamlit/data` 
 ## `data/benchmark_golden/golden_dataset.json`
 
 | Caminho | Tipos | Presente | Nulos | Formatos de texto | Unidade | Observações |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `$` | lista (1) | 1 | 0 | — | — | — |
 | `$[]` | objeto (9) | 9 | 0 | — | — | — |
 | `$[].id` | texto (9) | 9 | 0 | texto (9) | — | identificador: 9 distintos em 9 |
@@ -601,7 +601,7 @@ Gerado por `tools/legacy/inventory_json.py` a partir de `legacy/streamlit/data` 
 ## `data/feedback_dataset.json`
 
 | Caminho | Tipos | Presente | Nulos | Formatos de texto | Unidade | Observações |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `$` | lista (1) | 1 | 0 | — | — | — |
 | `$[]` | objeto (1212) | 1212 | 0 | — | — | — |
 | `$[].id` | texto (1212) | 1212 | 0 | caminho (1161), texto (51) | — | identificador: 1212 distintos em 1212 |
@@ -636,7 +636,7 @@ Gerado por `tools/legacy/inventory_json.py` a partir de `legacy/streamlit/data` 
 - `$`: 774 chaves; formas: ID de 11 caracteres (forma de ID do YouTube) (774)
 
 | Caminho | Tipos | Presente | Nulos | Formatos de texto | Unidade | Observações |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `$` | objeto (1) | 1 | 0 | — | — | — |
 | `$.*` | objeto (774) | 774 | 0 | — | — | — |
 | `$.*.id` | texto (774) | 774 | 0 | texto (774) | — | identificador: 774 distintos em 774 |
@@ -660,7 +660,7 @@ Gerado por `tools/legacy/inventory_json.py` a partir de `legacy/streamlit/data` 
 - `$.videos`: 22 chaves; formas: nome de arquivo de vídeo (22)
 
 | Caminho | Tipos | Presente | Nulos | Formatos de texto | Unidade | Observações |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `$` | objeto (1) | 1 | 0 | — | — | — |
 | `$.versao` | inteiro (1) | 1 | 0 | — | — | — |
 | `$.videos` | objeto (1) | 1 | 0 | — | — | — |
@@ -676,7 +676,7 @@ Gerado por `tools/legacy/inventory_json.py` a partir de `legacy/streamlit/data` 
 - `$.fontes`: 101 chaves; formas: outro identificador (97), texto com espaço ou acento (4)
 
 | Caminho | Tipos | Presente | Nulos | Formatos de texto | Unidade | Observações |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `$` | objeto (1) | 1 | 0 | — | — | — |
 | `$.fontes` | objeto (1) | 1 | 0 | — | — | — |
 | `$.fontes.*` | objeto (101) | 101 | 0 | — | — | — |
@@ -753,7 +753,7 @@ Gerado por `tools/legacy/inventory_json.py` a partir de `legacy/streamlit/data` 
 ## `data/internet/sessao.json`
 
 | Caminho | Tipos | Presente | Nulos | Formatos de texto | Unidade | Observações |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `$` | objeto (1) | 1 | 0 | — | — | — |
 | `$.ativa` | booleano (1) | 1 | 0 | — | — | — |
 | `$.inicio` | texto (1) | 1 | 0 | data e hora ISO (1) | — | — |
@@ -781,7 +781,7 @@ Gerado por `tools/legacy/inventory_json.py` a partir de `legacy/streamlit/data` 
 - `$.profiles.*.strike_extensions`: 8 chaves; formas: identificador em maiúsculas (8)
 
 | Caminho | Tipos | Presente | Nulos | Formatos de texto | Unidade | Observações |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `$` | objeto (1) | 1 | 0 | — | — | — |
 | `$.schema_version` | texto (1) | 1 | 0 | número em texto (1) | — | — |
 | `$.updated_at` | texto (1) | 1 | 0 | data e hora ISO (1) | — | — |
@@ -833,7 +833,7 @@ Gerado por `tools/legacy/inventory_json.py` a partir de `legacy/streamlit/data` 
 - `$.rotulos`: 1517 chaves; formas: outro identificador (1382), texto com espaço ou acento (135)
 
 | Caminho | Tipos | Presente | Nulos | Formatos de texto | Unidade | Observações |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `$` | objeto (1) | 1 | 0 | — | — | — |
 | `$.versao` | inteiro (1) | 1 | 0 | — | — | — |
 | `$.rotulos` | objeto (1) | 1 | 0 | — | — | — |
@@ -873,7 +873,7 @@ Gerado por `tools/legacy/inventory_json.py` a partir de `legacy/streamlit/data` 
 - `$.videos`: 87 chaves; formas: nome de arquivo de vídeo (87)
 
 | Caminho | Tipos | Presente | Nulos | Formatos de texto | Unidade | Observações |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `$` | objeto (1) | 1 | 0 | — | — | — |
 | `$.versao` | inteiro (1) | 1 | 0 | — | — | — |
 | `$.videos` | objeto (1) | 1 | 0 | — | — | — |
@@ -895,7 +895,7 @@ Gerado por `tools/legacy/inventory_json.py` a partir de `legacy/streamlit/data` 
 ## `data/modality_suggestions.json`
 
 | Caminho | Tipos | Presente | Nulos | Formatos de texto | Unidade | Observações |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `$` | objeto (1) | 1 | 0 | — | — | — |
 | `$.versao` | inteiro (1) | 1 | 0 | — | — | — |
 | `$.videos` | objeto (1) | 1 | 0 | — | — | — |
@@ -907,7 +907,7 @@ Gerado por `tools/legacy/inventory_json.py` a partir de `legacy/streamlit/data` 
 - `$.params`: 25 chaves; formas: outro identificador (20), identificador em maiúsculas (5)
 
 | Caminho | Tipos | Presente | Nulos | Formatos de texto | Unidade | Observações |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `$` | objeto (5) | 5 | 0 | — | — | — |
 | `$.schema` | inteiro (5) | 5 | 0 | — | — | — |
 | `$.tipo` | texto (5) | 5 | 0 | texto (5) | — | — |
@@ -953,7 +953,7 @@ Gerado por `tools/legacy/inventory_json.py` a partir de `legacy/streamlit/data` 
 ## `data/models/pose_encoder/active.json`
 
 | Caminho | Tipos | Presente | Nulos | Formatos de texto | Unidade | Observações |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `$` | objeto (1) | 1 | 0 | — | — | — |
 | `$.model_path` | texto (1) | 1 | 0 | caminho (1) | — | — |
 | `$.ativado_em` | texto (1) | 1 | 0 | data e hora ISO (1) | — | — |
@@ -962,7 +962,7 @@ Gerado por `tools/legacy/inventory_json.py` a partir de `legacy/streamlit/data` 
 ## `data/models/pose_encoder/pose_encoder_<instante>.json`
 
 | Caminho | Tipos | Presente | Nulos | Formatos de texto | Unidade | Observações |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `$` | objeto (1) | 1 | 0 | — | — | — |
 | `$.schema` | inteiro (1) | 1 | 0 | — | — | — |
 | `$.modelo` | texto (1) | 1 | 0 | caminho (1) | — | — |
@@ -985,7 +985,7 @@ Gerado por `tools/legacy/inventory_json.py` a partir de `legacy/streamlit/data` 
 ## `data/models/strike_filter/strike_filter_<instante>.json`
 
 | Caminho | Tipos | Presente | Nulos | Formatos de texto | Unidade | Observações |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `$` | objeto (5) | 5 | 0 | — | — | — |
 | `$.schema` | inteiro (5) | 5 | 0 | — | — | — |
 | `$.tipo` | texto (5) | 5 | 0 | texto (5) | — | — |
@@ -1030,7 +1030,7 @@ Gerado por `tools/legacy/inventory_json.py` a partir de `legacy/streamlit/data` 
 - `$.dados.por_tecnica`: 20 chaves; formas: identificador em maiúsculas (20)
 
 | Caminho | Tipos | Presente | Nulos | Formatos de texto | Unidade | Observações |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `$` | objeto (5) | 5 | 0 | — | — | — |
 | `$.schema` | inteiro (5) | 5 | 0 | — | — | — |
 | `$.tipo` | texto (5) | 5 | 0 | texto (5) | — | — |
@@ -1058,13 +1058,13 @@ Gerado por `tools/legacy/inventory_json.py` a partir de `legacy/streamlit/data` 
 ## `data/reviewer_trust_registry.json`
 
 | Caminho | Tipos | Presente | Nulos | Formatos de texto | Unidade | Observações |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `$` | objeto (1) | 1 | 0 | — | — | — |
 
 ## `data/shinpan_reviewed_videos.json`
 
 | Caminho | Tipos | Presente | Nulos | Formatos de texto | Unidade | Observações |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `$` | lista (1) | 1 | 0 | — | — | — |
 
 ## `data/strike_reference.json`
@@ -1074,7 +1074,7 @@ Gerado por `tools/legacy/inventory_json.py` a partir de `legacy/streamlit/data` 
 - `$.tecnicas`: 4 chaves; formas: identificador em maiúsculas (4)
 
 | Caminho | Tipos | Presente | Nulos | Formatos de texto | Unidade | Observações |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `$` | objeto (1) | 1 | 0 | — | — | — |
 | `$.gerado_em` | texto (1) | 1 | 0 | data e hora ISO (1) | — | — |
 | `$.minimo` | objeto (1) | 1 | 0 | — | — | — |
@@ -1146,7 +1146,7 @@ Gerado por `tools/legacy/inventory_json.py` a partir de `legacy/streamlit/data` 
 - `$[].etapas.referencia.golpes`: 20 chaves; formas: identificador em maiúsculas (20)
 
 | Caminho | Tipos | Presente | Nulos | Formatos de texto | Unidade | Observações |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `$[]` | objeto (5) | 5 | 0 | — | — | — |
 | `$[].id` | texto (5) | 5 | 0 | texto (5) | — | identificador: 5 distintos em 5 |
 | `$[].iniciado_em` | texto (5) | 5 | 0 | data e hora ISO (5) | — | — |
@@ -1256,7 +1256,7 @@ Gerado por `tools/legacy/inventory_json.py` a partir de `legacy/streamlit/data` 
 ## `data/training_history.json`
 
 | Caminho | Tipos | Presente | Nulos | Formatos de texto | Unidade | Observações |
-|---|---|---|---|---|---|---|
+| --- | --- | --- | --- | --- | --- | --- |
 | `$` | lista (1) | 1 | 0 | — | — | — |
 | `$[]` | objeto (1214) | 1214 | 0 | — | — | — |
 | `$[].id` | texto (1214) | 1214 | 0 | texto (1214) | — | identificador: 1214 distintos em 1214 |

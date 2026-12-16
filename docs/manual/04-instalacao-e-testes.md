@@ -5,7 +5,7 @@ O procedimento detalhado e os cuidados desta máquina (certificados, espaço em 
 ## 4.1 Requisitos
 
 | Item | Valor de referência |
-|---|---|
+| --- | --- |
 | Sistema operacional | Windows 11. Docker e Linux estão previstos para a F02. |
 | Python | 3.11 (testado com 3.11.9) |
 | GPU | Não é exigida pelo motor: a pose roda no navegador, com WebGPU quando houver e CPU como reserva (ADR 0006). O `.venv-baseline` ainda usa o PyTorch com CUDA 12.6 por causa do legado. Referência: RTX 4050 Laptop, **6 GB de VRAM** (ADR 0002). |
@@ -44,7 +44,7 @@ py -3.11 -m venv .venv-baseline
 ## 4.5 Testes
 
 | Alvo | Comando (a partir da pasta do componente) | Resultado |
-|---|---|---|
+| --- | --- | --- |
 | `packages/kendo-rules` | `..\..\.venv-baseline\Scripts\python.exe -m pytest --cov` | 138 aprovados, 100% de linhas e ramos (2026-12-10) |
 | `packages/schemas` | idem | 89 aprovados, 100% (2026-12-10) |
 | `services/ai-engine` | idem | 1.346 aprovados, 100% (2026-12-14, depois de #83) |
@@ -63,7 +63,7 @@ py -3.11 -m venv .venv-baseline
 ### Tipos de teste usados
 
 | Tipo | Exemplo | Para quê |
-|---|---|---|
+| --- | --- | --- |
 | Caracterização / diferencial | Mais de 150 mil casos comparando `decide_strike` com o `calibrator.py` legado | Garantir paridade com o legado |
 | Unidade | Limites, valores nulos, validação de perfil | Comportamento de cada regra |
 | Contrato | Documentos válidos e inválidos contra os JSON Schemas | Evitar quebra entre componentes |
@@ -75,7 +75,7 @@ py -3.11 -m venv .venv-baseline
 Aprovadas em 2026-12-10 ([ADR 0004](../adr/0004-aceite-condicional-f03-e-tolerancias.md)).
 
 | Camada | Tolerância |
-|---|---|
+| --- | --- |
 | Regras de decisão, rastreamento, golpes, Sonkyō, multimodal, leitura de vídeo, luta de ponta a ponta, treino e diagnóstico | 0 (idêntico; no treino, NaN igual a NaN) |
 | Biomecânica | 1e-9 absoluto |
 | Coordenadas normalizadas | 1e-6 absoluto |

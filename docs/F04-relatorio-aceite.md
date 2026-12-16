@@ -27,7 +27,7 @@ Pelo [ADR 0006](adr/0006-inferencia-somente-no-navegador.md), a comparação Web
 ## 2. Alterações autorizadas
 
 | Etapa | Conteúdo | PR e merge |
-|---|---|---|
+| --- | --- | --- |
 | F04-01 | Plano, protocolos e decisões D1 a D3 | #69, `ae4ce86` |
 | F04-02 | YOLO26 em ONNX, validado contra o PyTorch em CPU | #70, `7020ee5` |
 | F04-03 | Motor de pose no navegador (`packages/browser-engine`), com WebGPU e fallback para CPU | #72, `c7af77d` (issue #71) |
@@ -47,7 +47,7 @@ Pelo [ADR 0006](adr/0006-inferencia-somente-no-navegador.md), a comparação Web
 ### 3.2 Equivalência
 
 | Comparação | Etapa | Pessoas | Pontos, máx. | Confiança, máx. |
-|---|---|---|---|---|
+| --- | --- | --- | --- | --- |
 | PyTorch em CPU (como o `ai-engine` roda) × ONNX em Python | F04-02 | iguais em 8 quadros | 0,0003 px | 0,000003 |
 | ONNX em Python × motor em CPU no Node | F04-03 | iguais em 4 quadros | 0,0003 px | 0,0000016 |
 | ONNX em Python × WebGPU, nos três navegadores e nas duas GPUs | F04-05 | iguais em 4 quadros | 0,0002 px | 0,000003 |
@@ -59,7 +59,7 @@ Todas dentro das tolerâncias aprovadas no ADR 0008 (0,01 px e 0,0001).
 ### 3.3 Desempenho (uma fonte, vídeo 1080p, 5 repetições de 30 s)
 
 | Navegador e GPU | WebGPU, fps | CPU, fps | Inferência WebGPU, p50 |
-|---|---|---|---|
+| --- | --- | --- | --- |
 | Chrome, RTX | 5,24 ± 0,22 | 4,26 ± 0,08 | 37,7 ms |
 | Chrome, AMD | 4,76 ± 0,06 | 4,38 ± 0,28 | 46,9 ms |
 | Edge, RTX | 4,64 ± 0,24 | 4,05 ± 0,30 | 41,5 ms |
@@ -83,7 +83,7 @@ Todas dentro das tolerâncias aprovadas no ADR 0008 (0,01 px e 0,0001).
 ### 3.6 Testes e CI
 
 | Onde | Resultado |
-|---|---|
+| --- | --- |
 | `packages/browser-engine` (Vitest), local, 2026-12-14 | 185 aprovados e 1 pulado (o do modelo real, sem a referência local); `tsc`, ESLint e Prettier sem erros; build das páginas sem erros |
 | `tools/model` (pytest), local, no `.venv-baseline` | 67 aprovados |
 | CI no GitHub, a partir da F04-06 | três jobs: o Python da F02, o do motor do navegador e o de `tools/model` (resultado no PR desta etapa) |
@@ -92,7 +92,7 @@ Todas dentro das tolerâncias aprovadas no ADR 0008 (0,01 px e 0,0001).
 ## 4. Cobertura
 
 | Onde | Linhas | Ramos |
-|---|---|---|
+| --- | --- | --- |
 | `packages/browser-engine` (mínimo de 80%) | 100% | 97,97% |
 | `tools/model/compare_browser.py` | 99% (só falta o `__main__`) | — |
 | `tools/model/onnx_pose.py` | 100% | 100% |
@@ -112,7 +112,7 @@ A F04 não mudou o código Python dos pacotes e serviços (`kendo-rules`, `schem
 ## 6. Plano de capacidade (valores medidos)
 
 | Recurso | Valor | Fonte |
-|---|---|---|
+| --- | --- | --- |
 | Uma fonte 1080p, quadro inteiro | de 4,0 a 8,2 fps, conforme o navegador e o modo | F04-05 |
 | Uma fonte 1080p, captura reduzida (não adotada) | até 15,3 fps | F04-05, D8 |
 | Quatro fontes, Chrome e Edge | de 1,6 a 2,2 fps por fonte | F04-05 |
@@ -133,7 +133,7 @@ Nenhuma capacidade é prometida para outro equipamento (ADR 0002). O desempenho 
 ## 8. Critérios aceitos e pendentes
 
 | Critério | Situação |
-|---|---|
+| --- | --- |
 | Exportação para ONNX com operadores, pré e pós-processamento e precisão validados | cumprido (F04-02, F04-03) |
 | Equivalência medida, com tolerâncias aprovadas (AC-06, parte da pose) | cumprido: dentro do ADR 0008 (E5) |
 | Desempenho medido, com repetições | cumprido, numa máquina (F04-05) |

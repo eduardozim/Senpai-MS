@@ -18,7 +18,7 @@ Os agentes de IA seguem os mesmos limites:
 ## 6.2 Decisões registradas (ADRs)
 
 | ADR | Assunto | Issues |
-|---|---|---|
+| --- | --- | --- |
 | [0001](../adr/0001-regras-kendo-medicao-explicita.md) | Medição explícita e governança das regras de Kendo:<br>• veredito em 3 estados;<br>• sem notas padrão;<br>• fps real;<br>• perfis aprovados;<br>• Ku-totsu em 0,55 monitorado;<br>• áudio simulado não portado. | #4, #10, #11, #13–#17 |
 | [0002](../adr/0002-capacidade-de-hardware.md) | Capacidade de hardware: 6 GB de VRAM e 32 GB de RAM | #3 |
 | [0003](../adr/0003-dados-externos-treino-e-retencao-de-videos.md) | Dados da internet bloqueados para treino; processo de treino com peso por Dan; vídeos privados descartados após extração | #7, #8, #24 |
@@ -36,7 +36,7 @@ Um ADR novo é criado para toda decisão que mude regra, arquitetura, dados ou p
 - Cada issue tem estas seções: ID, problema, evidência e proposta.
 
 | Rótulo | Significado |
-|---|---|
+| --- | --- |
 | `tipo:bug`, `tipo:melhoria`, `tipo:decisao` | Natureza da issue |
 | `regra-kendo` | Mexe em regra de Kendo ou YOLO26: exige aprovação explícita |
 | `fase:Fxx` | Fase em que deve ser resolvida |
@@ -70,7 +70,7 @@ Pendências:
 ## 6.6 Pendências do responsável (nesta versão)
 
 | Issue | O que falta |
-|---|---|
+| --- | --- |
 | #5 | Caminho de licença do YOLO; tornar o repositório privado; LICENSE e CLA |
 | #6 | Instalar Docker Desktop, WSL2 Ubuntu e Kubernetes local |
 | #8 | Tabela de pesos por Dan |

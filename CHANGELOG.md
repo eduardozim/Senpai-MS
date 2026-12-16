@@ -190,7 +190,7 @@ Primeira versão do sistema novo. Marca o início do versionamento da plataforma
 ### Componentes
 
 | Componente | Versão |
-|---|---|
+| --- | --- |
 | `senpai-kendo-rules` | 0.3.0 |
 | `senpai-schemas` | 0.2.0 (`pose.v1`, `strike-evaluation.v1`, `strike-evaluation.v2`) |
 | `senpai-ai-engine` | 0.1.0 |
@@ -227,7 +227,7 @@ Primeira versão do sistema novo. Marca o início do versionamento da plataforma
 ### Corrigido (no sistema novo; o legado continua congelado)
 
 | Issue | Correção |
-|---|---|
+| --- | --- |
 | #1 | O falso "YOLO26" (na verdade um YOLOv8n) é recusado. |
 | #2 | Sem fallback de CPU ou MediaPipe. |
 | #10 | O fumikomi usa o fps real. |

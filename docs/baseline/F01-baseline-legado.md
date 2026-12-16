@@ -5,7 +5,7 @@ Data: 2026-12-08. Código medido: tag `v0.4.2.0-legacy` (commit `f05c345`), sem 
 ## Ambiente
 
 | Item | Valor |
-|---|---|
+| --- | --- |
 | Python | 3.11.9 (`.venv-baseline/`) |
 | torch | 2.14.1+cu126, CUDA disponível |
 | ultralytics | 8.4.230 |
@@ -17,7 +17,7 @@ Data: 2026-12-08. Código medido: tag `v0.4.2.0-legacy` (commit `f05c345`), sem 
 Os resultados foram idênticos nos dois layouts: na raiz original e em `legacy/streamlit/`.
 
 | Métrica | Resultado |
-|---|---|
+| --- | --- |
 | Testes | **579 / 581 aprovados**, 0 falhas, 2 erros |
 | Duração | 131–157 s |
 | Cobertura de linhas (`src/`) | **75 %** (18.563 linhas, 4.569 não cobertas) |
@@ -27,7 +27,7 @@ Os resultados foram idênticos nos dois layouts: na raiz original e em `legacy/s
 ### Cobertura dos módulos críticos
 
 | Módulo | Cobertura |
-|---|---|
+| --- | --- |
 | `src/vision/pose_detector.py` | 53 % |
 | `src/analytics/biomechanics.py` | 55 % |
 | `src/pipeline.py` | 70 % |

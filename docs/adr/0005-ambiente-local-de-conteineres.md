@@ -25,7 +25,7 @@ O Norton instalado na máquina inspeciona o tráfego HTTPS dos programas do Wind
 ### 1. Ferramentas
 
 | Ferramenta | Versão validada | Observação |
-|---|---|---|
+| --- | --- | --- |
 | WSL | 2.7.12 | padrão WSL2 |
 | Ubuntu | 24.04, em `D:\WSL\Ubuntu-24.04` | distribuição de trabalho |
 | Docker Desktop | 4.102.0 (motor 29.10.1), dados em `D:\Docker` | backend WSL2; runtime `nvidia` presente |
