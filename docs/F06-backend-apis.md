@@ -199,6 +199,11 @@ Pontos fechados na mesma aprovação:
 | T10 | **Exclusão** (F06-07c): `POST /me/exclusao` com senha e MFA de novo; a conta é desativada na hora, com 7 dias para cancelar. Depois, uma tarefa apaga tudo (vídeos e keypoints, sessões, análises, eventos, avaliações por uma função do banco, metas, pareceres, compartilhamentos, credenciais e sessões de login). A linha do usuário fica anonimizada; a auditoria guarda só IDs; os dados do legado não mudam. Os backups guardam os dados até a rotação (documentado) |
 | T11 | **Fora da F06-07:** transferência de dojo (proposta própria, depois); suspensão de contas e listagem de dojos pelo administrador (F06-08) |
 
+**F06-07c: respostas do responsável (2026-12-16):**
+- **O que o responsável vê:** o perfil do menor, os vínculos, os consentimentos e, na F06-07c2, a exportação completa. A leitura das sessões e análises do menor pelas rotas de sempre fica para outra etapa.
+- **Quem concede pelo menor:** só o responsável, os dois consentimentos (`servico` e `treino`). O menor não concede nem revoga.
+- **Divisão:** dois PRs na #118, cada um com migração e merge próprios: F06-07c1 (T6, T7 e T9: consentimentos, declaração sobre terceiros, menores com responsável e correção da data de nascimento) e F06-07c2 (T8 e T10: exportação e exclusão).
+
 **Feito na F06-07a** (observado; como usar: [SETUP.md](SETUP.md), seção 14):
 - Pacote `senpai_backend.compartilhamento` (`acesso`, `servico`, `erros`) e rotas `api/rotas/compartilhamentos.py` (7 rotas). `GET /dojos/{id}/auditoria` em `api/rotas/dojos.py`.
 - Leitura compartilhada nas rotas que já existiam: `GET /dojos/{id}/sessoes/{sessao_id}`, `GET /dojos/{id}/analises/{analise_id}`, `.../eventos`, e `kendoca_id` em `GET /dojos/{id}/sessoes` e `GET /dojos/{id}/historico`. A URL do vídeo só com o escopo `videos`. Pedir análise, cancelar, enviar e descartar continuam só do titular.
@@ -217,7 +222,19 @@ Pontos fechados na mesma aprovação:
 - Auditoria: `atividade.criada`, `atividade.cancelada`, `meta.criada`, `meta.alterada` e `parecer.criado`, sem títulos nem textos.
 - Os nomes do mapa de endpoints mudaram: `POST /dojos/{id}/kendocas/{kendoca_id}/metas` e `.../pareceres` no lugar de `/kendocas/{id}/metas` e `/kendocas/{id}/avaliacoes`, porque tudo do dojo fica sob `/dojos/{id}`; "avaliação" virou um tipo de parecer (T5).
 
-**Pendente:** privacidade (F06-07c, #118); a pessoa que recebeu não pode recusar o compartilhamento, só o titular revoga; paginação por instante nas outras listas (sessões, histórico, revisões recebidas), que pode pular itens criados no mesmo instante.
+**Feito na F06-07c1** (observado; como usar: [SETUP.md](SETUP.md), seção 14):
+- Pacote `senpai_backend.privacidade` (`termos`, `servico`, `tutela`, `erros`) e rotas `api/rotas/privacidade.py` (9 rotas): `GET /termos`, os consentimentos do titular em `/dojos/{id}/consentimentos` e as rotas do responsável em `/responsaveis`.
+- **Termos:** cinco textos (serviço e treino, para o titular e para o responsável; a declaração sobre terceiros) e um texto informativo para o menor, todos na versão `2026-12-16-rascunho`, marcados como rascunho sem validação jurídica (N8). O pedido de consentimento traz a versão; outra versão responde `termo-desatualizado`.
+- **Consentimentos:** por dojo, só do kendoca. Conceder de novo na mesma versão não muda nada (200); em outra situação, revoga o vigente e cria outro. O de treino só fica registrado: todo vídeo continua `bloqueado_treino`.
+- **Vídeo:** criar o vídeo exige o consentimento de serviço vigente no dojo (`consentimento-ausente`) e `declaracao_terceiros` com a versão vigente. O vídeo guarda `consentimento_id` e `versao_declaracao_terceiros`.
+- **Menor:** o cadastro exige `responsavel_email` (outro e-mail, válido). Depois da confirmação do e-mail do menor, a conta fica `pendente_responsavel` e o responsável recebe o link (7 dias); o login do menor responde `aguardando-responsavel` e reenvia o link se ele venceu. A confirmação exige uma conta adulta, com a sessão completa (MFA), do e-mail indicado. O responsável lista os menores, vê o perfil, os vínculos ativos e os consentimentos, e concede ou revoga. Revogar o serviço suspende a conta do menor (`suspensa_responsavel`, com as sessões encerradas); conceder de novo a reativa. Uma suspensão da administração não muda com essas ações.
+- **Maioridade:** o responsável perde o acesso quando o menor atinge a idade mínima; no login seguinte do menor, o vínculo termina e a conta deixa de depender do responsável (`privacidade.tutela_encerrada`).
+- **T9:** `python -m senpai_backend admin data-nascimento --email <e-mail> --data AAAA-MM-DD`, com o usuário dono. Não transforma um adulto em menor; se o menor passa a adulto, a tutela termina. `PATCH /me` continua corrigindo nome e graduação.
+- Revisão `5e7a9c1d3f40`: `usuario.situacao` ganha `pendente_responsavel` e `suspensa_responsavel`; `consentimento` ganha `versao_termo` (obrigatória) e um só vigente por titular, dojo e finalidade; `video` ganha `versao_declaracao_terceiros`; tabela `responsavel` (da conta, sem RLS, como as da identidade; o `senpai_app` não apaga); função `app.dojos_do_menor`, SECURITY DEFINER, que só devolve os dojos do menor ao responsável confirmado. A revisão para se já houver consentimentos; o downgrade, se houver dado que ele perderia.
+- Auditoria: `consentimento.concedido`, `consentimento.revogado`, `identidade.responsavel_convidado`, `responsavel.confirmado`, `responsavel.menor_lido`, `privacidade.conta_suspensa`, `privacidade.conta_reativada`, `privacidade.tutela_encerrada` e `plataforma.data_nascimento_corrigida`. Nunca e-mail, nome, data de nascimento ou token.
+- Os nomes do mapa de endpoints mudaram: os consentimentos ficaram sob o dojo (`/dojos/{id}/consentimentos`), porque são por dojo; o responsável usa `/responsaveis/...` no lugar de `POST /responsaveis/consentir`.
+
+**Pendente:** exportação e exclusão (F06-07c2, #118); o envio de keypoints ainda não exige o consentimento de serviço (T6 fala só do vídeo: decisão do responsável); o e-mail ao responsável não diz o nome do menor, e não há uma prévia antes da confirmação; um menor tem um só responsável; a recusa de login `aguardando-responsavel` não fica na auditoria; a pessoa que recebeu não pode recusar o compartilhamento, só o titular revoga; paginação por instante nas outras listas (sessões, histórico, revisões recebidas), que pode pular itens criados no mesmo instante.
 
 ## Papéis
 
@@ -256,7 +273,8 @@ Prefixo `/api/v1`. Os nomes podem mudar na etapa que implementa, sempre com o Op
 | Revisão | `POST /dojos/{id}/eventos/{evento_id}/revisoes`, `GET /dojos/{id}/eventos/{evento_id}/revisoes`, `GET /dojos/{id}/revisoes/recebidas` | F06-07a (ponto 3 da F06-06) |
 | Histórico | `GET /dojos/{id}/historico` (o próprio; o de outro kendoca com `kendoca_id`, pelo compartilhamento da F06-07a) | F06-06 |
 | Ensino | `POST /dojos/{id}/atividades`, `GET /dojos/{id}/atividades`, `DELETE /dojos/{id}/atividades/{atividade_id}` (cancela), `POST /dojos/{id}/kendocas/{kendoca_id}/metas`, `GET /dojos/{id}/metas` (`kendoca_id` opcional), `PATCH /dojos/{id}/metas/{meta_id}` (situação), `POST /dojos/{id}/kendocas/{kendoca_id}/pareceres`, `GET /dojos/{id}/pareceres` (`kendoca_id` opcional) | F06-07b |
-| Privacidade | `GET /me/consentimentos`, `POST /me/consentimentos`, `DELETE /me/consentimentos/{id}`, `POST /me/exportacao`, `POST /me/exclusao`, `POST /responsaveis/consentir`; o compartilhamento ficou sob o dojo (F06-07a) | F06-07c |
+| Privacidade | `GET /termos`, `POST /dojos/{id}/consentimentos`, `GET /dojos/{id}/consentimentos`, `DELETE /dojos/{id}/consentimentos/{consentimento_id}`, `POST /responsaveis/confirmar`, `GET /responsaveis/menores`, `GET /responsaveis/menores/{menor_id}`, `POST /responsaveis/menores/{menor_id}/dojos/{dojo_id}/consentimentos`, `DELETE /responsaveis/menores/{menor_id}/dojos/{dojo_id}/consentimentos/{consentimento_id}`; o compartilhamento ficou sob o dojo (F06-07a) | F06-07c1 |
+| Exportação e exclusão | `POST /me/exportacao`, `POST /me/exclusao` | F06-07c2 |
 | Auditoria | `GET /dojos/{id}/auditoria` (metadados; filtros `desde`, `ate` e `acao`; paginação `antes` e `antes_id`) | F06-07a |
 
 ## Matriz de permissões (proposta)
@@ -295,6 +313,7 @@ Pontos a fechar nas etapas, com proposta:
 - **Criação de dojo:** fechado na F06-04: só o administrador (Q5).
 - **Administrador:** fechado na F06-04: papel da plataforma (Q1).
 - **Professor em mais de um dojo:** fechado na F06-04: permitido; só o kendoca fica limitado a um dojo (Q7).
+- **Consentimentos e responsável:** na F06-07c1, os consentimentos ficaram por dojo e só do kendoca, porque só ele envia vídeo; os do menor, só pelo responsável. O responsável vê o perfil, os vínculos e os consentimentos do menor; ver as sessões, análises e metas do menor pelas rotas de sempre ficou para outra etapa (respostas de 2026-12-16).
 - **Transferência de dojo** com preservação de privacidade e histórico, "a validar" no PR-04 (F06-07).
 
 ## Riscos

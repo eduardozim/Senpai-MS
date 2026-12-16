@@ -11,7 +11,10 @@
      traz a URL de envio;
   2. `receber_video`: a URL recebe o arquivo, sem tocar no banco, e confere tamanho, tipo e SHA-256 enquanto grava;
   3. `concluir_video`: decifra o temporário, confere de novo e move para o lugar definitivo.
-- **Treino:** todo vídeo enviado aqui é `proprio`, com treino bloqueado. O consentimento entra na F06-07.
+- **Treino:** todo vídeo enviado aqui é `proprio`, com treino bloqueado.
+- **Consentimento** (F06-07c1, #118; T6): criar o vídeo exige o consentimento de serviço vigente do kendoca no dojo
+  (do menor, concedido pelo responsável) e a declaração, na versão vigente, de que os terceiros filmados autorizaram o
+  uso. O vídeo guarda os dois. Os keypoints ainda não exigem o consentimento: fica para decisão.
 - **Auditoria:** só IDs e ação; nunca hash, nome ou conteúdo.
 """
 
@@ -43,6 +46,9 @@ from senpai_backend.midia import poses
 from senpai_backend.midia.config import ConfigMidia
 from senpai_backend.midia.erros import ErroMidia
 from senpai_backend.models.dominio import PoseRef, SessaoAnalise, Video
+from senpai_backend.privacidade import termos
+from senpai_backend.privacidade.erros import ErroPrivacidade
+from senpai_backend.privacidade.servico import vigente as consentimento_vigente
 
 VALIDADE_ENVIO = timedelta(minutes=15)
 VALIDADE_LEITURA = timedelta(minutes=5)
@@ -186,8 +192,14 @@ class Midia:
         largura: int,
         altura: int,
         fps: Decimal,
+        declaracao_terceiros: str,
     ) -> Envio:
         sessao = self._sessao(self._abrir(dojo_id, KENDOCA), sessao_id)
+        if declaracao_terceiros != termos.vigente("terceiros", "titular").versao:
+            raise ErroPrivacidade("termo-desatualizado")
+        consentimento = consentimento_vigente(self._db, self._eu, dojo_id, "servico")
+        if consentimento is None:
+            raise ErroPrivacidade("consentimento-ausente")
         if tamanho > self._config.video_max_bytes:
             raise ErroMidia("objeto-grande")
         video = Video(
@@ -204,6 +216,8 @@ class Midia:
             origem="proprio",
             licenca="propria",
             bloqueado_treino=True,
+            consentimento_id=consentimento.id,
+            versao_declaracao_terceiros=declaracao_terceiros,
         )
         self._db.add(video)
         self._db.flush()

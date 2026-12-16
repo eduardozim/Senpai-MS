@@ -26,6 +26,7 @@ from senpai_backend import cli
 from senpai_backend.armazenamento.local import ArmazenamentoLocal, chave_temporaria, contexto_video
 from senpai_backend.midia import limpeza
 from senpai_backend.midia.config import ConfigMidia
+from senpai_backend.privacidade.termos import VERSAO
 
 pytestmark = pytest.mark.postgres
 
@@ -62,7 +63,16 @@ def _sessao(pessoa: Pessoa, dojo: str, tipo: str = "treino") -> str:
     return sessao
 
 
+def consentir(pessoa: Pessoa, dojo: str, finalidade: str = "servico") -> dict[str, Any]:
+    """Consentimento próprio na versão vigente (F06-07c1, #118): 201 se novo, 200 se já havia."""
+    r = pessoa.post(f"/dojos/{dojo}/consentimentos", {"finalidade": finalidade, "versao_termo": VERSAO})
+    assert r.status_code in (200, 201), r.text
+    corpo: dict[str, Any] = r.json()
+    return corpo
+
+
 def _declarar(pessoa: Pessoa, dojo: str, sessao: str, dados: bytes, tipo: str = "video/mp4", **extra: Any) -> Any:
+    consentir(pessoa, dojo)
     corpo = {
         "sha256": hashlib.sha256(dados).hexdigest(),
         "tamanho_bytes": len(dados),
@@ -70,6 +80,7 @@ def _declarar(pessoa: Pessoa, dojo: str, sessao: str, dados: bytes, tipo: str = 
         "largura": 640,
         "altura": 480,
         "fps": 29.97,
+        "declaracao_terceiros": VERSAO,
     } | extra
     r = pessoa.post(f"/dojos/{dojo}/sessoes/{sessao}/videos", corpo)
     assert r.status_code == 201, r.text
@@ -121,6 +132,9 @@ def test_fluxo_completo(cen: Midia, capsys: pytest.CaptureFixture[str]) -> None:
     envio = _declarar(k, dojo, sessao, dados)
     video = envio["video"]
     assert (video["situacao"], video["tamanho_bytes"], video["fps"]) == ("pendente", len(dados), 29.97)
+    # O vídeo guarda o consentimento de serviço e a versão da declaração sobre terceiros (F06-07c1, #118).
+    [consentimento] = k.get(f"/dojos/{dojo}/consentimentos").json()
+    assert (video["consentimento_id"], video["versao_declaracao_terceiros"]) == (consentimento["id"], VERSAO)
     assert envio["envio"]["metodo"] == "PUT" and envio["envio"]["url"].startswith(f"{V1}/objetos/")
 
     # Passo 2: envio em trechos, com o início do arquivo partido entre eles.
@@ -221,6 +235,7 @@ def test_permissoes(cen: Midia) -> None:
         "largura": 1,
         "altura": 1,
         "fps": 1,
+        "declaracao_terceiros": VERSAO,
     }
     esperado = {
         "professor A": (a.professor, "sem-permissao"),
@@ -329,7 +344,14 @@ def test_envio_recusado(cen: Midia) -> None:
 
     r = k.post(f"/dojos/{dojo}/sessoes/{sessao}/videos", {"sha256": "A" * 64, "tamanho_bytes": 1})
     assert r.status_code == 422 and _codigo(r) == "entrada-invalida"
-    grande = {"sha256": "a" * 64, "tamanho_bytes": 1_000_001, "tipo_midia": "video/mp4", "largura": 1, "altura": 1}
+    grande = {
+        "sha256": "a" * 64,
+        "tamanho_bytes": 1_000_001,
+        "tipo_midia": "video/mp4",
+        "largura": 1,
+        "altura": 1,
+        "declaracao_terceiros": VERSAO,
+    }
     assert _codigo(k.post(f"/dojos/{dojo}/sessoes/{sessao}/videos", grande | {"fps": 30})) == "objeto-grande"
     assert _codigo(k.post(f"/dojos/{dojo}/sessoes/{sessao}/videos", grande)) == "entrada-invalida"  # sem fps
     pequeno = grande | {"fps": 30, "tamanho_bytes": 10}

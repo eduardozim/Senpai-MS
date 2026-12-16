@@ -10,6 +10,8 @@
   (F06-02, #106). Não usa o banco.
 - `python -m senpai_backend admin conceder|revogar --email <e-mail>`: concede ou revoga o papel de administrador da
   plataforma (F06-04, #110; Q1). Usa a `SENPAI_DATABASE_URL` do dono.
+- `python -m senpai_backend admin data-nascimento --email <e-mail> --data AAAA-MM-DD`: corrige a data de nascimento
+  (F06-07c1, #118; T9), com a idade mínima de `SENPAI_IDADE_MINIMA`. Usa o dono.
 - `python -m senpai_backend banco senha-app`: liga o login do `senpai_app` com a senha de `SENPAI_APP_DB_PASSWORD`
   (F06-04; Q2). Manda ao servidor só o verificador SCRAM.
 - `python -m senpai_backend objetos limpar [--horas-temporarios N] [--horas-pendentes N]`: expira os vídeos com envio
@@ -44,6 +46,8 @@ from senpai_backend.api import contrato
 from senpai_backend.armazenamento.local import ArmazenamentoLocal
 from senpai_backend.db import DatabaseConfigError, create_db_engine, database_url, safe_url, server_version
 from senpai_backend.dojos import contexto, plataforma
+from senpai_backend.identidade import config as config_identidade
+from senpai_backend.identidade.erros import ConfigIdentidadeError
 from senpai_backend.legado import conferencia, exportacao, fontes, importador, origem, relatorio, rollback
 from senpai_backend.midia import config as config_midia
 from senpai_backend.midia import limpeza
@@ -69,9 +73,10 @@ def _parser() -> argparse.ArgumentParser:
     api = sub.add_parser("openapi", help="grava ou confere o contrato OpenAPI da API, sem banco")
     api.add_argument("--conferir", action="store_true", help="só confere; sai com 1 se o arquivo divergir do código")
     api.add_argument("--arquivo", type=Path, help="padrão: apps/backend/openapi.json, numa instalação editável")
-    adm = sub.add_parser("admin", help="concede ou revoga o papel de administrador da plataforma")
-    adm.add_argument("acao", choices=("conceder", "revogar"))
-    adm.add_argument("--email", required=True, help="e-mail de uma conta ativa")
+    adm = sub.add_parser("admin", help="papel de administrador da plataforma e correção da data de nascimento")
+    adm.add_argument("acao", choices=("conceder", "revogar", "data-nascimento"))
+    adm.add_argument("--email", required=True, help="e-mail da conta (ativa, para conceder e revogar)")
+    adm.add_argument("--data", type=date.fromisoformat, help="nova data de nascimento, AAAA-MM-DD (data-nascimento)")
     ban = sub.add_parser("banco", help="operações no banco com o usuário dono")
     ban.add_argument("acao", choices=("senha-app",), help="senha-app: liga o login do senpai_app")
     obj = sub.add_parser("objetos", help="manutenção do armazenamento de objetos (SENPAI_OBJETOS_DIR)")
@@ -107,6 +112,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _conferir(args.relatorio)
     if args.comando == "exportar-legado":
         return _exportar(args.destino, args.origem)
+    if args.comando == "admin" and args.acao == "data-nascimento":
+        return _data_nascimento(args.email, args.data)
     if args.comando == "admin":
         return _admin(args.acao, args.email)
     if args.comando == "banco":
@@ -288,6 +295,30 @@ def _admin(acao: str, email: str) -> int:
         "nao-era": "a conta não era administradora; nada mudou",
     }
     print(mensagens[resultado])
+    return 0
+
+
+def _data_nascimento(email: str, nascimento: date | None) -> int:
+    if nascimento is None:
+        print("erro de entrada: informe --data AAAA-MM-DD", file=sys.stderr)
+        return 2
+    try:
+        idade_minima = config_identidade.idade_minima(os.environ)
+    except ConfigIdentidadeError as exc:
+        print(f"erro de configuração: {exc}", file=sys.stderr)
+        return 2
+    engine = create_db_engine()
+    try:
+        resultado = plataforma.corrigir_nascimento(engine, email, nascimento, idade_minima, datetime.now(UTC))
+    except plataforma.PlataformaError as exc:
+        print(f"recusado: {exc}", file=sys.stderr)
+        return 1
+    except SQLAlchemyError as exc:
+        print(f"falhou: erro do banco ({type(exc).__name__})", file=sys.stderr)
+        return 1
+    finally:
+        engine.dispose()
+    print({"corrigida": "data de nascimento corrigida", "igual": "a data já era essa; nada mudou"}[resultado])
     return 0
 
 

@@ -517,3 +517,21 @@ Decisão T5 em [F06-backend-apis.md](F06-backend-apis.md). Rotas em `/api/v1/doj
    - O parecer não se altera: corrigir é escrever outro. Não há nota nem escala.
    - Revogado o compartilhamento, o professor deixa de criar e alterar metas e de escrever pareceres; o que já escreveu continua visível para o aluno.
    - O downgrade desta revisão (`alembic downgrade 3c5e8f0a7b21`) para se houver atividades, metas ou pareceres; apagá-los antes exige aprovação.
+
+### Consentimentos e responsável pelo menor (F06-07c1)
+
+Decisões T6, T7 e T9, com as respostas de 2026-12-16, em [F06-backend-apis.md](F06-backend-apis.md). Rotas em `/api/v1/termos`, `/api/v1/dojos/{id}/consentimentos` e `/api/v1/responsaveis`. Sem dependência nova. Os termos são **rascunho**, sem validação jurídica (N8).
+
+1. **Migração** (uma vez, com a `SENPAI_DATABASE_URL` do dono no ambiente do processo): `.venv-baseline\Scripts\python.exe -m alembic -c apps\backend\alembic.ini upgrade head`. A revisão para se já houver consentimentos. Depois, reconstruir a imagem e subir `api` e `worker` de novo.
+2. **Adulto:**
+   1. Leia a versão em `GET /termos` (sem sessão).
+   2. Antes do primeiro vídeo, o kendoca concede: `POST /dojos/{id}/consentimentos` com `{"finalidade": "servico", "versao_termo": ...}`. O de treino (`"treino"`) é separado e só fica registrado. Lista: `GET /dojos/{id}/consentimentos`. Revogar: `DELETE /dojos/{id}/consentimentos/{consentimento_id}`.
+   3. Ao declarar o vídeo, mande também `"declaracao_terceiros"` com a versão do termo `terceiros`.
+3. **Menor:**
+   1. O cadastro leva `"responsavel_email"`. Depois que o menor confirma o próprio e-mail, o responsável recebe o link (7 dias).
+   2. O responsável entra com uma conta adulta desse e-mail, com MFA, e faz `POST /responsaveis/confirmar` com `{"token": ...}`. Até lá, o login do menor responde `aguardando-responsavel` (e reenvia o link vencido).
+   3. O responsável vê `GET /responsaveis/menores` e `GET /responsaveis/menores/{menor_id}` (perfil, vínculos ativos e consentimentos), e concede ou revoga em `/responsaveis/menores/{menor_id}/dojos/{dojo_id}/consentimentos`. Revogar o de serviço suspende a conta do menor; conceder de novo a reativa.
+4. **Data de nascimento** (só a administração, com o usuário dono): `.venv-baseline\Scripts\python.exe -m senpai_backend admin data-nascimento --email <e-mail> --data AAAA-MM-DD`. A idade mínima vem de `SENPAI_IDADE_MINIMA` (padrão 18), a mesma da API.
+5. **Cuidados:**
+   - Os vídeos enviados antes da F06-07c1 ficam sem consentimento nem declaração (campos nulos). O envio de keypoints ainda não exige o consentimento.
+   - O downgrade desta revisão (`alembic downgrade 8b2d4f6e1a93`) para se houver consentimentos, pedidos de responsável, contas nas situações novas ou vídeos com a declaração; apagá-los antes exige aprovação.

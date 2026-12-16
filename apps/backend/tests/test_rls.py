@@ -174,6 +174,31 @@ def test_dojo_do_convite(base: Base) -> None:
         assert conn.execute(text("SELECT count(*) FROM app.convite")).scalar_one() == 0
 
 
+def test_dojos_do_menor(base: Base) -> None:
+    """Só o responsável confirmado, com o vínculo vigente, vê os dojos do menor (F06-07c1, #118; T7)."""
+    with base.dono.begin() as conn:
+        conn.execute(
+            text(
+                "INSERT INTO app.responsavel (menor_id, email, responsavel_id, confirmado_em) "
+                "VALUES (:m, 'u2@example.invalid', :r, now())"
+            ),
+            {"m": base.u1, "r": base.u2},
+        )
+    sql = text("SELECT app.dojos_do_menor(:m)")
+    with base.como(usuario=base.u2) as conn:
+        assert conn.execute(sql, {"m": base.u1}).scalars().all() == [base.a]
+        assert conn.execute(sql, {"m": base.u2}).scalars().all() == []
+        # A função não abre os vínculos: sem o dojo declarado, os do menor continuam invisíveis.
+        vinculos = text("SELECT count(*) FROM app.vinculo_dojo WHERE usuario_id = :m")
+        assert conn.execute(vinculos, {"m": base.u1}).scalar_one() == 0
+    with base.como(usuario=base.u1) as conn:
+        assert conn.execute(sql, {"m": base.u1}).scalars().all() == []
+    with base.dono.begin() as conn:
+        conn.execute(text("UPDATE app.responsavel SET encerrado_em = now()"))
+    with base.como(usuario=base.u2) as conn:
+        assert conn.execute(sql, {"m": base.u1}).scalars().all() == []
+
+
 def test_criar_dojo_so_com_o_id_declarado(base: Base) -> None:
     novo = uuid.uuid4()
     sql = "INSERT INTO app.dojo (id, nome, tipo, privado, somente_leitura) VALUES (:i, 'N', :t, true, :s)"
@@ -210,6 +235,9 @@ def test_criar_dojo_so_com_o_id_declarado(base: Base) -> None:
         "DELETE FROM app.meta",
         "UPDATE app.parecer SET texto = 'x'",
         "DELETE FROM app.parecer",
+        # F06-07c1 (#118): consentimento se revoga e o pedido de responsável se encerra; nenhum se apaga.
+        "DELETE FROM app.consentimento",
+        "DELETE FROM app.responsavel",
     ],
 )
 def test_senpai_app_nao_tem_essas_permissoes(base: Base, sql: str) -> None:

@@ -23,6 +23,7 @@ from senpai_backend.dojos.erros import ErroDojo
 from senpai_backend.ensino.erros import ErroEnsino
 from senpai_backend.identidade.erros import ErroIdentidade
 from senpai_backend.midia.erros import ErroMidia
+from senpai_backend.privacidade.erros import ErroPrivacidade
 
 MEDIA_TYPE = "application/problem+json"
 
@@ -41,7 +42,9 @@ TITULOS: dict[str, str] = {
     "email-invalido": "E-mail inválido",
     "senha-fraca": "Senha fora da política",
     "data-nascimento-invalida": "Data de nascimento inválida",
-    "menor-requer-responsavel": "Cadastro de menor exige o responsável",
+    "menor-requer-responsavel": "Cadastro de menor exige o e-mail do responsável",
+    "responsavel-invalido": "O e-mail do responsável precisa ser outro",
+    "aguardando-responsavel": "A conta espera a confirmação do responsável",
     "token-invalido": "Link inválido, usado ou expirado",
     "credenciais-invalidas": "E-mail ou senha incorretos",
     "email-nao-confirmado": "E-mail ainda não confirmado",
@@ -92,6 +95,14 @@ TITULOS: dict[str, str] = {
     "atividade-cancelada": "A atividade já foi cancelada",
     "meta-encerrada": "A meta já foi concluída ou cancelada",
     "ligacao-invalida": "A sessão ou análise indicada não é do aluno, ou foram indicadas as duas",
+    # Privacidade (F06-07c1, #118): os status estão em senpai_backend.privacidade.erros.
+    "termo-desatualizado": "A versão do termo não é a vigente",
+    "consentimento-do-responsavel": "Consentimentos do menor só pelo responsável",
+    "consentimento-ausente": "Falta o consentimento de serviço vigente neste dojo",
+    "consentimento-encerrado": "O consentimento já foi revogado",
+    "consentimento-conflito": "Outro pedido concedeu a mesma finalidade ao mesmo tempo; tente de novo",
+    "responsavel-menor": "O responsável precisa ser maior de idade",
+    "responsavel-outro-email": "O pedido de responsável é para outro e-mail",
 }
 
 _POR_STATUS = {404: "nao-encontrado", 405: "metodo-nao-permitido"}
@@ -194,6 +205,11 @@ async def _ensino(request: Request, exc: Exception) -> JSONResponse:
     return resposta(exc.status, exc.codigo, _request_id(request))
 
 
+async def _privacidade(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, ErroPrivacidade)
+    return resposta(exc.status, exc.codigo, _request_id(request))
+
+
 async def _http(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, StarletteHTTPException)
     codigo = _POR_STATUS.get(exc.status_code, "erro-http")
@@ -215,5 +231,6 @@ def registrar(app: FastAPI) -> None:
     app.add_exception_handler(ErroAnalise, _analise)
     app.add_exception_handler(ErroCompartilhamento, _compartilhamento)
     app.add_exception_handler(ErroEnsino, _ensino)
+    app.add_exception_handler(ErroPrivacidade, _privacidade)
     app.add_exception_handler(StarletteHTTPException, _http)
     app.add_exception_handler(RequestValidationError, _validacao)

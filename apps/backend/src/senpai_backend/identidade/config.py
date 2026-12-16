@@ -37,6 +37,7 @@ class ConfigIdentidade:
     pre_sessao: timedelta = timedelta(minutes=5)
     validade_confirmacao: timedelta = timedelta(hours=24)
     validade_recuperacao: timedelta = timedelta(minutes=30)
+    validade_responsavel: timedelta = timedelta(days=7)  # link enviado ao responsável pelo menor (F06-07c1, T7)
 
 
 def _inteiro(source: Mapping[str, str], nome: str, padrao: int, minimo: int, maximo: int) -> int:
@@ -52,6 +53,11 @@ def _inteiro(source: Mapping[str, str], nome: str, padrao: int, minimo: int, max
     return valor
 
 
+def idade_minima(source: Mapping[str, str]) -> int:
+    """Também usada pela linha de comando, que corrige a data de nascimento (F06-07c1, #118; T9)."""
+    return _inteiro(source, IDADE_ENV, IDADE_PADRAO, 1, 120)
+
+
 def carregar(source: Mapping[str, str]) -> ConfigIdentidade | None:
     chave = source.get(CHAVE_ENV, "").strip()
     pasta = source.get(EMAIL_DIR_ENV, "").strip()
@@ -64,7 +70,7 @@ def carregar(source: Mapping[str, str]) -> ConfigIdentidade | None:
         chaves=Chaves.de_base64(chave),
         email_dir=Path(pasta),
         app_url=app_url,
-        idade_minima=_inteiro(source, IDADE_ENV, IDADE_PADRAO, 1, 120),
+        idade_minima=idade_minima(source),
         inatividade=timedelta(minutes=_inteiro(source, INATIVIDADE_ENV, INATIVIDADE_PADRAO_MIN, 1, 24 * 60)),
         duracao_maxima=timedelta(hours=_inteiro(source, MAXIMA_ENV, MAXIMA_PADRAO_H, 1, 24 * 30)),
     )

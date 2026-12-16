@@ -7,6 +7,10 @@
   desconhecido e senha errada, gastando o mesmo tempo.
 - **Auditoria:** cada evento vira uma linha em `app.auditoria`, só com o ID do usuário; nunca e-mail, IP, senha,
   token ou código.
+- **Menor de idade** (F06-07c1, #118; T7): o cadastro exige o e-mail do responsável. Depois que o menor confirma o
+  próprio e-mail, a conta fica `pendente_responsavel` e o responsável recebe o link de confirmação; até ele confirmar,
+  o login responde `aguardando-responsavel` (e reenvia o link vencido). Quando o menor atinge a idade mínima, o
+  vínculo com o responsável termina no login seguinte.
 """
 
 from __future__ import annotations
@@ -32,9 +36,11 @@ from senpai_backend.models.identidade import (
     CodigoRecuperacao,
     Credencial,
     LimiteTentativa,
+    Responsavel,
     SessaoUsuario,
     TokenUsoUnico,
 )
+from senpai_backend.privacidade import tutela
 
 EMAIL_MAXIMO = 254
 _EMAIL = re.compile(r"[^@\s]+@[^@\s]+\.[^@\s]+")
@@ -179,14 +185,25 @@ class Identidade:
 
     # --- Cadastro e confirmação ------------------------------------------------------------------------------
 
-    def cadastrar(self, email: str, nome: str, senha: str, nascimento: date, ip: str) -> None:
-        """Sempre termina igual, com ou sem conta. Menor de idade é recusado sem gravar nada (P7)."""
+    def cadastrar(
+        self, email: str, nome: str, senha: str, nascimento: date, ip: str, responsavel_email: str | None = None
+    ) -> None:
+        """Sempre termina igual, com ou sem conta.
+
+        Menor de idade sem o e-mail do responsável é recusado sem gravar nada (P7). Com ele, a conta nova guarda o
+        pedido ao responsável (T7); para adultos, o campo é ignorado.
+        """
         hoje = self._agora().date()
         if nascimento > hoje or idade(nascimento, hoje) > 130:
             raise ErroIdentidade("data-nascimento-invalida")
+        responsavel: str | None = None
         if idade(nascimento, hoje) < self._config.idade_minima:
-            raise ErroIdentidade("menor-requer-responsavel")
+            if responsavel_email is None:
+                raise ErroIdentidade("menor-requer-responsavel")
+            responsavel = normalizar_email(responsavel_email)
         email = normalizar_email(email)
+        if responsavel == email:
+            raise ErroIdentidade("responsavel-invalido")
         senha = senhas.validar(senha, email)
 
         chave_ip = self._chave_ip("ip-email", ip)
@@ -201,6 +218,8 @@ class Identidade:
             self._db.add(usuario)
             self._db.flush()
             self._db.add(Credencial(usuario_id=usuario.id, senha_hash=hash_))
+            if responsavel is not None:
+                self._db.add(Responsavel(menor_id=usuario.id, email=responsavel))
             self._auditar("cadastro", usuario.id)
             self._enviar_confirmacao(usuario)
         elif existente.email_confirmado_em is None:
@@ -230,8 +249,29 @@ class Identidade:
             usuario.email_confirmado_em = self._agora()
             usuario.atualizado_em = self._agora()
             if usuario.situacao == "pendente_email":
-                usuario.situacao = "ativa"
+                pedido = tutela.vigente(self._db, usuario.id)
+                if pedido is None:
+                    usuario.situacao = "ativa"
+                else:
+                    usuario.situacao = "pendente_responsavel"
+                    self._convidar_responsavel(pedido)
             self._auditar("email_confirmado", usuario.id)
+
+    def _convidar_responsavel(self, pedido: Responsavel) -> None:
+        """Gera o token do pedido (só o SHA-256 fica no banco) e o envia ao e-mail que o menor indicou."""
+        token, resumo = tokens.novo()
+        pedido.token_sha256 = resumo
+        pedido.expira_em = self._agora() + self._config.validade_responsavel
+        self._auditar("responsavel_convidado", pedido.menor_id)
+        self._enviar(
+            pedido.email,
+            "SenpAI: pedido para você ser o responsável por uma conta",
+            "Uma pessoa menor de idade criou uma conta no SenpAI e indicou este e-mail como o do responsável legal.\n"
+            "Para confirmar, entre no SenpAI com uma conta adulta deste e-mail, com a verificação em duas etapas, e "
+            "abra o link abaixo (válido por 7 dias, uso único):\n\n"
+            f"{self._config.app_url}/responsavel/confirmar?token={token}\n\n"
+            "Os termos de uso ainda são rascunho. Se você não reconhece este pedido, ignore esta mensagem.\n",
+        )
 
     # --- Login e MFA -----------------------------------------------------------------------------------------
 
@@ -257,10 +297,20 @@ class Identidade:
             self._db.commit()
             raise ErroIdentidade("credenciais-invalidas")
 
-        if usuario.situacao == "suspensa":
+        agora = self._agora()
+        if idade(usuario.data_nascimento, agora.date()) >= self._config.idade_minima:
+            tutela.encerrar(self._db, usuario, agora, usuario.id)
+        if usuario.situacao in ("suspensa", "suspensa_responsavel"):
             raise ErroIdentidade("conta-suspensa")
         if usuario.email_confirmado_em is None:
             raise ErroIdentidade("email-nao-confirmado")
+        if usuario.situacao == "pendente_responsavel":
+            pedido = tutela.vigente(self._db, usuario.id)
+            assert pedido is not None and pedido.expira_em is not None
+            if pedido.expira_em <= agora:
+                self._convidar_responsavel(pedido)
+            self._db.commit()
+            raise ErroIdentidade("aguardando-responsavel")
         if senhas.precisa_rehash(credencial.senha_hash):  # pragma: no cover - só quando o perfil do argon2 mudar
             credencial.senha_hash = senhas.gerar_hash(senha)
         sessao = self._abrir_sessao(usuario.id, "pendente_mfa")
