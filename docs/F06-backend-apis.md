@@ -1,5 +1,6 @@
 # Fase 06: backend e APIs
 
+- **Situação:** **aceita** pelo responsável em 2026-12-16 ([relatório de aceite](F06-relatorio-aceite.md), seção 12)
 - **Issue:** #103, com as etapas em issues próprias (F06-01: #104)
 - **Requisitos:** PR-01, PR-04, PR-05, PR-06 e PR-07
 - **Gate:** AC-04, AC-05 e AC-10:
@@ -55,7 +56,7 @@
 | F06-05 | Armazenamento de objetos e URLs temporárias; vídeos e keypoints | incorporada (#112, PR #113); decisões R1 a R9 abaixo |
 | F06-06 | Fila, tarefas e WebSocket; sessões, análises (regras no servidor), eventos e histórico | incorporada (#114, PR #115); decisões S1 a S10 abaixo; a revisão de eventos passou para a F06-07 |
 | F06-07 | Metas, atividades e feedback; consentimento, menores, compartilhamento revogável, exportação e exclusão; revisão de eventos e acesso de professor e gestor às análises | aprovada em 3 partes (decisões T0 a T11 abaixo): F06-07a, compartilhamento, revisão e auditoria, incorporada (#116, PR #119); F06-07b, ensino, incorporada (#117, PR #120); F06-07c, privacidade (#118): F06-07c1 incorporada (PR #121), F06-07c2 incorporada (PR #122) |
-| F06-08 | Segurança (dependências e código), testes de autorização em massa, carga básica, relatório de aceite | aprovada em 3 partes (decisões U1 a U10 abaixo): F06-08a, segurança, incorporada (#124, PR #125); F06-08b, administração e autorização em massa, incorporada (#126, PR #127); F06-08c, carga e relatório de aceite, em revisão (#128); decisões W1 a W8 abaixo |
+| F06-08 | Segurança (dependências e código), testes de autorização em massa, carga básica, relatório de aceite | aprovada em 3 partes (decisões U1 a U10 abaixo): F06-08a, segurança, incorporada (#124, PR #125); F06-08b, administração e autorização em massa, incorporada (#126, PR #127); F06-08c, carga e relatório de aceite, incorporada (#128, PR #129); decisões W1 a W8 abaixo |
 
 Cada etapa tem proposta, aprovação e PR próprios. O isolamento entre dojos (F06-04) é testado antes de qualquer endpoint com dados de dojo.
 
@@ -332,7 +333,7 @@ Recomendações da F06-08c, aprovadas em 2026-12-16:
 | W7 | Este relatório de aceite ([F06-relatorio-aceite.md](F06-relatorio-aceite.md)) e o [ADR 0010](adr/0010-backend-e-apis.md); o checklist do ROADMAP só é marcado com o aceite do responsável |
 | W8 | Testes da estatística da ferramenta em `tools/carga/tests`, no job `tools/model` do CI; a carga não roda no CI |
 
-**Feito na F06-08c (#128):**
+**Feito na F06-08c (#128, PR #129):**
 
 - Ferramenta [tools/carga](../tools/carga/README.md), com os 4 cenários, o `docker stats` e o resumo em JSON e Markdown.
 - Linha de base medida e registrada na seção 3.4 do [relatório de aceite](F06-relatorio-aceite.md).

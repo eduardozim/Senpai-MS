@@ -63,7 +63,7 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | F05-05 | [#96](https://github.com/eduardozim/Senpai-MS/issues/96) | Rollback por lote, backup e restauração e exportações iniciais | tipo:melhoria, dados, fase:F04+ | closed |
 | F05-CT | [#98](https://github.com/eduardozim/Senpai-MS/issues/98) | Nome do contêiner do banco: senpai_db | tipo:melhoria, infra, fase:F04+ | closed |
 | F05-06 | [#100](https://github.com/eduardozim/Senpai-MS/issues/100) | Relatório de aceite, ADR 0009 e aceite da F05 | tipo:melhoria, dados, fase:F04+ | closed |
-| F06 | [#103](https://github.com/eduardozim/Senpai-MS/issues/103) | Backend e APIs | tipo:melhoria, seguranca, fase:F04+ | open |
+| F06 | [#103](https://github.com/eduardozim/Senpai-MS/issues/103) | Backend e APIs | tipo:melhoria, seguranca, fase:F04+ | closed |
 | F06-01 | [#104](https://github.com/eduardozim/Senpai-MS/issues/104) | Plano, decisões, mapa de endpoints e matriz de permissões | tipo:decisao, seguranca, fase:F04+ | closed |
 | F06-02 | [#106](https://github.com/eduardozim/Senpai-MS/issues/106) | Esqueleto da API | tipo:melhoria, seguranca, fase:F04+ | closed |
 | F06-03 | [#108](https://github.com/eduardozim/Senpai-MS/issues/108) | Identidade | tipo:melhoria, seguranca, fase:F04+ | closed |
@@ -75,4 +75,4 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | F06-07c | [#118](https://github.com/eduardozim/Senpai-MS/issues/118) | Privacidade: consentimentos, menores, exportação e exclusão | tipo:melhoria, seguranca, dados, fase:F04+ | closed |
 | F06-08a | [#124](https://github.com/eduardozim/Senpai-MS/issues/124) | Segurança: análise de dependências e de código, revisão manual, senhas vazadas, limite de convites e Swagger | tipo:melhoria, seguranca, fase:F04+ | closed |
 | F06-08b | [#126](https://github.com/eduardozim/Senpai-MS/issues/126) | Administração, menor sem responsável e teste de autorização em massa | tipo:melhoria, seguranca, fase:F04+ | closed |
-| F06-08c | [#128](https://github.com/eduardozim/Senpai-MS/issues/128) | Carga básica e relatório de aceite da F06 | tipo:melhoria, fase:F04+ | open |
+| F06-08c | [#128](https://github.com/eduardozim/Senpai-MS/issues/128) | Carga básica e relatório de aceite da F06 | tipo:melhoria, fase:F04+ | closed |

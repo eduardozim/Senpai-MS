@@ -1,10 +1,10 @@
 # ADR 0010: backend e APIs da F06
 
-- **Situação:** proposta para o aceite da F06. As decisões foram aprovadas pelo responsável de 2026-12-14 a 2026-12-16, etapa a etapa.
+- **Situação:** aceita (decisões aprovadas pelo responsável de 2026-12-14 a 2026-12-16, etapa a etapa)
 - **Data:** 2026-12-16
 - **Decisão de:** responsável pelo produto.
 - **Issue:** #128 (F06-08c), dentro da #103 (F06).
-- **Fase:** F06, aguardando o aceite ([relatório de aceite](../F06-relatorio-aceite.md)).
+- **Fase:** F06 aceita pelo responsável em 2026-12-16 ([relatório de aceite](../F06-relatorio-aceite.md), seção 12).
 
 ## Contexto
 

@@ -22,7 +22,7 @@ Fase / escopo aprovado / alterações autorizadas / evidências / cobertura / te
 - [x] F03 Motor de IA desacoplado e regras preservadas.
 - [x] F04 WebGPU/CUDA e equivalência testados.
 - [x] F05 Migração JSON idempotente e rollback demonstrado.
-- [ ] F06 Backend e autorização testados.
+- [x] F06 Backend e autorização testados.
 - [ ] F07 Frontend e fluxos completos de Lutas/Treinos.
 - [ ] F08 Fontes de vídeo, tracking e fusão multicâmera.
 - [ ] F09 Laboratório, datasets e publicação controlada.
@@ -41,9 +41,9 @@ _Esta seção não faz parte do kit._
 O texto do checklist reproduz o kit. As marcações são do responsável, em 2026-12-14 (decisão M3, #100):
 - **F00:** concluída (inventário, achados e issues #1 a #23).
 - **F01:** **não marcada:** a baseline dos testes do legado está feita, mas falta medir com o YOLO26 em vídeo de Kendo autorizado (#24).
-- **F02, F04 e F05:** aceitas (relatórios de aceite).
+- **F02, F04, F05 e F06:** aceitas (relatórios de aceite).
 - **F03:** aceite **condicional** ([ADR 0004](adr/0004-aceite-condicional-f03-e-tolerancias.md)).
-- **F06 em diante:** cada fase só é marcada depois do aceite do responsável.
+- **F07 em diante:** cada fase só é marcada depois do aceite do responsável.
 
 A situação de cada item fica nos documentos abaixo:
 - registro de progresso: [PROGRESSO.md](PROGRESSO.md);
