@@ -69,3 +69,10 @@ Os detalhes de cada etapa, com as decisões, o que foi feito e o que ficou pende
 - A identidade e a cifra são código de segurança próprio, com revisão manual registrada (F06-08a) e achados pendentes (S1 a S7).
 - A perda da `SENPAI_CHAVE_SEGREDOS` torna ilegíveis vídeos, keypoints, exportações e segredos de MFA. A chave entra no backup, separada do backup dos objetos, e a rotação fica para a F12.
 - A linha de base mostrou que a configuração atual do pool de conexões não aguenta 50 conexões simultâneas (achado C1 do relatório de aceite, com proposta própria). A capacidade real e as metas ficam para a F11.
+
+## Adendo (2026-12-16, #131): correção do achado C1
+
+Decisões X1 a X6, aprovadas pelo responsável depois do aceite da F06 ([F06-backend-apis.md](../F06-backend-apis.md)):
+- **Sessão:** a sessão completa é lida sem lock. O último uso é gravado no máximo a cada 60 s, sem esperar outra requisição, e uma revogação vale a partir da requisição seguinte. A pré-sessão do MFA mantém o lock.
+- **Limite de admissão:** no máximo `SENPAI_API_CONEXOES_DB` requisições (padrão 20) usam o banco ao mesmo tempo, com pool do mesmo tamanho e espera assíncrona. Depois de 10 s, a resposta é 503 `servidor-ocupado`, com `Retry-After`. Um pool esgotado também responde 503.
+- **Consequência:** a API não trava mais sob carga. Acima da capacidade, ela fica lenta e depois responde 503, que o cliente pode repetir. Uma rota nova com lock longo de linha volta a serializar as requisições, e por isso precisa de revisão.

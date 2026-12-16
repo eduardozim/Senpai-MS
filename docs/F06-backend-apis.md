@@ -341,6 +341,50 @@ Recomendações da F06-08c, aprovadas em 2026-12-16:
 
 **Pendente:** o achado C1: com 50 conexões, o pool de conexões do SQLAlchemy esgota e a API responde 500 depois de 30 s. A correção pede proposta própria (U10).
 
+### Correção do achado C1 (#131): decisões do responsável (2026-12-16, depois do aceite da F06)
+
+**Causa** (inferida do código; a carga depois da correção e o teste de regressão são coerentes com ela):
+- O `autenticar` lia a sessão com `FOR UPDATE` e segurava o lock até o commit, no fim da requisição.
+- As requisições da mesma conta esperavam o lock ocupando uma conexão e uma thread do Starlette. Quem tinha o lock não conseguia thread para a etapa seguinte, e nada andava até o pool desistir.
+- Mesmo sem o lock, o travamento voltaria com cerca de 55 requisições, porque a sessão do banco fica com a conexão entre as etapas do threadpool.
+
+| # | Decisão |
+| --- | --- |
+| X1 | A sessão completa é lida sem `FOR UPDATE`, no HTTP e no WebSocket. A pré-sessão do MFA mantém o lock: ele protege o contador de tentativas e a troca pela sessão completa |
+| X2 | O `ultimo_uso_em` só é gravado se tiver mais de 60 s, por um `UPDATE` condicional com `SKIP LOCKED`, que nunca espera. A inatividade conta com até 60 s de folga |
+| X3 | Uma revogação, suspensão ou exclusão gravada durante uma requisição já autenticada vale a partir da requisição seguinte |
+| X4 | Limite de admissão: no máximo `SENPAI_API_CONEXOES_DB` requisições (padrão 20, de 2 a 80) usam o banco ao mesmo tempo, com espera assíncrona; as consultas do WebSocket entram no mesmo limite. O pool da API tem exatamente esse tamanho, sem conexões extras. Depois de 10 s de espera, 503 `servidor-ocupado` com `Retry-After: 1`. O `/health` fica de fora; o trabalhador não muda |
+| X5 | Se o pool ainda assim esgotar (10 s), 503 `servidor-ocupado`, e não 500 `erro-interno` |
+| X6 | Testes automatizados e nova execução da carga, com os níveis 1, 10, 50 e 100 |
+
+**Feito (#131):**
+
+- `identidade/servico.py` (X1 a X3); `api/admissao.py`, `api/app.py`, `api/config.py`, `db.py` e `api/rotas/ws.py` (X4); `api/erros.py` (X5). Código de erro novo no contrato: `servidor-ocupado`.
+- Variável `SENPAI_API_CONEXOES_DB` no `.env.example` e no Compose.
+- **Testes:**
+  - a sessão completa não trava a linha;
+  - o registro de uso não espera;
+  - a pré-sessão continua travando;
+  - limite de admissão e 503;
+  - WebSocket sem vaga;
+  - pool da API;
+  - regressão pelo uvicorn: 60 requisições simultâneas da mesma sessão, com pool de 20. Sem o middleware de admissão, esse teste falha.
+- **Carga** (2026-12-16, das 15:51 às 16:09, Compose local, parâmetros da W4; resultados em `D:\Projetos\Senpai-MS\test-runs\carga_c1_20261216_155113\`):
+
+| Conexões | req/s | p50 (ms) | p95 (ms) | Falhas | Antes da correção |
+| --- | --- | --- | --- | --- | --- |
+| 1 | 28,8 a 29,4 | 33,7 a 34,8 | 47,3 a 48,5 | 0 | 26,4 a 28,5 req/s; 1 falha |
+| 10 | 73,1 a 73,9 | 133,4 a 134,7 | 175,2 a 176,2 | 0 | 66,2 a 69,5 req/s; p95 de cerca de 295 ms |
+| 50 | 77,6 a 78,7 | 628,6 a 641,5 | 770,7 a 787,1 | 0 | 6,5 a 29,4 req/s; 118 respostas 500 |
+| 100 | 70,5 a 78,0 | 1.285,7 a 1.316,1 | 1.440,6 a 2.142,4 | 0 | não medido |
+
+  - Nenhuma resposta 500 nem 503 em nenhum cenário. Os logs da API só têm status 200, 201 e 202.
+  - Com 50 e 100 conexões, a API fica limitada pela CPU (cerca de 135% de p50, um processo), e a latência cresce com a fila.
+  - Com 100 conexões, a primeira repetição teve p99 de 5,0 s e máximo de 10,4 s; as outras duas, máximo abaixo de 3,5 s.
+  - Login: p50 de 73 ms, 0 falhas. Fila: 40 de 40 concluídas. WebSocket: 10 de 10 e 50 de 50 vivas no fim.
+  - Os logs foram conferidos contra os 118 segredos da execução: 0 encontrados. O arquivo de segredos foi apagado.
+  - A execução criou mais 7 contas `demo-f0608c-*` (21 no total); nada foi apagado. O legado continua com 6.255 registros.
+
 ## Papéis
 
 | Papel | Quem é | Observação |

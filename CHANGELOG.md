@@ -34,6 +34,7 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Corrigido
 
+- **API travando com muitas requisições simultâneas (achado C1, #131):** a sessão completa deixa de travar a linha da sessão durante a requisição (X1). O último uso é gravado no máximo a cada 60 s, sem esperar (X2), e uma revogação vale a partir da requisição seguinte (X3). No máximo `SENPAI_API_CONEXOES_DB` requisições (padrão 20) usam o banco ao mesmo tempo, com pool do mesmo tamanho; as outras esperam sem ocupar thread e, depois de 10 s, recebem 503 `servidor-ocupado` com `Retry-After` (X4). Um pool esgotado também responde 503, e não 500 (X5). Variável nova no `.env.example` e no Compose. Sem dependência nova nem migração.
 - **Perda do dispositivo WebGPU durante a inferência (F04-04, #73):** a inferência em andamento falha com o motivo, e o motor passa para a CPU no quadro seguinte. Antes, ela podia nunca terminar, e a CPU não processava nenhum quadro.
 
 ### Adicionado

@@ -15,6 +15,11 @@
   com as sessões encerradas, e a tarefa de exclusão só fica disponível ao trabalhador depois do prazo (7 dias). O link
   enviado por e-mail cancela e devolve a conta à situação anterior. O responsável pede pelo menor com a própria senha e
   o próprio MFA; o link vai para ele. Quem é o único gestor ativo de um dojo não pede (P2).
+- **Autenticação sem lock** (#131; X1 a X3): a sessão completa é lida sem `FOR UPDATE`, e o `ultimo_uso_em` só é
+  gravado se tiver mais de `INTERVALO_USO`, por um `UPDATE` que pula a linha travada por outra requisição. Assim,
+  requisições da mesma sessão não esperam umas pelas outras. A inatividade conta com até `INTERVALO_USO` de folga, e
+  uma revogação gravada durante uma requisição já autenticada vale a partir da seguinte. A pré-sessão do MFA continua
+  com lock: ele protege o contador de tentativas e a troca pela sessão completa.
 """
 
 from __future__ import annotations
@@ -30,6 +35,7 @@ from typing import Literal
 from sqlalchemy import case, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.orm import Session
+from sqlalchemy.orm.attributes import set_committed_value
 
 from senpai_backend import auditoria
 from senpai_backend.dojos import contexto
@@ -57,6 +63,9 @@ LIMITE_CONTA = 5
 LIMITE_IP_LOGIN = 20
 LIMITE_IP_EMAIL = 10
 LIMITE_MFA_PRE_SESSAO = 5
+
+# Registro de uso da sessão completa (#131, X2).
+INTERVALO_USO = timedelta(seconds=60)
 
 
 @dataclass(frozen=True)
@@ -414,9 +423,11 @@ class Identidade:
     def autenticar(self, token: str | None, estados: tuple[str, ...] = ("ativa",)) -> Autenticacao:
         if not token:
             raise ErroIdentidade("nao-autenticado")
-        sessao = self._db.scalars(
-            select(SessaoUsuario).where(SessaoUsuario.token_sha256 == tokens.resumo(token)).with_for_update()
-        ).one_or_none()
+        consulta = select(SessaoUsuario).where(SessaoUsuario.token_sha256 == tokens.resumo(token))
+        travar = "pendente_mfa" in estados
+        if travar:
+            consulta = consulta.with_for_update()
+        sessao = self._db.scalars(consulta).one_or_none()
         if sessao is None or sessao.revogada_em is not None or sessao.estado not in estados:
             raise ErroIdentidade("nao-autenticado")
         agora = self._agora()
@@ -426,8 +437,29 @@ class Identidade:
         usuario = self._db.get_one(Usuario, sessao.usuario_id)
         if usuario.situacao != "ativa":
             raise ErroIdentidade("conta-suspensa")
-        sessao.ultimo_uso_em = agora
+        if travar:
+            sessao.ultimo_uso_em = agora
+        elif agora - sessao.ultimo_uso_em >= INTERVALO_USO:
+            self._registrar_uso(sessao, agora)
         return Autenticacao(usuario, sessao)
+
+    def _registrar_uso(self, sessao: SessaoUsuario, agora: datetime) -> None:
+        """Grava o uso sem esperar: se outra requisição trava a linha, ela já está registrando (X2)."""
+        livre = (
+            select(SessaoUsuario.id)
+            .where(SessaoUsuario.id == sessao.id, SessaoUsuario.ultimo_uso_em <= agora - INTERVALO_USO)
+            .with_for_update(skip_locked=True)
+            .scalar_subquery()
+        )
+        gravada = self._db.execute(
+            update(SessaoUsuario)
+            .where(SessaoUsuario.id == livre)
+            .values(ultimo_uso_em=agora)
+            .returning(SessaoUsuario.id)
+            .execution_options(synchronize_session=False)
+        ).first()
+        if gravada is not None:
+            set_committed_value(sessao, "ultimo_uso_em", agora)
 
     def sessoes(self, auth: Autenticacao) -> list[SessaoUsuario]:
         agora = self._agora()

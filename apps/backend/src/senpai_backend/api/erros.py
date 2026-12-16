@@ -4,6 +4,8 @@
   seguido dele.
 - **Sem valores enviados:** os erros de validação dizem só o local e o tipo, nunca o valor nem a mensagem do Pydantic.
 - **500 genérico:** a resposta não descreve a falha; o log guarda só o tipo da exceção (`logs.py`).
+- **Servidor ocupado** (#131, decisão X5): sem vaga no limite de admissão, ou se o pool do banco esgotar mesmo
+  assim, 503 `servidor-ocupado` com `Retry-After`, no lugar do 500.
 """
 
 from __future__ import annotations
@@ -15,6 +17,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
+from sqlalchemy.exc import TimeoutError as PoolEsgotado
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from senpai_backend.administracao.erros import ErroAdministracao
@@ -33,6 +36,7 @@ TITULOS: dict[str, str] = {
     "metodo-nao-permitido": "Método não permitido",
     "entrada-invalida": "Entrada inválida",
     "erro-interno": "Erro interno",
+    "servidor-ocupado": "Servidor ocupado; tente de novo",
     "banco-nao-configurado": "Banco de dados não configurado",
     "banco-indisponivel": "Banco de dados indisponível",
     "esquema-desatualizado": "Esquema do banco fora da revisão esperada",
@@ -233,6 +237,11 @@ async def _http(request: Request, exc: Exception) -> JSONResponse:
     return resposta(exc.status_code, codigo, _request_id(request), headers=exc.headers)
 
 
+async def _ocupado(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, PoolEsgotado)
+    return resposta(503, "servidor-ocupado", _request_id(request), headers={"Retry-After": "1"})
+
+
 async def _validacao(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, RequestValidationError)
     erros = [ErroCampo(local=[str(parte) for parte in e["loc"]], tipo=str(e["type"])) for e in exc.errors()]
@@ -252,3 +261,4 @@ def registrar(app: FastAPI) -> None:
     app.add_exception_handler(ErroAdministracao, _administracao)
     app.add_exception_handler(StarletteHTTPException, _http)
     app.add_exception_handler(RequestValidationError, _validacao)
+    app.add_exception_handler(PoolEsgotado, _ocupado)

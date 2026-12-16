@@ -22,12 +22,16 @@ import pytest
 from conftest import como_app
 from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
+from sqlalchemy.exc import OperationalError
+from sqlalchemy.orm import Session
 
 from senpai_backend.api.app import create_app
 from senpai_backend.api.config import Configuracao
 from senpai_backend.api.dependencias import COOKIE
+from senpai_backend.identidade import tokens
 from senpai_backend.identidade.chaves import Chaves
 from senpai_backend.identidade.config import ConfigIdentidade
+from senpai_backend.identidade.servico import Identidade
 
 pytestmark = pytest.mark.postgres
 
@@ -569,3 +573,114 @@ def test_data_nascimento_no_limite(amb: Ambiente) -> None:
     dezoito = date(hoje.year - 18, hoje.month, hoje.day if (hoje.month, hoje.day) != (2, 29) else 28)
     amb.cadastrar(nascimento=dezoito.isoformat())
     assert amb.sql("SELECT count(*) FROM app.usuario") == [(1,)]
+
+
+# --- Concorrência (#131, X1 a X3) --------------------------------------------------------------------------------
+
+
+def _servico(amb: Ambiente, db: Session) -> Identidade:
+    estado = amb.client.app.state  # type: ignore[attr-defined]
+    return Identidade(db, estado.config.identidade, estado.email, amb.relogio)
+
+
+def _token(amb: Ambiente) -> str:
+    token = amb.client.cookies.get(COOKIE)
+    assert token is not None
+    return token
+
+
+def _alterar_com_espera_curta(amb: Ambiente, token: str) -> None:
+    """Altera a linha da sessão noutra transação, desistindo em 1 s se ela estiver travada."""
+    with amb.engine.begin() as conn:
+        conn.execute(text("SET LOCAL lock_timeout = '1s'"))
+        conn.execute(
+            text("UPDATE app.sessao_usuario SET estado = estado WHERE token_sha256 = :t"), {"t": tokens.resumo(token)}
+        )
+
+
+def _uso(amb: Ambiente, token: str) -> object:
+    return amb.sql("SELECT ultimo_uso_em FROM app.sessao_usuario WHERE token_sha256 = :t", t=tokens.resumo(token))[0][0]
+
+
+def test_sessao_completa_nao_trava_a_linha(amb: Ambiente) -> None:
+    amb.conta_completa()
+    token = _token(amb)
+    with Session(amb.engine) as db:
+        _servico(amb, db).autenticar(token)
+        _alterar_com_espera_curta(amb, token)  # sem lock: não espera a transação aberta acima
+    antes = _uso(amb, token)
+    amb.relogio.avancar(seconds=59)
+    assert amb.client.get("/api/v1/me").status_code == 200
+    assert _uso(amb, token) == antes  # menos de 60 s: o uso não é gravado
+
+
+def test_registro_de_uso_nao_espera(amb: Ambiente) -> None:
+    amb.conta_completa()
+    token = _token(amb)
+    amb.relogio.avancar(seconds=60)
+    with Session(amb.engine) as primeira, Session(amb.engine) as segunda:
+        assert _servico(amb, primeira).autenticar(token).sessao.ultimo_uso_em == amb.relogio.agora
+        # A primeira trava a linha ao gravar o uso; a segunda pula a gravação, sem esperar.
+        segunda.execute(text("SET LOCAL lock_timeout = '1s'"))
+        assert _servico(amb, segunda).autenticar(token).sessao.ultimo_uso_em < amb.relogio.agora
+        segunda.commit()
+        primeira.commit()
+    assert _uso(amb, token) == amb.relogio.agora
+
+
+def test_pre_sessao_continua_travando(amb: Ambiente) -> None:
+    amb.cadastrar()
+    amb.confirmar()
+    assert amb.login() == "configurar_mfa"
+    token = _token(amb)
+    with Session(amb.engine) as db:
+        _servico(amb, db).autenticar(token, ("pendente_mfa",))
+        with pytest.raises(OperationalError, match="lock"):
+            _alterar_com_espera_curta(amb, token)
+
+
+def test_requisicoes_simultaneas_da_mesma_sessao(amb: Ambiente) -> None:
+    """Regressão do C1, pelo uvicorn: 60 requisições da mesma sessão, mais que o pool (20), sem travar.
+
+    Antes da #131, cada requisição segurava o lock da sessão e uma conexão enquanto esperava uma thread, e a API
+    parava até o pool desistir. O relógio avança 60 s antes, para todas tentarem gravar o uso ao mesmo tempo."""
+    import asyncio
+    import socket
+    import threading
+    import time
+
+    import uvicorn
+
+    amb.conta_completa()
+    token = _token(amb)
+    amb.relogio.avancar(seconds=60)
+    app = amb.client.app
+    with socket.socket() as livre:
+        livre.bind(("127.0.0.1", 0))
+        porta = livre.getsockname()[1]
+    servidor = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=porta, log_level="warning"))
+    linha = threading.Thread(target=servidor.run, daemon=True)
+    linha.start()
+
+    async def disparar() -> list[int]:
+        limites = httpx.Limits(max_connections=60)
+        async with httpx.AsyncClient(base_url=f"http://127.0.0.1:{porta}", limits=limites, timeout=60) as http:
+            respostas = await asyncio.gather(
+                *(http.get("/api/v1/me", headers={"Cookie": f"{COOKIE}={token}"}) for _ in range(60))
+            )
+        return [r.status_code for r in respostas]
+
+    try:
+        for _ in range(100):
+            if servidor.started:
+                break
+            time.sleep(0.05)
+        inicio = time.perf_counter()
+        status = asyncio.run(disparar())
+        duracao = time.perf_counter() - inicio
+    finally:
+        servidor.should_exit = True
+        linha.join(timeout=10)
+    assert status == [200] * 60
+    assert duracao < 10
+    assert _uso(amb, token) == amb.relogio.agora

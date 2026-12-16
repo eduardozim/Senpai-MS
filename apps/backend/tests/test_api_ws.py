@@ -8,6 +8,8 @@ from __future__ import annotations
 
 import time
 import uuid
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 from typing import Any
 
 import pytest
@@ -18,6 +20,7 @@ from test_api_analises import _tarefa, _trabalhador
 from test_api_dojos import V1, Pessoa
 from test_api_midia import Midia, _acoes
 
+from senpai_backend.api.admissao import ServidorOcupado
 from senpai_backend.api.rotas import ws
 
 pytestmark = pytest.mark.postgres
@@ -119,6 +122,36 @@ def test_assinatura_alheia_e_cancelada(cen: Midia, monkeypatch: pytest.MonkeyPat
         time.sleep(0.2)
         conexao.send_text("x")
         assert conexao.receive_json()["codigo"] == "mensagem-invalida"
+
+
+class _Vagas:
+    """Admissão de teste: `livres` vagas e, depois, servidor ocupado (#131, X4)."""
+
+    def __init__(self, livres: int) -> None:
+        self.livres = livres
+
+    @asynccontextmanager
+    async def vaga(self) -> AsyncIterator[None]:
+        if self.livres <= 0:
+            raise ServidorOcupado
+        self.livres -= 1
+        yield
+
+
+def test_servidor_ocupado(cen: Midia, monkeypatch: pytest.MonkeyPatch) -> None:
+    k, dojo, app = cen.a.kendoca, cen.a.id, cen.mundo.app
+    _, _, tarefa = _tarefa(cen)
+    vagas = _Vagas(0)
+    monkeypatch.setattr(app.state, "admissao", vagas)
+    assert _fechado(k.client) == ws.INDISPONIVEL  # sem vaga na entrada
+
+    # Com vaga só para a entrada, a consulta da assinatura fica para depois, e a conexão continua.
+    vagas.livres = 1
+    with k.client.websocket_connect(WS) as conexao:
+        conexao.send_json(_assinar(dojo, tarefa))
+        time.sleep(0.2)
+        conexao.send_text("x")
+        assert conexao.receive_json() == {"tipo": "erro", "codigo": "mensagem-invalida"}
 
 
 def test_sessao_revogada(cen: Midia) -> None:

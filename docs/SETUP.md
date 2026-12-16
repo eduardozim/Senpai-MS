@@ -233,7 +233,7 @@ O modelo é o `.env.example`, na raiz, e as regras estão no ADR 0007.
   - `SENPAI_DATABASE_URL`: lida pelo backend, pela API e pelo Alembic, no ambiente do processo; só `postgresql+psycopg://`. No Compose, a da API é montada a partir da senha;
   - `SENPAI_APP_DB_PASSWORD` (F06-04, #110): senha do `senpai_app`, o usuário de banco da API; lida pelo Compose e pelo comando `banco senha-app` (seção 14);
   - `SENPAI_API_PORT` (F06-02, #106): porta da API no `127.0.0.1`, lida pelo Compose; padrão 8000;
-  - identidade (F06-03, #108): `SENPAI_CHAVE_SEGREDOS`, `SENPAI_EMAIL_DIR`, `SENPAI_API_ORIGENS`, `SENPAI_APP_URL`, `SENPAI_IDADE_MINIMA`, `SENPAI_SESSAO_INATIVIDADE_MIN` e `SENPAI_SESSAO_MAXIMA_H` (seção 14); desde a F06-08a (#124), `SENPAI_SENHAS_VAZADAS`, `SENPAI_CONVITES_PENDENTES_MAX`, `SENPAI_CONVITES_POR_HORA` e `SENPAI_API_DOCS`;
+  - identidade (F06-03, #108): `SENPAI_CHAVE_SEGREDOS`, `SENPAI_EMAIL_DIR`, `SENPAI_API_ORIGENS`, `SENPAI_APP_URL`, `SENPAI_IDADE_MINIMA`, `SENPAI_SESSAO_INATIVIDADE_MIN` e `SENPAI_SESSAO_MAXIMA_H` (seção 14); desde a F06-08a (#124), `SENPAI_SENHAS_VAZADAS`, `SENPAI_CONVITES_PENDENTES_MAX`, `SENPAI_CONVITES_POR_HORA` e `SENPAI_API_DOCS`; desde a #131, `SENPAI_API_CONEXOES_DB`;
   - vídeos e keypoints (F06-05, #112): `SENPAI_OBJETOS_DIR`, `SENPAI_POSE_PESOS_SHA256`, `SENPAI_VIDEO_MAX_BYTES` e `SENPAI_POSE_MAX_BYTES` (seção 14);
   - `SENPAI_BUILD_CA_FILE` (#106): opcional, só no build das imagens; caminho no Ubuntu de um PEM com a CA do antivírus (seção 7);
   - `SENPAI_REQUIRE_POSTGRES=1`: só no CI, faz os testes `postgres` falharem em vez de se pular.
@@ -379,6 +379,7 @@ FastAPI no uvicorn (F06-02, #106; decisões O1 a O4 em [F06-backend-apis.md](F06
    - `GET /api/v1/health`: 200 com `{"status": "ok"}` enquanto o processo está de pé; não usa o banco;
    - `GET /api/v1/ready`: 200 com `{"status": "pronto"}` se o banco responde e está na revisão mais nova do Alembic. Senão, 503 com `codigo` `banco-nao-configurado`, `banco-indisponivel` ou `esquema-desatualizado`. Desde a F06-04, também `banco-usuario-dono`, se a API estiver conectada como superusuário, com `BYPASSRLS` ou como dona das tabelas: o RLS não valeria. Desde a F06-05, também `armazenamento-indisponivel`, se a pasta dos objetos estiver configurada e não aceitar gravação.
 4. **Documentação:** `/api/v1/openapi.json`. O Swagger UI em `/api/v1/docs` só liga com `SENPAI_API_DOCS=1` (F06-08a, #124; U5), porque baixa o JavaScript de um CDN: use só em desenvolvimento.
+   - **Concorrência (#131):** no máximo `SENPAI_API_CONEXOES_DB` requisições (padrão 20, de 2 a 80) usam o banco ao mesmo tempo, e o pool de conexões da API tem esse tamanho. As outras esperam, sem ocupar thread; depois de 10 s, recebem 503 `servidor-ocupado` com `Retry-After: 1`. O `/api/v1/health` fica fora do limite. Some esse número às conexões do trabalhador e das ferramentas para não passar do `max_connections` do PostgreSQL (100 no Compose).
 5. **Contrato versionado:** `apps/backend/openapi.json`. Depois de mudar uma rota ou um modelo:
    ```
    .venv-baseline\Scripts\python.exe -m senpai_backend openapi            # grava
