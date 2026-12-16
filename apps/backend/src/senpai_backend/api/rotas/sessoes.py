@@ -20,7 +20,7 @@ from senpai_backend.api.dependencias import ServicoMidia, conferir_origem, corpo
 from senpai_backend.api.erros import documentar
 from senpai_backend.midia.erros import ErroMidia
 from senpai_backend.midia.servico import UrlTemporaria
-from senpai_backend.models.dominio import PoseRef, SessaoAnalise, Video
+from senpai_backend.models.dominio import TERM_VERSION_MAX, PoseRef, SessaoAnalise, Video
 
 router = APIRouter(prefix=f"{PREFIXO}/dojos", tags=["sessoes"], dependencies=[Depends(conferir_origem)])
 
@@ -70,6 +70,9 @@ class VideoSaida(BaseModel):
     largura: int
     altura: int
     fps: float
+    # Consentimento de serviço e versão da declaração sobre terceiros (F06-07c1, #118); nulos antes da F06-07c1.
+    consentimento_id: uuid.UUID | None
+    versao_declaracao_terceiros: str | None
     criado_em: datetime
     enviado_em: datetime | None
     descartado_em: datetime | None
@@ -97,6 +100,8 @@ class NovoVideo(BaseModel):
     largura: int = Field(gt=0, le=16384)
     altura: int = Field(gt=0, le=16384)
     fps: Decimal = Field(gt=0, le=1000, max_digits=12, decimal_places=6)
+    # Versão vigente da declaração `terceiros` (GET /api/v1/termos): as outras pessoas filmadas autorizaram o uso.
+    declaracao_terceiros: str = Field(min_length=1, max_length=TERM_VERSION_MAX)
 
 
 class UrlSaida(BaseModel):
@@ -128,6 +133,8 @@ def video_saida(video: Video) -> VideoSaida:
         largura=video.largura,
         altura=video.altura,
         fps=float(video.fps),
+        consentimento_id=video.consentimento_id,
+        versao_declaracao_terceiros=video.versao_declaracao_terceiros,
         criado_em=video.criado_em,
         enviado_em=video.enviado_em,
         descartado_em=video.descartado_em,
@@ -177,8 +184,13 @@ def ver_sessao(dojo_id: uuid.UUID, sessao_id: uuid.UUID, servico: ServicoMidia) 
 @router.post(
     "/{dojo_id}/sessoes/{sessao_id}/videos",
     status_code=201,
-    summary="Declara um vídeo e devolve a URL de envio (PUT, 15 minutos). Depois, conclua o envio",
-    responses=erros_midia(documentar(413, "objeto-grande"), documentar(422, "entrada-invalida")),
+    summary="Declara um vídeo e devolve a URL de envio (PUT, 15 minutos); exige o consentimento de serviço vigente",
+    responses=erros_midia(
+        documentar(403, "sem-permissao", "consentimento-ausente", "conta-suspensa", "origem-recusada"),
+        documentar(409, "termo-desatualizado"),
+        documentar(413, "objeto-grande"),
+        documentar(422, "entrada-invalida"),
+    ),
 )
 def criar_video(dojo_id: uuid.UUID, sessao_id: uuid.UUID, dados: NovoVideo, servico: ServicoMidia) -> VideoEnvio:
     envio = servico.criar_video(
@@ -190,6 +202,7 @@ def criar_video(dojo_id: uuid.UUID, sessao_id: uuid.UUID, dados: NovoVideo, serv
         largura=dados.largura,
         altura=dados.altura,
         fps=dados.fps,
+        declaracao_terceiros=dados.declaracao_terceiros,
     )
     return VideoEnvio(video=video_saida(envio.video), envio=url_saida(envio.url))
 

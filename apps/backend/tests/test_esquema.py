@@ -57,6 +57,7 @@ IDENTITY_TABLES = {
     "token_uso_unico",
     "limite_tentativa",
     "administrador_plataforma",  # F06-04, #110: papel da plataforma, não de um dojo
+    "responsavel",  # F06-07c1, #118: responsável pelo menor, da conta
 }
 APP_TABLES |= IDENTITY_TABLES
 LEGADO_TABLES = {
@@ -455,8 +456,8 @@ def test_references_and_consent_checks(conn: Connection) -> None:
     _rejects(conn, sql, "uq_features_ref_video_id_key_digest", d=dojo, v=video, env="feature-envelope.v1", h=H2)
     user = _usuario(conn)
     sql = (
-        "INSERT INTO app.consentimento (dojo_id, titular_id, finalidade, concedido_em, revogado_em) "
-        "VALUES (:d, :u, :f, '2026-12-14T10:00:00-03:00', :r)"
+        "INSERT INTO app.consentimento (dojo_id, titular_id, finalidade, versao_termo, concedido_em, revogado_em) "
+        "VALUES (:d, :u, :f, 'v1', '2026-12-14T10:00:00-03:00', :r)"
     )
     _rejects(conn, sql, "ck_consentimento_finalidade", d=dojo, u=user, f="marketing", r=None)
     _rejects(conn, sql, "ck_consentimento_periodo", d=dojo, u=user, f="treino", r="2026-12-13T10:00:00-03:00")
@@ -545,6 +546,43 @@ def test_teaching_checks(conn: Connection) -> None:
     novo = _one(conn, parecer + " RETURNING id", **(base | {"a": analise}))
     # O parecer não aceita UPDATE: corrigir é escrever outro.
     _rejects(conn, "UPDATE app.parecer SET texto = 'x' WHERE id = :i", "app.parecer não aceita UPDATE", i=novo)
+
+
+def test_consent_and_guardian_checks(conn: Connection) -> None:
+    """Versão do termo, um vigente por finalidade e o pedido de responsável (F06-07c1, #118; T6 e T7)."""
+    dojo, menor, adulto = _dojo(conn), _usuario(conn), _usuario(conn, "adulto@example.invalid")
+    sql = (
+        "INSERT INTO app.consentimento (dojo_id, titular_id, finalidade, versao_termo, responsavel_id, concedido_em, "
+        "revogado_em) VALUES (:d, :u, 'servico', :v, :r, now(), :x)"
+    )
+    ok = {"d": dojo, "u": menor, "v": "v1", "r": adulto, "x": None}
+    _rejects(conn, sql, "ck_consentimento_versao_termo", **(ok | {"v": ""}))
+    _rejects(conn, sql, "ck_consentimento_versao_termo", **(ok | {"v": "x" * 41}))
+    _rejects(conn, sql, "ck_consentimento_responsavel", **(ok | {"r": menor}))
+    conn.execute(text(sql), ok)
+    _rejects(conn, sql, "uq_consentimento_vigente", **ok)
+    conn.execute(text(sql), ok | {"x": "2099-01-01"})  # revogado: não conta
+
+    estados = "UPDATE app.usuario SET situacao = :s WHERE id = :u"
+    _rejects(conn, estados, "ck_usuario_situacao", s="pendente", u=menor)
+    for situacao in ("pendente_responsavel", "suspensa_responsavel"):
+        conn.execute(text(estados), {"s": situacao, "u": menor})
+
+    pedido = (
+        "INSERT INTO app.responsavel (menor_id, email, token_sha256, expira_em, responsavel_id, confirmado_em, "
+        "encerrado_em) VALUES (:m, :e, :t, :x, :r, :c, :f)"
+    )
+    base = {"m": menor, "e": "resp@example.invalid", "t": H1, "x": "2099-01-01", "r": None, "c": None, "f": None}
+    _rejects(conn, pedido, "ck_responsavel_email_minusculo", **(base | {"e": "Resp@example.invalid"}))
+    _rejects(conn, pedido, "ck_responsavel_token_sha256_hex", **(base | {"t": "ABC"}))
+    _rejects(conn, pedido, "ck_responsavel_token_completo", **(base | {"x": None}))
+    _rejects(conn, pedido, "ck_responsavel_confirmacao_completa", **(base | {"r": adulto}))
+    _rejects(conn, pedido, "ck_responsavel_outra_conta", **(base | {"r": menor, "c": "2026-12-16"}))
+    _rejects(conn, pedido, "ck_responsavel_periodo", **(base | {"f": "2000-01-01"}))
+    conn.execute(text(pedido), base)
+    _rejects(conn, pedido, "uq_responsavel_vigente", **(base | {"t": H2}))
+    _rejects(conn, pedido, "uq_responsavel_token_sha256", **(base | {"f": "2099-01-01"}))
+    conn.execute(text(pedido), base | {"t": None, "x": None, "f": "2099-01-01"})  # encerrado: não conta
 
 
 def test_share_checks(conn: Connection) -> None:

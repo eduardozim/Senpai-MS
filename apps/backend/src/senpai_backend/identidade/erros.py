@@ -8,6 +8,8 @@ STATUS: dict[str, int] = {
     "senha-fraca": 422,
     "data-nascimento-invalida": 422,
     "menor-requer-responsavel": 403,
+    "responsavel-invalido": 422,
+    "aguardando-responsavel": 403,
     "token-invalido": 400,
     "credenciais-invalidas": 401,
     "email-nao-confirmado": 403,

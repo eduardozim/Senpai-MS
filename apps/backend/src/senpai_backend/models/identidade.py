@@ -6,6 +6,8 @@
   existe no cookie ou no e-mail.
 - **Limites:** `limite_tentativa` conta falhas por conta e por IP; o IP entra só como HMAC.
 - **Administrador da plataforma** (F06-04, #110): `administrador_plataforma`, fora dos vínculos de dojo.
+- **Responsável pelo menor** (F06-07c1, #118; T7): `responsavel` liga a conta do menor à de um adulto, confirmada pelo
+  link enviado ao e-mail que o menor indicou. Guarda só o SHA-256 do token.
 """
 
 from __future__ import annotations
@@ -13,7 +15,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import BigInteger, DateTime, ForeignKey, Integer, LargeBinary, Text, Uuid, text
+from sqlalchemy import BigInteger, CheckConstraint, DateTime, ForeignKey, Index, Integer, LargeBinary, Text, Uuid, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from senpai_backend.models.base import SCHEMA_APP, Base, created_at, one_of, sha256_check, uuid_pk
@@ -106,3 +108,37 @@ class AdministradorPlataforma(Base):
 
     usuario_id: Mapped[uuid.UUID] = _usuario_fk(primary_key=True)
     concedido_em: Mapped[datetime] = created_at()
+
+
+class Responsavel(Base):
+    """Pedido e vínculo de responsável legal de um menor (F06-07c1, #118; T7).
+
+    O menor indica o e-mail no cadastro. Quando ele confirma o próprio e-mail, o pedido ganha um token, enviado ao
+    responsável; a confirmação exige uma conta adulta, com MFA, desse e-mail. O vínculo termina (`encerrado_em`)
+    quando o menor atinge a idade mínima.
+    """
+
+    __tablename__ = "responsavel"
+    __table_args__ = (
+        sha256_check("token_sha256"),
+        CheckConstraint("email = lower(email)", name="email_minusculo"),
+        CheckConstraint("(token_sha256 IS NULL) = (expira_em IS NULL)", name="token_completo"),
+        CheckConstraint("(confirmado_em IS NULL) = (responsavel_id IS NULL)", name="confirmacao_completa"),
+        CheckConstraint("responsavel_id IS NULL OR responsavel_id <> menor_id", name="outra_conta"),
+        CheckConstraint("encerrado_em IS NULL OR encerrado_em >= criado_em", name="periodo"),
+        # Um pedido ou vínculo vigente por menor.
+        Index("uq_responsavel_vigente", "menor_id", unique=True, postgresql_where=text("encerrado_em IS NULL")),
+        _APP,
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    menor_id: Mapped[uuid.UUID] = _usuario_fk()
+    email: Mapped[str] = mapped_column(Text, nullable=False)
+    token_sha256: Mapped[str | None] = mapped_column(Text, unique=True)
+    expira_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    responsavel_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey(f"{SCHEMA_APP}.usuario.id"), index=True
+    )
+    confirmado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    encerrado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    criado_em: Mapped[datetime] = created_at()

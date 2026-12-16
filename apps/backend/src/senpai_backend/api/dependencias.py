@@ -34,6 +34,7 @@ from senpai_backend.dojos.servico import Dojos
 from senpai_backend.ensino.servico import Ensino
 from senpai_backend.identidade.servico import Autenticacao, Identidade, SessaoEmitida
 from senpai_backend.midia.servico import Midia
+from senpai_backend.privacidade.servico import Privacidade
 
 COOKIE = "senpai_sessao"
 _METODOS_SEGUROS = frozenset({"GET", "HEAD", "OPTIONS"})
@@ -135,6 +136,15 @@ def ensino(request: Request, servico_dojos: ServicoDojos, db: SessaoDb) -> Ensin
 
 
 ServicoEnsino = Annotated[Ensino, Depends(ensino)]
+
+
+def privacidade(request: Request, servico_dojos: ServicoDojos, db: SessaoDb) -> Privacidade:
+    config = request.app.state.config.identidade
+    assert config is not None  # `autenticado` já exigiu a identidade
+    return Privacidade(db, servico_dojos, config.idade_minima, request.app.state.relogio)
+
+
+ServicoPrivacidade = Annotated[Privacidade, Depends(privacidade)]
 
 
 def corpo_em_trechos(request: Request) -> Iterator[bytes]:

@@ -17,6 +17,8 @@ Subir localmente: `uvicorn senpai_backend.api.app:create_app --factory --no-acce
 - **Análises** (F06-06, #114): rotas `/api/v1/dojos/{id}/sessoes` (listagem), `.../analises`, `.../tarefas` e
   `.../historico`, e o WebSocket `/api/v1/ws`. A análise roda no trabalhador (`python -m senpai_backend
   trabalhador`), não na API.
+- **Privacidade** (F06-07c1, #118): rotas `/api/v1/termos`, `/api/v1/dojos/{id}/consentimentos` e
+  `/api/v1/responsaveis`.
 """
 
 from __future__ import annotations
@@ -46,6 +48,7 @@ from senpai_backend.api.rotas import (
     ensino,
     objetos,
     perfil,
+    privacidade,
     sessoes,
     sistema,
     videos,
@@ -147,6 +150,7 @@ def create_app(config: Configuracao | None = None, relogio: Callable[[], datetim
     app.include_router(analises.router)
     app.include_router(compartilhamentos.router)
     app.include_router(ensino.router)
+    app.include_router(privacidade.router)
     app.include_router(ws.router)
     app.openapi = lambda: _openapi(app)  # type: ignore[method-assign]
     return app

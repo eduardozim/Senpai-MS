@@ -2,6 +2,10 @@
 
 Fluxo: cadastro → confirmação do e-mail → login (pré-sessão) → MFA (configurar e ativar na primeira vez; verificar
 nas seguintes) → sessão completa. O cadastro e a recuperação respondem 202 com ou sem conta.
+
+Menor de idade (F06-07c1, #118; T7): o cadastro exige `responsavel_email`. Depois da confirmação do e-mail, o
+responsável recebe o link (`POST /api/v1/responsaveis/confirmar`); até ele confirmar, o login responde
+`aguardando-responsavel`.
 """
 
 from __future__ import annotations
@@ -50,6 +54,9 @@ class Cadastro(BaseModel):
     nome: Nome
     senha: str = Field(max_length=256)
     data_nascimento: date
+    responsavel_email: str | None = Field(
+        default=None, max_length=320, description="Exigido de menores de idade; ignorado para adultos"
+    )
 
 
 class TokenEntrada(BaseModel):
@@ -117,13 +124,17 @@ def _agora(request: Request) -> datetime:
     status_code=202,
     summary="Cria a conta e envia a confirmação por e-mail",
     responses=_erros(
-        documentar(422, "email-invalido", "senha-fraca", "data-nascimento-invalida", "entrada-invalida"),
+        documentar(
+            422, "email-invalido", "senha-fraca", "data-nascimento-invalida", "responsavel-invalido", "entrada-invalida"
+        ),
         documentar(403, "menor-requer-responsavel", "origem-recusada"),
         documentar(429, "muitas-tentativas"),
     ),
 )
 def cadastro(dados: Cadastro, request: Request, identidade: Servico) -> Aceito:
-    identidade.cadastrar(dados.email, dados.nome, dados.senha, dados.data_nascimento, ip(request))
+    identidade.cadastrar(
+        dados.email, dados.nome, dados.senha, dados.data_nascimento, ip(request), dados.responsavel_email
+    )
     return Aceito(status="verifique-o-email")
 
 
@@ -142,7 +153,7 @@ def confirmar_email(dados: TokenEntrada, identidade: Servico) -> Confirmado:
     summary="Confere e-mail e senha e abre a pré-sessão do MFA",
     responses=_erros(
         documentar(401, "credenciais-invalidas"),
-        documentar(403, "email-nao-confirmado", "conta-suspensa", "origem-recusada"),
+        documentar(403, "email-nao-confirmado", "conta-suspensa", "aguardando-responsavel", "origem-recusada"),
         documentar(429, "muitas-tentativas"),
     ),
 )

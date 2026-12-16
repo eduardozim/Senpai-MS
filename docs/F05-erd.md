@@ -47,6 +47,7 @@ erDiagram
     USUARIO ||--o{ PARECER : "aluno e autor"
     SESSAO_ANALISE |o--o{ PARECER : "sobre a sessão"
     ANALISE |o--o{ PARECER : "sobre a análise"
+    USUARIO ||--o{ RESPONSAVEL : "menor e responsável (F06-07c1)"
 
     DOJO {
         uuid id PK
@@ -62,7 +63,7 @@ erDiagram
         text nome
         text graduacao
         date data_nascimento "F06-03"
-        text situacao "pendente_email | ativa | suspensa (F06-03)"
+        text situacao "pendente_email | pendente_responsavel | ativa | suspensa | suspensa_responsavel (F06-03, F06-07c1)"
         timestamptz email_confirmado_em "F06-03"
         timestamptz criado_em
         timestamptz atualizado_em "F06-03"
@@ -96,7 +97,8 @@ erDiagram
         text origem "proprio | internet | legado"
         text licenca
         bool bloqueado_treino "internet: sempre true (ADR 0003)"
-        uuid consentimento_id FK
+        uuid consentimento_id FK "de serviço, no envio (F06-07c1)"
+        text versao_declaracao_terceiros "F06-07c1"
         text storage_ref "só com o vídeo disponível (ADR 0003; F06-05)"
         timestamptz enviado_em "F06-05"
         timestamptz descartado_em
@@ -210,6 +212,7 @@ erDiagram
         uuid titular_id FK
         text finalidade "servico | treino (separados, PR-05)"
         uuid responsavel_id FK "menor de idade"
+        text versao_termo "F06-07c1"
         timestamptz concedido_em
         timestamptz revogado_em
     }
@@ -363,6 +366,33 @@ Revisão `8b2d4f6e1a93` (#117; decisão T5 em [F06-backend-apis.md](F06-backend-
 - **Meta:** CHECKs de situação, título, descrição, autor (o professor não é o aluno) e encerramento (só a meta aberta fica sem `encerrada_em`).
 - **Parecer:** CHECKs de tipo, texto, autor e ligação (`num_nonnulls(sessao_id, analise_id) <= 1`). O trigger `recusa_update_parecer` recusa `UPDATE`.
 - **Permissões:** RLS por dojo nas três; o `senpai_app` lê e grava, altera só `atividade` e `meta`, e não apaga. RLS em 18 tabelas no total (`dojo` e 17 com `dojo_id`).
+
+## 1g. Consentimentos e responsável (F06-07c1)
+
+Revisão `5e7a9c1d3f40` (#118; decisões T6, T7 e T9 em [F06-backend-apis.md](F06-backend-apis.md)).
+
+- **Usuário:** `situacao` ganha `pendente_responsavel` (menor esperando a confirmação do responsável) e `suspensa_responsavel` (o responsável revogou o consentimento de serviço).
+- **Consentimento:** `versao_termo` obrigatória (1 a 40 caracteres); CHECK de que o responsável não é o titular; índice único parcial `uq_consentimento_vigente`: um só vigente por titular, dojo e finalidade.
+- **Vídeo:** `versao_declaracao_terceiros`, nula nos vídeos de antes da F06-07c1; `consentimento_id` passa a ser preenchido no envio.
+- **Responsável:** tabela da conta, sem `dojo_id` e sem RLS, como as da identidade: `menor_id`, `email` (em minúsculas), `token_sha256` e `expira_em` (os dois ou nenhum), `responsavel_id` e `confirmado_em` (os dois ou nenhum), `encerrado_em`, `criado_em`. Índice único parcial `uq_responsavel_vigente`: um pedido ou vínculo vigente por menor. O `senpai_app` lê, grava e altera; não apaga.
+- **Função `app.dojos_do_menor(menor)`:** SECURITY DEFINER; devolve os dojos com vínculo ativo do menor só a quem é o responsável confirmado e vigente dele. A API declara cada dojo antes de ler vínculos e consentimentos.
+
+```mermaid
+erDiagram
+    USUARIO ||--o{ RESPONSAVEL : "menor"
+    USUARIO |o--o{ RESPONSAVEL : "responsável"
+    RESPONSAVEL {
+        uuid id PK
+        uuid menor_id FK
+        text email "indicado pelo menor"
+        text token_sha256 "só o SHA-256"
+        timestamptz expira_em
+        uuid responsavel_id FK
+        timestamptz confirmado_em
+        timestamptz encerrado_em
+        timestamptz criado_em
+    }
+```
 
 ## 2. Importação do legado
 

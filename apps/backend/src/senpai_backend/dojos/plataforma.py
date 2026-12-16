@@ -2,6 +2,9 @@
 
 - **Administrador** (Q1): nenhuma rota da API concede o papel. A concessão e a revogação ficam na auditoria, sem
   e-mail.
+- **Data de nascimento** (F06-07c1, #118; T9): só a administração corrige, por aqui. A correção não transforma um
+  adulto em menor (o menor entra pelo cadastro, com o responsável); se o menor passa a ser adulto, a tutela termina.
+  Fica na auditoria, sem a data.
 - **Senha do `senpai_app`** (Q2): vem de `SENPAI_APP_DB_PASSWORD`. O comando manda ao servidor só o verificador
   SCRAM-SHA-256, calculado no cliente pela libpq; a senha não aparece no SQL, em logs nem na saída.
 """
@@ -10,6 +13,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
+from datetime import date, datetime
 from typing import Any, Literal, cast
 
 import psycopg
@@ -19,9 +23,10 @@ from sqlalchemy.orm import Session
 
 from senpai_backend import auditoria
 from senpai_backend.identidade.erros import ErroIdentidade
-from senpai_backend.identidade.servico import normalizar_email
+from senpai_backend.identidade.servico import idade, normalizar_email
 from senpai_backend.models.dominio import Usuario
 from senpai_backend.models.identidade import AdministradorPlataforma
+from senpai_backend.privacidade import tutela
 
 PAPEL_APP = "senpai_app"
 SENHA_APP_ENV = "SENPAI_APP_DB_PASSWORD"
@@ -29,6 +34,7 @@ SENHA_APP_ENV = "SENPAI_APP_DB_PASSWORD"
 _SENHA_APP = re.compile(r"[A-Za-z0-9_-]{24,256}")
 
 Resultado = Literal["concedido", "ja-era", "revogado", "nao-era"]
+Correcao = Literal["corrigida", "igual"]
 
 
 class PlataformaError(Exception):
@@ -73,6 +79,31 @@ def revogar_administrador(engine: Engine, email: str) -> Resultado:
         db.flush()
         _auditar(db, "plataforma.administrador_revogado", usuario)
     return "revogado"
+
+
+def corrigir_nascimento(engine: Engine, email: str, nascimento: date, idade_minima: int, agora: datetime) -> Correcao:
+    hoje = agora.date()
+    if nascimento > hoje or idade(nascimento, hoje) > 130:
+        raise PlataformaError("data de nascimento inválida")
+    with Session(engine) as db, db.begin():
+        try:
+            normal = normalizar_email(email)
+        except ErroIdentidade:
+            raise PlataformaError("e-mail inválido") from None
+        usuario = db.scalars(select(Usuario).where(Usuario.email == normal).with_for_update()).one_or_none()
+        if usuario is None:
+            raise PlataformaError("conta não encontrada")
+        if usuario.data_nascimento == nascimento:
+            return "igual"
+        era_menor = idade(usuario.data_nascimento, hoje) < idade_minima
+        if not era_menor and idade(nascimento, hoje) < idade_minima:
+            raise PlataformaError("a nova data torna a conta de menor de idade; o menor entra pelo cadastro, com o responsável")
+        usuario.data_nascimento = nascimento
+        usuario.atualizado_em = agora
+        if idade(nascimento, hoje) >= idade_minima:
+            tutela.encerrar(db, usuario, agora, None)
+        _auditar(db, "plataforma.data_nascimento_corrigida", usuario)
+    return "corrigida"
 
 
 def senha_app(source: Mapping[str, str]) -> str:

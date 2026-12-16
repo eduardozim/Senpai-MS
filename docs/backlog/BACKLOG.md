@@ -71,5 +71,5 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | F06-05 | [#112](https://github.com/eduardozim/Senpai-MS/issues/112) | Armazenamento de objetos, vídeos e keypoints | tipo:melhoria, seguranca, fase:F04+ | closed |
 | F06-06 | [#114](https://github.com/eduardozim/Senpai-MS/issues/114) | Fila, tarefas, WebSocket e análises | tipo:melhoria, seguranca, fase:F04+ | closed |
 | F06-07a | [#116](https://github.com/eduardozim/Senpai-MS/issues/116) | Compartilhamento, acesso de professor e gestor, revisão de eventos e auditoria do dojo | tipo:melhoria, seguranca, fase:F04+ | closed |
-| F06-07b | [#117](https://github.com/eduardozim/Senpai-MS/issues/117) | Ensino: atividades, metas e pareceres do professor | tipo:melhoria, seguranca, fase:F04+ | open |
+| F06-07b | [#117](https://github.com/eduardozim/Senpai-MS/issues/117) | Ensino: atividades, metas e pareceres do professor | tipo:melhoria, seguranca, fase:F04+ | closed |
 | F06-07c | [#118](https://github.com/eduardozim/Senpai-MS/issues/118) | Privacidade: consentimentos, menores, exportação e exclusão | tipo:melhoria, seguranca, dados, fase:F04+ | open |

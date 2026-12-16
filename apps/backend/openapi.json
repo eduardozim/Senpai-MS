@@ -87,7 +87,7 @@
             }
           },
           "403": {
-            "description": "Cadastro de menor exige o responsável (`menor-requer-responsavel`); Origem da requisição recusada (`origem-recusada`)",
+            "description": "Cadastro de menor exige o e-mail do responsável (`menor-requer-responsavel`); Origem da requisição recusada (`origem-recusada`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -107,7 +107,7 @@
             }
           },
           "422": {
-            "description": "E-mail inválido (`email-invalido`); Senha fora da política (`senha-fraca`); Data de nascimento inválida (`data-nascimento-invalida`); Entrada inválida (`entrada-invalida`)",
+            "description": "E-mail inválido (`email-invalido`); Senha fora da política (`senha-fraca`); Data de nascimento inválida (`data-nascimento-invalida`); O e-mail do responsável precisa ser outro (`responsavel-invalido`); Entrada inválida (`entrada-invalida`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -229,7 +229,7 @@
             }
           },
           "403": {
-            "description": "E-mail ainda não confirmado (`email-nao-confirmado`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "description": "E-mail ainda não confirmado (`email-nao-confirmado`); Conta suspensa (`conta-suspensa`); A conta espera a confirmação do responsável (`aguardando-responsavel`); Origem da requisição recusada (`origem-recusada`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2395,7 +2395,7 @@
         "tags": [
           "sessoes"
         ],
-        "summary": "Declara um vídeo e devolve a URL de envio (PUT, 15 minutos). Depois, conclua o envio",
+        "summary": "Declara um vídeo e devolve a URL de envio (PUT, 15 minutos); exige o consentimento de serviço vigente",
         "operationId": "criar_video_api_v1_dojos__dojo_id__sessoes__sessao_id__videos_post",
         "parameters": [
           {
@@ -2451,7 +2451,7 @@
             }
           },
           "403": {
-            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "description": "Sem permissão para esta ação (`sem-permissao`); Falta o consentimento de serviço vigente neste dojo (`consentimento-ausente`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2472,6 +2472,16 @@
           },
           "503": {
             "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A versão do termo não é a vigente (`termo-desatualizado`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -5371,6 +5381,783 @@
           }
         }
       }
+    },
+    "/api/v1/termos": {
+      "get": {
+        "tags": [
+          "privacidade"
+        ],
+        "summary": "Termos vigentes de consentimento e a declaração sobre terceiros (rascunho)",
+        "operationId": "listar_termos_api_v1_termos_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TermoSaida"
+                  },
+                  "type": "array",
+                  "title": "Response Listar Termos Api V1 Termos Get"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dojos/{dojo_id}/consentimentos": {
+      "post": {
+        "tags": [
+          "privacidade"
+        ],
+        "summary": "Concede um consentimento próprio; 200 se já havia um vigente na mesma versão",
+        "operationId": "conceder_api_v1_dojos__dojo_id__consentimentos_post",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovoConsentimento"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentimentoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Consentimentos do menor só pelo responsável (`consentimento-do-responsavel`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A versão do termo não é a vigente (`termo-desatualizado`); Outro pedido concedeu a mesma finalidade ao mesmo tempo; tente de novo (`consentimento-conflito`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "privacidade"
+        ],
+        "summary": "Os próprios consentimentos no dojo, vigentes e revogados",
+        "operationId": "consentimentos_api_v1_dojos__dojo_id__consentimentos_get",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ConsentimentoSaida"
+                  },
+                  "title": "Response Consentimentos Api V1 Dojos  Dojo Id  Consentimentos Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dojos/{dojo_id}/consentimentos/{consentimento_id}": {
+      "delete": {
+        "tags": [
+          "privacidade"
+        ],
+        "summary": "Revoga um consentimento próprio; vale para os envios seguintes",
+        "operationId": "revogar_api_v1_dojos__dojo_id__consentimentos__consentimento_id__delete",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          },
+          {
+            "name": "consentimento_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Consentimento Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Consentimentos do menor só pelo responsável (`consentimento-do-responsavel`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O consentimento já foi revogado (`consentimento-encerrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/responsaveis/confirmar": {
+      "post": {
+        "tags": [
+          "privacidade"
+        ],
+        "summary": "Confirma o pedido de responsável com o token do e-mail; exige conta adulta do e-mail indicado",
+        "operationId": "confirmar_api_v1_responsaveis_confirmar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenResponsavel"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenorSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "O responsável precisa ser maior de idade (`responsavel-menor`); O pedido de responsável é para outro e-mail (`responsavel-outro-email`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Link inválido, usado ou expirado (`token-invalido`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/responsaveis/menores": {
+      "get": {
+        "tags": [
+          "privacidade"
+        ],
+        "summary": "Os menores de quem a conta é responsável",
+        "operationId": "menores_api_v1_responsaveis_menores_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MenorSaida"
+                  },
+                  "type": "array",
+                  "title": "Response Menores Api V1 Responsaveis Menores Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/responsaveis/menores/{menor_id}": {
+      "get": {
+        "tags": [
+          "privacidade"
+        ],
+        "summary": "Perfil, vínculos ativos e consentimentos do menor",
+        "operationId": "menor_api_v1_responsaveis_menores__menor_id__get",
+        "parameters": [
+          {
+            "name": "menor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Menor Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MenorDetalhe"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/responsaveis/menores/{menor_id}/dojos/{dojo_id}/consentimentos": {
+      "post": {
+        "tags": [
+          "privacidade"
+        ],
+        "summary": "Concede um consentimento pelo menor; o de serviço reativa a conta suspensa pela revogação",
+        "operationId": "conceder_pelo_menor_api_v1_responsaveis_menores__menor_id__dojos__dojo_id__consentimentos_post",
+        "parameters": [
+          {
+            "name": "menor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Menor Id"
+            }
+          },
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovoConsentimento"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentimentoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A versão do termo não é a vigente (`termo-desatualizado`); Outro pedido concedeu a mesma finalidade ao mesmo tempo; tente de novo (`consentimento-conflito`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/responsaveis/menores/{menor_id}/dojos/{dojo_id}/consentimentos/{consentimento_id}": {
+      "delete": {
+        "tags": [
+          "privacidade"
+        ],
+        "summary": "Revoga um consentimento do menor; o de serviço suspende a conta dele",
+        "operationId": "revogar_pelo_menor_api_v1_responsaveis_menores__menor_id__dojos__dojo_id__consentimentos__consentimento_id__delete",
+        "parameters": [
+          {
+            "name": "menor_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Menor Id"
+            }
+          },
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          },
+          {
+            "name": "consentimento_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Consentimento Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O consentimento já foi revogado (`consentimento-encerrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5758,6 +6545,19 @@
             "type": "string",
             "format": "date",
             "title": "Data Nascimento"
+          },
+          "responsavel_email": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 320
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Responsavel Email",
+            "description": "Exigido de menores de idade; ignorado para adultos"
           }
         },
         "type": "object",
@@ -5895,6 +6695,65 @@
           "status"
         ],
         "title": "Confirmado"
+      },
+      "ConsentimentoSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "dojo_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Dojo Id"
+          },
+          "finalidade": {
+            "type": "string",
+            "enum": [
+              "servico",
+              "treino"
+            ],
+            "title": "Finalidade"
+          },
+          "versao_termo": {
+            "type": "string",
+            "title": "Versao Termo"
+          },
+          "pelo_responsavel": {
+            "type": "boolean",
+            "title": "Pelo Responsavel",
+            "description": "Concedido pelo responsável legal, pelo menor"
+          },
+          "concedido_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Concedido Em"
+          },
+          "revogado_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revogado Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "dojo_id",
+          "finalidade",
+          "versao_termo",
+          "pelo_responsavel",
+          "concedido_em",
+          "revogado_em"
+        ],
+        "title": "ConsentimentoSaida"
       },
       "ConviteEnviado": {
         "properties": {
@@ -6264,6 +7123,96 @@
         "title": "MembroSaida",
         "description": "O professor vê só nome, graduação e papel; o gestor e o administrador, também o vínculo (Q7)."
       },
+      "MenorDetalhe": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "data_nascimento": {
+            "type": "string",
+            "format": "date",
+            "title": "Data Nascimento"
+          },
+          "situacao": {
+            "type": "string",
+            "enum": [
+              "pendente_email",
+              "pendente_responsavel",
+              "ativa",
+              "suspensa",
+              "suspensa_responsavel"
+            ],
+            "title": "Situacao"
+          },
+          "vinculos": {
+            "items": {
+              "$ref": "#/components/schemas/VinculoMenorSaida"
+            },
+            "type": "array",
+            "title": "Vinculos"
+          },
+          "consentimentos": {
+            "items": {
+              "$ref": "#/components/schemas/ConsentimentoSaida"
+            },
+            "type": "array",
+            "title": "Consentimentos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "data_nascimento",
+          "situacao",
+          "vinculos",
+          "consentimentos"
+        ],
+        "title": "MenorDetalhe"
+      },
+      "MenorSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "data_nascimento": {
+            "type": "string",
+            "format": "date",
+            "title": "Data Nascimento"
+          },
+          "situacao": {
+            "type": "string",
+            "enum": [
+              "pendente_email",
+              "pendente_responsavel",
+              "ativa",
+              "suspensa",
+              "suspensa_responsavel"
+            ],
+            "title": "Situacao"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "data_nascimento",
+          "situacao"
+        ],
+        "title": "MenorSaida"
+      },
       "MetaSaida": {
         "properties": {
           "id": {
@@ -6587,6 +7536,31 @@
         ],
         "title": "NovoCompartilhamento"
       },
+      "NovoConsentimento": {
+        "properties": {
+          "finalidade": {
+            "type": "string",
+            "enum": [
+              "servico",
+              "treino"
+            ],
+            "title": "Finalidade"
+          },
+          "versao_termo": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Versao Termo",
+            "description": "A versão vigente do termo, como em GET /api/v1/termos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "finalidade",
+          "versao_termo"
+        ],
+        "title": "NovoConsentimento"
+      },
       "NovoConvite": {
         "properties": {
           "email": {
@@ -6725,6 +7699,12 @@
               }
             ],
             "title": "Fps"
+          },
+          "declaracao_terceiros": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Declaracao Terceiros"
           }
         },
         "type": "object",
@@ -6734,7 +7714,8 @@
           "tipo_midia",
           "largura",
           "altura",
-          "fps"
+          "fps",
+          "declaracao_terceiros"
         ],
         "title": "NovoVideo"
       },
@@ -7456,6 +8437,56 @@
         ],
         "title": "TarefaSaida"
       },
+      "TermoSaida": {
+        "properties": {
+          "chave": {
+            "type": "string",
+            "enum": [
+              "servico",
+              "treino",
+              "terceiros",
+              "menor"
+            ],
+            "title": "Chave"
+          },
+          "publico": {
+            "type": "string",
+            "enum": [
+              "titular",
+              "responsavel",
+              "menor"
+            ],
+            "title": "Publico"
+          },
+          "versao": {
+            "type": "string",
+            "title": "Versao"
+          },
+          "titulo": {
+            "type": "string",
+            "title": "Titulo"
+          },
+          "texto": {
+            "type": "string",
+            "title": "Texto"
+          },
+          "rascunho": {
+            "type": "boolean",
+            "title": "Rascunho",
+            "description": "Sem validação jurídica (N8)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "chave",
+          "publico",
+          "versao",
+          "titulo",
+          "texto",
+          "rascunho"
+        ],
+        "title": "TermoSaida"
+      },
       "TokenEntrada": {
         "properties": {
           "token": {
@@ -7470,6 +8501,21 @@
           "token"
         ],
         "title": "TokenEntrada"
+      },
+      "TokenResponsavel": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token"
+        ],
+        "title": "TokenResponsavel"
       },
       "Trecho": {
         "properties": {
@@ -7632,6 +8678,29 @@
             "type": "number",
             "title": "Fps"
           },
+          "consentimento_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consentimento Id"
+          },
+          "versao_declaracao_terceiros": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Versao Declaracao Terceiros"
+          },
           "criado_em": {
             "type": "string",
             "format": "date-time",
@@ -7673,12 +8742,55 @@
           "largura",
           "altura",
           "fps",
+          "consentimento_id",
+          "versao_declaracao_terceiros",
           "criado_em",
           "enviado_em",
           "descartado_em"
         ],
         "title": "VideoSaida",
         "description": "Largura, altura e fps são os declarados pelo navegador; o servidor não os confere (R4)."
+      },
+      "VinculoMenorSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "dojo_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Dojo Id"
+          },
+          "dojo_nome": {
+            "type": "string",
+            "title": "Dojo Nome"
+          },
+          "papel": {
+            "type": "string",
+            "enum": [
+              "gestor",
+              "professor",
+              "kendoca"
+            ],
+            "title": "Papel"
+          },
+          "criado_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criado Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "dojo_id",
+          "dojo_nome",
+          "papel",
+          "criado_em"
+        ],
+        "title": "VinculoMenorSaida"
       },
       "VinculoSaida": {
         "properties": {

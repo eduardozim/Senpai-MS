@@ -9,6 +9,9 @@
   gestor do dojo; a revisão humana guarda a decisão e a graduação de quem revisou, sem `UPDATE`.
 - **Ensino** (F06-07b, #117; T5): atividades do dojo, metas por aluno e pareceres do professor. O parecer não aceita
   `UPDATE`: corrigir é escrever outro.
+- **Consentimentos** (F06-07c1, #118; T6 e T7): cada consentimento guarda a versão do termo aceito e há no máximo um
+  vigente por titular, dojo e finalidade. O vídeo guarda o consentimento de serviço e a versão da declaração sobre
+  terceiros filmados.
 - **Identidade:** `usuario` guarda o perfil; senha, MFA e sessões ficam em `models/identidade.py` (F06-03, #108).
 """
 
@@ -60,7 +63,9 @@ FEATURE_ENVELOPES = ("feature-envelope.v1",)
 VERDICTS = ("VALIDO", "INVALIDO", "INCONCLUSIVO")
 CONSENT_PURPOSES = ("servico", "treino")
 # pendente_email: cadastrada, sem confirmar o e-mail. suspensa: bloqueada pela administração (F06-04).
-USER_STATES = ("pendente_email", "ativa", "suspensa")
+# pendente_responsavel: menor de idade esperando o responsável confirmar. suspensa_responsavel: o responsável revogou o
+# consentimento de serviço (F06-07c1, #118; T7).
+USER_STATES = ("pendente_email", "pendente_responsavel", "ativa", "suspensa", "suspensa_responsavel")
 # Fila (F06-06, #114; S1 a S5).
 TASK_KINDS = ("analise",)
 TASK_STATES = ("pendente", "executando", "concluida", "falhou", "cancelada")
@@ -71,6 +76,7 @@ GOAL_STATES = ("aberta", "concluida", "cancelada")
 OPINION_KINDS = ("avaliacao", "feedback")
 TITLE_MAX = 200
 TEXT_MAX = 4000
+TERM_VERSION_MAX = 40
 
 _APP = {"schema": SCHEMA_APP}
 
@@ -199,6 +205,17 @@ class Consentimento(Base):
     __table_args__ = (
         one_of("finalidade", CONSENT_PURPOSES, "finalidade"),
         CheckConstraint("revogado_em IS NULL OR revogado_em >= concedido_em", name="periodo"),
+        CheckConstraint(f"length(versao_termo) BETWEEN 1 AND {TERM_VERSION_MAX}", name="versao_termo"),
+        CheckConstraint("responsavel_id IS NULL OR responsavel_id <> titular_id", name="responsavel"),
+        # No máximo um vigente por titular, dojo e finalidade (F06-07c1, #118; T6).
+        Index(
+            "uq_consentimento_vigente",
+            "titular_id",
+            "dojo_id",
+            "finalidade",
+            unique=True,
+            postgresql_where=text("revogado_em IS NULL"),
+        ),
         _APP,
     )
 
@@ -211,6 +228,8 @@ class Consentimento(Base):
     finalidade: Mapped[str] = mapped_column(Text, nullable=False)
     # Responsável legal, quando o titular é menor de idade.
     responsavel_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.usuario.id"))
+    # Versão do termo aceito (F06-07c1, #118; T6). Os termos ainda são rascunho, sem validação jurídica (N8).
+    versao_termo: Mapped[str] = mapped_column(Text, nullable=False)
     concedido_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     revogado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
@@ -255,6 +274,9 @@ class Video(Base):
     licenca: Mapped[str] = mapped_column(Text, nullable=False)
     bloqueado_treino: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=true())
     consentimento_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.consentimento.id"))
+    # Versão da declaração de que terceiros filmados autorizaram o uso no serviço (F06-07c1, #118; T6). Nula nos vídeos
+    # de antes da F06-07c1.
+    versao_declaracao_terceiros: Mapped[str | None] = mapped_column(Text)
     storage_ref: Mapped[str | None] = mapped_column(Text)
     enviado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     descartado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
