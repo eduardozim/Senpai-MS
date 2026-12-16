@@ -256,6 +256,75 @@ def test_tarefa_da_conta_e_funcoes_da_exclusao(base: Base) -> None:
         )
 
 
+def test_dojos_da_plataforma(base: Base) -> None:
+    """Só o administrador da plataforma lista os dojos reais, com contagens e sem o legado (F06-08b, #126; V1)."""
+    with base.dono.begin() as conn:
+        conn.execute(text("INSERT INTO app.administrador_plataforma (usuario_id) VALUES (:u)"), {"u": base.u2})
+        conn.execute(text("UPDATE app.dojo SET criado_em = '2026-12-01' WHERE id = :d"), {"d": base.a})
+        conn.execute(text("UPDATE app.dojo SET criado_em = '2026-12-02' WHERE id = :d"), {"d": base.b})
+    sql = "SELECT * FROM app.dojos_da_plataforma(:antes, :antes_id, :limite, now())"
+    todos = {"antes": None, "antes_id": None, "limite": 10}
+    for usuario in (base.u1, None):
+        with base.como(usuario=usuario, dojo=base.a) as conn:
+            _recusa(conn, sql, "só o administrador da plataforma", **todos)
+    with base.como(usuario=base.u2) as conn:
+        linhas = conn.execute(text(sql), todos).mappings().all()
+        assert [linha["id"] for linha in linhas] == [base.b, base.a]
+        a = linhas[1]
+        assert (a["gestores"], a["professores"], a["kendocas"], a["convites_pendentes"]) == (0, 0, 1, 1)
+        assert set(a) == {"id", "nome", "criado_em", "gestores", "professores", "kendocas", "convites_pendentes"}
+        # Página seguinte: pelo último da anterior; no mesmo instante, desempata pelo id.
+        pagina = conn.execute(text(sql), todos | {"limite": 1}).mappings().all()
+        assert [linha["id"] for linha in pagina] == [base.b]
+        seguinte = {"antes": pagina[0]["criado_em"], "antes_id": pagina[0]["id"], "limite": 1}
+        assert conn.execute(text(sql), seguinte).scalars().all() == [base.a]
+    with base.dono.begin() as conn:
+        conn.execute(text("UPDATE app.dojo SET criado_em = '2026-12-02' WHERE id IN (:a, :b)"), {"a": base.a, "b": base.b})
+    primeiro, segundo = sorted((base.a, base.b), reverse=True)
+    with base.como(usuario=base.u2) as conn:
+        mesmo = {"antes": "2026-12-02", "antes_id": primeiro, "limite": 10}
+        assert conn.execute(text(sql), mesmo).scalars().all() == [segundo]
+
+
+def test_exclusao_do_responsavel_suspende_o_menor(base: Base) -> None:
+    """Excluída a conta do responsável, o menor fica sem responsável: suspenso e sem sessões; as
+    suspensões do titular somem com ele (F06-08b, #126; U8 e V7)."""
+    with base.dono.begin() as conn:
+        menor = _um(
+            conn,
+            "INSERT INTO app.usuario (email, nome, data_nascimento, situacao) "
+            "VALUES ('menor@example.invalid', 'Menor', '2015-01-01', 'ativa') RETURNING id",
+        )
+        conn.execute(
+            text(
+                "INSERT INTO app.responsavel (menor_id, email, responsavel_id, confirmado_em) "
+                "VALUES (:m, 'u1@example.invalid', :r, now())"
+            ),
+            {"m": menor, "r": base.u1},
+        )
+        conn.execute(
+            text(
+                "INSERT INTO app.sessao_usuario (usuario_id, token_sha256, estado, ultimo_uso_em, expira_em) "
+                "VALUES (:m, :h, 'ativa', now(), now() + interval '1 day')"
+            ),
+            {"m": menor, "h": _resumo("sessao-do-menor")},
+        )
+        conn.execute(text("INSERT INTO app.suspensao (usuario_id, motivo) VALUES (:u, 'seguranca')"), {"u": base.u1})
+        conn.execute(text("UPDATE app.usuario SET situacao = 'exclusao_pendente' WHERE id = :u"), {"u": base.u1})
+    _tarefa_da_conta(base, "exclusao", "executando")
+    with base.como(usuario=base.u1) as conn:
+        conn.execute(text("SELECT app.excluir_titular(:u, now())"), {"u": base.u1})
+        # A transação do `como` é desfeita no fim: confere-se dentro dela.
+        situacao = text("SELECT situacao FROM app.usuario WHERE id = :u")
+        assert conn.execute(situacao, {"u": menor}).scalar_one() == "suspensa_responsavel"
+        abertas = text("SELECT count(*) FROM app.sessao_usuario WHERE usuario_id = :u AND revogada_em IS NULL")
+        assert conn.execute(abertas, {"u": menor}).scalar_one() == 0
+        # A auditoria da conta (sem dojo) não aparece ao `senpai_app`: quem a confere é o teste da API.
+        assert conn.execute(text("SELECT count(*) FROM app.suspensao")).scalar_one() == 0
+        encerrado = text("SELECT encerrado_em IS NOT NULL FROM app.responsavel WHERE menor_id = :u")
+        assert conn.execute(encerrado, {"u": menor}).scalar_one() is True
+
+
 def test_criar_dojo_so_com_o_id_declarado(base: Base) -> None:
     novo = uuid.uuid4()
     sql = "INSERT INTO app.dojo (id, nome, tipo, privado, somente_leitura) VALUES (:i, 'N', :t, true, :s)"
@@ -297,6 +366,8 @@ def test_criar_dojo_so_com_o_id_declarado(base: Base) -> None:
         "DELETE FROM app.responsavel",
         # F06-07c2 (#118): a exportação vence e só a limpeza (dono) apaga o arquivo; a linha fica.
         "DELETE FROM app.exportacao",
+        # F06-08b (#126): a suspensão se encerra; só a exclusão do titular (SECURITY DEFINER) a apaga.
+        "DELETE FROM app.suspensao",
     ],
 )
 def test_senpai_app_nao_tem_essas_permissoes(base: Base, sql: str) -> None:

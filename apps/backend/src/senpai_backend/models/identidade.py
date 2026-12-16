@@ -6,6 +6,8 @@
   existe no cookie ou no e-mail.
 - **Limites:** `limite_tentativa` conta falhas por conta e por IP; o IP entra só como HMAC.
 - **Administrador da plataforma** (F06-04, #110): `administrador_plataforma`, fora dos vínculos de dojo.
+- **Suspensão** (F06-08b, #126; V3): `suspensao` guarda o histórico das suspensões pela administração, com o motivo
+  de uma lista fechada; `suspensa_por` nulo quer dizer linha de comando.
 - **Exportação** (F06-07c2, #118; T8): `exportacao` guarda o arquivo ZIP cifrado de uma exportação, por 7 dias.
 - **Responsável pelo menor** (F06-07c1, #118; T7): `responsavel` liga a conta do menor à de um adulto, confirmada pelo
   link enviado ao e-mail que o menor indicou. Guarda só o SHA-256 do token.
@@ -37,6 +39,8 @@ from senpai_backend.models.base import SCHEMA_APP, Base, created_at, one_of, sha
 SESSION_STATES = ("pendente_mfa", "ativa")
 # cancelar_exclusao: link para desistir da exclusão da conta em 7 dias (F06-07c2, #118; T10).
 TOKEN_PURPOSES = ("confirmacao_email", "recuperacao", "cancelar_exclusao")
+# Motivos da suspensão pela administração (F06-08b, #126; V2): lista fechada, sem texto livre.
+SUSPENSION_REASONS = ("seguranca", "uso_indevido", "pedido_do_titular")
 
 _APP = {"schema": SCHEMA_APP}
 
@@ -123,6 +127,27 @@ class AdministradorPlataforma(Base):
 
     usuario_id: Mapped[uuid.UUID] = _usuario_fk(primary_key=True)
     concedido_em: Mapped[datetime] = created_at()
+
+
+class Suspensao(Base):
+    """Suspensão de uma conta pela administração (F06-08b, #126; V2 a V6). Uma aberta por conta."""
+
+    __tablename__ = "suspensao"
+    __table_args__ = (
+        one_of("motivo", SUSPENSION_REASONS, "motivo"),
+        CheckConstraint("reativada_em IS NULL OR reativada_em >= suspensa_em", name="reativada_depois"),
+        CheckConstraint("reativada_por IS NULL OR reativada_em IS NOT NULL", name="reativacao_completa"),
+        Index("uq_suspensao_aberta", "usuario_id", unique=True, postgresql_where=text("reativada_em IS NULL")),
+        _APP,
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    usuario_id: Mapped[uuid.UUID] = _usuario_fk()
+    motivo: Mapped[str] = mapped_column(Text, nullable=False)
+    suspensa_por: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.usuario.id"))
+    suspensa_em: Mapped[datetime] = created_at()
+    reativada_por: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.usuario.id"))
+    reativada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Responsavel(Base):

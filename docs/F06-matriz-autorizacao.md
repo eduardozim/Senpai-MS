@@ -1,0 +1,142 @@
+# Matriz de autorização da API
+
+> Gerado de `apps/backend/tests/matriz_autorizacao.py` com `python tests/matriz_autorizacao.py`, em `apps/backend`. Não edite à mão: `test_documento_da_matriz` confere que o documento e a tabela batem, e `test_autorizacao_em_massa` chama cada operação do OpenAPI com cada persona e confere o resultado (F06-08b, #126; decisões U4, V8 e V9).
+
+Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo produto.
+
+## Personas
+
+- **Anônimo:** sem sessão.
+- **Sem vínculo:** conta completa, sem vínculo com dojo.
+- **Kendoca:** kendoca do dojo A, titular dos recursos usados.
+- **Outro kendoca:** outro kendoca do dojo A.
+- **Professor:** professor do dojo A, com quem o kendoca compartilhou as análises e os vídeos.
+- **Gestor:** gestor do dojo A, sem compartilhamento.
+- **Gestor de B:** gestor do dojo B.
+- **Admin:** administrador da plataforma, sem vínculo com o dojo A.
+- **Responsável:** responsável por um menor que é kendoca do dojo A; titular das rotas `/responsaveis/menores/{menor_id}`.
+
+## Legenda
+
+- **sim:** permitido. A resposta não é 401, 403, 404 nem 5xx; um 409, 422 ou 429 conta como permitido, porque a recusa veio de outra regra.
+- **401:** `nao-autenticado`.
+- **403:** `sem-permissao`.
+- **404:** `nao-encontrado`: o recurso não aparece para quem não tem acesso.
+- **Outro código:** o código exato do problema (RFC 9457).
+
+## Matriz
+
+| Operação | Anônimo | Sem vínculo | Kendoca | Outro kendoca | Professor | Gestor | Gestor de B | Admin | Responsável |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `GET /health` | sim | sim | sim | sim | sim | sim | sim | sim | sim |
+| `GET /ready` | sim | sim | sim | sim | sim | sim | sim | sim | sim |
+| `POST /auth/cadastro` | sim | sim | sim | sim | sim | sim | sim | sim | sim |
+| `POST /auth/email/confirmar` | sim | sim | sim | sim | sim | sim | sim | sim | sim |
+| `POST /auth/login` | sim | sim | sim | sim | sim | sim | sim | sim | sim |
+| `POST /auth/mfa/configurar` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
+| `POST /auth/mfa/ativar` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
+| `POST /auth/mfa/verificar` | 401 | `codigo-mfa-invalido` | `codigo-mfa-invalido` | `codigo-mfa-invalido` | `codigo-mfa-invalido` | `codigo-mfa-invalido` | `codigo-mfa-invalido` | `codigo-mfa-invalido` | `codigo-mfa-invalido` |
+| `POST /auth/recuperacao` | sim | sim | sim | sim | sim | sim | sim | sim | sim |
+| `POST /auth/recuperacao/concluir` | sim | sim | sim | sim | sim | sim | sim | sim | sim |
+| `POST /auth/exclusao/cancelar` | sim | sim | sim | sim | sim | sim | sim | sim | sim |
+| `POST /auth/logout` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
+| `GET /auth/sessoes` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
+| `DELETE /auth/sessoes/{sessao_id}` | 401 | `sessao-nao-encontrada` | sim | `sessao-nao-encontrada` | `sessao-nao-encontrada` | `sessao-nao-encontrada` | `sessao-nao-encontrada` | `sessao-nao-encontrada` | `sessao-nao-encontrada` |
+| `GET /me` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
+| `PATCH /me` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
+| `POST /dojos` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `GET /dojos/{dojo_id}` | 401 | 404 | sim | sim | sim | sim | 404 | sim | 404 |
+| `PATCH /dojos/{dojo_id}` | 401 | 404 | 403 | 403 | 403 | sim | 404 | sim | 404 |
+| `POST /dojos/{dojo_id}/convites` | 401 | 404 | 403 | 403 | sim | sim | 404 | sim | 404 |
+| `GET /dojos/{dojo_id}/convites` | 401 | 404 | 403 | 403 | 403 | sim | 404 | sim | 404 |
+| `DELETE /dojos/{dojo_id}/convites/{convite_id}` | 401 | 404 | 403 | 403 | 403 | sim | 404 | sim | 404 |
+| `GET /dojos/{dojo_id}/membros` | 401 | 404 | 403 | 403 | sim | sim | 404 | sim | 404 |
+| `PATCH /dojos/{dojo_id}/vinculos/{vinculo_id}` | 401 | 404 | 403 | 403 | 403 | sim | 404 | sim | 404 |
+| `DELETE /dojos/{dojo_id}/vinculos/{vinculo_id}` | 401 | 404 | 403 | 403 | 403 | sim | 404 | sim | 404 |
+| `GET /dojos/{dojo_id}/auditoria` | 401 | 404 | 403 | 403 | 403 | sim | 404 | sim | 404 |
+| `POST /convites/aceitar` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
+| `POST /dojos/{dojo_id}/sessoes` | 401 | 404 | sim | sim | 403 | 403 | 404 | 404 | 404 |
+| `GET /dojos/{dojo_id}/sessoes` | 401 | 404 | sim | sim | sim | sim | 404 | 404 | 404 |
+| `GET /dojos/{dojo_id}/sessoes/{sessao_id}` | 401 | 404 | sim | 403 | sim | 403 | 404 | 404 | 404 |
+| `POST /dojos/{dojo_id}/sessoes/{sessao_id}/videos` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
+| `POST /dojos/{dojo_id}/sessoes/{sessao_id}/poses` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
+| `POST /dojos/{dojo_id}/videos/{video_id}/concluir` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
+| `GET /dojos/{dojo_id}/videos/{video_id}/url` | 401 | 404 | sim | 403 | sim | 403 | 404 | 404 | 404 |
+| `DELETE /dojos/{dojo_id}/videos/{video_id}` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
+| `PUT /objetos/{token}` | sim | sim | sim | sim | sim | sim | sim | sim | sim |
+| `GET /objetos/{token}` | sim | sim | sim | sim | sim | sim | sim | sim | sim |
+| `POST /dojos/{dojo_id}/sessoes/{sessao_id}/analises` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
+| `GET /dojos/{dojo_id}/tarefas/{tarefa_id}` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
+| `POST /dojos/{dojo_id}/tarefas/{tarefa_id}/cancelar` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
+| `GET /dojos/{dojo_id}/analises/{analise_id}` | 401 | 404 | sim | 403 | sim | 403 | 404 | 404 | 404 |
+| `GET /dojos/{dojo_id}/analises/{analise_id}/eventos` | 401 | 404 | sim | 403 | sim | 403 | 404 | 404 | 404 |
+| `GET /dojos/{dojo_id}/historico` | 401 | 404 | sim | sim | sim | sim | 404 | 404 | 404 |
+| `POST /dojos/{dojo_id}/compartilhamentos` | 401 | 404 | sim | sim | 403 | 403 | 404 | 404 | 404 |
+| `GET /dojos/{dojo_id}/compartilhamentos` | 401 | 404 | sim | sim | sim | sim | 404 | 404 | 404 |
+| `GET /dojos/{dojo_id}/compartilhamentos/recebidos` | 401 | 404 | 403 | 403 | sim | sim | 404 | 404 | 404 |
+| `DELETE /dojos/{dojo_id}/compartilhamentos/{compartilhamento_id}` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
+| `POST /dojos/{dojo_id}/eventos/{evento_id}/revisoes` | 401 | 404 | 403 | 403 | sim | 403 | 404 | 404 | 404 |
+| `GET /dojos/{dojo_id}/eventos/{evento_id}/revisoes` | 401 | 404 | sim | 403 | sim | 403 | 404 | 404 | 404 |
+| `GET /dojos/{dojo_id}/revisoes/recebidas` | 401 | 404 | sim | sim | sim | sim | 404 | 404 | 404 |
+| `POST /dojos/{dojo_id}/atividades` | 401 | 404 | 403 | 403 | sim | sim | 404 | 404 | 404 |
+| `GET /dojos/{dojo_id}/atividades` | 401 | 404 | sim | sim | sim | sim | 404 | 404 | 404 |
+| `DELETE /dojos/{dojo_id}/atividades/{atividade_id}` | 401 | 404 | 403 | 403 | sim | sim | 404 | 404 | 404 |
+| `POST /dojos/{dojo_id}/kendocas/{kendoca_id}/metas` | 401 | 404 | 403 | 403 | sim | 403 | 404 | 404 | 404 |
+| `GET /dojos/{dojo_id}/metas` | 401 | 404 | sim | sim | sim | sim | 404 | 404 | 404 |
+| `PATCH /dojos/{dojo_id}/metas/{meta_id}` | 401 | 404 | 403 | 403 | sim | 403 | 404 | 404 | 404 |
+| `POST /dojos/{dojo_id}/kendocas/{kendoca_id}/pareceres` | 401 | 404 | 403 | 403 | sim | 403 | 404 | 404 | 404 |
+| `GET /dojos/{dojo_id}/pareceres` | 401 | 404 | sim | sim | sim | sim | 404 | 404 | 404 |
+| `GET /termos` | sim | sim | sim | sim | sim | sim | sim | sim | sim |
+| `POST /dojos/{dojo_id}/consentimentos` | 401 | 404 | sim | sim | 403 | 403 | 404 | 404 | 404 |
+| `GET /dojos/{dojo_id}/consentimentos` | 401 | 404 | sim | sim | 403 | 403 | 404 | 404 | 404 |
+| `DELETE /dojos/{dojo_id}/consentimentos/{consentimento_id}` | 401 | 404 | sim | 404 | 403 | 403 | 404 | 404 | 404 |
+| `POST /responsaveis/confirmar` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
+| `GET /responsaveis/menores` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
+| `GET /responsaveis/menores/{menor_id}` | 401 | 404 | 404 | 404 | 404 | 404 | 404 | 404 | sim |
+| `POST /responsaveis/menores/{menor_id}/dojos/{dojo_id}/consentimentos` | 401 | 404 | 404 | 404 | 404 | 404 | 404 | 404 | sim |
+| `DELETE /responsaveis/menores/{menor_id}/dojos/{dojo_id}/consentimentos/{consentimento_id}` | 401 | 404 | 404 | 404 | 404 | 404 | 404 | 404 | sim |
+| `POST /me/exportacao` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
+| `GET /me/exportacoes` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
+| `GET /me/exportacoes/{exportacao_id}/url` | 401 | 404 | sim | 404 | 404 | 404 | 404 | 404 | 404 |
+| `POST /me/exclusao` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
+| `POST /responsaveis/menores/{menor_id}/exportacao` | 401 | 404 | 404 | 404 | 404 | 404 | 404 | 404 | sim |
+| `GET /responsaveis/menores/{menor_id}/exportacoes` | 401 | 404 | 404 | 404 | 404 | 404 | 404 | 404 | sim |
+| `GET /responsaveis/menores/{menor_id}/exportacoes/{exportacao_id}/url` | 401 | 404 | 404 | 404 | 404 | 404 | 404 | 404 | sim |
+| `POST /responsaveis/menores/{menor_id}/exclusao` | 401 | 404 | 404 | 404 | 404 | 404 | 404 | 404 | sim |
+| `GET /admin/dojos` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/usuarios/{usuario_id}/suspender` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/usuarios/{usuario_id}/reativar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+
+## Notas por operação
+
+- `POST /auth/cadastro`: Pública. O teste manda um corpo inválido (422): confere que nenhuma barreira de autenticação a fecha, sem gastar o limite por IP.
+- `POST /auth/email/confirmar`: Pública. O teste manda um corpo inválido (422): confere que nenhuma barreira de autenticação a fecha, sem gastar o limite por IP.
+- `POST /auth/login`: Pública. O teste manda um corpo inválido (422): confere que nenhuma barreira de autenticação a fecha, sem gastar o limite por IP.
+- `POST /auth/mfa/configurar`: Só com a sessão à espera do MFA; o teste abre uma, com login, para cada persona.
+- `POST /auth/mfa/ativar`: Só com a sessão à espera do MFA; o teste abre uma, com login, para cada persona.
+- `POST /auth/mfa/verificar`: Com um código errado: `codigo-mfa-invalido` (401) para quem tem a sessão à espera do MFA.
+- `POST /auth/recuperacao`: Pública. O teste manda um corpo inválido (422): confere que nenhuma barreira de autenticação a fecha, sem gastar o limite por IP.
+- `POST /auth/recuperacao/concluir`: Pública. O teste manda um corpo inválido (422): confere que nenhuma barreira de autenticação a fecha, sem gastar o limite por IP.
+- `POST /auth/exclusao/cancelar`: Pública. O teste manda um corpo inválido (422): confere que nenhuma barreira de autenticação a fecha, sem gastar o limite por IP.
+- `POST /auth/logout`: Numa sessão a mais da própria persona, criada para a chamada.
+- `DELETE /auth/sessoes/{sessao_id}`: Uma sessão a mais do kendoca, criada para cada chamada: a de outra pessoa responde `sessao-nao-encontrada` (404).
+- `POST /convites/aceitar`: Com um token fictício: a recusa vem do token, não da autorização.
+- `GET /dojos/{dojo_id}/sessoes`: As listas do dojo respondem a todo membro, filtradas pelo que cada um pode ver; o filtro é conferido nos testes de cada etapa, não aqui.
+- `PUT /objetos/{token}`: A URL temporária é a credencial (F06-05): quem a tem envia ou baixa, com ou sem sessão.
+- `GET /objetos/{token}`: A URL temporária é a credencial (F06-05): quem a tem envia ou baixa, com ou sem sessão.
+- `GET /dojos/{dojo_id}/tarefas/{tarefa_id}`: A tarefa é de quem pediu a análise: o professor com compartilhamento vê a análise e os eventos, não a tarefa.
+- `POST /responsaveis/confirmar`: Com um token fictício: a recusa vem do token, não da autorização.
+- `POST /me/exclusao`: Por último, com a senha e um código de recuperação: a conta de cada persona entra em exclusão pendente.
+
+## Divergências conhecidas da matriz proposta
+
+- **Consentimentos (serviço e treino):** a matriz proposta diz “próprio” para todos os papéis. Na F06-07c1 os consentimentos ficaram por dojo e só do kendoca, porque só ele envia vídeo: professor e gestor recebem `sem-permissao`. Decisão registrada em F06-backend-apis.md.
+- **Responsável:** a matriz proposta diz “menor” para ver sessões, análises, eventos, metas e histórico e para compartilhar. Hoje o responsável só alcança o perfil, os vínculos, os consentimentos, a exportação e a exclusão do menor, pelas rotas `/responsaveis/menores/{menor_id}`; nas rotas do dojo recebe `nao-encontrado`. Ver os dados do menor pelas rotas de sempre ficou para outra etapa (respostas de 2026-12-16).
+- **Administrador:** a matriz proposta diz “S” para convidar e gerir vínculos, ver membros (metadados) e a auditoria do dojo, e “N” para sessões, vídeos e análises; é o que a tabela confere. A lista de todos os dojos (`GET /admin/dojos`) e a suspensão vieram na F06-08b (V1 a V6).
+
+## Limites do teste
+
+- O teste confere a barreira de autorização de cada operação, não o conteúdo das respostas permitidas: o filtro das listas e o isolamento entre dojos têm testes próprios em cada etapa.
+- As rotas públicas recebem um corpo inválido, para não gastar os limites por IP nem criar contas.
+- Os recursos são os do kendoca do dojo A e os do menor; uma persona com outros recursos (por exemplo, o outro kendoca com as próprias sessões) é coberta pelos testes de cada etapa.
+- O WebSocket do progresso (`/api/v1/ws`) não está no OpenAPI e fica fora desta tabela; tem teste próprio.

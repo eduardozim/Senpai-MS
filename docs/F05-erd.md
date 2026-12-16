@@ -426,6 +426,28 @@ erDiagram
     }
 ```
 
+## 1i. Administração da plataforma (F06-08b)
+
+Revisão `9d4b2f7a6c18` (#126; recomendações V1 a V7 em [F06-backend-apis.md](F06-backend-apis.md)).
+
+- **Suspensão:** tabela da conta, sem RLS. Guarda quem foi suspenso, o `motivo` (`seguranca`, `uso_indevido` ou `pedido_do_titular`, sem texto livre), quem suspendeu e quando, e quem reativou e quando. `suspensa_por` nulo quer dizer linha de comando. O índice parcial `uq_suspensao_aberta` permite uma suspensão aberta por conta; os CHECKs exigem a reativação completa e depois da suspensão. O `senpai_app` lê, grava e altera; não apaga.
+- **Funções** (SECURITY DEFINER): `app.dojos_da_plataforma(antes, antes_id, limite, agora)` devolve metadados e contagens dos dojos reais só ao administrador da plataforma. `app.excluir_titular` passa a suspender (`suspensa_responsavel`) o menor cujo responsável é o titular, encerrando as sessões dele, e a apagar as suspensões do titular.
+
+```mermaid
+erDiagram
+    USUARIO ||--o{ SUSPENSAO : "suspenso"
+    USUARIO |o--o{ SUSPENSAO : "suspendeu ou reativou"
+    SUSPENSAO {
+        uuid id PK
+        uuid usuario_id FK
+        text motivo "seguranca | uso_indevido | pedido_do_titular"
+        uuid suspensa_por FK "nulo: linha de comando"
+        timestamptz suspensa_em
+        uuid reativada_por FK
+        timestamptz reativada_em "nulo: aberta (uma por conta)"
+    }
+```
+
 ## 2. Importação do legado
 
 ```mermaid

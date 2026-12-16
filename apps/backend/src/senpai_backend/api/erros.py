@@ -17,6 +17,7 @@ from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
+from senpai_backend.administracao.erros import ErroAdministracao
 from senpai_backend.analises.erros import ErroAnalise
 from senpai_backend.compartilhamento.erros import ErroCompartilhamento
 from senpai_backend.dojos.erros import ErroDojo
@@ -57,6 +58,7 @@ TITULOS: dict[str, str] = {
     "sessao-nao-encontrada": "Sessão não encontrada",
     "muitas-tentativas": "Muitas tentativas; aguarde",
     "limite-convites": "Limite de convites atingido",
+    "situacao-incompativel": "A situação da conta não permite a operação",
     # Dojos (F06-04, #110): os status estão em senpai_backend.dojos.erros.
     "banco-usuario-dono": "API conectada ao banco com o usuário dono",
     "sem-permissao": "Sem permissão para esta ação",
@@ -220,6 +222,11 @@ async def _privacidade(request: Request, exc: Exception) -> JSONResponse:
     return resposta(exc.status, exc.codigo, _request_id(request))
 
 
+async def _administracao(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, ErroAdministracao)
+    return resposta(exc.status, exc.codigo, _request_id(request))
+
+
 async def _http(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, StarletteHTTPException)
     codigo = _POR_STATUS.get(exc.status_code, "erro-http")
@@ -242,5 +249,6 @@ def registrar(app: FastAPI) -> None:
     app.add_exception_handler(ErroCompartilhamento, _compartilhamento)
     app.add_exception_handler(ErroEnsino, _ensino)
     app.add_exception_handler(ErroPrivacidade, _privacidade)
+    app.add_exception_handler(ErroAdministracao, _administracao)
     app.add_exception_handler(StarletteHTTPException, _http)
     app.add_exception_handler(RequestValidationError, _validacao)

@@ -26,6 +26,7 @@ import anyio.from_thread
 from fastapi import Depends, Request, Response
 from sqlalchemy.orm import Session
 
+from senpai_backend.administracao.servico import Administracao
 from senpai_backend.analises.servico import Analises
 from senpai_backend.api.erros import ProblemaHTTP
 from senpai_backend.compartilhamento.servico import Compartilhamentos
@@ -158,6 +159,13 @@ def exportacoes(
 
 
 ServicoExportacoes = Annotated[Exportacoes, Depends(exportacoes)]
+
+
+def administracao(request: Request, auth: Autenticado, db: SessaoDb) -> Administracao:
+    return Administracao(db, auth, request.app.state.relogio)
+
+
+ServicoAdministracao = Annotated[Administracao, Depends(administracao)]
 
 
 def corpo_em_trechos(request: Request) -> Iterator[bytes]:

@@ -1,0 +1,627 @@
+"""Teste de autorização em massa, gerado do OpenAPI (F06-08b, #126; decisões U4, V8 e V9).
+
+Cada operação do OpenAPI é chamada por cada uma das nove personas de `matriz_autorizacao.PERSONAS`, contra os
+recursos do kendoca do dojo A (ou do menor, nas rotas do responsável). O resultado é comparado com a tabela
+`matriz_autorizacao.MATRIZ`:
+
+- **permitido:** a resposta não é 401, 403, 404 nem 5xx. Um 409, um 422 ou um 429 contam como permitido: a regra de
+  autorização deixou passar e a recusa veio de outra regra.
+- **um código:** o `codigo` exato do problema (RFC 9457) com 401, 403 ou 404.
+
+Uma operação sem linha na tabela, ou uma linha sem operação, faz o teste falhar. As operações que apagam, revogam ou
+encerram usam recursos criados só para a chamada; as que mexem na sessão de quem chama usam outro cliente ou outra
+sessão da mesma pessoa; a exclusão da conta fica por último. As rotas públicas recebem um corpo inválido (422): o
+que se confere é que nenhuma barreira de autenticação as fecha, sem gastar os limites por IP.
+
+O cenário é o das análises (F06-06): dois dojos, A e B, um segundo kendoca em A, a luta sintética do ai-engine
+analisada pelo trabalhador, um compartilhamento do kendoca com o professor e um menor de A com o responsável.
+Contas, vídeos e dados são sintéticos.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import itertools
+import json
+import os
+import uuid
+from collections.abc import Callable
+from dataclasses import dataclass, field
+from typing import Any
+
+import httpx
+import pytest
+import test_api_analises
+from fastapi.testclient import TestClient
+from matriz_autorizacao import MATRIZ, PERMITIDO, PERSONAS, documento
+from test_api_analises import LUTA, _pedir, _pose, _trabalhador
+from test_api_compartilhamento import VIDEO, Luta, _conceder, _luta
+from test_api_dojos import SENHA, V1, Mundo, Pessoa
+from test_api_midia import Midia, _declarar, _enviar, _sessao
+from test_api_privacidade import _menor_com_responsavel, _nova_janela
+
+from senpai_backend.api import contrato
+from senpai_backend.identidade import tokens
+from senpai_backend.privacidade.termos import VERSAO
+
+# As mesmas fixtures das análises.
+mundo = test_api_analises.mundo
+cen = test_api_analises.cen
+
+DOCUMENTO = "docs/F06-matriz-autorizacao.md"
+NEGACOES = (401, 403, 404)
+# A exclusão de conta encerra a pessoa: fica por último, a do menor antes da própria.
+TERMINAIS = (
+    "POST /api/v1/responsaveis/menores/{menor_id}/exclusao",
+    "POST /api/v1/me/exclusao",
+)
+TOKEN_FICTICIO = "t" * 43
+
+
+def operacoes() -> list[str]:
+    """As operações do OpenAPI, como `MÉTODO /caminho`, na ordem do documento."""
+    caminhos = json.loads(contrato.gerar())["paths"]
+    return [f"{metodo.upper()} {caminho}" for caminho, itens in caminhos.items() for metodo in itens]
+
+
+def classificar(resposta: httpx.Response) -> str:
+    if resposta.status_code >= 500:
+        return f"erro-{resposta.status_code}"
+    if resposta.status_code in NEGACOES:
+        codigo: str = resposta.json()["codigo"]
+        return codigo
+    return PERMITIDO
+
+
+# --- Cenário -----------------------------------------------------------------------------------------------------
+
+
+@dataclass
+class Ctx:
+    m: Mundo
+    cen: Midia
+    pessoas: dict[str, Pessoa]
+    menor: Pessoa
+    luta: Luta
+    sessao: str  # treino do kendoca, para as poses e os vídeos avulsos
+    compartilhamento: str
+    exportacao: str
+    exportacao_menor: str
+    codigos: dict[uuid.UUID, list[str]] = field(default_factory=dict)
+    contador: itertools.count[int] = field(default_factory=itertools.count)
+
+    @property
+    def dojo(self) -> str:
+        return self.cen.a.id
+
+    @property
+    def k(self) -> Pessoa:
+        return self.pessoas["kendoca"]
+
+    @property
+    def responsavel(self) -> Pessoa:
+        return self.pessoas["responsavel"]
+
+    def novo(self) -> int:
+        return next(self.contador)
+
+    def codigo(self, pessoa: Pessoa) -> str:
+        """Um código de recuperação da pessoa (o cenário não guarda o segredo do MFA); a anônima não tem."""
+        if not self.codigos.get(pessoa.id):
+            chaves = self.m.app.state.config.identidade.chaves
+            self.codigos[pessoa.id] = tokens.novos_codigos(8)
+            for codigo in self.codigos[pessoa.id]:
+                self.m.sql(
+                    "INSERT INTO app.codigo_recuperacao (usuario_id, codigo_hmac) "
+                    "SELECT id, :h FROM app.usuario WHERE id = :u",
+                    u=pessoa.id,
+                    h=chaves.hmac(tokens.normalizar_codigo(codigo)),
+                )
+        return self.codigos[pessoa.id].pop()
+
+    def pre_sessao(self, pessoa: Pessoa) -> TestClient:
+        """Uma sessão nova da pessoa, à espera do MFA, num cliente novo; para a anônima, um cliente sem sessão."""
+        c = self.m.cliente()
+        if pessoa is not self.pessoas["anonimo"]:
+            assert c.post(f"{V1}/auth/login", json={"email": pessoa.email, "senha": SENHA}).status_code == 200
+        return c
+
+    def outra_sessao(self, pessoa: Pessoa) -> TestClient:
+        """Uma sessão completa a mais da pessoa, num cliente novo; para a anônima, um cliente sem sessão."""
+        c = self.pre_sessao(pessoa)
+        if pessoa is self.pessoas["anonimo"]:
+            return c
+        r = c.post(f"{V1}/auth/mfa/verificar", json={"codigo": self.codigo(pessoa)})
+        assert r.status_code == 200, r.text
+        return c
+
+    def mesma_sessao(self, pessoa: Pessoa) -> TestClient:
+        """Outro cliente com os mesmos cookies: o que a resposta gravar não muda o cliente da persona."""
+        c = self.m.cliente()
+        c.cookies = httpx.Cookies(pessoa.client.cookies)
+        return c
+
+    def conta_avulsa(self, situacao: str = "ativa") -> uuid.UUID:
+        n = self.novo()
+        [(usuario,)] = self.m.sql(
+            "INSERT INTO app.usuario (email, nome, data_nascimento, situacao, email_confirmado_em) "
+            "VALUES (:e, 'Avulsa', '1990-01-01', :s, now()) RETURNING id",
+            e=f"avulsa{n}@example.org",
+            s=situacao,
+        )
+        if situacao == "suspensa":
+            self.m.sql("INSERT INTO app.suspensao (usuario_id, motivo) VALUES (:u, 'seguranca')", u=usuario)
+        return uuid.UUID(str(usuario))
+
+    def vinculo_avulso(self) -> str:
+        usuario = self.conta_avulsa()
+        [(vinculo,)] = self.m.sql(
+            "INSERT INTO app.vinculo_dojo (usuario_id, dojo_id, papel, situacao) "
+            "VALUES (:u, :d, 'kendoca', 'ativo') RETURNING id",
+            u=usuario,
+            d=self.dojo,
+        )
+        return str(vinculo)
+
+    def video_declarado(self) -> dict[str, Any]:
+        dados = VIDEO + self.novo().to_bytes(8, "big")
+        envio: dict[str, Any] = _declarar(self.k, self.dojo, self.sessao, dados, largura=320, altura=180)
+        envio["dados"] = dados
+        return envio
+
+    def tarefa_pendente(self) -> str:
+        sessao = _sessao(self.k, self.dojo, "luta")
+        r = _pedir(self.k, self.dojo, sessao, {"pose_id": _pose(self.k, self.dojo, sessao)}, f"avulsa-{sessao}")
+        assert r.status_code == 202, r.text
+        tarefa: str = r.json()["id"]
+        return tarefa
+
+
+def _montar(cen: Midia) -> Ctx:
+    m, a = cen.mundo, cen.a
+    k = a.kendoca
+    luta = _luta(cen)
+    assert _conceder(k, a.id, a.professor, videos=True).status_code == 201
+    compartilhamento = k.get(f"/dojos/{a.id}/compartilhamentos").json()[0]["id"]
+
+    _nova_janela(m)
+    responsavel = m.pessoa("responsavel")
+    menor = _menor_com_responsavel(m, "menor", responsavel).pessoa
+    m.convidar(a.gestor, a.id, menor, "kendoca")
+    caminho = f"/responsaveis/menores/{menor.id}/dojos/{a.id}/consentimentos"
+    assert responsavel.post(caminho, {"finalidade": "servico", "versao_termo": VERSAO}).status_code == 201
+
+    exportacao = k.post("/me/exportacao", {}).json()["id"]
+    exportacao_menor = responsavel.post(f"/responsaveis/menores/{menor.id}/exportacao", {}).json()["id"]
+    trabalhador = _trabalhador(m)
+    while trabalhador.executar_uma():
+        pass
+
+    anonimo = Pessoa(m.cliente(), uuid.uuid4(), "anonimo@example.org")
+    pessoas = {
+        "anonimo": anonimo,
+        "sem_vinculo": cen.fora,
+        "kendoca": k,
+        "outro_kendoca": cen.kendoca2,
+        "professor": a.professor,
+        "gestor": a.gestor,
+        "gestor_outro_dojo": cen.b.gestor,
+        "admin": cen.admin,
+        "responsavel": responsavel,
+    }
+    assert tuple(pessoas) == PERSONAS
+    return Ctx(m, cen, pessoas, menor, luta, _sessao(k, a.id), compartilhamento, exportacao, exportacao_menor)
+
+
+# --- Preparo de cada operação ------------------------------------------------------------------------------------
+
+
+@dataclass
+class Chamada:
+    caminho: dict[str, str] = field(default_factory=dict)
+    params: dict[str, str] | None = None
+    json: Any = None
+    content: bytes | None = None
+    headers: dict[str, str] | None = None
+    cliente: TestClient | None = None  # outro cliente da mesma pessoa
+    depois: Callable[[httpx.Response], None] | None = None  # desfaz o que a chamada deixou, para a seguinte
+
+
+Preparo = Callable[[Ctx, Pessoa], Chamada]
+PREPAROS: dict[str, Preparo] = {}
+
+
+def preparo(*chaves: str) -> Callable[[Preparo], Preparo]:
+    def registrar(funcao: Preparo) -> Preparo:
+        for chave in chaves:
+            assert chave not in PREPAROS, chave
+            PREPAROS[chave] = funcao
+        return funcao
+
+    return registrar
+
+
+def _simples(**caminho: Callable[[Ctx], str]) -> Preparo:
+    return lambda ctx, _: Chamada({nome: valor(ctx) for nome, valor in caminho.items()})
+
+
+def _com_corpo(corpo: Callable[[Ctx], Any], **caminho: Callable[[Ctx], str]) -> Preparo:
+    return lambda ctx, _: Chamada({nome: valor(ctx) for nome, valor in caminho.items()}, json=corpo(ctx))
+
+
+def _dojo(ctx: Ctx) -> str:
+    return ctx.dojo
+
+
+def _menor(ctx: Ctx) -> str:
+    return str(ctx.menor.id)
+
+
+def _sessao_luta(ctx: Ctx) -> str:
+    return ctx.luta.sessao
+
+
+def _evento(ctx: Ctx) -> str:
+    evento: str = ctx.luta.eventos[0]["id"]
+    return evento
+
+
+def _kendoca(ctx: Ctx) -> str:
+    return str(ctx.k.id)
+
+
+# Sem barreira de autenticação: um corpo inválido basta, e não gasta os limites por IP nem cria contas.
+for _chave in (
+    "POST /api/v1/auth/cadastro",
+    "POST /api/v1/auth/email/confirmar",
+    "POST /api/v1/auth/login",
+    "POST /api/v1/auth/recuperacao",
+    "POST /api/v1/auth/recuperacao/concluir",
+    "POST /api/v1/auth/exclusao/cancelar",
+):
+    PREPAROS[_chave] = lambda ctx, pessoa: Chamada(json={}, cliente=ctx.mesma_sessao(pessoa))
+
+preparo("GET /api/v1/health", "GET /api/v1/ready", "GET /api/v1/termos")(_simples())
+preparo("GET /api/v1/auth/sessoes", "GET /api/v1/me", "GET /api/v1/admin/dojos")(_simples())
+preparo("GET /api/v1/me/exportacoes", "GET /api/v1/responsaveis/menores")(_simples())
+
+
+# As rotas do MFA só aceitam a sessão à espera dele: cada chamada abre uma, com login.
+@preparo("POST /api/v1/auth/mfa/configurar")
+def _mfa_configurar(ctx: Ctx, pessoa: Pessoa) -> Chamada:
+    return Chamada(cliente=ctx.pre_sessao(pessoa))
+
+
+@preparo("POST /api/v1/auth/mfa/ativar", "POST /api/v1/auth/mfa/verificar")
+def _mfa_codigo(ctx: Ctx, pessoa: Pessoa) -> Chamada:
+    return Chamada(json={"codigo": "000000"}, cliente=ctx.pre_sessao(pessoa))
+
+
+@preparo("POST /api/v1/auth/logout")
+def _logout(ctx: Ctx, pessoa: Pessoa) -> Chamada:
+    return Chamada(cliente=ctx.outra_sessao(pessoa))
+
+
+@preparo("DELETE /api/v1/auth/sessoes/{sessao_id}")
+def _encerrar_sessao(ctx: Ctx, _: Pessoa) -> Chamada:
+    """Uma sessão a mais do kendoca, criada só para a chamada."""
+    extra = ctx.outra_sessao(ctx.k)
+    [atual] = [s for s in extra.get(f"{V1}/auth/sessoes").json() if s["atual"]]
+    return Chamada({"sessao_id": atual["id"]})
+
+
+preparo("PATCH /api/v1/me")(_com_corpo(lambda _: {}))
+
+
+@preparo("POST /api/v1/dojos")
+def _criar_dojo(ctx: Ctx, _: Pessoa) -> Chamada:
+    n = ctx.novo()
+    return Chamada(json={"nome": f"Dojo avulso {n}", "gestor_email": f"gestor-avulso{n}@example.org"})
+
+
+preparo(
+    "GET /api/v1/dojos/{dojo_id}",
+    "GET /api/v1/dojos/{dojo_id}/convites",
+    "GET /api/v1/dojos/{dojo_id}/membros",
+    "GET /api/v1/dojos/{dojo_id}/auditoria",
+    "GET /api/v1/dojos/{dojo_id}/sessoes",
+    "GET /api/v1/dojos/{dojo_id}/historico",
+    "GET /api/v1/dojos/{dojo_id}/compartilhamentos",
+    "GET /api/v1/dojos/{dojo_id}/compartilhamentos/recebidos",
+    "GET /api/v1/dojos/{dojo_id}/revisoes/recebidas",
+    "GET /api/v1/dojos/{dojo_id}/atividades",
+    "GET /api/v1/dojos/{dojo_id}/metas",
+    "GET /api/v1/dojos/{dojo_id}/pareceres",
+    "GET /api/v1/dojos/{dojo_id}/consentimentos",
+)(_simples(dojo_id=_dojo))
+preparo("PATCH /api/v1/dojos/{dojo_id}")(_com_corpo(lambda _: {"nome": "Dojo a"}, dojo_id=_dojo))
+preparo("POST /api/v1/dojos/{dojo_id}/sessoes")(_com_corpo(lambda _: {"tipo": "treino"}, dojo_id=_dojo))
+preparo("POST /api/v1/dojos/{dojo_id}/atividades")(_com_corpo(lambda _: {"titulo": "Keiko"}, dojo_id=_dojo))
+preparo("POST /api/v1/dojos/{dojo_id}/compartilhamentos")(
+    _com_corpo(lambda ctx: {"destinatario_email": ctx.cen.a.professor.email}, dojo_id=_dojo)
+)
+preparo("POST /api/v1/dojos/{dojo_id}/consentimentos")(
+    _com_corpo(lambda _: {"finalidade": "servico", "versao_termo": VERSAO}, dojo_id=_dojo)
+)
+preparo("POST /api/v1/dojos/{dojo_id}/kendocas/{kendoca_id}/metas")(
+    _com_corpo(lambda _: {"titulo": "Men mais rápido"}, dojo_id=_dojo, kendoca_id=_kendoca)
+)
+preparo("POST /api/v1/dojos/{dojo_id}/kendocas/{kendoca_id}/pareceres")(
+    _com_corpo(lambda _: {"tipo": "feedback", "texto": "Boa postura"}, dojo_id=_dojo, kendoca_id=_kendoca)
+)
+preparo("GET /api/v1/dojos/{dojo_id}/sessoes/{sessao_id}")(_simples(dojo_id=_dojo, sessao_id=_sessao_luta))
+preparo("GET /api/v1/dojos/{dojo_id}/tarefas/{tarefa_id}")(_simples(dojo_id=_dojo, tarefa_id=lambda c: c.luta.tarefa))
+preparo(
+    "GET /api/v1/dojos/{dojo_id}/analises/{analise_id}",
+    "GET /api/v1/dojos/{dojo_id}/analises/{analise_id}/eventos",
+)(_simples(dojo_id=_dojo, analise_id=lambda c: c.luta.analise))
+preparo("GET /api/v1/dojos/{dojo_id}/eventos/{evento_id}/revisoes")(_simples(dojo_id=_dojo, evento_id=_evento))
+preparo("POST /api/v1/dojos/{dojo_id}/eventos/{evento_id}/revisoes")(
+    _com_corpo(lambda _: {"decisao": "confirma"}, dojo_id=_dojo, evento_id=_evento)
+)
+preparo("GET /api/v1/dojos/{dojo_id}/videos/{video_id}/url")(
+    _simples(dojo_id=_dojo, video_id=lambda c: str(c.luta.video))
+)
+preparo("POST /api/v1/me/exportacao", "POST /api/v1/responsaveis/menores/{menor_id}/exportacao")(
+    _com_corpo(lambda _: {}, menor_id=_menor)
+)
+preparo("GET /api/v1/me/exportacoes/{exportacao_id}/url")(_simples(exportacao_id=lambda c: c.exportacao))
+preparo(
+    "GET /api/v1/responsaveis/menores/{menor_id}",
+    "GET /api/v1/responsaveis/menores/{menor_id}/exportacoes",
+)(_simples(menor_id=_menor))
+preparo("GET /api/v1/responsaveis/menores/{menor_id}/exportacoes/{exportacao_id}/url")(
+    _simples(menor_id=_menor, exportacao_id=lambda c: c.exportacao_menor)
+)
+preparo("POST /api/v1/responsaveis/menores/{menor_id}/dojos/{dojo_id}/consentimentos")(
+    _com_corpo(lambda _: {"finalidade": "servico", "versao_termo": VERSAO}, menor_id=_menor, dojo_id=_dojo)
+)
+preparo("POST /api/v1/convites/aceitar", "POST /api/v1/responsaveis/confirmar")(
+    _com_corpo(lambda _: {"token": TOKEN_FICTICIO})
+)
+
+
+@preparo("POST /api/v1/dojos/{dojo_id}/convites")
+def _convidar(ctx: Ctx, _: Pessoa) -> Chamada:
+    return Chamada({"dojo_id": ctx.dojo}, json={"email": f"convidado{ctx.novo()}@example.org", "papel": "kendoca"})
+
+
+@preparo("DELETE /api/v1/dojos/{dojo_id}/convites/{convite_id}")
+def _revogar_convite(ctx: Ctx, _: Pessoa) -> Chamada:
+    g = ctx.cen.a.gestor
+    r = g.post(f"/dojos/{ctx.dojo}/convites", {"email": f"revogado{ctx.novo()}@example.org", "papel": "kendoca"})
+    assert r.status_code == 202, r.text
+    return Chamada({"dojo_id": ctx.dojo, "convite_id": r.json()["id"]})
+
+
+@preparo("PATCH /api/v1/dojos/{dojo_id}/vinculos/{vinculo_id}")
+def _trocar_papel(ctx: Ctx, _: Pessoa) -> Chamada:
+    return Chamada({"dojo_id": ctx.dojo, "vinculo_id": ctx.vinculo_avulso()}, json={"papel": "professor"})
+
+
+@preparo("DELETE /api/v1/dojos/{dojo_id}/vinculos/{vinculo_id}")
+def _encerrar_vinculo(ctx: Ctx, _: Pessoa) -> Chamada:
+    return Chamada({"dojo_id": ctx.dojo, "vinculo_id": ctx.vinculo_avulso()})
+
+
+@preparo("POST /api/v1/dojos/{dojo_id}/sessoes/{sessao_id}/videos")
+def _declarar_video(ctx: Ctx, _: Pessoa) -> Chamada:
+    dados = VIDEO + ctx.novo().to_bytes(8, "big")
+    corpo = {
+        "sha256": hashlib.sha256(dados).hexdigest(),
+        "tamanho_bytes": len(dados),
+        "tipo_midia": "video/mp4",
+        "largura": 320,
+        "altura": 180,
+        "fps": 29.97,
+        "declaracao_terceiros": VERSAO,
+    }
+    return Chamada({"dojo_id": ctx.dojo, "sessao_id": ctx.sessao}, json=corpo)
+
+
+@preparo("POST /api/v1/dojos/{dojo_id}/sessoes/{sessao_id}/poses")
+def _enviar_poses(ctx: Ctx, _: Pessoa) -> Chamada:
+    return Chamada(
+        {"dojo_id": ctx.dojo, "sessao_id": ctx.sessao}, content=LUTA, headers={"Content-Type": "application/x-ndjson"}
+    )
+
+
+@preparo("POST /api/v1/dojos/{dojo_id}/videos/{video_id}/concluir")
+def _concluir_video(ctx: Ctx, _: Pessoa) -> Chamada:
+    envio = ctx.video_declarado()
+    assert _enviar(ctx.k, envio["envio"]["url"], envio["dados"]).status_code == 204
+    return Chamada({"dojo_id": ctx.dojo, "video_id": envio["video"]["id"]})
+
+
+@preparo("DELETE /api/v1/dojos/{dojo_id}/videos/{video_id}")
+def _apagar_video(ctx: Ctx, _: Pessoa) -> Chamada:
+    return Chamada({"dojo_id": ctx.dojo, "video_id": ctx.video_declarado()["video"]["id"]})
+
+
+def _token(url: str) -> str:
+    return url.rsplit("/", 1)[1].split("?", 1)[0]
+
+
+@preparo("PUT /api/v1/objetos/{token}")
+def _enviar_objeto(ctx: Ctx, _: Pessoa) -> Chamada:
+    """A URL temporária é a credencial (F06-05): quem a tem envia, com ou sem sessão."""
+    envio = ctx.video_declarado()
+    return Chamada(
+        {"token": _token(envio["envio"]["url"])}, content=envio["dados"], headers={"Content-Type": "video/mp4"}
+    )
+
+
+@preparo("GET /api/v1/objetos/{token}")
+def _baixar_objeto(ctx: Ctx, _: Pessoa) -> Chamada:
+    """A URL temporária é a credencial (F06-05): quem a tem baixa, com ou sem sessão."""
+    r = ctx.k.get(f"/dojos/{ctx.dojo}/videos/{ctx.luta.video}/url")
+    assert r.status_code == 200, r.text
+    return Chamada({"token": _token(r.json()["url"])})
+
+
+def _cancelar_se_aberta(ctx: Ctx) -> Callable[[httpx.Response], None]:
+    """A fila aceita três tarefas abertas por pessoa: o que a chamada deixou aberto, o kendoca cancela."""
+
+    def cancelar(_: httpx.Response) -> None:
+        for (tarefa,) in ctx.m.sql(
+            "SELECT id FROM app.tarefa WHERE solicitante_id = :u AND situacao = 'pendente' AND tipo = 'analise'",
+            u=ctx.k.id,
+        ):
+            assert ctx.k.post(f"/dojos/{ctx.dojo}/tarefas/{tarefa}/cancelar").status_code == 200
+
+    return cancelar
+
+
+@preparo("POST /api/v1/dojos/{dojo_id}/sessoes/{sessao_id}/analises")
+def _pedir_analise(ctx: Ctx, _: Pessoa) -> Chamada:
+    sessao = _sessao(ctx.k, ctx.dojo, "luta")
+    pose = _pose(ctx.k, ctx.dojo, sessao)
+    return Chamada(
+        {"dojo_id": ctx.dojo, "sessao_id": sessao},
+        json={"pose_id": pose},
+        headers={"Idempotency-Key": f"autorizacao-{ctx.novo()}"},
+        depois=_cancelar_se_aberta(ctx),
+    )
+
+
+@preparo("POST /api/v1/dojos/{dojo_id}/tarefas/{tarefa_id}/cancelar")
+def _cancelar_tarefa(ctx: Ctx, _: Pessoa) -> Chamada:
+    return Chamada({"dojo_id": ctx.dojo, "tarefa_id": ctx.tarefa_pendente()}, depois=_cancelar_se_aberta(ctx))
+
+
+@preparo("DELETE /api/v1/dojos/{dojo_id}/compartilhamentos/{compartilhamento_id}")
+def _revogar_compartilhamento(ctx: Ctx, _: Pessoa) -> Chamada:
+    """Um compartilhamento do kendoca com o gestor, só para a chamada; revogado depois, se ficou."""
+    g = ctx.cen.a.gestor
+    r = _conceder(ctx.k, ctx.dojo, g)
+    assert r.status_code == 201, r.text
+    caminho = f"/dojos/{ctx.dojo}/compartilhamentos/{r.json()['id']}"
+
+    def revogar(resposta: httpx.Response) -> None:
+        if resposta.status_code != 204:
+            assert ctx.k.delete(caminho).status_code == 204
+
+    return Chamada({"dojo_id": ctx.dojo, "compartilhamento_id": r.json()["id"]}, depois=revogar)
+
+
+@preparo("DELETE /api/v1/dojos/{dojo_id}/atividades/{atividade_id}")
+def _cancelar_atividade(ctx: Ctx, _: Pessoa) -> Chamada:
+    r = ctx.cen.a.professor.post(f"/dojos/{ctx.dojo}/atividades", {"titulo": f"Avulsa {ctx.novo()}"})
+    assert r.status_code == 201, r.text
+    return Chamada({"dojo_id": ctx.dojo, "atividade_id": r.json()["id"]})
+
+
+@preparo("PATCH /api/v1/dojos/{dojo_id}/metas/{meta_id}")
+def _encerrar_meta(ctx: Ctx, _: Pessoa) -> Chamada:
+    r = ctx.cen.a.professor.post(f"/dojos/{ctx.dojo}/kendocas/{ctx.k.id}/metas", {"titulo": f"Meta {ctx.novo()}"})
+    assert r.status_code == 201, r.text
+    return Chamada({"dojo_id": ctx.dojo, "meta_id": r.json()["id"]}, json={"situacao": "concluida"})
+
+
+def _consentimento_treino(quem: Pessoa, caminho: str) -> tuple[str, Callable[[httpx.Response], None]]:
+    """Um consentimento de treino novo; revogado depois, se a chamada não revogou."""
+    r = quem.post(caminho, {"finalidade": "treino", "versao_termo": VERSAO})
+    assert r.status_code == 201, r.text
+    consentimento: str = r.json()["id"]
+
+    def revogar(resposta: httpx.Response) -> None:
+        if resposta.status_code != 204:
+            assert quem.delete(f"{caminho}/{consentimento}").status_code == 204
+
+    return consentimento, revogar
+
+
+@preparo("DELETE /api/v1/dojos/{dojo_id}/consentimentos/{consentimento_id}")
+def _revogar_consentimento(ctx: Ctx, _: Pessoa) -> Chamada:
+    consentimento, revogar = _consentimento_treino(ctx.k, f"/dojos/{ctx.dojo}/consentimentos")
+    return Chamada({"dojo_id": ctx.dojo, "consentimento_id": consentimento}, depois=revogar)
+
+
+@preparo("DELETE /api/v1/responsaveis/menores/{menor_id}/dojos/{dojo_id}/consentimentos/{consentimento_id}")
+def _revogar_consentimento_do_menor(ctx: Ctx, _: Pessoa) -> Chamada:
+    caminho = f"/responsaveis/menores/{ctx.menor.id}/dojos/{ctx.dojo}/consentimentos"
+    consentimento, revogar = _consentimento_treino(ctx.responsavel, caminho)
+    return Chamada(
+        {"menor_id": str(ctx.menor.id), "dojo_id": ctx.dojo, "consentimento_id": consentimento}, depois=revogar
+    )
+
+
+@preparo("POST /api/v1/me/exclusao")
+def _excluir_conta(ctx: Ctx, pessoa: Pessoa) -> Chamada:
+    codigo = TOKEN_FICTICIO if pessoa is ctx.pessoas["anonimo"] else ctx.codigo(pessoa)
+    return Chamada(json={"senha": SENHA, "codigo": codigo})
+
+
+@preparo("POST /api/v1/responsaveis/menores/{menor_id}/exclusao")
+def _excluir_menor(ctx: Ctx, pessoa: Pessoa) -> Chamada:
+    codigo = TOKEN_FICTICIO if pessoa is ctx.pessoas["anonimo"] else ctx.codigo(pessoa)
+    return Chamada({"menor_id": str(ctx.menor.id)}, json={"senha": SENHA, "codigo": codigo})
+
+
+@preparo("POST /api/v1/admin/usuarios/{usuario_id}/suspender")
+def _suspender(ctx: Ctx, _: Pessoa) -> Chamada:
+    return Chamada({"usuario_id": str(ctx.conta_avulsa())}, json={"motivo": "seguranca"})
+
+
+@preparo("POST /api/v1/admin/usuarios/{usuario_id}/reativar")
+def _reativar(ctx: Ctx, _: Pessoa) -> Chamada:
+    return Chamada({"usuario_id": str(ctx.conta_avulsa("suspensa"))})
+
+
+# --- Execução ----------------------------------------------------------------------------------------------------
+
+
+def chamar(ctx: Ctx, chave: str, persona: str) -> str:
+    metodo, caminho = chave.split(" ", 1)
+    pessoa = ctx.pessoas[persona]
+    chamada = PREPAROS[chave](ctx, pessoa)
+    cliente = chamada.cliente or pessoa.client
+    resposta = cliente.request(
+        metodo,
+        caminho.format(**chamada.caminho),
+        params=chamada.params,
+        json=chamada.json,
+        content=chamada.content,
+        headers=chamada.headers,
+    )
+    if chamada.depois is not None:
+        chamada.depois(resposta)
+    return classificar(resposta)
+
+
+def executar(ctx: Ctx) -> dict[str, dict[str, str]]:
+    """Cada operação por cada persona; as terminais por último."""
+    ordem = [c for c in operacoes() if c not in TERMINAIS] + list(TERMINAIS)
+    return {chave: {persona: chamar(ctx, chave, persona) for persona in PERSONAS} for chave in ordem}
+
+
+# --- Testes ------------------------------------------------------------------------------------------------------
+
+
+def test_matriz_cobre_o_openapi() -> None:
+    """Toda operação tem linha, toda linha tem operação, e cada linha diz o esperado das nove personas."""
+    assert set(MATRIZ) == set(operacoes())
+    assert set(PREPAROS) == set(MATRIZ)
+    assert set(TERMINAIS) <= set(MATRIZ)
+    for chave, linha in MATRIZ.items():
+        assert tuple(linha) == PERSONAS, chave
+
+
+def test_documento_da_matriz() -> None:
+    """O documento é gerado da tabela (V9): `python tests/matriz_autorizacao.py` o reescreve."""
+    caminho = os.path.join(os.path.dirname(__file__), "..", "..", "..", DOCUMENTO)
+    with open(caminho, encoding="utf-8", newline="") as arquivo:
+        atual = arquivo.read().replace("\r\n", "\n")
+    assert atual == documento(), f"{DOCUMENTO} desatualizado: rode python tests/matriz_autorizacao.py"
+
+
+@pytest.mark.postgres
+def test_autorizacao_em_massa(cen: Midia) -> None:
+    resultados = executar(_montar(cen))
+    divergencias = [
+        f"{chave} [{persona}]: esperado {MATRIZ[chave][persona]}, obtido {obtido}"
+        for chave, linha in resultados.items()
+        for persona, obtido in linha.items()
+        if obtido != MATRIZ[chave][persona]
+    ]
+    assert not divergencias, "\n".join(divergencias)
