@@ -502,3 +502,18 @@ Decisões T1 a T4 em [F06-backend-apis.md](F06-backend-apis.md). Rotas em `/api/
 3. **Cuidados:**
    - A revogação e o fim de um vínculo valem na próxima requisição; uma URL de vídeo já emitida continua válida até vencer (5 minutos).
    - A revisão e a auditoria não aceitam alteração. O downgrade desta revisão (`alembic downgrade 1dbbb6926ea1`) para se houver compartilhamentos ou revisões; apagá-los antes exige aprovação.
+
+### Ensino (F06-07b)
+
+Decisão T5 em [F06-backend-apis.md](F06-backend-apis.md). Rotas em `/api/v1/dojos/{id}/atividades`, `/api/v1/dojos/{id}/kendocas/{kendoca_id}/metas`, `/api/v1/dojos/{id}/metas`, `/api/v1/dojos/{id}/kendocas/{kendoca_id}/pareceres` e `/api/v1/dojos/{id}/pareceres`. Sem dependência nova.
+
+1. **Migração** (uma vez, com a `SENPAI_DATABASE_URL` do dono no ambiente do processo): `.venv-baseline\Scripts\python.exe -m alembic -c apps\backend\alembic.ini upgrade head`. Depois, reconstruir a imagem e subir `api` e `worker` de novo.
+2. **Fluxo** (sessão completa, com MFA):
+   1. Atividade: professor ou gestor faz `POST /dojos/{id}/atividades` com `{"titulo": ..., "descricao": ..., "data": "AAAA-MM-DD"}` (só o título é obrigatório). Todo membro vê em `GET /dojos/{id}/atividades`. Cancelar: `DELETE /dojos/{id}/atividades/{atividade_id}` (quem criou, ou um gestor).
+   2. Meta: com o compartilhamento do aluno (F06-07a), o professor faz `POST /dojos/{id}/kendocas/{kendoca_id}/metas` com `{"titulo": ..., "descricao": ..., "prazo": ...}` e depois `PATCH /dojos/{id}/metas/{meta_id}` com `{"situacao": "concluida" | "cancelada"}`.
+   3. Parecer: `POST /dojos/{id}/kendocas/{kendoca_id}/pareceres` com `{"tipo": "avaliacao" | "feedback", "texto": ..., "sessao_id" ou "analise_id": ...}`.
+   4. O aluno lê em `GET /dojos/{id}/metas` e `GET /dojos/{id}/pareceres`; quem tem o compartilhamento, com `?kendoca_id=...`.
+3. **Cuidados:**
+   - O parecer não se altera: corrigir é escrever outro. Não há nota nem escala.
+   - Revogado o compartilhamento, o professor deixa de criar e alterar metas e de escrever pareceres; o que já escreveu continua visível para o aluno.
+   - O downgrade desta revisão (`alembic downgrade 3c5e8f0a7b21`) para se houver atividades, metas ou pareceres; apagá-los antes exige aprovação.

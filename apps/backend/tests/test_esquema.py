@@ -45,6 +45,9 @@ APP_TABLES = {
     "convite",
     "tarefa",  # F06-06, #114
     "compartilhamento",  # F06-07a, #116
+    "atividade",  # F06-07b, #117
+    "meta",
+    "parecer",
 }
 # Identidade (F06-03, #108): da conta, não de um dojo; ficam fora da regra do `dojo_id`.
 IDENTITY_TABLES = {
@@ -503,6 +506,45 @@ def test_review_checks(conn: Connection) -> None:
     _rejects(conn, sql, "ck_revisao_notas", c="confirma", v=None, n="x" * 2001, **params)
     conn.execute(text(sql), {**params, "c": "discorda", "v": "INVALIDO", "n": "x" * 2000})
     conn.execute(text(sql), {**params, "c": "falso_positivo", "v": None, "n": None})
+
+
+def test_teaching_checks(conn: Connection) -> None:
+    """Atividade, meta e parecer: títulos, textos, situação e ligação (F06-07b, #117; T5)."""
+    dojo, aluno, professor = _dojo(conn), _usuario(conn), _usuario(conn, "prof@example.invalid")
+    atividade = "INSERT INTO app.atividade (dojo_id, criada_por, titulo, descricao) VALUES (:d, :u, :t, :x)"
+    _rejects(conn, atividade, "ck_atividade_titulo", d=dojo, u=professor, t="", x=None)
+    _rejects(conn, atividade, "ck_atividade_titulo", d=dojo, u=professor, t="x" * 201, x=None)
+    _rejects(conn, atividade, "ck_atividade_descricao", d=dojo, u=professor, t="x", x="x" * 4001)
+    conn.execute(text(atividade), {"d": dojo, "u": professor, "t": "x" * 200, "x": "x" * 4000})
+
+    meta = (
+        "INSERT INTO app.meta (dojo_id, kendoca_id, professor_id, titulo, situacao, encerrada_em) "
+        "VALUES (:d, :k, :p, 'x', :s, :e)"
+    )
+    params = {"d": dojo, "k": aluno, "p": professor}
+    _rejects(conn, meta, "ck_meta_autor", **(params | {"p": aluno}), s="aberta", e=None)
+    _rejects(conn, meta, "ck_meta_situacao", **params, s="pausada", e="2099-01-01")
+    _rejects(conn, meta, "ck_meta_encerramento", **params, s="concluida", e=None)
+    _rejects(conn, meta, "ck_meta_encerramento", **params, s="aberta", e="2099-01-01")
+    _rejects(conn, meta, "ck_meta_periodo", **params, s="cancelada", e="2000-01-01")
+    conn.execute(text(meta), params | {"s": "aberta", "e": None})
+
+    analise = _analise(conn, dojo)
+    sessao = _one(conn, "SELECT sessao_id FROM app.analise WHERE id = :a", a=analise)
+    parecer = (
+        "INSERT INTO app.parecer (dojo_id, kendoca_id, autor_id, tipo, texto, sessao_id, analise_id) "
+        "VALUES (:d, :k, :p, :t, :x, :s, :a)"
+    )
+    base = params | {"t": "feedback", "x": "bom", "s": None, "a": None}
+    _rejects(conn, parecer, "ck_parecer_tipo", **(base | {"t": "nota"}))
+    _rejects(conn, parecer, "ck_parecer_texto", **(base | {"x": ""}))
+    _rejects(conn, parecer, "ck_parecer_texto", **(base | {"x": "x" * 4001}))
+    _rejects(conn, parecer, "ck_parecer_autor", **(base | {"p": aluno}))
+    _rejects(conn, parecer, "ck_parecer_ligacao", **(base | {"s": sessao, "a": analise}))
+    conn.execute(text(parecer), base | {"s": sessao})
+    novo = _one(conn, parecer + " RETURNING id", **(base | {"a": analise}))
+    # O parecer não aceita UPDATE: corrigir é escrever outro.
+    _rejects(conn, "UPDATE app.parecer SET texto = 'x' WHERE id = :i", "app.parecer não aceita UPDATE", i=novo)
 
 
 def test_share_checks(conn: Connection) -> None:
