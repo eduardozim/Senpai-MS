@@ -31,6 +31,7 @@ from senpai_backend.api.erros import ProblemaHTTP
 from senpai_backend.compartilhamento.servico import Compartilhamentos
 from senpai_backend.dojos import contexto
 from senpai_backend.dojos.servico import Dojos
+from senpai_backend.ensino.servico import Ensino
 from senpai_backend.identidade.servico import Autenticacao, Identidade, SessaoEmitida
 from senpai_backend.midia.servico import Midia
 
@@ -127,6 +128,13 @@ def compartilhamentos(request: Request, servico_dojos: ServicoDojos, db: SessaoD
 
 
 ServicoCompartilhamentos = Annotated[Compartilhamentos, Depends(compartilhamentos)]
+
+
+def ensino(request: Request, servico_dojos: ServicoDojos, db: SessaoDb) -> Ensino:
+    return Ensino(db, servico_dojos, request.app.state.relogio)
+
+
+ServicoEnsino = Annotated[Ensino, Depends(ensino)]
 
 
 def corpo_em_trechos(request: Request) -> Iterator[bytes]:

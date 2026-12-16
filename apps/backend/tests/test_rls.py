@@ -205,6 +205,11 @@ def test_criar_dojo_so_com_o_id_declarado(base: Base) -> None:
         # F06-07a (#116): a revisão não se altera, e o compartilhamento se revoga, não se apaga.
         "UPDATE app.revisao SET notas = 'x'",
         "DELETE FROM app.compartilhamento",
+        # F06-07b (#117): atividade e meta não se apagam; o parecer nem se altera.
+        "DELETE FROM app.atividade",
+        "DELETE FROM app.meta",
+        "UPDATE app.parecer SET texto = 'x'",
+        "DELETE FROM app.parecer",
     ],
 )
 def test_senpai_app_nao_tem_essas_permissoes(base: Base, sql: str) -> None:
@@ -239,7 +244,8 @@ def test_toda_tabela_de_dojo_tem_rls(base: Base) -> None:
                 "AND NOT a.attisdropped))"
             )
         ).all()
-    # `dojo` e as 14 tabelas com `dojo_id` (`tarefa` desde a F06-06, #114; `compartilhamento` desde a F06-07a, #116)
-    assert len(linhas) == 15
+    # `dojo` e as 17 tabelas com `dojo_id` (`tarefa` desde a F06-06, #114; `compartilhamento` desde a F06-07a, #116;
+    # `atividade`, `meta` e `parecer` desde a F06-07b, #117)
+    assert len(linhas) == 18
     for tabela, ligado, politicas in linhas:
         assert ligado and politicas >= 1, tabela

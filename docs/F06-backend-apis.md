@@ -54,7 +54,7 @@
 | F06-04 | Dojos, convites, vínculos e papéis; usuário de banco da aplicação; RLS; testes de isolamento entre dois dojos | incorporada (#110, PR #111); decisões Q1 a Q8 abaixo |
 | F06-05 | Armazenamento de objetos e URLs temporárias; vídeos e keypoints | incorporada (#112, PR #113); decisões R1 a R9 abaixo |
 | F06-06 | Fila, tarefas e WebSocket; sessões, análises (regras no servidor), eventos e histórico | incorporada (#114, PR #115); decisões S1 a S10 abaixo; a revisão de eventos passou para a F06-07 |
-| F06-07 | Metas, atividades e feedback; consentimento, menores, compartilhamento revogável, exportação e exclusão; revisão de eventos e acesso de professor e gestor às análises | aprovada em 3 partes (decisões T0 a T11 abaixo): F06-07a, compartilhamento, revisão e auditoria, em revisão (#116); F06-07b, ensino (#117); F06-07c, privacidade (#118) |
+| F06-07 | Metas, atividades e feedback; consentimento, menores, compartilhamento revogável, exportação e exclusão; revisão de eventos e acesso de professor e gestor às análises | aprovada em 3 partes (decisões T0 a T11 abaixo): F06-07a, compartilhamento, revisão e auditoria, incorporada (#116, PR #119); F06-07b, ensino, em revisão (#117); F06-07c, privacidade (#118) |
 | F06-08 | Segurança (dependências e código), testes de autorização em massa, carga básica, relatório de aceite | proposta pendente |
 
 Cada etapa tem proposta, aprovação e PR próprios. O isolamento entre dojos (F06-04) é testado antes de qualquer endpoint com dados de dojo.
@@ -207,7 +207,17 @@ Pontos fechados na mesma aprovação:
 - Auditoria: `compartilhamento.concedido`, `compartilhamento.revogado`, `compartilhamento.lido` (cada leitura pelo compartilhamento, com o alvo), `revisao.criada` e `auditoria.consultada`. Nunca o e-mail nem o texto das notas.
 - A auditoria do dojo pagina pelo último item (`antes` e `antes_id`): várias linhas da mesma transação têm o mesmo instante.
 
-**Pendente:** ensino (F06-07b, #117); privacidade (F06-07c, #118); a pessoa que recebeu não pode recusar o compartilhamento, só o titular revoga; paginação por instante nas outras listas (sessões, histórico, revisões recebidas), que pode pular itens criados no mesmo instante.
+**Feito na F06-07b** (observado; como usar: [SETUP.md](SETUP.md), seção 14):
+- Pacote `senpai_backend.ensino` (`servico`, `erros`) e rotas `api/rotas/ensino.py` (8 rotas).
+- **Atividade:** professor e gestor criam (título, descrição e data opcionais); todo membro ativo vê, canceladas inclusive. Cancela quem criou, ou um gestor; cancelar não apaga.
+- **Meta:** só o professor com o compartilhamento vigente do aluno cria (título, descrição e prazo opcionais). Só a situação muda, de `aberta` para `concluida` ou `cancelada`, pelo professor que criou e enquanto o compartilhamento valer.
+- **Parecer:** `avaliacao` ou `feedback` em texto, do professor com o compartilhamento vigente, com ligação opcional a uma sessão ou a uma análise do próprio aluno (nunca as duas). Não se altera: corrigir é escrever outro.
+- Metas e pareceres são lidos pelo aluno e por quem tem o compartilhamento vigente (`kendoca_id` nas listas); essas leituras geram `compartilhamento.lido`. Nenhuma nota nem escala.
+- Revisão `8b2d4f6e1a93`: tabelas `atividade`, `meta` e `parecer`, com RLS por dojo; o `senpai_app` não apaga em nenhuma, e no `parecer` também não altera (trigger `recusa_update_parecer`). O downgrade para se houver linhas nelas.
+- Auditoria: `atividade.criada`, `atividade.cancelada`, `meta.criada`, `meta.alterada` e `parecer.criado`, sem títulos nem textos.
+- Os nomes do mapa de endpoints mudaram: `POST /dojos/{id}/kendocas/{kendoca_id}/metas` e `.../pareceres` no lugar de `/kendocas/{id}/metas` e `/kendocas/{id}/avaliacoes`, porque tudo do dojo fica sob `/dojos/{id}`; "avaliação" virou um tipo de parecer (T5).
+
+**Pendente:** privacidade (F06-07c, #118); a pessoa que recebeu não pode recusar o compartilhamento, só o titular revoga; paginação por instante nas outras listas (sessões, histórico, revisões recebidas), que pode pular itens criados no mesmo instante.
 
 ## Papéis
 
@@ -245,7 +255,7 @@ Prefixo `/api/v1`. Os nomes podem mudar na etapa que implementa, sempre com o Op
 | Compartilhamento | `POST /dojos/{id}/compartilhamentos`, `GET /dojos/{id}/compartilhamentos` (os concedidos), `GET /dojos/{id}/compartilhamentos/recebidos`, `DELETE /dojos/{id}/compartilhamentos/{compartilhamento_id}` (revoga, sem apagar) | F06-07a |
 | Revisão | `POST /dojos/{id}/eventos/{evento_id}/revisoes`, `GET /dojos/{id}/eventos/{evento_id}/revisoes`, `GET /dojos/{id}/revisoes/recebidas` | F06-07a (ponto 3 da F06-06) |
 | Histórico | `GET /dojos/{id}/historico` (o próprio; o de outro kendoca com `kendoca_id`, pelo compartilhamento da F06-07a) | F06-06 |
-| Ensino | `POST /dojos/{id}/atividades`, `GET /dojos/{id}/atividades`, `POST /kendocas/{id}/metas`, `GET /kendocas/{id}/metas`, `POST /kendocas/{id}/avaliacoes`, `GET /kendocas/{id}/avaliacoes` | F06-07b |
+| Ensino | `POST /dojos/{id}/atividades`, `GET /dojos/{id}/atividades`, `DELETE /dojos/{id}/atividades/{atividade_id}` (cancela), `POST /dojos/{id}/kendocas/{kendoca_id}/metas`, `GET /dojos/{id}/metas` (`kendoca_id` opcional), `PATCH /dojos/{id}/metas/{meta_id}` (situação), `POST /dojos/{id}/kendocas/{kendoca_id}/pareceres`, `GET /dojos/{id}/pareceres` (`kendoca_id` opcional) | F06-07b |
 | Privacidade | `GET /me/consentimentos`, `POST /me/consentimentos`, `DELETE /me/consentimentos/{id}`, `POST /me/exportacao`, `POST /me/exclusao`, `POST /responsaveis/consentir`; o compartilhamento ficou sob o dojo (F06-07a) | F06-07c |
 | Auditoria | `GET /dojos/{id}/auditoria` (metadados; filtros `desde`, `ate` e `acao`; paginação `antes` e `antes_id`) | F06-07a |
 

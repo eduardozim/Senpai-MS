@@ -7,6 +7,8 @@
 - **Fila** (F06-06; S1 a S5): `tarefa`, com RLS como o resto do conteúdo de dojo.
 - **Compartilhamento** (F06-07a, #116; T1 a T3): o kendoca concede a leitura das próprias análises a um professor ou
   gestor do dojo; a revisão humana guarda a decisão e a graduação de quem revisou, sem `UPDATE`.
+- **Ensino** (F06-07b, #117; T5): atividades do dojo, metas por aluno e pareceres do professor. O parecer não aceita
+  `UPDATE`: corrigir é escrever outro.
 - **Identidade:** `usuario` guarda o perfil; senha, MFA e sessões ficam em `models/identidade.py` (F06-03, #108).
 """
 
@@ -65,6 +67,10 @@ TASK_STATES = ("pendente", "executando", "concluida", "falhou", "cancelada")
 TASK_FINAL_STATES = ("concluida", "falhou", "cancelada")
 REVIEW_DECISIONS = ("confirma", "discorda", "falso_positivo")
 REVIEW_NOTES_MAX = 2000
+GOAL_STATES = ("aberta", "concluida", "cancelada")
+OPINION_KINDS = ("avaliacao", "feedback")
+TITLE_MAX = 200
+TEXT_MAX = 4000
 
 _APP = {"schema": SCHEMA_APP}
 
@@ -458,6 +464,100 @@ class Compartilhamento(Base):
     videos: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
     concedido_em: Mapped[datetime] = created_at()
     revogado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+def _usuario_fk(*, index: bool = False) -> Mapped[uuid.UUID]:
+    return mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.usuario.id"), nullable=False, index=index)
+
+
+def _titulo() -> CheckConstraint:
+    return CheckConstraint(f"length(titulo) BETWEEN 1 AND {TITLE_MAX}", name="titulo")
+
+
+def _descricao() -> CheckConstraint:
+    return CheckConstraint(f"descricao IS NULL OR length(descricao) BETWEEN 1 AND {TEXT_MAX}", name="descricao")
+
+
+class Atividade(Base):
+    """Atividade do dojo (F06-07b, #117; T5): criada por professor ou gestor, vista pelos membros ativos.
+
+    Cancelar preenche `cancelada_em`; a atividade não é apagada.
+    """
+
+    __tablename__ = "atividade"
+    __table_args__ = (
+        _titulo(),
+        _descricao(),
+        CheckConstraint("cancelada_em IS NULL OR cancelada_em >= criada_em", name="periodo"),
+        _APP,
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    dojo_id: Mapped[uuid.UUID] = _dojo_fk()
+    criada_por: Mapped[uuid.UUID] = _usuario_fk()
+    titulo: Mapped[str] = mapped_column(Text, nullable=False)
+    descricao: Mapped[str | None] = mapped_column(Text)
+    # Dia da atividade, quando houver.
+    data: Mapped[date | None] = mapped_column(Date)
+    criada_em: Mapped[datetime] = created_at()
+    cancelada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Meta(Base):
+    """Meta de um aluno, criada pelo professor com quem ele compartilhou (F06-07b, #117; T5).
+
+    Sem nota nem escala: título, descrição, prazo e situação. Só a situação muda, de `aberta` para `concluida` ou
+    `cancelada`, com `encerrada_em`. As metas automáticas do diagnóstico do legado continuam à parte.
+    """
+
+    __tablename__ = "meta"
+    __table_args__ = (
+        one_of("situacao", GOAL_STATES, "situacao"),
+        _titulo(),
+        _descricao(),
+        CheckConstraint("kendoca_id <> professor_id", name="autor"),
+        CheckConstraint("(situacao = 'aberta') = (encerrada_em IS NULL)", name="encerramento"),
+        CheckConstraint("encerrada_em IS NULL OR encerrada_em >= criada_em", name="periodo"),
+        _APP,
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    dojo_id: Mapped[uuid.UUID] = _dojo_fk()
+    kendoca_id: Mapped[uuid.UUID] = _usuario_fk(index=True)
+    professor_id: Mapped[uuid.UUID] = _usuario_fk()
+    titulo: Mapped[str] = mapped_column(Text, nullable=False)
+    descricao: Mapped[str | None] = mapped_column(Text)
+    prazo: Mapped[date | None] = mapped_column(Date)
+    situacao: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'aberta'"))
+    criada_em: Mapped[datetime] = created_at()
+    encerrada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class Parecer(Base):
+    """Avaliação ou feedback do professor para um aluno, em texto (F06-07b, #117; T5).
+
+    Não aceita `UPDATE`: corrigir é escrever outro parecer. Pode apontar uma sessão ou uma análise do aluno, nunca as
+    duas. Sem nota nem escala.
+    """
+
+    __tablename__ = "parecer"
+    __table_args__ = (
+        one_of("tipo", OPINION_KINDS, "tipo"),
+        CheckConstraint(f"length(texto) BETWEEN 1 AND {TEXT_MAX}", name="texto"),
+        CheckConstraint("kendoca_id <> autor_id", name="autor"),
+        CheckConstraint("num_nonnulls(sessao_id, analise_id) <= 1", name="ligacao"),
+        _APP,
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    dojo_id: Mapped[uuid.UUID] = _dojo_fk()
+    kendoca_id: Mapped[uuid.UUID] = _usuario_fk(index=True)
+    autor_id: Mapped[uuid.UUID] = _usuario_fk()
+    tipo: Mapped[str] = mapped_column(Text, nullable=False)
+    texto: Mapped[str] = mapped_column(Text, nullable=False)
+    sessao_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.sessao_analise.id"))
+    analise_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.analise.id"))
+    criada_em: Mapped[datetime] = created_at()
 
 
 class Tarefa(Base):

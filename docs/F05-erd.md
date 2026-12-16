@@ -42,6 +42,11 @@ erDiagram
     USUARIO ||--o{ COMPARTILHAMENTO : "concede (titular, F06-07a)"
     USUARIO ||--o{ COMPARTILHAMENTO : "recebe (destinatário)"
     DOJO ||--o{ COMPARTILHAMENTO : "no dojo"
+    DOJO ||--o{ ATIVIDADE : "atividades (F06-07b)"
+    USUARIO ||--o{ META : "aluno e professor"
+    USUARIO ||--o{ PARECER : "aluno e autor"
+    SESSAO_ANALISE |o--o{ PARECER : "sobre a sessão"
+    ANALISE |o--o{ PARECER : "sobre a análise"
 
     DOJO {
         uuid id PK
@@ -159,6 +164,36 @@ erDiagram
         text graduacao_revisor "no momento da revisão"
         text notas "até 2000"
         timestamptz criada_em
+    }
+    ATIVIDADE {
+        uuid id PK
+        uuid dojo_id FK
+        uuid criada_por FK
+        text titulo "1 a 200"
+        text descricao "até 4000"
+        date data
+        timestamptz cancelada_em
+    }
+    META {
+        uuid id PK
+        uuid dojo_id FK
+        uuid kendoca_id FK
+        uuid professor_id FK
+        text titulo
+        text descricao
+        date prazo
+        text situacao "aberta | concluida | cancelada"
+        timestamptz encerrada_em
+    }
+    PARECER {
+        uuid id PK
+        uuid dojo_id FK
+        uuid kendoca_id FK
+        uuid autor_id FK
+        text tipo "avaliacao | feedback"
+        text texto "1 a 4000"
+        uuid sessao_id FK "ou analise_id, nunca os dois"
+        uuid analise_id FK
     }
     COMPARTILHAMENTO {
         uuid id PK
@@ -319,6 +354,15 @@ Revisão `3c5e8f0a7b21` (#116; decisões T1 a T3 em [F06-backend-apis.md](F06-ba
 - **Compartilhamento:** o titular (kendoca) concede ao destinatário (professor ou gestor do mesmo dojo) a leitura das próprias análises; `videos` liga também a URL dos vídeos. RLS por dojo. CHECKs: titular diferente do destinatário e `revogado_em` depois de `concedido_em`. Índice único parcial `uq_compartilhamento_vigente`: um só vigente por titular, destinatário e dojo. O `senpai_app` lê, grava e revoga (`UPDATE`); não apaga. Os vínculos que sustentam o compartilhamento são conferidos pela API a cada leitura, não pelo banco.
 - **Revisão:** CHECKs das decisões, do veredito (só e sempre com `discorda`) e das notas (1 a 2000 caracteres). O trigger `recusa_update_revisao` recusa `UPDATE`, e o `senpai_app` não tem `UPDATE` nela: corrigir é revisar de novo.
 - **RLS:** 15 tabelas no total (`dojo` e 14 com `dojo_id`).
+
+## 1f. Ensino (F06-07b)
+
+Revisão `8b2d4f6e1a93` (#117; decisão T5 em [F06-backend-apis.md](F06-backend-apis.md)).
+
+- **Atividade:** do dojo; cancelar preenche `cancelada_em`. CHECKs de título, descrição e período.
+- **Meta:** CHECKs de situação, título, descrição, autor (o professor não é o aluno) e encerramento (só a meta aberta fica sem `encerrada_em`).
+- **Parecer:** CHECKs de tipo, texto, autor e ligação (`num_nonnulls(sessao_id, analise_id) <= 1`). O trigger `recusa_update_parecer` recusa `UPDATE`.
+- **Permissões:** RLS por dojo nas três; o `senpai_app` lê e grava, altera só `atividade` e `meta`, e não apaga. RLS em 18 tabelas no total (`dojo` e 17 com `dojo_id`).
 
 ## 2. Importação do legado
 

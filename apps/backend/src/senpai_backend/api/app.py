@@ -43,6 +43,7 @@ from senpai_backend.api.rotas import (
     compartilhamentos,
     convites,
     dojos,
+    ensino,
     objetos,
     perfil,
     sessoes,
@@ -145,6 +146,7 @@ def create_app(config: Configuracao | None = None, relogio: Callable[[], datetim
     app.include_router(objetos.router)
     app.include_router(analises.router)
     app.include_router(compartilhamentos.router)
+    app.include_router(ensino.router)
     app.include_router(ws.router)
     app.openapi = lambda: _openapi(app)  # type: ignore[method-assign]
     return app

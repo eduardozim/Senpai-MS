@@ -20,6 +20,7 @@ from starlette.exceptions import HTTPException as StarletteHTTPException
 from senpai_backend.analises.erros import ErroAnalise
 from senpai_backend.compartilhamento.erros import ErroCompartilhamento
 from senpai_backend.dojos.erros import ErroDojo
+from senpai_backend.ensino.erros import ErroEnsino
 from senpai_backend.identidade.erros import ErroIdentidade
 from senpai_backend.midia.erros import ErroMidia
 
@@ -87,6 +88,10 @@ TITULOS: dict[str, str] = {
     "compartilhamento-conflito": "Outro pedido concedeu à mesma pessoa ao mesmo tempo; tente de novo",
     "evento-sem-avaliacao": "O golpe não tem avaliação para revisar",
     "revisao-invalida": "Só a decisão `discorda` leva veredito, e ela o exige",
+    # Ensino (F06-07b, #117): os status estão em senpai_backend.ensino.erros.
+    "atividade-cancelada": "A atividade já foi cancelada",
+    "meta-encerrada": "A meta já foi concluída ou cancelada",
+    "ligacao-invalida": "A sessão ou análise indicada não é do aluno, ou foram indicadas as duas",
 }
 
 _POR_STATUS = {404: "nao-encontrado", 405: "metodo-nao-permitido"}
@@ -184,6 +189,11 @@ async def _compartilhamento(request: Request, exc: Exception) -> JSONResponse:
     return resposta(exc.status, exc.codigo, _request_id(request))
 
 
+async def _ensino(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, ErroEnsino)
+    return resposta(exc.status, exc.codigo, _request_id(request))
+
+
 async def _http(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, StarletteHTTPException)
     codigo = _POR_STATUS.get(exc.status_code, "erro-http")
@@ -204,5 +214,6 @@ def registrar(app: FastAPI) -> None:
     app.add_exception_handler(ErroMidia, _midia)
     app.add_exception_handler(ErroAnalise, _analise)
     app.add_exception_handler(ErroCompartilhamento, _compartilhamento)
+    app.add_exception_handler(ErroEnsino, _ensino)
     app.add_exception_handler(StarletteHTTPException, _http)
     app.add_exception_handler(RequestValidationError, _validacao)
