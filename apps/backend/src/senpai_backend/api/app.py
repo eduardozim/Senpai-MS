@@ -19,6 +19,9 @@ Subir localmente: `uvicorn senpai_backend.api.app:create_app --factory --no-acce
   trabalhador`), não na API.
 - **Privacidade** (F06-07c1, #118): rotas `/api/v1/termos`, `/api/v1/dojos/{id}/consentimentos` e
   `/api/v1/responsaveis`.
+- **Concorrência** (#131): no máximo `SENPAI_API_CONEXOES_DB` requisições usam o banco ao mesmo tempo, e o pool tem
+  esse tamanho (`senpai_backend.api.admissao`). Acima disso, a requisição espera; depois de 10 s, 503
+  `servidor-ocupado`.
 """
 
 from __future__ import annotations
@@ -38,6 +41,7 @@ from pydantic.json_schema import models_json_schema
 from sqlalchemy.orm import Session, sessionmaker
 
 from senpai_backend.api import erros, logs
+from senpai_backend.api.admissao import Admissao, MiddlewareAdmissao
 from senpai_backend.api.config import PREFIXO, Configuracao, carregar
 from senpai_backend.api.rotas import (
     admin,
@@ -63,7 +67,10 @@ from senpai_backend.dojos import contexto
 from senpai_backend.identidade.email import EmailEmPasta
 
 TITULO = "SenpAI API"
-DESCRICAO = "API do SenpAI. Erros no formato RFC 9457 (`application/problem+json`), com `codigo` estável."
+DESCRICAO = (
+    "API do SenpAI. Erros no formato RFC 9457 (`application/problem+json`), com `codigo` estável. "
+    "Com o servidor ocupado, qualquer rota pode responder 503 `servidor-ocupado`, com `Retry-After`."
+)
 TELEMETRIA_DESLIGADA: TelemetryConfig = {
     "tracing": False,
     "metrics": False,
@@ -125,7 +132,10 @@ def create_app(config: Configuracao | None = None, relogio: Callable[[], datetim
         lifespan=_ciclo,
         telemetry=TELEMETRIA_DESLIGADA,
     )
-    app.state.engine = None if config.database_url is None else create_db_engine(config.database_url)
+    app.state.engine = None
+    if config.database_url is not None:
+        app.state.engine = create_db_engine(config.database_url, conexoes=config.conexoes_db)
+    app.state.admissao = Admissao(config.conexoes_db)
     app.state.sessoes = None
     if app.state.engine is not None:
         app.state.sessoes = sessionmaker(app.state.engine, class_=Session)
@@ -140,6 +150,8 @@ def create_app(config: Configuracao | None = None, relogio: Callable[[], datetim
     if config.identidade is not None and config.midia is not None:
         app.state.armazenamento = ArmazenamentoLocal(config.midia.objetos_dir, config.identidade.chaves)
     erros.registrar(app)
+    # A admissão fica por dentro do log, para que o 503 saia no log com o ID da requisição.
+    app.add_middleware(MiddlewareAdmissao, admissao=app.state.admissao)
     app.add_middleware(logs.MiddlewareRequisicao)
     app.include_router(sistema.router)
     app.include_router(auth.router)

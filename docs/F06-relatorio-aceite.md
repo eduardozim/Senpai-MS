@@ -102,6 +102,8 @@ Execução de 2026-12-16, das 14:11 às 14:26, com a ferramenta `tools/carga` (W
 - **Inferido:** o pool padrão (5 + 10 = 15 conexões) é menor que o threadpool do Starlette (40 threads). As rotas e as dependências síncronas ocupam threads enquanto esperam uma conexão. As requisições que já têm conexão ficam sem thread para terminar, até o timeout.
 - **Pendente:** a correção muda a configuração e o comportamento da API, e por isso vira proposta própria (U10). Alternativas: igualar o pool ao threadpool; limitar as requisições simultâneas; ou responder 503 rápido em vez de 500 depois de 30 s.
 
+**Atualização pós-aceite (#131):** o achado C1 foi corrigido depois do aceite (decisões X1 a X6, em [F06-backend-apis.md](F06-backend-apis.md)). Na nova execução da carga, em 2026-12-16, não houve falhas com 1, 10, 50 e 100 conexões. Com 50, a leitura ficou em cerca de 78 req/s, com p95 de cerca de 780 ms.
+
 **Falha isolada (observada; causa não investigada):** com 1 conexão, uma requisição terminou com `RemoteProtocolError` depois de 10 s, a 1 em 4.964. O servidor não registrou nenhuma requisição longa nessa janela.
 
 **Desvio da W6:** há 14 contas `demo-f0608c-*` no `senpai_db`, e não 7. Uma execução curta de verificação da ferramenta, com 7 contas, veio antes da execução completa. Nada foi apagado.

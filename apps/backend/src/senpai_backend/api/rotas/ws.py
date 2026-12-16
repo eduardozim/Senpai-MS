@@ -13,6 +13,8 @@
   no mesmo formato de `GET /dojos/{id}/tarefas/{id}`. Tarefa encerrada sai da lista depois da última mensagem.
 - **Uma instância:** a consulta é feita por conexão, no banco; basta para o volume da F06. Cada consulta conta como
   uso da sessão, mas só enquanto há tarefas abertas assinadas.
+- **Limite de admissão** (#131, decisão X4): cada consulta ocupa uma vaga do limite das requisições HTTP. Sem vaga
+  na entrada, a rota fecha com 4503; durante o andamento, a consulta fica para o intervalo seguinte.
 """
 
 from __future__ import annotations
@@ -28,6 +30,7 @@ from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 from starlette.applications import Starlette
 
 from senpai_backend.analises.servico import Analises
+from senpai_backend.api.admissao import ServidorOcupado
 from senpai_backend.api.config import PREFIXO
 from senpai_backend.api.dependencias import COOKIE
 from senpai_backend.api.rotas.analises import tarefa_saida
@@ -100,12 +103,16 @@ async def progresso(websocket: WebSocket) -> None:
     token = websocket.cookies.get(COOKIE)
 
     async def consultar(pares: Sequence[tuple[uuid.UUID, uuid.UUID]]) -> dict[uuid.UUID, Any]:
-        return await anyio.to_thread.run_sync(_consultar, app, token, pares)
+        async with app.state.admissao.vaga():
+            return await anyio.to_thread.run_sync(_consultar, app, token, pares)
 
     try:
         await consultar(())
     except _SessaoEncerrada:
         await websocket.close(code=NAO_AUTENTICADO)
+        return
+    except ServidorOcupado:
+        await websocket.close(code=INDISPONIVEL)
         return
     await websocket.accept()
 
@@ -153,5 +160,7 @@ async def progresso(websocket: WebSocket) -> None:
             except _SessaoEncerrada:
                 await websocket.close(code=NAO_AUTENTICADO)
                 return
+            except ServidorOcupado:
+                continue
     except WebSocketDisconnect:
         return

@@ -17,6 +17,7 @@ from sqlalchemy.exc import ArgumentError
 DATABASE_URL_ENV = "SENPAI_DATABASE_URL"
 DRIVER = "postgresql+psycopg"
 CONNECT_TIMEOUT_S = 10
+POOL_TIMEOUT_S = 10
 
 
 class DatabaseConfigError(ValueError):
@@ -46,13 +47,21 @@ def safe_url(url: URL) -> str:
     return url.render_as_string(hide_password=True)
 
 
-def create_db_engine(url: URL | None = None) -> Engine:
-    """Cria o engine sem conectar. Parâmetros de SQL não aparecem em mensagens de erro."""
+def create_db_engine(url: URL | None = None, *, conexoes: int | None = None) -> Engine:
+    """Cria o engine sem conectar. Parâmetros de SQL não aparecem em mensagens de erro.
+
+    Com `conexoes` (a API, #131), o pool tem exatamente esse tamanho, sem conexões extras, e desiste em
+    `POOL_TIMEOUT_S`; sem ele, valem os padrões do SQLAlchemy.
+    """
+    pool: dict[str, int] = {}
+    if conexoes is not None:
+        pool = {"pool_size": conexoes, "max_overflow": 0, "pool_timeout": POOL_TIMEOUT_S}
     return create_engine(
         database_url() if url is None else url,
         pool_pre_ping=True,
         hide_parameters=True,
         connect_args={"connect_timeout": CONNECT_TIMEOUT_S},
+        **pool,
     )
 
 

@@ -11,6 +11,8 @@
   alteram estado só aceitam um `Origin` dessa lista.
 - **Documentação** (F06-08a, #124; U5): o Swagger em `/api/v1/docs` só liga com `SENPAI_API_DOCS=1`, para uso em
   desenvolvimento: ele baixa o Swagger UI de um CDN. O `openapi.json` continua servido.
+- **Conexões** (#131, decisão X4): `SENPAI_API_CONEXOES_DB`, de 2 a 80, padrão 20: o tamanho do pool do banco e o
+  número de requisições que usam o banco ao mesmo tempo (`senpai_backend.api.admissao`).
 """
 
 from __future__ import annotations
@@ -30,6 +32,10 @@ from senpai_backend.midia.config import ConfigMidia
 PREFIXO = "/api/v1"
 ORIGENS_ENV = "SENPAI_API_ORIGENS"
 DOCS_ENV = "SENPAI_API_DOCS"
+CONEXOES_ENV = "SENPAI_API_CONEXOES_DB"
+CONEXOES_PADRAO = 20
+CONEXOES_MIN = 2
+CONEXOES_MAX = 80
 
 
 @dataclass(frozen=True)
@@ -39,6 +45,7 @@ class Configuracao:
     origens: tuple[str, ...] = field(default=())
     midia: ConfigMidia | None = None
     docs: bool = False
+    conexoes_db: int = CONEXOES_PADRAO
 
 
 def carregar(env: Mapping[str, str] | None = None) -> Configuracao:
@@ -50,9 +57,18 @@ def carregar(env: Mapping[str, str] | None = None) -> Configuracao:
     if docs not in ("", "0", "1"):
         raise ValueError(f"{DOCS_ENV} precisa ser 0 ou 1")
     return Configuracao(
+        conexoes_db=_conexoes(source.get(CONEXOES_ENV, "").strip()),
         database_url=url,
         identidade=config_identidade.carregar(source),
         origens=origens,
         midia=config_midia.carregar(source),
         docs=docs == "1",
     )
+
+
+def _conexoes(valor: str) -> int:
+    if not valor:
+        return CONEXOES_PADRAO
+    if not valor.isdigit() or not CONEXOES_MIN <= int(valor) <= CONEXOES_MAX:
+        raise ValueError(f"{CONEXOES_ENV} precisa ser um inteiro de {CONEXOES_MIN} a {CONEXOES_MAX}")
+    return int(valor)

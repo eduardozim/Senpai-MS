@@ -2,7 +2,7 @@
   "openapi": "3.1.0",
   "info": {
     "title": "SenpAI API",
-    "description": "API do SenpAI. Erros no formato RFC 9457 (`application/problem+json`), com `codigo` estável.",
+    "description": "API do SenpAI. Erros no formato RFC 9457 (`application/problem+json`), com `codigo` estável. Com o servidor ocupado, qualquer rota pode responder 503 `servidor-ocupado`, com `Retry-After`.",
     "version": "0.1.0"
   },
   "paths": {
