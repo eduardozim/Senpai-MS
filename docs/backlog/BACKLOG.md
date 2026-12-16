@@ -76,4 +76,6 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | F06-08a | [#124](https://github.com/eduardozim/Senpai-MS/issues/124) | Segurança: análise de dependências e de código, revisão manual, senhas vazadas, limite de convites e Swagger | tipo:melhoria, seguranca, fase:F04+ | closed |
 | F06-08b | [#126](https://github.com/eduardozim/Senpai-MS/issues/126) | Administração, menor sem responsável e teste de autorização em massa | tipo:melhoria, seguranca, fase:F04+ | closed |
 | F06-08c | [#128](https://github.com/eduardozim/Senpai-MS/issues/128) | Carga básica e relatório de aceite da F06 | tipo:melhoria, fase:F04+ | closed |
-| C1 | [#131](https://github.com/eduardozim/Senpai-MS/issues/131) | A API trava com muitas requisições simultâneas | tipo:bug, fase:F04+ | open |
+| C1 | [#131](https://github.com/eduardozim/Senpai-MS/issues/131) | A API trava com muitas requisições simultâneas | tipo:bug, fase:F04+ | closed |
+| F07 | [#133](https://github.com/eduardozim/Senpai-MS/issues/133) | Frontend e experiência | tipo:melhoria, fase:F04+ | open |
+| F07-01 | [#134](https://github.com/eduardozim/Senpai-MS/issues/134) | Plano do frontend, decisões Y1 a Y12, mapa de telas e testes | tipo:decisao, fase:F04+ | open |
