@@ -1,8 +1,8 @@
 # Compose local do SenpAI. Comandos e cuidados: docs/SETUP.md, seção 7. Decisões: ADR 0005.
 #
 # Perfis (kit, prompt da F02):
-#   core: banco (PostgreSQL 17, F05-02, #88) e API (F06-02, #106). O armazenamento entra na etapa que o usa,
-#         sem serviços sem necessidade comprovada.
+#   core: banco (PostgreSQL 17, F05-02, #88), API (F06-02, #106) e trabalhador da fila de análises (F06-06, #114).
+#         O armazenamento entra na etapa que o usa, sem serviços sem necessidade comprovada.
 #   ai:   motor de IA, sem GPU e sem modelo (a pose roda no navegador, ADR 0006; #83).
 #   full: core + ai.
 #   test: suíte dos pacotes no contêiner.
@@ -84,6 +84,28 @@ services:
       timeout: 5s
       retries: 6
       start_period: 10s
+    restart: "no"
+
+  # Trabalhador da fila de análises (F06-06, #114; decisões S1 a S3): a mesma imagem da API, sem porta. Conecta como
+  # senpai_app, sujeito ao RLS, e lê os keypoints cifrados em /objetos, com a mesma chave. Um só trabalhador basta
+  # para o volume da F06; a fila aceita mais de um (SKIP LOCKED). Sem healthcheck: o log mostra cada tarefa.
+  worker:
+    profiles: [core, full]
+    container_name: senpai_worker
+    image: senpai/api:dev
+    command: ["python", "-m", "senpai_backend", "trabalhador"]
+    environment:
+      SENPAI_DATABASE_URL: postgresql+psycopg://senpai_app:${SENPAI_APP_DB_PASSWORD:-}@postgres:5432/senpai_db
+      SENPAI_CHAVE_SEGREDOS: ${SENPAI_CHAVE_SEGREDOS:-}
+      SENPAI_EMAIL_DIR: /emails
+      SENPAI_OBJETOS_DIR: /objetos
+      SENPAI_POSE_PESOS_SHA256: ${SENPAI_POSE_PESOS_SHA256:-}
+    volumes:
+      - ${SENPAI_EMAIL_DIR:-senpai-emails}:/emails
+      - ${SENPAI_OBJETOS_DIR:-senpai-objetos}:/objetos
+    depends_on:
+      postgres:
+        condition: service_healthy
     restart: "no"
 
   ai-engine-smoke:

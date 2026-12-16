@@ -61,6 +61,16 @@ def test_recebe_gzip_e_guarda_como_veio() -> None:
     assert guardado == comprimido
 
 
+def test_descomprimir_o_guardado() -> None:
+    """O trabalhador da F06-06 lê os keypoints guardados (gzip) de volta; gzip cortado ou com sobra é recusado."""
+    corpo = ndjson([quadro(i) for i in range(3)])
+    guardado = gzip.compress(corpo)
+    assert b"".join(poses.descomprimir([guardado[:10], guardado[10:]])) == corpo
+    for ruim in (guardado[:-4], guardado + b"x"):
+        with pytest.raises(zlib.error):
+            b"".join(poses.descomprimir([ruim]))
+
+
 def test_aceita_linhas_vazias_crlf_e_ultima_linha_sem_quebra() -> None:
     linhas = [json.dumps(quadro(0)).encode(), b"", json.dumps(quadro(1)).encode()]
     recebido, _ = _receber(b"\r\n".join(linhas) + b"\r\n\n" + json.dumps(quadro(2)).encode())

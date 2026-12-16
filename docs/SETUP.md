@@ -463,3 +463,28 @@ Decisões R1 a R9 em [F06-backend-apis.md](F06-backend-apis.md). Rotas em `/api/
    - **Metadados:** largura, altura e fps são os declarados pelo navegador; o servidor não os confere.
    - **Retenção:** não há prazo automático para os vídeos disponíveis (depende da política por plano, F10). Apagar a pasta ou o volume `senpai-objetos` exige aprovação.
    - O downgrade desta revisão (`alembic downgrade 57a81cceaa61`) para se houver vídeos ou keypoints; apagá-los antes exige aprovação.
+
+### Fila e análises (F06-06)
+
+Decisões S1 a S10 em [F06-backend-apis.md](F06-backend-apis.md). Rotas em `/api/v1/dojos/{id}/sessoes/{sessao_id}/analises`, `/api/v1/dojos/{id}/tarefas`, `/api/v1/dojos/{id}/analises`, `/api/v1/dojos/{id}/historico` e o WebSocket `/api/v1/ws`. O backend passa a depender de `senpai-kendo-rules`, `senpai-ai-engine[vision]` e `senpai-video-engine` do monorepo; o OpenCV, o numpy e o scipy já estavam no lockfile. O `websockets` (BSD-3-Clause) entrou no lockfile do CI: é a biblioteca que o uvicorn usa para o WebSocket.
+
+1. **Migração e perfis** (uma vez, com a `SENPAI_DATABASE_URL` do dono no ambiente do processo):
+   ```
+   .venv-baseline\Scripts\python.exe -m alembic -c apps\backend\alembic.ini upgrade head
+   .venv-baseline\Scripts\python.exe -m senpai_backend perfis registrar --origem legacy\streamlit\config\calibration_profiles.json --aprovador "responsável pelo produto"
+   ```
+   O segundo comando grava os 3 perfis do legado como versão 1 (`--data AAAA-MM-DD` muda a data da aprovação; o padrão é hoje). Rodar de novo não muda nada; um perfil com parâmetros diferentes é recusado.
+2. **Trabalhador** (no Ubuntu, com o mesmo `.env` da API; depois de reconstruir a imagem):
+   ```
+   docker compose -f $F --env-file .env --profile core up -d --wait api worker
+   docker logs -f senpai_worker
+   ```
+   O contêiner `senpai_worker` usa a mesma imagem e as mesmas `SENPAI_CHAVE_SEGREDOS` e `SENPAI_OBJETOS_DIR` da API, sem porta. Fora do contêiner: `python -m senpai_backend trabalhador` (laço; para com Ctrl+C) ou `--uma-vez` (executa no máximo uma tarefa).
+3. **Fluxo** (sessão completa, com MFA; só o kendoca dono dos keypoints):
+   1. `POST /dojos/{id}/sessoes/{sessao_id}/analises` com o cabeçalho `Idempotency-Key` e `{"pose_id": ...}`. Luta: `perfil` opcional (`permissivo`, `normal` ou `rigido`; padrão `normal`). Treino: `modalidade` e `trechos_ms` opcionais. Resposta 202 com a tarefa `pendente`; o mesmo pedido de novo devolve a mesma tarefa (200).
+   2. Acompanhar: `GET /dojos/{id}/tarefas/{tarefa_id}`, ou o WebSocket `/api/v1/ws` com `{"assinar": {"dojo_id": ..., "tarefa_id": ...}}`. Cancelar: `POST /dojos/{id}/tarefas/{tarefa_id}/cancelar`.
+   3. Resultado: `GET /dojos/{id}/analises/{analise_id}` (documento `match-analysis.v1` ou `training-analysis.v1`), `GET /dojos/{id}/analises/{analise_id}/eventos` (golpes e avaliações) e `GET /dojos/{id}/historico`.
+4. **Cuidados:**
+   - **Sem imagem:** a análise roda só sobre os keypoints, e o documento traz o aviso `sem_imagem`. Nesse modo, Aka e Shiro podem sair trocados (medição em F06-backend-apis.md).
+   - **Limites:** até 3 tarefas abertas por pessoa (429 `fila-cheia`); 30 min por tentativa; 3 tentativas só para falha de banco ou de disco.
+   - O downgrade desta revisão (`alembic downgrade 6a273a868f7c`) para se houver tarefas ou análises com keypoints; apagá-las antes exige aprovação.

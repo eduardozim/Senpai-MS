@@ -52,9 +52,9 @@
 | F06-02 | Esqueleto da API: app, configuração, `/health` e `/ready`, erros RFC 9457, logs sanitizados, OpenAPI conferido no CI, serviço `senpai_api` | incorporada (#106, PR #107); decisões O1 a O4 abaixo |
 | F06-03 | Identidade: cadastro, confirmação de e-mail, login, MFA, sessões, recuperação e e-mail local | incorporada (#108, PR #109); decisões P1 a P8 abaixo |
 | F06-04 | Dojos, convites, vínculos e papéis; usuário de banco da aplicação; RLS; testes de isolamento entre dois dojos | incorporada (#110, PR #111); decisões Q1 a Q8 abaixo |
-| F06-05 | Armazenamento de objetos e URLs temporárias; vídeos e keypoints | em revisão (#112); decisões R1 a R9 abaixo |
-| F06-06 | Fila, tarefas e WebSocket; sessões, análises (regras no servidor), eventos, revisão e histórico | proposta pendente |
-| F06-07 | Metas, atividades e feedback; consentimento, menores, compartilhamento revogável, exportação e exclusão | proposta pendente |
+| F06-05 | Armazenamento de objetos e URLs temporárias; vídeos e keypoints | incorporada (#112, PR #113); decisões R1 a R9 abaixo |
+| F06-06 | Fila, tarefas e WebSocket; sessões, análises (regras no servidor), eventos e histórico | em revisão (#114); decisões S1 a S10 abaixo; a revisão de eventos passou para a F06-07 |
+| F06-07 | Metas, atividades e feedback; consentimento, menores, compartilhamento revogável, exportação e exclusão; revisão de eventos e acesso de professor e gestor às análises | proposta pendente |
 | F06-08 | Segurança (dependências e código), testes de autorização em massa, carga básica, relatório de aceite | proposta pendente |
 
 Cada etapa tem proposta, aprovação e PR próprios. O isolamento entre dojos (F06-04) é testado antes de qualquer endpoint com dados de dojo.
@@ -147,6 +147,41 @@ Também decidido: o vídeo fica sem `consentimento_id` até a F06-07, que traz o
 
 **Pendente:** conferir largura, altura e fps no servidor (exige avaliar o ffprobe); validar os keypoints numa tarefa da fila, se a medição mostrar envios longos demais (F06-06); renovar a URL de envio sem criar outro vídeo; retenção por plano (F10); armazenamento compatível com S3 (F08 ou F12); rotação da chave mestra, que agora também recifra as chaves dos objetos (F12); consentimento no envio (F06-07).
 
+### F06-06: decisões do responsável (2026-12-15)
+
+| # | Decisão |
+|---|---|
+| S1 | **Fila no banco:** tabela `tarefa`, com RLS por dojo. O trabalhador reserva a próxima tarefa pela função `app.reservar_tarefa` (`SECURITY DEFINER`, `FOR UPDATE SKIP LOCKED`), a única que enxerga todos os dojos; depois de reservar, ele declara o usuário e o dojo da tarefa e segue sujeito ao RLS |
+| S2 | **Trabalhador separado:** `python -m senpai_backend trabalhador`, serviço `senpai_worker` do Compose (perfil `core`), na mesma imagem da API, sem porta |
+| S3 | **Reserva e tentativas:** reserva de 60 s, renovada a cada lote de 64 quadros. Até 3 tentativas, com espera de 30 s, 2 min e 8 min, só para falha de banco ou de disco. Erro de conteúdo falha na hora, com código. Até 30 min por tentativa. No máximo 3 tarefas abertas por pessoa; a quarta recebe 429 `fila-cheia` |
+| S4 | **Idempotência:** o cabeçalho `Idempotency-Key` é obrigatório (428 sem ele). A mesma chave com o mesmo corpo devolve a mesma tarefa (200); com outro corpo, 409 `idempotencia-conflito`. A chave vale por pessoa |
+| S5 | **Cancelamento:** tarefa pendente é cancelada na hora; em execução, para no próximo lote |
+| S6 | **WebSocket:** `WS /api/v1/ws`, com o cookie de sessão e o `Origin` conferido. O cliente assina as próprias tarefas; o servidor consulta o banco a cada 1 s e manda só o que mudou. Uma instância basta para a F06 |
+| S7 | **Análise sobre os keypoints** guardados (`pose_ref`), pelo `ai-engine`, sem a imagem. Luta gera `match-analysis.v1`, com o perfil de regras escolhido; treino gera `training-analysis.v1`, com modalidade e trechos opcionais. O fps vem dos tempos dos quadros (`measure_fps`), com o fps declarado do vídeo ao lado |
+| S8 | **Resultado:** `analise.pose_id` entra e `pose_ref.analise_id` sai. Na luta, cada golpe vira um `evento` com uma `avaliacao` imutável; o golpe indeterminado vira `evento` sem avaliação. O resultado do treino fica só no documento. Reprocessar cria outra análise |
+| S9 | **Acesso:** rotas sob `/dojos/{id}`. O kendoca vê só os próprios dados; outra pessoa do dojo recebe 403, e outro dojo e o administrador, 404 |
+| S10 | **Auditoria** sem keypoints nem notas: `analise.solicitada`, `analise.concluida`, `analise.falhou`, `analise.cancelada`, `analise.cancelamento_pedido`, `perfil.registrado` e `acesso.negado` |
+
+Pontos fechados na mesma aprovação:
+1. **Análise sem imagem:** aceita, com o aviso `sem_imagem` nos dois contratos (`senpai-schemas` 0.6.0). O efeito foi medido nas 16 lutas sintéticas do `ai-engine` (abaixo).
+2. **Perfis:** `python -m senpai_backend perfis registrar` grava os 3 perfis do legado (`permissivo`, `normal`, `rigido`) como versão 1, aprovados pelo "responsável pelo produto". Perfil padrão: `normal`. A descrição do legado fica de fora.
+3. **Revisão de eventos** e acesso de professor e gestor às análises passam para a F06-07, com o compartilhamento.
+
+**Medição sem imagem** (observado em 2026-12-15, só com dados sintéticos: `random_scene` de 0 a 7, incompletas e completas):
+- Sem a imagem, o rastreador não vê a fita vermelha e põe Aka, por padrão, no lado direito. Aka e Shiro saíram trocados em 15 das 16 cenas.
+- Desfeita a troca, os 52 golpes e os vereditos coincidem com os da análise com imagem; 4584 dos 4812 quadros ficam com a mesma identidade.
+- **Não medido:** o efeito no rastreio do shinai (as imagens sintéticas não têm shinai) e no treino (as cenas de treino não têm imagem; sem ela, a reidentificação usa só a biometria).
+- **Consequência:** sem imagem, quem é Aka e quem é Shiro não é confiável. A correção manual dos lados fica para a F07; até lá, o aviso `sem_imagem` acompanha o documento e o histórico.
+
+**Feito na F06-06** (observado; como usar: [SETUP.md](SETUP.md), seção 14):
+- Pacote `senpai_backend.analises` (`motor`, `fila`, `perfis`, `servico`, `erros`), rotas `api/rotas/analises.py` (7 rotas) e `api/rotas/ws.py`.
+- Revisão `1dbbb6926ea1`: tabela `tarefa`, função `app.reservar_tarefa`, `analise.pose_id`; sai `pose_ref.analise_id`. A revisão para se houver `pose_ref` ligada a análise; o downgrade, se houver tarefas ou análises com pose.
+- Comandos `perfis registrar` e `trabalhador [--uma-vez]`. O log do trabalhador tem uma linha JSON por tarefa, só com o ID, a situação, o código do erro e o tipo da exceção.
+- A imagem da API passa a instalar `kendo-rules`, `video-engine` e `ai-engine`, e as bibliotecas de sistema do OpenCV.
+- Dependência nova, aprovada à parte em 2026-12-15: `websockets` 16.1.1 (BSD-3-Clause) no lockfile do CI e no `pyproject` do backend. Sem ela, o uvicorn do contêiner respondia 404 ao WebSocket; os testes não pegavam isso, porque o cliente de teste não passa pelo uvicorn.
+
+**Pendente:** correção manual de Aka e Shiro (F07); revisão de eventos e acesso de professor e gestor (F06-07); WebSocket com mais de uma instância (aviso entre instâncias); reavaliar a fila se o volume crescer (N4).
+
 ## Papéis
 
 | Papel | Quem é | Observação |
@@ -178,10 +213,10 @@ Prefixo `/api/v1`. Os nomes podem mudar na etapa que implementa, sempre com o Op
 | Convites e vínculos | `POST /dojos/{id}/convites`, `GET /dojos/{id}/convites`, `DELETE /dojos/{id}/convites/{convite_id}`, `POST /convites/aceitar`, `GET /dojos/{id}/membros`, `PATCH /dojos/{id}/vinculos/{vinculo_id}`, `DELETE /dojos/{id}/vinculos/{vinculo_id}` | F06-04 |
 | Sessões, vídeos e keypoints | `POST /dojos/{id}/sessoes`, `GET /dojos/{id}/sessoes/{sessao_id}`, `POST /dojos/{id}/sessoes/{sessao_id}/videos` (devolve URL temporária de envio), `POST /dojos/{id}/videos/{video_id}/concluir` (confere SHA-256), `GET /dojos/{id}/videos/{video_id}/url` (URL temporária de leitura), `DELETE /dojos/{id}/videos/{video_id}`, `POST /dojos/{id}/sessoes/{sessao_id}/poses` | F06-05 |
 | Objetos | `PUT /objetos/{token}` (envio), `GET /objetos/{token}` (leitura, com `Range`) | F06-05 |
-| Tarefas | `GET /tarefas/{id}`, `POST /tarefas/{id}/cancelar`, `WS /ws` (progresso) | F06-06 |
-| Sessões e análises | `GET /sessoes` (listagem), `POST /sessoes/{id}/analises` (com `Idempotency-Key`), `GET /analises/{id}`, `GET /analises/{id}/eventos`; criar e ver a própria sessão entraram na F06-05 (R1) | F06-06 |
-| Revisão | `POST /eventos/{id}/revisoes`, `GET /eventos/{id}/revisoes` | F06-06 |
-| Histórico | `GET /kendocas/{id}/historico` | F06-06 |
+| Tarefas | `GET /dojos/{id}/tarefas/{tarefa_id}`, `POST /dojos/{id}/tarefas/{tarefa_id}/cancelar`, `WS /ws` (progresso) | F06-06 |
+| Sessões e análises | `GET /dojos/{id}/sessoes` (listagem das próprias), `POST /dojos/{id}/sessoes/{sessao_id}/analises` (com `Idempotency-Key`), `GET /dojos/{id}/analises/{analise_id}`, `GET /dojos/{id}/analises/{analise_id}/eventos`; criar e ver a própria sessão entraram na F06-05 (R1) | F06-06 |
+| Revisão | `POST /eventos/{id}/revisoes`, `GET /eventos/{id}/revisoes` | F06-07 (ponto 3 da F06-06) |
+| Histórico | `GET /dojos/{id}/historico` (o próprio; o de outro kendoca, com o compartilhamento da F06-07) | F06-06 |
 | Ensino | `POST /dojos/{id}/atividades`, `GET /dojos/{id}/atividades`, `POST /kendocas/{id}/metas`, `GET /kendocas/{id}/metas`, `POST /kendocas/{id}/avaliacoes`, `GET /kendocas/{id}/avaliacoes` | F06-07 |
 | Privacidade | `GET /me/consentimentos`, `POST /me/consentimentos`, `DELETE /me/consentimentos/{id}`, `POST /me/compartilhamentos`, `DELETE /me/compartilhamentos/{id}`, `POST /me/exportacao`, `POST /me/exclusao`, `POST /responsaveis/consentir` | F06-07 |
 | Auditoria | `GET /dojos/{id}/auditoria` (metadados) | F06-07 |

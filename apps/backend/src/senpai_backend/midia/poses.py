@@ -19,7 +19,7 @@ import hashlib
 import json
 import math
 import zlib
-from collections.abc import Callable, Iterable
+from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from functools import cache
 from typing import Any
@@ -109,6 +109,19 @@ def _numeros(valor: Any) -> Iterable[float]:
     elif isinstance(valor, list):
         for item in valor:
             yield from _numeros(item)
+
+
+def descomprimir(trechos: Iterable[bytes]) -> Iterator[bytes]:
+    """O NDJSON de keypoints guardado (gzip) de volta, aos pedaços; `zlib.error` se o gzip estiver truncado ou
+    inválido. O tamanho já foi limitado no envio, e o objeto cifrado é autenticado."""
+    descompressor = zlib.decompressobj(wbits=_GZIP)
+    for trecho in trechos:
+        dados = trecho
+        while dados:
+            yield descompressor.decompress(dados, _SAIDA)
+            dados = descompressor.unconsumed_tail
+    if not descompressor.eof or descompressor.unused_data:
+        raise zlib.error("gzip incompleto")
 
 
 def receber(

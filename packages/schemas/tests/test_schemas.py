@@ -243,7 +243,7 @@ def test_match_analysis_valid():
     s.validate(doc)
     doc["strikes"], doc["undetermined"], doc["bounds"]["initial"] = [], [], None
     doc["video"]["sha256"] = None
-    doc["flags"] = ["leitura_incompleta", "fps_variavel", "limites_nao_detectados"]
+    doc["flags"] = ["leitura_incompleta", "fps_variavel", "limites_nao_detectados", "sem_imagem"]
     s.validate(doc, s.MATCH_ANALYSIS_V1)
 
 
@@ -341,7 +341,7 @@ def test_training_analysis_valid():
     doc["modality"] = {"key": None, "source": "NAO_INFORMADA"}
     doc["segments"][0].update(modality_key=None, source="NAO_INFORMADA")
     doc["blocks"], doc["video"]["sha256"] = [], None
-    doc["flags"] = ["leitura_incompleta", "fps_variavel", "modalidade_nao_informada"]
+    doc["flags"] = ["leitura_incompleta", "fps_variavel", "modalidade_nao_informada", "sem_imagem"]
     s.validate(doc, s.TRAINING_ANALYSIS_V1)
 
 

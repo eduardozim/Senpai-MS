@@ -19,6 +19,9 @@ psycopg[binary]>=3.3
 # API (F06-02, #106): FastAPI, uvicorn e httpx (cliente de teste).
 fastapi>=0.163
 uvicorn>=0.56
+# WebSocket de progresso (F06-06, #114; S6): o uvicorn só aceita o upgrade com uma biblioteca de WebSocket.
+# A mesma versão do ambiente de referência (vem do Streamlit); BSD-3-Clause.
+websockets>=16
 httpx>=0.28
 # Identidade (F06-03, #108): argon2id, TOTP e AES-GCM/HKDF.
 argon2-cffi>=25.1

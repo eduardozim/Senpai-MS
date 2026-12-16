@@ -2,7 +2,9 @@
 
 - **Tenant:** toda tabela com dado de dojo tem `dojo_id` obrigatório, com RLS desde a F06-04 (#110; decisões I5 e N3).
 - **Revisões humanas** são linhas novas: `avaliacao` não aceita `UPDATE` (trigger da migração; PR-04).
-- **Reprocessamento** cria outra `analise` com `substitui_id`, sem sobrescrever (PR-07).
+- **Reprocessamento** cria outra `analise`, sem sobrescrever (PR-07). Desde a F06-06 (#114), cada análise aponta os
+  keypoints de que saiu (`pose_id`).
+- **Fila** (F06-06; S1 a S5): `tarefa`, com RLS como o resto do conteúdo de dojo.
 - **Identidade:** `usuario` guarda o perfil; senha, MFA e sessões ficam em `models/identidade.py` (F06-03, #108).
 """
 
@@ -55,6 +57,10 @@ VERDICTS = ("VALIDO", "INVALIDO", "INCONCLUSIVO")
 CONSENT_PURPOSES = ("servico", "treino")
 # pendente_email: cadastrada, sem confirmar o e-mail. suspensa: bloqueada pela administração (F06-04).
 USER_STATES = ("pendente_email", "ativa", "suspensa")
+# Fila (F06-06, #114; S1 a S5).
+TASK_KINDS = ("analise",)
+TASK_STATES = ("pendente", "executando", "concluida", "falhou", "cancelada")
+TASK_FINAL_STATES = ("concluida", "falhou", "cancelada")
 
 _APP = {"schema": SCHEMA_APP}
 
@@ -277,6 +283,8 @@ class Analise(Base):
         Uuid, ForeignKey(f"{SCHEMA_APP}.sessao_analise.id"), nullable=False, index=True
     )
     video_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.video.id"), index=True)
+    # Keypoints analisados (F06-06, #114; S8). Nulo só para análises de antes da F06-06.
+    pose_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.pose_ref.id"), index=True)
     # Contrato do documento (G7): match-analysis.v1 ou training-analysis.v1.
     esquema: Mapped[str] = mapped_column(Text, nullable=False)
     modelo_sha256: Mapped[str | None] = mapped_column(Text)
@@ -289,8 +297,8 @@ class Analise(Base):
 class PoseRef(Base):
     """Keypoints completos ficam no armazenamento (G5); aqui só a referência.
 
-    Desde a F06-05 (#112; R8), os keypoints chegam antes da análise: pertencem à sessão e, se houver, ao vídeo. A
-    ligação com a análise fica para a F06-06.
+    Desde a F06-05 (#112; R8), os keypoints chegam antes da análise: pertencem à sessão e, se houver, ao vídeo. Desde
+    a F06-06 (#114; S8), é a análise que aponta os keypoints (`analise.pose_id`): uma pose pode ter várias análises.
     """
 
     __tablename__ = "pose_ref"
@@ -307,7 +315,6 @@ class PoseRef(Base):
         Uuid, ForeignKey(f"{SCHEMA_APP}.sessao_analise.id"), nullable=False, index=True
     )
     video_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.video.id"), index=True)
-    analise_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.analise.id"), index=True)
     storage_ref: Mapped[str] = mapped_column(Text, nullable=False)
     # SHA-256 do NDJSON sem compressão: não muda com o nível do gzip.
     sha256: Mapped[str] = mapped_column(Text, nullable=False)
@@ -393,6 +400,61 @@ class Revisao(Base):
     revisor_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.usuario.id"), nullable=False)
     decisao: Mapped[str] = mapped_column(Text, nullable=False)
     notas: Mapped[str | None] = mapped_column(Text)
+    criada_em: Mapped[datetime] = created_at()
+
+
+class Tarefa(Base):
+    """Trabalho finito da fila (F06-06, #114; decisões N4 e S1 a S5).
+
+    - **Reserva:** o trabalhador pega a próxima tarefa pela função `app.reservar_tarefa`, com `SKIP LOCKED`; a reserva
+      vale até `reservada_ate` e é renovada a cada lote. Reserva vencida devolve a tarefa à fila.
+    - **Idempotência** (S4): `chave_idempotencia` é única por solicitante; `pedido_sha256` guarda o resumo do pedido,
+      para recusar a mesma chave com outro corpo.
+    - **Parâmetros:** só IDs e escolhas do pedido (perfil, modalidade, trechos); nunca keypoints nem notas.
+    """
+
+    __tablename__ = "tarefa"
+    __table_args__ = (
+        one_of("tipo", TASK_KINDS, "tipo"),
+        one_of("situacao", TASK_STATES, "situacao"),
+        sha256_check("pedido_sha256"),
+        UniqueConstraint("solicitante_id", "chave_idempotencia"),
+        CheckConstraint("length(chave_idempotencia) BETWEEN 1 AND 200", name="chave"),
+        CheckConstraint("max_tentativas > 0 AND tentativas BETWEEN 0 AND max_tentativas", name="tentativas"),
+        CheckConstraint("progresso >= 0 AND (total IS NULL OR progresso <= total)", name="progresso"),
+        CheckConstraint("(situacao = 'executando') = (reservada_ate IS NOT NULL)", name="reserva"),
+        CheckConstraint("(situacao = 'concluida') = (analise_id IS NOT NULL)", name="resultado"),
+        CheckConstraint("(situacao = 'falhou') = (erro IS NOT NULL)", name="erro"),
+        CheckConstraint(
+            "(situacao IN ('concluida', 'falhou', 'cancelada')) = (concluida_em IS NOT NULL)", name="encerramento"
+        ),
+        Index("ix_tarefa_fila", "disponivel_em", postgresql_where=text("situacao = 'pendente'")),
+        _APP,
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    dojo_id: Mapped[uuid.UUID] = _dojo_fk()
+    solicitante_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey(f"{SCHEMA_APP}.usuario.id"), nullable=False, index=True
+    )
+    tipo: Mapped[str] = mapped_column(Text, nullable=False)
+    situacao: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'pendente'"))
+    chave_idempotencia: Mapped[str] = mapped_column(Text, nullable=False)
+    pedido_sha256: Mapped[str] = mapped_column(Text, nullable=False)
+    parametros: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    tentativas: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    max_tentativas: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("3"))
+    disponivel_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    reservada_ate: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Quadros processados e total de quadros (S6).
+    progresso: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    total: Mapped[int | None] = mapped_column(Integer)
+    cancelamento_pedido_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    iniciada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    concluida_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Código estável da falha (`analises.erros`), nunca uma mensagem com dados.
+    erro: Mapped[str | None] = mapped_column(Text)
+    analise_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.analise.id"))
     criada_em: Mapped[datetime] = created_at()
 
 

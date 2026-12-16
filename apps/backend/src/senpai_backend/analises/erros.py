@@ -1,0 +1,45 @@
+"""Falhas de análises e tarefas, com `codigo` estável (F06-06, #114).
+
+- **Rotas** (`STATUS`): o pedido foi recusado; nada foi gravado além da auditoria.
+- **Tarefas** (`FALHAS`): o trabalhador gravou a falha em `tarefa.erro`. O código nunca leva keypoints, notas nem
+  mensagens de exceção.
+
+Negações de acesso usam os códigos dos dojos (`nao-encontrado` e `sem-permissao`, Q8).
+"""
+
+from __future__ import annotations
+
+# codigo -> status HTTP.
+STATUS: dict[str, int] = {
+    "chave-idempotencia-ausente": 428,
+    "idempotencia-conflito": 409,
+    "fila-cheia": 429,
+    "perfil-nao-encontrado": 422,
+    "parametros-invalidos": 422,
+    "tarefa-encerrada": 409,
+}
+
+# Falhas gravadas em `tarefa.erro`, com a descrição para a documentação.
+FALHAS: dict[str, str] = {
+    "keypoints-indisponiveis": "o arquivo dos keypoints sumiu ou não confere",
+    "keypoints-ilegiveis": "os keypoints não são pose.v1",
+    "sem-quadros": "não há quadros para analisar",
+    "fps-indisponivel": "um só quadro: não há como medir o fps",
+    "sem-praticantes": "nenhum praticante foi rastreado",
+    "trechos-invalidos": "os trechos do treino não cobrem quadros",
+    "perfil-invalido": "o perfil aprovado não passou na conferência das regras",
+    "tempo-esgotado": "a análise passou do tempo máximo",
+    "tentativas-esgotadas": "falhas passageiras em todas as tentativas",
+    "erro-interno": "falha inesperada; o log guarda só o tipo",
+}
+
+
+class ErroAnalise(Exception):
+    """Recusa de uma rota (código em `STATUS`) ou falha definitiva de uma tarefa (código em `FALHAS`)."""
+
+    def __init__(self, codigo: str) -> None:
+        super().__init__(codigo)
+        if codigo not in STATUS and codigo not in FALHAS:
+            raise ValueError(f"código desconhecido: {codigo}")
+        self.codigo = codigo
+        self.status = STATUS.get(codigo, 422)

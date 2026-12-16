@@ -490,6 +490,18 @@
       "problema": "A API não guarda vídeos nem keypoints: não há armazenamento de objetos, URLs temporárias, envio de vídeo nem envio de pose.v1 (PR-02, PR-06, AC-05, N5, N7). O esquema exigia análise para a pose_ref, e a criação de sessão estava prevista só para a F06-06.",
       "evidencia": "docs/F06-backend-apis.md (N5, N7 e mapa de endpoints); docs/F05-banco-migracao.md (G5 e G7); app.pose_ref com analise_id obrigatório; app.video sem situação nem tamanho depois da F06-04.",
       "proposta": "Decisões R1 a R9, aprovadas em 2026-12-15, com vídeos e keypoints cifrados na aplicação: sessão própria do kendoca trazida para a F06-05 (R1); rotas sob /dojos/{id} (R2); envio em três passos, no formato do S3 (R3); só MP4 e WebM, até 1 GiB, treino bloqueado (R4); URLs assinadas com HMAC, 15 min para envio e 5 para leitura, com Range (R5); pasta local fora do repositório, chaves só com UUIDs, AES-256-GCM em blocos com chave por objeto (R6); keypoints em NDJSON validados contra o pose.v1, só de pesos aprovados (R7); colunas novas em video e pose_ref (R8); descarte pelo dono e limpeza de envios abandonados (R9). Revisão 6a273a868f7c."
+    },
+    {
+      "id": "F06-06",
+      "title": "[F06-06] Fila, tarefas, WebSocket e análises",
+      "labels": [
+        "tipo:melhoria",
+        "seguranca",
+        "fase:F04+"
+      ],
+      "problema": "Os keypoints enviados na F06-05 não são analisados no servidor: não há fila, tarefas, progresso, análise com as regras de Kendo, eventos nem histórico (PR-07, N4, AC-05). A pose_ref apontava para uma análise que só existe depois dela, e os perfis de regras do legado não estavam no banco.",
+      "evidencia": "docs/F06-backend-apis.md (N4 e mapa de endpoints); app.pose_ref.analise_id e app.perfil_regra_versao vazia depois da F06-05; services/ai-engine (pipeline de luta e de treino) sem uso pelo backend.",
+      "proposta": "Decisões S1 a S10 e pontos 1 a 3, aprovados em 2026-12-15: fila na tabela tarefa, com RLS e reserva por função SECURITY DEFINER com SKIP LOCKED (S1); trabalhador separado, serviço senpai_worker (S2); reserva de 60 s, 3 tentativas só para falha de banco ou disco, 30 min por tentativa, até 3 tarefas abertas por pessoa (S3); Idempotency-Key obrigatória (S4); cancelamento (S5); WebSocket /api/v1/ws com cookie e Origin (S6); análise dos keypoints pelo ai-engine, sem imagem, com o aviso sem_imagem (S7 e ponto 1); analise.pose_id, eventos e avaliações imutáveis (S8); acesso só do kendoca dono (S9); auditoria sem conteúdo (S10); perfis do legado registrados como versão 1 pelo responsável pelo produto (ponto 2); revisão e acesso de professor e gestor na F06-07 (ponto 3). Revisão 1dbbb6926ea1."
     }
   ]
 }

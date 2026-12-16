@@ -1,0 +1,281 @@
+"""Sessões, análises, tarefas e histórico em `/api/v1/dojos/{id}` (F06-06, #114; S3 a S5, S8 e S9).
+
+Todas as rotas exigem a sessão completa (com MFA) e um vínculo no dojo; cada kendoca só vê o que é seu. Dojo de que
+a pessoa não participa responde 404 (`nao-encontrado`); no próprio dojo, recurso de outra pessoa ou sem o papel,
+403 (`sem-permissao`). O progresso das tarefas também chega pelo WebSocket `/api/v1/ws` (`rotas/ws.py`).
+"""
+
+from __future__ import annotations
+
+import uuid
+from datetime import date, datetime
+from typing import Annotated, Any, Literal
+
+from fastapi import APIRouter, Depends, Header, Query, Response
+from pydantic import BaseModel, Field, StringConstraints
+
+from senpai_backend.analises.erros import FALHAS, ErroAnalise
+from senpai_backend.analises.servico import LIMITE_MAXIMO, LIMITE_PADRAO, DetalheAnalise, EventoAvaliado, Pedido
+from senpai_backend.api.config import PREFIXO
+from senpai_backend.api.dependencias import ServicoAnalises, conferir_origem
+from senpai_backend.api.erros import documentar
+from senpai_backend.api.rotas.sessoes import SessaoSaida, sessao_saida
+from senpai_backend.models.dominio import Tarefa
+
+router = APIRouter(prefix=f"{PREFIXO}/dojos", tags=["analises"], dependencies=[Depends(conferir_origem)])
+
+Situacao = Literal["pendente", "executando", "concluida", "falhou", "cancelada"]
+Chave = Annotated[str, StringConstraints(pattern=r"^[A-Za-z0-9_.:-]{1,200}$")]
+NomePerfil = Annotated[str, StringConstraints(pattern=r"^[a-z_]{1,40}$")]
+Modalidade = Annotated[str, StringConstraints(pattern=r"^[a-z_]{1,40}$")]
+_FALHAS = ", ".join(f"`{codigo}` ({texto})" for codigo, texto in FALHAS.items())
+
+
+def erros_analises(*itens: dict[int | str, dict[str, object]]) -> dict[int | str, dict[str, object]]:
+    respostas: dict[int | str, dict[str, object]] = {}
+    for item in (
+        documentar(401, "nao-autenticado", "sessao-expirada"),
+        documentar(403, "sem-permissao", "conta-suspensa", "origem-recusada"),
+        documentar(404, "nao-encontrado"),
+        documentar(422, "entrada-invalida"),
+        documentar(503, "identidade-nao-configurada", "banco-nao-configurado"),
+        *itens,
+    ):
+        respostas.update(item)
+    return respostas
+
+
+class Trecho(BaseModel):
+    inicio_ms: float = Field(ge=0)
+    fim_ms: float = Field(gt=0)
+    modalidade: Modalidade
+
+
+class NovaAnalise(BaseModel):
+    """Luta: `perfil` opcional (padrão: `normal`). Treino: `modalidade` e `trechos_ms` opcionais, sem perfil."""
+
+    pose_id: uuid.UUID
+    perfil: NomePerfil | None = None
+    modalidade: Modalidade | None = None
+    trechos_ms: list[Trecho] | None = Field(default=None, min_length=1, max_length=100)
+
+
+class PerfilSaida(BaseModel):
+    """Perfil aprovado usado na análise. Quem aprovou fica na governança (ADR 0001)."""
+
+    nome: str
+    versao: int
+    aprovado_em: date
+
+
+class TarefaSaida(BaseModel):
+    id: uuid.UUID
+    situacao: Situacao
+    sessao_id: uuid.UUID
+    pose_id: uuid.UUID
+    perfil: str | None
+    modalidade: str | None
+    progresso: int = Field(description="Quadros processados")
+    total: int | None = Field(description="Quadros dos keypoints")
+    tentativas: int
+    erro: str | None = Field(description=f"Código da falha, quando `falhou`: {_FALHAS}")
+    analise_id: uuid.UUID | None
+    criada_em: datetime
+    iniciada_em: datetime | None
+    concluida_em: datetime | None
+    cancelamento_pedido_em: datetime | None
+
+
+class AnaliseSaida(BaseModel):
+    id: uuid.UUID
+    sessao_id: uuid.UUID
+    video_id: uuid.UUID | None
+    pose_id: uuid.UUID | None
+    esquema: Literal["match-analysis.v1", "training-analysis.v1"]
+    perfil: PerfilSaida | None
+    modelo_sha256: str | None
+    criada_em: datetime
+    documento: dict[str, Any] = Field(description="match-analysis.v1 ou training-analysis.v1 (packages/schemas)")
+
+
+class AvaliacaoSaida(BaseModel):
+    id: uuid.UUID
+    esquema: Literal["strike-evaluation.v2"]
+    veredito: Literal["VALIDO", "INVALIDO", "INCONCLUSIVO"]
+    documento: dict[str, Any] = Field(description="strike-evaluation.v2 (packages/schemas)")
+
+
+class EventoSaida(BaseModel):
+    """Golpe avaliado (com `avaliacao`) ou de tipo indeterminado (`golpe_indeterminado`, sem avaliação)."""
+
+    id: uuid.UUID
+    tipo: Literal["golpe", "golpe_indeterminado"]
+    quadro: int | None
+    instante_ms: float | None
+    dados: dict[str, Any]
+    avaliacao: AvaliacaoSaida | None
+
+
+class HistoricoItem(BaseModel):
+    analise_id: uuid.UUID
+    sessao_id: uuid.UUID
+    esquema: Literal["match-analysis.v1", "training-analysis.v1"]
+    perfil: PerfilSaida | None
+    criada_em: datetime
+    avisos: list[str] = Field(description="Ressalvas (`flags`) do documento, como `sem_imagem`")
+    contagem: dict[str, int] | None = Field(description="Golpes por veredito (só luta)")
+
+
+def tarefa_saida(tarefa: Tarefa) -> TarefaSaida:
+    parametros = tarefa.parametros
+    return TarefaSaida(
+        id=tarefa.id,
+        situacao=tarefa.situacao,  # type: ignore[arg-type]
+        sessao_id=uuid.UUID(parametros["sessao_id"]),
+        pose_id=uuid.UUID(parametros["pose_id"]),
+        perfil=parametros.get("perfil"),
+        modalidade=parametros.get("modalidade"),
+        progresso=tarefa.progresso,
+        total=tarefa.total,
+        tentativas=tarefa.tentativas,
+        erro=tarefa.erro,
+        analise_id=tarefa.analise_id,
+        criada_em=tarefa.criada_em,
+        iniciada_em=tarefa.iniciada_em,
+        concluida_em=tarefa.concluida_em,
+        cancelamento_pedido_em=tarefa.cancelamento_pedido_em,
+    )
+
+
+def _perfil(detalhe: DetalheAnalise) -> PerfilSaida | None:
+    p = detalhe.perfil
+    return None if p is None else PerfilSaida(nome=p.nome, versao=p.versao, aprovado_em=p.aprovado_em)
+
+
+def _analise(detalhe: DetalheAnalise) -> AnaliseSaida:
+    a = detalhe.analise
+    return AnaliseSaida(
+        id=a.id,
+        sessao_id=a.sessao_id,
+        video_id=a.video_id,
+        pose_id=a.pose_id,
+        esquema=a.esquema,  # type: ignore[arg-type]
+        perfil=_perfil(detalhe),
+        modelo_sha256=a.modelo_sha256,
+        criada_em=a.criada_em,
+        documento=a.documento,
+    )
+
+
+def _evento(item: EventoAvaliado) -> EventoSaida:
+    e, av = item.evento, item.avaliacao
+    avaliacao = None
+    if av is not None:
+        avaliacao = AvaliacaoSaida(id=av.id, esquema=av.esquema, veredito=av.veredito, documento=av.pilares)  # type: ignore[arg-type]
+    return EventoSaida(
+        id=e.id,
+        tipo=e.tipo,  # type: ignore[arg-type]
+        quadro=e.quadro,
+        instante_ms=None if e.instante_ms is None else float(e.instante_ms),
+        dados=e.dados,
+        avaliacao=avaliacao,
+    )
+
+
+def _historico(detalhe: DetalheAnalise) -> HistoricoItem:
+    a = detalhe.analise
+    return HistoricoItem(
+        analise_id=a.id,
+        sessao_id=a.sessao_id,
+        esquema=a.esquema,  # type: ignore[arg-type]
+        perfil=_perfil(detalhe),
+        criada_em=a.criada_em,
+        avisos=list(a.documento.get("flags", [])),
+        contagem=a.documento.get("counts"),
+    )
+
+
+Limite = Annotated[int, Query(ge=1, le=LIMITE_MAXIMO)]
+Antes = Annotated[datetime | None, Query(description="Pagina: só itens criados antes deste instante")]
+
+
+@router.get(
+    "/{dojo_id}/sessoes", summary="As próprias sessões, da mais nova para a mais antiga", responses=erros_analises()
+)
+def listar_sessoes(
+    dojo_id: uuid.UUID, servico: ServicoAnalises, limite: Limite = LIMITE_PADRAO, antes: Antes = None
+) -> list[SessaoSaida]:
+    return [sessao_saida(s) for s in servico.listar_sessoes(dojo_id, limite, antes)]
+
+
+@router.post(
+    "/{dojo_id}/sessoes/{sessao_id}/analises",
+    status_code=202,
+    summary="Pede a análise dos keypoints da sessão (exige Idempotency-Key). Repetir o pedido devolve a mesma tarefa",
+    responses=erros_analises(
+        {200: {"description": "Pedido repetido: a mesma tarefa de antes"}},
+        documentar(409, "idempotencia-conflito"),
+        documentar(422, "perfil-nao-encontrado", "parametros-invalidos", "entrada-invalida"),
+        documentar(428, "chave-idempotencia-ausente"),
+        documentar(429, "fila-cheia"),
+    ),
+)
+def pedir_analise(
+    dojo_id: uuid.UUID,
+    sessao_id: uuid.UUID,
+    dados: NovaAnalise,
+    servico: ServicoAnalises,
+    response: Response,
+    chave: Annotated[Chave | None, Header(alias="Idempotency-Key")] = None,
+) -> TarefaSaida:
+    if chave is None:
+        raise ErroAnalise("chave-idempotencia-ausente")
+    trechos = None if dados.trechos_ms is None else [(t.inicio_ms, t.fim_ms, t.modalidade) for t in dados.trechos_ms]
+    pedido = Pedido(dados.pose_id, dados.perfil, dados.modalidade, trechos)
+    tarefa, criada = servico.pedir_analise(dojo_id, sessao_id, chave, pedido)
+    if not criada:
+        response.status_code = 200
+    return tarefa_saida(tarefa)
+
+
+@router.get(
+    "/{dojo_id}/tarefas/{tarefa_id}", summary="Situação e progresso da própria tarefa", responses=erros_analises()
+)
+def ver_tarefa(dojo_id: uuid.UUID, tarefa_id: uuid.UUID, servico: ServicoAnalises) -> TarefaSaida:
+    return tarefa_saida(servico.ver_tarefa(dojo_id, tarefa_id))
+
+
+@router.post(
+    "/{dojo_id}/tarefas/{tarefa_id}/cancelar",
+    summary="Cancela a própria tarefa: pendente, na hora; em execução, no próximo lote de quadros",
+    responses=erros_analises(documentar(409, "tarefa-encerrada")),
+)
+def cancelar(dojo_id: uuid.UUID, tarefa_id: uuid.UUID, servico: ServicoAnalises) -> TarefaSaida:
+    return tarefa_saida(servico.cancelar(dojo_id, tarefa_id))
+
+
+@router.get(
+    "/{dojo_id}/analises/{analise_id}", summary="A própria análise, com o documento", responses=erros_analises()
+)
+def ver_analise(dojo_id: uuid.UUID, analise_id: uuid.UUID, servico: ServicoAnalises) -> AnaliseSaida:
+    return _analise(servico.ver_analise(dojo_id, analise_id))
+
+
+@router.get(
+    "/{dojo_id}/analises/{analise_id}/eventos",
+    summary="Golpes da própria análise de luta, com as avaliações",
+    responses=erros_analises(),
+)
+def eventos(dojo_id: uuid.UUID, analise_id: uuid.UUID, servico: ServicoAnalises) -> list[EventoSaida]:
+    return [_evento(item) for item in servico.eventos(dojo_id, analise_id)]
+
+
+@router.get(
+    "/{dojo_id}/historico",
+    summary="Histórico das próprias análises, da mais nova para a mais antiga",
+    responses=erros_analises(),
+)
+def historico(
+    dojo_id: uuid.UUID, servico: ServicoAnalises, limite: Limite = LIMITE_PADRAO, antes: Antes = None
+) -> list[HistoricoItem]:
+    return [_historico(d) for d in servico.historico(dojo_id, limite, antes)]

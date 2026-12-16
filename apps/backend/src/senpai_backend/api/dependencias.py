@@ -6,6 +6,8 @@
 
 - **Vídeos e keypoints** (F06-05, #112): o serviço usa o de dojos para conferir o acesso; sem o armazenamento,
   503 `armazenamento-nao-configurado`. `corpo_em_trechos` lê o corpo da requisição dentro de uma rota síncrona.
+- **Análises** (F06-06, #114): o serviço usa o de dojos para conferir o acesso; não precisa do armazenamento, que é
+  do trabalhador.
 
 - **Cookie** (decisão P3): `senpai_sessao`, HttpOnly, Secure, SameSite=Strict e `Path=/api`. Só leva o token;
   o banco guarda o SHA-256 dele.
@@ -24,6 +26,7 @@ import anyio.from_thread
 from fastapi import Depends, Request, Response
 from sqlalchemy.orm import Session
 
+from senpai_backend.analises.servico import Analises
 from senpai_backend.api.erros import ProblemaHTTP
 from senpai_backend.dojos import contexto
 from senpai_backend.dojos.servico import Dojos
@@ -109,6 +112,13 @@ def midia(request: Request, servico_dojos: ServicoDojos, db: SessaoDb) -> Midia:
 
 
 ServicoMidia = Annotated[Midia, Depends(midia)]
+
+
+def analises(request: Request, servico_dojos: ServicoDojos, db: SessaoDb) -> Analises:
+    return Analises(db, servico_dojos, request.app.state.relogio)
+
+
+ServicoAnalises = Annotated[Analises, Depends(analises)]
 
 
 def corpo_em_trechos(request: Request) -> Iterator[bytes]:

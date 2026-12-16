@@ -107,10 +107,10 @@
     },
     "flags": {
       "type": "array",
-      "description": "Ressalvas da análise inteira. leitura_incompleta: o vídeo terminou antes do cabeçalho (V3). fps_variavel: intervalos entre frames irregulares. limites_nao_detectados / limites_parciais: Sonkyō não encontrado em uma ou nas duas pontas.",
+      "description": "Ressalvas da análise inteira. leitura_incompleta: o vídeo terminou antes do cabeçalho (V3). fps_variavel: intervalos entre frames irregulares. limites_nao_detectados / limites_parciais: Sonkyō não encontrado em uma ou nas duas pontas. sem_imagem (0.6.0): análise só sobre os pontos da pose, sem a imagem do vídeo (ADR 0006); Aka e Shiro saem da posição na quadra, sem a fita vermelha, e o shinai é estimado pelo antebraço.",
       "uniqueItems": true,
       "items": {
-        "enum": ["leitura_incompleta", "fps_variavel", "limites_nao_detectados", "limites_parciais"]
+        "enum": ["leitura_incompleta", "fps_variavel", "limites_nao_detectados", "limites_parciais", "sem_imagem"]
       }
     },
     "tracking": {

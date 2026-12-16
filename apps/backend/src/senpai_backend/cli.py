@@ -14,6 +14,10 @@
   (F06-04; Q2). Manda ao servidor só o verificador SCRAM.
 - `python -m senpai_backend objetos limpar [--horas-temporarios N] [--horas-pendentes N]`: expira os vídeos com envio
   abandonado e apaga os temporários velhos de `SENPAI_OBJETOS_DIR` (F06-05, #112; R9). Usa o usuário dono.
+- `python -m senpai_backend perfis registrar --origem <json> --aprovador <texto> [--data AAAA-MM-DD]`: registra os
+  perfis de regras do legado como versão 1, aprovados por quem foi indicado (F06-06, #114; ponto 2). Usa o dono.
+- `python -m senpai_backend trabalhador [--uma-vez]`: executa as tarefas da fila de análises (F06-06; S2), com a
+  mesma configuração da API (`senpai_app`, chave e pasta dos objetos). Para com SIGTERM ou Ctrl+C, no fim da tarefa.
 
 Saída: 0 deu certo; 1 falhou ou não confere (e nada foi gravado no banco); 2 entrada recusada.
 
@@ -24,17 +28,22 @@ from __future__ import annotations
 
 import argparse
 import os
+import signal
 import sys
+import threading
 from collections.abc import Sequence
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from pathlib import Path
 
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import Session, sessionmaker
 
+from senpai_backend.analises import fila, perfis
+from senpai_backend.api import config as config_api
 from senpai_backend.api import contrato
 from senpai_backend.armazenamento.local import ArmazenamentoLocal
 from senpai_backend.db import DatabaseConfigError, create_db_engine, database_url, safe_url, server_version
-from senpai_backend.dojos import plataforma
+from senpai_backend.dojos import contexto, plataforma
 from senpai_backend.legado import conferencia, exportacao, fontes, importador, origem, relatorio, rollback
 from senpai_backend.midia import config as config_midia
 from senpai_backend.midia import limpeza
@@ -69,6 +78,13 @@ def _parser() -> argparse.ArgumentParser:
     obj.add_argument("acao", choices=("limpar",), help="limpar: expira envios abandonados e apaga temporários")
     obj.add_argument("--horas-temporarios", type=int, default=1, help="idade mínima do temporário (padrão: 1)")
     obj.add_argument("--horas-pendentes", type=int, default=24, help="idade do vídeo pendente que expira (padrão: 24)")
+    per = sub.add_parser("perfis", help="perfis de regras aprovados (ADR 0001)")
+    per.add_argument("acao", choices=("registrar",), help="registrar: grava os perfis do legado como versão 1")
+    per.add_argument("--origem", type=Path, required=True, help="calibration_profiles.json do legado")
+    per.add_argument("--aprovador", required=True, help="identificação de quem aprovou (nome ou papel)")
+    per.add_argument("--data", type=date.fromisoformat, help="data da aprovação, AAAA-MM-DD (padrão: hoje, UTC)")
+    tra = sub.add_parser("trabalhador", help="executa as tarefas da fila de análises")
+    tra.add_argument("--uma-vez", action="store_true", help="executa no máximo uma tarefa e sai")
     return parser
 
 
@@ -97,6 +113,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _senha_app()
     if args.comando == "objetos":
         return _limpar_objetos(args.horas_temporarios, args.horas_pendentes)
+    if args.comando == "perfis":
+        return _registrar_perfis(args.origem, args.aprovador, args.data or datetime.now(UTC).date())
+    if args.comando == "trabalhador":
+        return _trabalhador(args.uma_vez)
 
     engine = create_db_engine(url)
     try:
@@ -323,3 +343,63 @@ def _limpar_objetos(horas_temporarios: int, horas_pendentes: int) -> int:
         engine.dispose()
     print(f"vídeos expirados: {resultado.videos_expirados}; temporários apagados: {resultado.temporarios_apagados}")
     return 0
+
+
+def _registrar_perfis(origem_perfis: Path, aprovador: str, aprovado_em: date) -> int:
+    try:
+        lidos = perfis.ler_legado(origem_perfis)
+    except perfis.PerfisError as exc:
+        print(f"recusado: {exc}", file=sys.stderr)
+        return 2
+    engine = create_db_engine()
+    try:
+        registros = perfis.registrar(engine, lidos, aprovador, aprovado_em)
+    except perfis.PerfisError as exc:
+        print(f"recusado: {exc}", file=sys.stderr)
+        return 2
+    except SQLAlchemyError as exc:
+        print(f"falhou: erro do banco ({type(exc).__name__})", file=sys.stderr)
+        return 1
+    finally:
+        engine.dispose()
+    for registro in registros:
+        print(f"{registro.nome}: versão {registro.versao} ({registro.situacao})")
+    return 0
+
+
+def _trabalhador(uma_vez: bool) -> int:
+    try:
+        config = config_api.carregar()
+    except ValueError as exc:  # DatabaseConfigError, ConfigIdentidadeError e ConfigMidiaError
+        print(f"erro de configuração: {exc}", file=sys.stderr)
+        return 2
+    if config.database_url is None or config.identidade is None or config.midia is None:
+        print(
+            "erro de configuração: o trabalhador precisa do banco, da identidade e da pasta dos objetos",
+            file=sys.stderr,
+        )
+        return 2
+    fila.configurar_log()
+    engine = create_db_engine(config.database_url)
+    fabrica = sessionmaker(engine, class_=Session)
+    contexto.instalar(fabrica)
+    trabalhador = fila.Trabalhador(
+        fabrica, ArmazenamentoLocal(config.midia.objetos_dir, config.identidade.chaves), lambda: datetime.now(UTC)
+    )
+    try:
+        if uma_vez:
+            trabalhou = trabalhador.executar_uma()
+            print("uma tarefa executada" if trabalhou else "fila vazia")
+            return 0
+        parar = threading.Event()
+        for sinal in (signal.SIGINT, signal.SIGTERM):
+            signal.signal(sinal, lambda *_: parar.set())
+        print(f"trabalhador iniciado: {safe_url(config.database_url)}", flush=True)
+        trabalhador.rodar(parar)
+        print("trabalhador parado", flush=True)
+        return 0
+    except SQLAlchemyError as exc:
+        print(f"falhou: erro do banco ({type(exc).__name__})", file=sys.stderr)
+        return 1
+    finally:
+        engine.dispose()
