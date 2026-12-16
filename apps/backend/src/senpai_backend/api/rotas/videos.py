@@ -1,6 +1,7 @@
 """Vídeos da própria sessão em `/api/v1/dojos/{id}/videos` (F06-05, #112; R3, R5 e R9).
 
-Só o kendoca dono do vídeo conclui o envio, pede a URL de leitura e descarta. As negações seguem as das sessões.
+Só o kendoca dono do vídeo conclui o envio e descarta. A URL de leitura também sai para quem recebeu o
+compartilhamento com o escopo `videos` (F06-07a, #116). As negações seguem as das sessões.
 """
 
 from __future__ import annotations
@@ -30,7 +31,7 @@ def concluir(dojo_id: uuid.UUID, video_id: uuid.UUID, servico: ServicoMidia) -> 
 
 @router.get(
     "/{dojo_id}/videos/{video_id}/url",
-    summary="URL temporária de leitura do vídeo (GET, 5 minutos, aceita Range)",
+    summary="URL temporária de leitura do vídeo (GET, 5 minutos, aceita Range); compartilhado, só com o escopo videos",
     responses=erros_midia(documentar(409, "video-indisponivel")),
 )
 def url(dojo_id: uuid.UUID, video_id: uuid.UUID, servico: ServicoMidia) -> UrlSaida:

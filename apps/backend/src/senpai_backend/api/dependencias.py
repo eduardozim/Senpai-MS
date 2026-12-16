@@ -28,6 +28,7 @@ from sqlalchemy.orm import Session
 
 from senpai_backend.analises.servico import Analises
 from senpai_backend.api.erros import ProblemaHTTP
+from senpai_backend.compartilhamento.servico import Compartilhamentos
 from senpai_backend.dojos import contexto
 from senpai_backend.dojos.servico import Dojos
 from senpai_backend.identidade.servico import Autenticacao, Identidade, SessaoEmitida
@@ -119,6 +120,13 @@ def analises(request: Request, servico_dojos: ServicoDojos, db: SessaoDb) -> Ana
 
 
 ServicoAnalises = Annotated[Analises, Depends(analises)]
+
+
+def compartilhamentos(request: Request, servico_dojos: ServicoDojos, db: SessaoDb) -> Compartilhamentos:
+    return Compartilhamentos(db, servico_dojos, request.app.state.relogio)
+
+
+ServicoCompartilhamentos = Annotated[Compartilhamentos, Depends(compartilhamentos)]
 
 
 def corpo_em_trechos(request: Request) -> Iterator[bytes]:

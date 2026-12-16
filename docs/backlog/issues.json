@@ -502,6 +502,43 @@
       "problema": "Os keypoints enviados na F06-05 não são analisados no servidor: não há fila, tarefas, progresso, análise com as regras de Kendo, eventos nem histórico (PR-07, N4, AC-05). A pose_ref apontava para uma análise que só existe depois dela, e os perfis de regras do legado não estavam no banco.",
       "evidencia": "docs/F06-backend-apis.md (N4 e mapa de endpoints); app.pose_ref.analise_id e app.perfil_regra_versao vazia depois da F06-05; services/ai-engine (pipeline de luta e de treino) sem uso pelo backend.",
       "proposta": "Decisões S1 a S10 e pontos 1 a 3, aprovados em 2026-12-15: fila na tabela tarefa, com RLS e reserva por função SECURITY DEFINER com SKIP LOCKED (S1); trabalhador separado, serviço senpai_worker (S2); reserva de 60 s, 3 tentativas só para falha de banco ou disco, 30 min por tentativa, até 3 tarefas abertas por pessoa (S3); Idempotency-Key obrigatória (S4); cancelamento (S5); WebSocket /api/v1/ws com cookie e Origin (S6); análise dos keypoints pelo ai-engine, sem imagem, com o aviso sem_imagem (S7 e ponto 1); analise.pose_id, eventos e avaliações imutáveis (S8); acesso só do kendoca dono (S9); auditoria sem conteúdo (S10); perfis do legado registrados como versão 1 pelo responsável pelo produto (ponto 2); revisão e acesso de professor e gestor na F06-07 (ponto 3). Revisão 1dbbb6926ea1."
+    },
+    {
+      "id": "F06-07a",
+      "title": "[F06-07a] Compartilhamento, acesso de professor e gestor, revisão de eventos e auditoria do dojo",
+      "labels": [
+        "tipo:melhoria",
+        "seguranca",
+        "fase:F04+"
+      ],
+      "problema": "Os dados do kendoca só são vistos por ele: não há compartilhamento, o professor e o gestor não acessam análises, a tabela revisao não é usada e a auditoria do dojo não tem rota (PR-04, AC-04).",
+      "evidencia": "docs/F06-backend-apis.md (matriz de permissões e ponto 3 da F06-06); app.revisao sem uso e sem restrições; analises/servico.py e midia/servico.py só com o dono.",
+      "proposta": "Decisões T1 a T4 da F06-07, aprovadas em 2026-12-15: compartilhamento por pessoa do dojo (professor ou gestor com vínculo ativo), escopos analises e videos (este desligado por padrão), revogação imediata (T1); acesso só de leitura com compartilhamento (T2); revisão de avaliação confirma, discorda ou falso_positivo, imutável, com a graduação do revisor e sem uso em treino (T3); GET /dojos/{id}/auditoria só com metadados, para gestor e administrador (T4). Revisão 3c5e8f0a7b21."
+    },
+    {
+      "id": "F06-07b",
+      "title": "[F06-07b] Ensino: atividades, metas e pareceres do professor",
+      "labels": [
+        "tipo:melhoria",
+        "seguranca",
+        "fase:F04+"
+      ],
+      "problema": "Professores não criam atividades, metas, avaliações nem feedback para alunos autorizados (PR-04). Funcionalidade nova: não existe no legado.",
+      "evidencia": "docs/F06-backend-apis.md (mapa de endpoints, linha Ensino); legado sem atividades nem metas de professor (as metas do diagnóstico são automáticas).",
+      "proposta": "Decisão T5 da F06-07, aprovada em 2026-12-15: atividade do dojo, criada por professor ou gestor e visível aos membros ativos; meta por aluno que compartilhou com o professor (título, descrição, prazo, situação); parecer avaliacao ou feedback em texto, imutável, com ligação opcional a sessão ou análise. Sem notas nem escalas. Depende da F06-07a."
+    },
+    {
+      "id": "F06-07c",
+      "title": "[F06-07c] Privacidade: consentimentos, menores, exportação e exclusão",
+      "labels": [
+        "tipo:melhoria",
+        "seguranca",
+        "dados",
+        "fase:F04+"
+      ],
+      "problema": "Não há consentimentos registrados, menores não se cadastram, e o titular não exporta nem exclui os próprios dados (PR-05, AC-04).",
+      "evidencia": "docs/F06-backend-apis.md (P7 e mapa de endpoints, linha Privacidade); app.consentimento sem uso; video.consentimento_id vazio.",
+      "proposta": "Decisões T6 a T10 da F06-07, aprovadas em 2026-12-15: consentimento de serviço com versão do termo, exigido para enviar vídeo, e de treino separado e desligado por padrão; declaração sobre terceiros filmados (T6); menores com conta pendente_responsavel e responsável adulto com MFA (T7); exportação em ZIP pela fila, por URL temporária, expirando em 7 dias (T8); data de nascimento corrigida só pelo administrador (T9); exclusão com senha e MFA, 7 dias para desistir, apagamento completo e anonimização da conta (T10). Termos como rascunho sem validação jurídica (N8)."
     }
   ]
 }

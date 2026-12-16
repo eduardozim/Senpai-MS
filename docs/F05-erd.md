@@ -39,6 +39,9 @@ erDiagram
     USUARIO ||--o{ TAREFA : solicita
     DOJO ||--o{ TAREFA : "fila (F06-06)"
     TAREFA |o--o| ANALISE : "resultado"
+    USUARIO ||--o{ COMPARTILHAMENTO : "concede (titular, F06-07a)"
+    USUARIO ||--o{ COMPARTILHAMENTO : "recebe (destinatário)"
+    DOJO ||--o{ COMPARTILHAMENTO : "no dojo"
 
     DOJO {
         uuid id PK
@@ -151,9 +154,20 @@ erDiagram
         uuid id PK
         uuid avaliacao_id FK
         uuid revisor_id FK
-        text decisao
-        text notas
+        text decisao "confirma | discorda | falso_positivo"
+        text veredito "só com discorda"
+        text graduacao_revisor "no momento da revisão"
+        text notas "até 2000"
         timestamptz criada_em
+    }
+    COMPARTILHAMENTO {
+        uuid id PK
+        uuid dojo_id FK
+        uuid titular_id FK
+        uuid destinatario_id FK
+        bool videos
+        timestamptz concedido_em
+        timestamptz revogado_em
     }
     CONSENTIMENTO {
         uuid id PK
@@ -297,6 +311,14 @@ Revisão `1dbbb6926ea1` (#114; decisões S1, S3, S4 e S8 em [F06-backend-apis.md
 - **Reserva:** a função `app.reservar_tarefa(agora, segundos)`, `SECURITY DEFINER`, devolve as reservas vencidas à fila (ou as encerra) e reserva a próxima pendente com `FOR UPDATE SKIP LOCKED`. O `senpai_app` só a executa; não lê a fila de outros dojos.
 - **Análise e keypoints:** `analise.pose_id` aponta os keypoints analisados; `pose_ref.analise_id` saiu, porque os mesmos keypoints podem ter várias análises (reprocessamento).
 - **Resultado:** na luta, cada golpe vira um `evento` com uma `avaliacao` imutável; o golpe indeterminado, um `evento` sem avaliação. O treino fica só no `documento`.
+
+## 1e. Compartilhamento e revisão (F06-07a)
+
+Revisão `3c5e8f0a7b21` (#116; decisões T1 a T3 em [F06-backend-apis.md](F06-backend-apis.md)).
+
+- **Compartilhamento:** o titular (kendoca) concede ao destinatário (professor ou gestor do mesmo dojo) a leitura das próprias análises; `videos` liga também a URL dos vídeos. RLS por dojo. CHECKs: titular diferente do destinatário e `revogado_em` depois de `concedido_em`. Índice único parcial `uq_compartilhamento_vigente`: um só vigente por titular, destinatário e dojo. O `senpai_app` lê, grava e revoga (`UPDATE`); não apaga. Os vínculos que sustentam o compartilhamento são conferidos pela API a cada leitura, não pelo banco.
+- **Revisão:** CHECKs das decisões, do veredito (só e sempre com `discorda`) e das notas (1 a 2000 caracteres). O trigger `recusa_update_revisao` recusa `UPDATE`, e o `senpai_app` não tem `UPDATE` nela: corrigir é revisar de novo.
+- **RLS:** 15 tabelas no total (`dojo` e 14 com `dojo_id`).
 
 ## 2. Importação do legado
 

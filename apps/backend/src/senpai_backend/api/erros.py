@@ -18,6 +18,7 @@ from pydantic import BaseModel
 from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from senpai_backend.analises.erros import ErroAnalise
+from senpai_backend.compartilhamento.erros import ErroCompartilhamento
 from senpai_backend.dojos.erros import ErroDojo
 from senpai_backend.identidade.erros import ErroIdentidade
 from senpai_backend.midia.erros import ErroMidia
@@ -80,6 +81,12 @@ TITULOS: dict[str, str] = {
     "perfil-nao-encontrado": "Perfil de regras sem versão aprovada",
     "parametros-invalidos": "Parâmetros que não valem para o tipo da sessão",
     "tarefa-encerrada": "A tarefa já terminou",
+    # Compartilhamento e revisões (F06-07a, #116): os status estão em senpai_backend.compartilhamento.erros.
+    "destinatario-invalido": "A pessoa não é professor nem gestor ativo deste dojo",
+    "compartilhamento-encerrado": "O compartilhamento já foi revogado",
+    "compartilhamento-conflito": "Outro pedido concedeu à mesma pessoa ao mesmo tempo; tente de novo",
+    "evento-sem-avaliacao": "O golpe não tem avaliação para revisar",
+    "revisao-invalida": "Só a decisão `discorda` leva veredito, e ela o exige",
 }
 
 _POR_STATUS = {404: "nao-encontrado", 405: "metodo-nao-permitido"}
@@ -172,6 +179,11 @@ async def _analise(request: Request, exc: Exception) -> JSONResponse:
     return resposta(exc.status, exc.codigo, _request_id(request))
 
 
+async def _compartilhamento(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, ErroCompartilhamento)
+    return resposta(exc.status, exc.codigo, _request_id(request))
+
+
 async def _http(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, StarletteHTTPException)
     codigo = _POR_STATUS.get(exc.status_code, "erro-http")
@@ -191,5 +203,6 @@ def registrar(app: FastAPI) -> None:
     app.add_exception_handler(ErroDojo, _dojo)
     app.add_exception_handler(ErroMidia, _midia)
     app.add_exception_handler(ErroAnalise, _analise)
+    app.add_exception_handler(ErroCompartilhamento, _compartilhamento)
     app.add_exception_handler(StarletteHTTPException, _http)
     app.add_exception_handler(RequestValidationError, _validacao)

@@ -53,8 +53,8 @@
 | F06-03 | Identidade: cadastro, confirmação de e-mail, login, MFA, sessões, recuperação e e-mail local | incorporada (#108, PR #109); decisões P1 a P8 abaixo |
 | F06-04 | Dojos, convites, vínculos e papéis; usuário de banco da aplicação; RLS; testes de isolamento entre dois dojos | incorporada (#110, PR #111); decisões Q1 a Q8 abaixo |
 | F06-05 | Armazenamento de objetos e URLs temporárias; vídeos e keypoints | incorporada (#112, PR #113); decisões R1 a R9 abaixo |
-| F06-06 | Fila, tarefas e WebSocket; sessões, análises (regras no servidor), eventos e histórico | em revisão (#114); decisões S1 a S10 abaixo; a revisão de eventos passou para a F06-07 |
-| F06-07 | Metas, atividades e feedback; consentimento, menores, compartilhamento revogável, exportação e exclusão; revisão de eventos e acesso de professor e gestor às análises | proposta pendente |
+| F06-06 | Fila, tarefas e WebSocket; sessões, análises (regras no servidor), eventos e histórico | incorporada (#114, PR #115); decisões S1 a S10 abaixo; a revisão de eventos passou para a F06-07 |
+| F06-07 | Metas, atividades e feedback; consentimento, menores, compartilhamento revogável, exportação e exclusão; revisão de eventos e acesso de professor e gestor às análises | aprovada em 3 partes (decisões T0 a T11 abaixo): F06-07a, compartilhamento, revisão e auditoria, em revisão (#116); F06-07b, ensino (#117); F06-07c, privacidade (#118) |
 | F06-08 | Segurança (dependências e código), testes de autorização em massa, carga básica, relatório de aceite | proposta pendente |
 
 Cada etapa tem proposta, aprovação e PR próprios. O isolamento entre dojos (F06-04) é testado antes de qualquer endpoint com dados de dojo.
@@ -119,7 +119,7 @@ Cada etapa tem proposta, aprovação e PR próprios. O isolamento entre dojos (F
 - A auditoria passa a ser gravada sem `RETURNING` (`senpai_backend.auditoria`): com o RLS, a linha sem dojo não passaria na política de leitura.
 - Testes de isolamento entre dois dojos em cada rota, e testes do RLS conectados como um papel membro do `senpai_app`.
 
-**Pendente:** suspensão de contas e listagem de dojos pelo administrador; auditoria do dojo pela API (F06-07); limite de convites por pessoa (F06-08); transferência de dojo e convites para menores (F06-07); cadastro livre de dojos (F10); conferir o "Try it out" do Swagger com o cookie `Secure` em `http://127.0.0.1` (F06-08).
+**Pendente:** suspensão de contas e listagem de dojos pelo administrador; auditoria do dojo pela API (feita na F06-07a); limite de convites por pessoa (F06-08); transferência de dojo e convites para menores (F06-07); cadastro livre de dojos (F10); conferir o "Try it out" do Swagger com o cookie `Secure` em `http://127.0.0.1` (F06-08).
 
 ### F06-05: decisões do responsável (2026-12-15)
 
@@ -180,7 +180,34 @@ Pontos fechados na mesma aprovação:
 - A imagem da API passa a instalar `kendo-rules`, `video-engine` e `ai-engine`, e as bibliotecas de sistema do OpenCV.
 - Dependência nova, aprovada à parte em 2026-12-15: `websockets` 16.1.1 (BSD-3-Clause) no lockfile do CI e no `pyproject` do backend. Sem ela, o uvicorn do contêiner respondia 404 ao WebSocket; os testes não pegavam isso, porque o cliente de teste não passa pelo uvicorn.
 
-**Pendente:** correção manual de Aka e Shiro (F07); revisão de eventos e acesso de professor e gestor (F06-07); WebSocket com mais de uma instância (aviso entre instâncias); reavaliar a fila se o volume crescer (N4).
+**Pendente:** correção manual de Aka e Shiro (F07); revisão de eventos e acesso de professor e gestor (feitos na F06-07a); WebSocket com mais de uma instância (aviso entre instâncias); reavaliar a fila se o volume crescer (N4).
+
+### F06-07: decisões do responsável (2026-12-15)
+
+| # | Decisão |
+|---|---|
+| T0 | **Três partes**, cada uma com issue, migração, PR e merge próprios: F06-07a (#116), compartilhamento, acesso de professor e gestor, revisão de eventos e auditoria do dojo; F06-07b (#117), ensino; F06-07c (#118), privacidade. O merge de cada parte tem autorização própria |
+| T1 | **Compartilhamento:** tabela `compartilhamento`. O kendoca concede a uma pessoa do próprio dojo com vínculo ativo de professor ou gestor, sem a opção "todos os professores". Escopos: `analises` (sessões, análises, eventos, revisões e histórico) e `videos` (URL de leitura), este desligado por padrão. A revogação vale na hora, conferida a cada requisição; o acesso também acaba quando termina o vínculo de quem recebeu |
+| T2 | **Acesso:** quem recebe só lê; não pede análise, não cancela, não descarta. Sem compartilhamento, 403; outro dojo e o administrador da plataforma, 404 |
+| T3 | **Revisão:** o professor com o compartilhamento revisa a avaliação de um golpe: `confirma`, `discorda` (com o veredito dele: VALIDO, INVALIDO ou INCONCLUSIVO) ou `falso_positivo`, com notas opcionais de até 2000 caracteres. Imutável; a avaliação original fica; a graduação de quem revisou é guardada (ADR 0003). O titular vê as revisões que recebeu. A revisão não alimenta treino; vários juízes e o modo shinpan ficam para a PR-08 |
+| T4 | **Auditoria do dojo:** `GET /dojos/{id}/auditoria`, para gestor e administrador, só com metadados (ação, ator, tipo e ID do alvo, data), filtros de período e ação e paginação |
+| T5 | **Ensino** (F06-07b; recurso novo, o legado não tem): `atividade` do dojo, criada por professor ou gestor e vista pelos membros ativos; `meta` por aluno que compartilhou com o professor (título, descrição, prazo, situação aberta, concluída ou cancelada); `parecer` do tipo `avaliacao` ou `feedback`, imutável, com ligação opcional a uma sessão ou análise. Sem notas nem escalas inventadas; as metas automáticas do diagnóstico do legado ficam como estão |
+| T6 | **Consentimentos** (F06-07c): `servico`, com a versão do termo, exigido para enviar vídeo (o vídeo ganha `consentimento_id`); `treino`, separado, desligado por padrão, revogável, só registrado (o treino continua bloqueado); no envio, a declaração de que terceiros filmados autorizaram o uso no serviço. Os termos são rascunhos sem validação jurídica (N8) |
+| T7 | **Menores** (F06-07c): abaixo do limite de idade, a conta fica `pendente_responsavel` e pede o e-mail do responsável, uma conta adulta com MFA, que confirma por e-mail (tabela `responsavel`). O responsável vê os dados do menor, concede e revoga consentimentos, exporta e exclui; só ele concede o de treino. Revogar o consentimento de serviço do menor suspende a conta. Ao atingir o limite, a ligação acaba no próximo login, com auditoria. Texto adequado à idade, também como rascunho |
+| T8 | **Exportação** (F06-07c): `POST /me/exportacao` cria uma tarefa na mesma fila; ZIP de JSON (perfil, vínculos, sessões, análises, eventos, revisões recebidas, metas, pareceres, consentimentos), com vídeos e keypoints opcionais; cifrado, URL temporária de 5 min, expira em 7 dias |
+| T9 | **Correção:** `PATCH /me` já corrige nome e graduação; a data de nascimento, só o administrador, pela linha de comando |
+| T10 | **Exclusão** (F06-07c): `POST /me/exclusao` com senha e MFA de novo; a conta é desativada na hora, com 7 dias para cancelar. Depois, uma tarefa apaga tudo (vídeos e keypoints, sessões, análises, eventos, avaliações por uma função do banco, metas, pareceres, compartilhamentos, credenciais e sessões de login). A linha do usuário fica anonimizada; a auditoria guarda só IDs; os dados do legado não mudam. Os backups guardam os dados até a rotação (documentado) |
+| T11 | **Fora da F06-07:** transferência de dojo (proposta própria, depois); suspensão de contas e listagem de dojos pelo administrador (F06-08) |
+
+**Feito na F06-07a** (observado; como usar: [SETUP.md](SETUP.md), seção 14):
+- Pacote `senpai_backend.compartilhamento` (`acesso`, `servico`, `erros`) e rotas `api/rotas/compartilhamentos.py` (7 rotas). `GET /dojos/{id}/auditoria` em `api/rotas/dojos.py`.
+- Leitura compartilhada nas rotas que já existiam: `GET /dojos/{id}/sessoes/{sessao_id}`, `GET /dojos/{id}/analises/{analise_id}`, `.../eventos`, e `kendoca_id` em `GET /dojos/{id}/sessoes` e `GET /dojos/{id}/historico`. A URL do vídeo só com o escopo `videos`. Pedir análise, cancelar, enviar e descartar continuam só do titular.
+- Conceder de novo à mesma pessoa revoga o compartilhamento anterior e cria outro: assim se muda o escopo, com o histórico completo. O destinatário é indicado pelo e-mail; a recusa (`destinatario-invalido`) não diz se o e-mail tem conta, só que não é professor nem gestor ativo do dojo.
+- Revisão `3c5e8f0a7b21`: tabela `compartilhamento` (RLS por dojo; um só vigente por titular, destinatário e dojo); `revisao` ganha `veredito` e `graduacao_revisor`, as checagens das decisões e o trigger que recusa `UPDATE`, e o `senpai_app` perde o `UPDATE` nela. A revisão para se `revisao` já tiver linhas; o downgrade, se houver compartilhamentos ou revisões.
+- Auditoria: `compartilhamento.concedido`, `compartilhamento.revogado`, `compartilhamento.lido` (cada leitura pelo compartilhamento, com o alvo), `revisao.criada` e `auditoria.consultada`. Nunca o e-mail nem o texto das notas.
+- A auditoria do dojo pagina pelo último item (`antes` e `antes_id`): várias linhas da mesma transação têm o mesmo instante.
+
+**Pendente:** ensino (F06-07b, #117); privacidade (F06-07c, #118); a pessoa que recebeu não pode recusar o compartilhamento, só o titular revoga; paginação por instante nas outras listas (sessões, histórico, revisões recebidas), que pode pular itens criados no mesmo instante.
 
 ## Papéis
 
@@ -215,11 +242,12 @@ Prefixo `/api/v1`. Os nomes podem mudar na etapa que implementa, sempre com o Op
 | Objetos | `PUT /objetos/{token}` (envio), `GET /objetos/{token}` (leitura, com `Range`) | F06-05 |
 | Tarefas | `GET /dojos/{id}/tarefas/{tarefa_id}`, `POST /dojos/{id}/tarefas/{tarefa_id}/cancelar`, `WS /ws` (progresso) | F06-06 |
 | Sessões e análises | `GET /dojos/{id}/sessoes` (listagem das próprias), `POST /dojos/{id}/sessoes/{sessao_id}/analises` (com `Idempotency-Key`), `GET /dojos/{id}/analises/{analise_id}`, `GET /dojos/{id}/analises/{analise_id}/eventos`; criar e ver a própria sessão entraram na F06-05 (R1) | F06-06 |
-| Revisão | `POST /eventos/{id}/revisoes`, `GET /eventos/{id}/revisoes` | F06-07 (ponto 3 da F06-06) |
-| Histórico | `GET /dojos/{id}/historico` (o próprio; o de outro kendoca, com o compartilhamento da F06-07) | F06-06 |
-| Ensino | `POST /dojos/{id}/atividades`, `GET /dojos/{id}/atividades`, `POST /kendocas/{id}/metas`, `GET /kendocas/{id}/metas`, `POST /kendocas/{id}/avaliacoes`, `GET /kendocas/{id}/avaliacoes` | F06-07 |
-| Privacidade | `GET /me/consentimentos`, `POST /me/consentimentos`, `DELETE /me/consentimentos/{id}`, `POST /me/compartilhamentos`, `DELETE /me/compartilhamentos/{id}`, `POST /me/exportacao`, `POST /me/exclusao`, `POST /responsaveis/consentir` | F06-07 |
-| Auditoria | `GET /dojos/{id}/auditoria` (metadados) | F06-07 |
+| Compartilhamento | `POST /dojos/{id}/compartilhamentos`, `GET /dojos/{id}/compartilhamentos` (os concedidos), `GET /dojos/{id}/compartilhamentos/recebidos`, `DELETE /dojos/{id}/compartilhamentos/{compartilhamento_id}` (revoga, sem apagar) | F06-07a |
+| Revisão | `POST /dojos/{id}/eventos/{evento_id}/revisoes`, `GET /dojos/{id}/eventos/{evento_id}/revisoes`, `GET /dojos/{id}/revisoes/recebidas` | F06-07a (ponto 3 da F06-06) |
+| Histórico | `GET /dojos/{id}/historico` (o próprio; o de outro kendoca com `kendoca_id`, pelo compartilhamento da F06-07a) | F06-06 |
+| Ensino | `POST /dojos/{id}/atividades`, `GET /dojos/{id}/atividades`, `POST /kendocas/{id}/metas`, `GET /kendocas/{id}/metas`, `POST /kendocas/{id}/avaliacoes`, `GET /kendocas/{id}/avaliacoes` | F06-07b |
+| Privacidade | `GET /me/consentimentos`, `POST /me/consentimentos`, `DELETE /me/consentimentos/{id}`, `POST /me/exportacao`, `POST /me/exclusao`, `POST /responsaveis/consentir`; o compartilhamento ficou sob o dojo (F06-07a) | F06-07c |
+| Auditoria | `GET /dojos/{id}/auditoria` (metadados; filtros `desde`, `ate` e `acao`; paginação `antes` e `antes_id`) | F06-07a |
 
 ## Matriz de permissões (proposta)
 

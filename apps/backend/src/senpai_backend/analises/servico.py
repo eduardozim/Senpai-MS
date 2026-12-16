@@ -1,8 +1,8 @@
 """Casos de uso de sessões, análises, tarefas e histórico (F06-06, #114; decisões S3 a S5, S8 a S10).
 
 - **Permissões** (S9 e ponto 3): só o kendoca pede análise, e cada um vê só as próprias sessões, tarefas, análises,
-  eventos e histórico. Professor e gestor só verão com o compartilhamento (F06-07). O administrador da plataforma
-  não tem acesso.
+  eventos e histórico. Professor e gestor leem sessões, análises, eventos e histórico de um kendoca só com o
+  compartilhamento vigente (F06-07a, #116; T2), sem pedir nem cancelar. O administrador da plataforma não tem acesso.
 - **Respostas negadas** (Q8): dojo de que a pessoa não participa, ou recurso de outro dojo, responde
   `nao-encontrado`; no próprio dojo, recurso de outra pessoa ou sem o papel, `sem-permissao`. Toda negação gera
   `acesso.negado` na auditoria.
@@ -29,6 +29,7 @@ from sqlalchemy.orm import Session
 
 from senpai_backend.analises import perfis
 from senpai_backend.analises.erros import ErroAnalise
+from senpai_backend.compartilhamento import acesso as leitura
 from senpai_backend.dojos.servico import TODOS, Acesso, Dojos
 from senpai_backend.models.dominio import (
     TASK_FINAL_STATES,
@@ -112,9 +113,15 @@ class Analises:
         if analise is None or analise.dojo_id != acesso.dojo.id:
             raise self._dojos.negar("nao-encontrado", acesso.dojo.id, "analise", analise_id)
         sessao = self._db.get_one(SessaoAnalise, analise.sessao_id)
-        if sessao.criada_por != self._eu:
-            raise self._dojos.negar("sem-permissao", acesso.dojo.id, "analise", analise_id)
+        leitura.conferir(self._db, self._dojos, acesso, sessao.criada_por, "analises", "analise", analise_id)
         return analise
+
+    def _titular(self, dojo_id: uuid.UUID, kendoca_id: uuid.UUID | None) -> uuid.UUID:
+        """De quem é a lista: a própria pessoa ou, com o compartilhamento, o kendoca pedido."""
+        acesso = self._abrir(dojo_id, TODOS)
+        titular = self._eu if kendoca_id is None else kendoca_id
+        leitura.conferir(self._db, self._dojos, acesso, titular, "analises", "usuario", titular)
+        return titular
 
     def _parametros(self, sessao: SessaoAnalise, pedido: Pedido) -> dict[str, Any]:
         """Confere o pedido contra o tipo da sessão e resolve o perfil vigente (luta)."""
@@ -138,10 +145,12 @@ class Analises:
 
     # --- Sessões ---------------------------------------------------------------------------------------------
 
-    def listar_sessoes(self, dojo_id: uuid.UUID, limite: int, antes: datetime | None) -> list[SessaoAnalise]:
-        """As próprias sessões, da mais nova para a mais antiga; `antes` pagina pela data de criação."""
-        self._abrir(dojo_id, TODOS)
-        consulta = select(SessaoAnalise).where(SessaoAnalise.dojo_id == dojo_id, SessaoAnalise.criada_por == self._eu)
+    def listar_sessoes(
+        self, dojo_id: uuid.UUID, limite: int, antes: datetime | None, kendoca_id: uuid.UUID | None = None
+    ) -> list[SessaoAnalise]:
+        """As sessões do titular, da mais nova para a mais antiga; `antes` pagina pela data de criação."""
+        titular = self._titular(dojo_id, kendoca_id)
+        consulta = select(SessaoAnalise).where(SessaoAnalise.dojo_id == dojo_id, SessaoAnalise.criada_por == titular)
         if antes is not None:
             consulta = consulta.where(SessaoAnalise.criado_em < antes)
         consulta = consulta.order_by(SessaoAnalise.criado_em.desc(), SessaoAnalise.id).limit(limite)
@@ -233,14 +242,16 @@ class Analises:
         )
         return [EventoAvaliado(evento, avaliacao) for evento, avaliacao in linhas]
 
-    def historico(self, dojo_id: uuid.UUID, limite: int, antes: datetime | None) -> list[DetalheAnalise]:
-        """As próprias análises, da mais nova para a mais antiga."""
-        self._abrir(dojo_id, TODOS)
+    def historico(
+        self, dojo_id: uuid.UUID, limite: int, antes: datetime | None, kendoca_id: uuid.UUID | None = None
+    ) -> list[DetalheAnalise]:
+        """As análises do titular, da mais nova para a mais antiga."""
+        titular = self._titular(dojo_id, kendoca_id)
         consulta = (
             select(Analise, PerfilRegraVersao)
             .join(SessaoAnalise, SessaoAnalise.id == Analise.sessao_id)
             .outerjoin(PerfilRegraVersao, PerfilRegraVersao.id == Analise.perfil_id)
-            .where(Analise.dojo_id == dojo_id, SessaoAnalise.criada_por == self._eu)
+            .where(Analise.dojo_id == dojo_id, SessaoAnalise.criada_por == titular)
         )
         if antes is not None:
             consulta = consulta.where(Analise.criada_em < antes)
