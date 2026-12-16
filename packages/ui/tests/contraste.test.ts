@@ -1,0 +1,60 @@
+import { describe, expect, it } from "vitest";
+
+import css from "../src/estilos.css?raw";
+
+/** Lê as variáveis de cor de um bloco (`:root` ou `.dark`) do CSS. */
+function cores(seletor: string): Record<string, string> {
+  const inicio = css.indexOf(`${seletor} {`);
+  const bloco = css.slice(inicio, css.indexOf("}", inicio));
+  const saida: Record<string, string> = {};
+  for (const [, nome, valor] of bloco.matchAll(/--([a-z-]+):\s*(#[0-9a-f]{6});/g)) {
+    saida[nome] = valor;
+  }
+  return saida;
+}
+
+function luminancia(hex: string): number {
+  const canais = [1, 3, 5].map((i) => Number.parseInt(hex.slice(i, i + 2), 16) / 255);
+  const [r, g, b] = canais.map((c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4)) as [
+    number,
+    number,
+    number,
+  ];
+  return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+/** Razão de contraste do WCAG 2.x. */
+function contraste(a: string, b: string): number {
+  const [claro, escuro] = [luminancia(a), luminancia(b)].sort((x, y) => y - x) as [number, number];
+  return (claro + 0.05) / (escuro + 0.05);
+}
+
+const PARES = [
+  ["texto", "fundo"],
+  ["texto", "superficie"],
+  ["texto-suave", "fundo"],
+  ["texto-suave", "superficie"],
+  ["destaque-texto", "destaque"],
+  ["secundaria-texto", "secundaria"],
+] as const;
+
+describe.each([":root", ".dark"])("contraste AA em %s", (seletor) => {
+  const paleta = cores(seletor);
+
+  it("tem todas as cores", () => {
+    for (const [frente, fundo] of PARES) {
+      expect(paleta[frente], frente).toMatch(/^#/);
+      expect(paleta[fundo], fundo).toMatch(/^#/);
+    }
+  });
+
+  it.each(PARES)("%s sobre %s ≥ 4,5:1", (frente, fundo) => {
+    expect(contraste(paleta[frente] ?? "", paleta[fundo] ?? "")).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("contraste", () => {
+  it("preto sobre branco é 21:1", () => {
+    expect(contraste("#000000", "#ffffff")).toBeCloseTo(21, 5);
+  });
+});

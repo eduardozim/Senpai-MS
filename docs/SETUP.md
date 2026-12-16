@@ -200,12 +200,13 @@ O workflow é `.github/workflows/ci.yml`. Roda em cada PR e em cada push no `mai
 - **Banco (F05-02, #88):** o job Python sobe um `postgres:17` fixado pelo mesmo digest do Compose, com senha gerada na hora e mascarada no log. Define `SENPAI_DATABASE_URL` e `SENPAI_REQUIRE_POSTGRES=1`: no CI, os testes `postgres` do backend falham em vez de se pular.
 - **Cobertura:** mínimo de 80% no CI. Os 100% do `pyproject` continuam valendo para a suíte completa no Windows (seção 3).
 - **Motor do navegador (F04-06):** job `browser-engine`, com Node.js 26.15.0: `npm ci --ignore-scripts`, `npm run check` (tsc, ESLint, Prettier e Vitest com mínimo de 80%) e `npm run poc:build`. O teste com o modelo real se pula, porque a referência local fica fora do Git.
+- **Frontend (F07-02, #136):** job `frontend`, com Node.js 26.15.0 na raiz: `npm ci --ignore-scripts`, `npm run check` (os dois pacotes) e `npm run build`. Ainda não é check obrigatório.
 - **Ferramentas do modelo (F04-06):** job `ferramentas-modelo`, com o mesmo lockfile: pytest de `tools/model/tests`. Os testes que precisam do PyTorch ou do Ultralytics se pulam; sem limite de cobertura, porque `export_onnx.py` e `compare_onnx.py` precisam do modelo.
 - **Checks obrigatórios no `main`** (desde 2026-12-14, #81): os três jobs acima, pelo nome e pelo app do GitHub Actions (`app_id` 15368). Ao renomear um job no `ci.yml`, ajuste a regra no mesmo PR, ou os PRs ficam esperando um check que não existe mais. Rollback: `PATCH .../protection/required_status_checks` só com os checks desejados; nunca `DELETE` na proteção, que apagaria também o PR obrigatório.
 - **Segurança (F06-08a, #124):** job `seguranca`, com o lockfile próprio `requirements/seguranca-py311-linux.txt`, que fica fora da imagem da API. Roda:
   - `pip-audit` sobre `requirements/ci-py311-linux.txt`, o que vai para a imagem;
   - `bandit -ll` sobre os cinco pacotes, sem as migrações;
-  - `npm audit` no motor do navegador.
+  - `npm audit` no motor do navegador e nos workspaces da raiz (F07-02).
 
   Qualquer achado faz o job falhar. Ele ainda não é check obrigatório (decisão D4). Os achados e as decisões estão em [F06-seguranca.md](F06-seguranca.md).
 - **O que o CI não roda:** os testes contra o legado e os que precisam do modelo e do PyTorch (`tools/model`). Eles continuam rodando no Windows.
@@ -607,3 +608,19 @@ Recomendações W1 a W8 em [F06-backend-apis.md](F06-backend-apis.md). Mede a AP
    - Cada execução cria 7 contas `demo-f0608c-*`, um dojo e análises no `senpai_db`. Apagá-los exige aprovação.
    - O cadastro aceita 10 contas por IP a cada 15 minutos: entre duas execuções, espere a janela seguinte.
    - Confira os logs dos contêineres contra o arquivo de `--segredos` e apague o arquivo depois.
+
+## 15. Design system e site institucional (F07-02)
+
+Requer o Node.js 26.15.0 LTS. Os comandos são rodados na raiz do repositório, que tem os npm workspaces `packages/ui` e `apps/site` e um `package-lock.json` só. O `packages/browser-engine` não faz parte dos workspaces e continua com o lockfile próprio (seção 12).
+
+```
+npm ci --ignore-scripts
+npm run check
+npm run build
+```
+
+- **`npm run check`:** em cada pacote, `tsc`, ESLint, Prettier e Vitest com jsdom, com cobertura mínima de 80%. Um pacote só: `npm run check -w packages/ui` ou `-w apps/site`.
+- **`npm run build`:** gera `apps/site/dist` e roda `apps/site/scripts/conferir-dist.mjs` (CSP, `noindex` só na subpágina, sem sitemap).
+- **Site em desenvolvimento:** `npm run dev -w apps/site`, em `http://localhost:5175`. A homepage fica em `/` e a subpágina em `/ambientes/`. A CSP só entra no build; para vê-la, `npm run build` e depois `npm run preview -w apps/site`.
+- **Configuração do site:** `apps/site/public/config.json` (endereço do sistema de produção) e `ambientes.json` (ambientes fora de produção), com os valores de desenvolvimento. Mais detalhes em `apps/site/README.md`.
+- **Disco:** o `node_modules` da raiz fica no D:, junto do repositório.

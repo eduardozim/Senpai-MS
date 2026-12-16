@@ -121,6 +121,33 @@ jobs:
       - name: Build da POC
         run: npm run poc:build
 
+  # F07-02 (#136; decisão Z8): workspaces da raiz (packages/ui e apps/site). Não é obrigatório na main sem autorização.
+  frontend:
+    name: frontend (ui e site)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Node.js 26.15.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.15.0"
+
+      - name: Dependências (package-lock.json da raiz)
+        run: npm ci --ignore-scripts
+
+      # tsc, ESLint, Prettier e Vitest com cobertura mínima de 80% em cada pacote.
+      - name: Verificação
+        run: npm run check
+
+      # O build do site termina com scripts/conferir-dist.mjs (CSP, noindex só na subpágina, sem sitemap).
+      - name: Build
+        run: npm run build
+
   ferramentas-modelo:
     name: tools/model (pytest, sem modelo e sem PyTorch)
     runs-on: ubuntu-24.04
@@ -197,4 +224,7 @@ jobs:
 
       - name: npm audit
         working-directory: packages/browser-engine
+        run: npm audit
+
+      - name: npm audit (workspaces da raiz)
         run: npm audit

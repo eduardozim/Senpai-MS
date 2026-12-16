@@ -1,0 +1,70 @@
+{
+  "titulo": "SenpAI: análise de técnica de kendo",
+  "entrar": {
+    "rotulo": "Entrar",
+    "carregando": "Carregando o acesso ao sistema",
+    "indisponivel": "O acesso ao sistema está indisponível no momento. Tente de novo mais tarde."
+  },
+  "inicio": {
+    "hero": {
+      "titulo": "Análise de técnica de kendo, com o que foi medido e o que não deu para medir",
+      "texto": "O SenpAI estima a postura do kendoka no vídeo do treino e avalia os critérios técnicos de cada golpe, para sensei e aluno conversarem com base no que o vídeo mostra.",
+      "ilustracao": "Esqueleto de pose de um kendoka em kamae, desenhado com pontos e linhas"
+    },
+    "faz": {
+      "titulo": "O que o SenpAI faz",
+      "navegador": {
+        "titulo": "Pose estimada no navegador",
+        "texto": "A estimativa de pose roda no seu próprio navegador, com a placa de vídeo quando houver e o processador quando não houver."
+      },
+      "medicao": {
+        "titulo": "Medição explícita",
+        "texto": "Cada critério sai como válido, inválido ou inconclusivo. O que não foi medido não ganha nota."
+      },
+      "dojo": {
+        "titulo": "Feito para o dojo",
+        "texto": "Sensei, alunos e responsáveis usam o mesmo sistema, e cada dojo vê só os próprios dados."
+      }
+    },
+    "como": {
+      "titulo": "Como funciona",
+      "passo1": {
+        "titulo": "Grave o treino",
+        "texto": "Use o vídeo de um treino, gravado com o celular ou com outra câmera."
+      },
+      "passo2": {
+        "titulo": "Estime a pose",
+        "texto": "O navegador acompanha os pontos do corpo quadro a quadro."
+      },
+      "passo3": {
+        "titulo": "Avalie os critérios",
+        "texto": "As regras de kendo do perfil aprovado avaliam cada critério e dizem quando não há dados suficientes."
+      },
+      "passo4": {
+        "titulo": "Revise junto",
+        "texto": "Sensei e aluno revisam o resultado e decidem o que treinar."
+      }
+    },
+    "privacidade": {
+      "titulo": "Privacidade por padrão",
+      "menores": "Contas de menores de idade dependem da confirmação de um responsável.",
+      "treino": "Os dados do dojo não são usados para treinar modelos sem autorização específica.",
+      "escolhas": "Tema e idioma ficam guardados só no seu navegador. Este site não usa cookies."
+    }
+  },
+  "rodape": {
+    "aviso": "O SenpAI apoia o treino e não substitui a decisão dos shinpans."
+  },
+  "ambientes": {
+    "titulo": "Ambientes",
+    "texto": "Acesso aos ambientes que não são de produção. Os dados destes ambientes não são reais.",
+    "vazio": "Nenhum ambiente disponível no momento.",
+    "carregando": "Carregando os ambientes",
+    "nomes": {
+      "dev": "Desenvolvimento",
+      "test": "Teste",
+      "homologacao": "Homologação"
+    },
+    "voltar": "Voltar à página inicial"
+  }
+}

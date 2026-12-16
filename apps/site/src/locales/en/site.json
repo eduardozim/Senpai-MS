@@ -1,0 +1,70 @@
+{
+  "titulo": "",
+  "entrar": {
+    "rotulo": "",
+    "carregando": "",
+    "indisponivel": ""
+  },
+  "inicio": {
+    "hero": {
+      "titulo": "",
+      "texto": "",
+      "ilustracao": ""
+    },
+    "faz": {
+      "titulo": "",
+      "navegador": {
+        "titulo": "",
+        "texto": ""
+      },
+      "medicao": {
+        "titulo": "",
+        "texto": ""
+      },
+      "dojo": {
+        "titulo": "",
+        "texto": ""
+      }
+    },
+    "como": {
+      "titulo": "",
+      "passo1": {
+        "titulo": "",
+        "texto": ""
+      },
+      "passo2": {
+        "titulo": "",
+        "texto": ""
+      },
+      "passo3": {
+        "titulo": "",
+        "texto": ""
+      },
+      "passo4": {
+        "titulo": "",
+        "texto": ""
+      }
+    },
+    "privacidade": {
+      "titulo": "",
+      "menores": "",
+      "treino": "",
+      "escolhas": ""
+    }
+  },
+  "rodape": {
+    "aviso": ""
+  },
+  "ambientes": {
+    "titulo": "",
+    "texto": "",
+    "vazio": "",
+    "carregando": "",
+    "nomes": {
+      "dev": "",
+      "test": "",
+      "homologacao": ""
+    },
+    "voltar": ""
+  }
+}
