@@ -5,7 +5,7 @@
   - #104 (F06-01), #106 (F06-02), #108 (F06-03), #110 (F06-04), #112 (F06-05) e #114 (F06-06);
   - #116, #117 e #118 (F06-07);
   - #124, #126 e #128 (F06-08).
-- **Situação:** aguardando o aceite do responsável.
+- **Situação:** **aceita** pelo responsável em 2026-12-16, com as pendências da seção 8 transferidas (seção 12)
 
 Este relatório segue o "Modelo de aceite da fase" do [ROADMAP](ROADMAP.md). Neste documento:
 - **Observado** é o que foi executado e medido.
@@ -197,3 +197,19 @@ Aceite da F06, com as pendências da seção 8 transferidas para as fases indica
 Depois do aceite, com propostas próprias, cada uma com aprovação:
 - **Fase seguinte do roadmap:** F07, interface, sobre esta API, incluindo a correção manual de Aka e Shiro e os testes E2E.
 - **Pendências da F06:** o achado C1, S1 a S7, o job de segurança obrigatório, o fluxo de novo responsável e as demais da seção 8.
+
+## 12. Decisão registrada (2026-12-16)
+
+O responsável deu o **aceite da F06** em 2026-12-16, depois do merge do PR #129 (`b27754d`).
+
+- **Pendências transferidas, cada uma com proposta própria:**
+  - **Achado C1:** pool de conexões esgotado com 50 conexões simultâneas (seção 3.4).
+  - **Segurança:** achados S1 a S7 ([F06-seguranca.md](F06-seguranca.md)) e o job de segurança como check obrigatório do `main`.
+  - **Menores:** o fluxo de novo responsável para o menor suspenso (V7) e o responsável vendo os dados do menor pelas rotas do dojo.
+  - **Administração:** a lista de suspensões pela API e a transferência de dojo.
+  - **F07:** a interface, os testes E2E, a correção manual de Aka e Shiro, o manual de usuário e o guia administrativo.
+  - **F11:** metas de carga e capacidade.
+  - **F12:** provedor de e-mail real, TLS e HSTS, armazenamento compatível com S3 e rotação da chave.
+  - **Validação jurídica** dos termos e do fluxo de menores, com especialista.
+- **Ações no GitHub:** #103 (F06) fechada pelo merge deste registro. As issues das etapas (#104, #106, #108, #110, #112, #114, #116, #117, #118, #124, #126 e #128) já estavam fechadas.
+- **Próxima fase:** F07, interface, com proposta própria.
