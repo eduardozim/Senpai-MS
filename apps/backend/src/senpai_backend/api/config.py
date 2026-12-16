@@ -9,6 +9,8 @@
   identidade, que dá a chave da cifra), as rotas de sessões, vídeos e keypoints respondem 503.
 - **Origens** (decisão P5): `SENPAI_API_ORIGENS`, lista separada por vírgulas, sem barra no fim. Métodos que
   alteram estado só aceitam um `Origin` dessa lista.
+- **Documentação** (F06-08a, #124; U5): o Swagger em `/api/v1/docs` só liga com `SENPAI_API_DOCS=1`, para uso em
+  desenvolvimento: ele baixa o Swagger UI de um CDN. O `openapi.json` continua servido.
 """
 
 from __future__ import annotations
@@ -27,6 +29,7 @@ from senpai_backend.midia.config import ConfigMidia
 
 PREFIXO = "/api/v1"
 ORIGENS_ENV = "SENPAI_API_ORIGENS"
+DOCS_ENV = "SENPAI_API_DOCS"
 
 
 @dataclass(frozen=True)
@@ -35,6 +38,7 @@ class Configuracao:
     identidade: ConfigIdentidade | None = None
     origens: tuple[str, ...] = field(default=())
     midia: ConfigMidia | None = None
+    docs: bool = False
 
 
 def carregar(env: Mapping[str, str] | None = None) -> Configuracao:
@@ -42,9 +46,13 @@ def carregar(env: Mapping[str, str] | None = None) -> Configuracao:
     source = os.environ if env is None else env
     url = database_url(source) if source.get(DATABASE_URL_ENV, "").strip() else None
     origens = tuple(o.strip().rstrip("/") for o in source.get(ORIGENS_ENV, "").split(",") if o.strip())
+    docs = source.get(DOCS_ENV, "").strip()
+    if docs not in ("", "0", "1"):
+        raise ValueError(f"{DOCS_ENV} precisa ser 0 ou 1")
     return Configuracao(
         database_url=url,
         identidade=config_identidade.carregar(source),
         origens=origens,
         midia=config_midia.carregar(source),
+        docs=docs == "1",
     )

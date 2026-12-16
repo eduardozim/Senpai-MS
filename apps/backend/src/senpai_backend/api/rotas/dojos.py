@@ -158,7 +158,7 @@ def alterar(dojo_id: uuid.UUID, dados: AlteracaoDojo, servico: ServicoDojos) -> 
     "/{dojo_id}/convites",
     status_code=202,
     summary="Convida por e-mail; o professor convida só kendocas. A resposta não diz se há conta",
-    responses=_erros(documentar(422, "email-invalido", "entrada-invalida")),
+    responses=_erros(documentar(422, "email-invalido", "entrada-invalida"), documentar(429, "limite-convites")),
 )
 def convidar(dojo_id: uuid.UUID, dados: NovoConvite, servico: ServicoDojos) -> ConviteEnviado:
     convite = servico.convidar(dojo_id, dados.email, dados.papel)

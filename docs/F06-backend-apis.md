@@ -54,8 +54,8 @@
 | F06-04 | Dojos, convites, vínculos e papéis; usuário de banco da aplicação; RLS; testes de isolamento entre dois dojos | incorporada (#110, PR #111); decisões Q1 a Q8 abaixo |
 | F06-05 | Armazenamento de objetos e URLs temporárias; vídeos e keypoints | incorporada (#112, PR #113); decisões R1 a R9 abaixo |
 | F06-06 | Fila, tarefas e WebSocket; sessões, análises (regras no servidor), eventos e histórico | incorporada (#114, PR #115); decisões S1 a S10 abaixo; a revisão de eventos passou para a F06-07 |
-| F06-07 | Metas, atividades e feedback; consentimento, menores, compartilhamento revogável, exportação e exclusão; revisão de eventos e acesso de professor e gestor às análises | aprovada em 3 partes (decisões T0 a T11 abaixo): F06-07a, compartilhamento, revisão e auditoria, incorporada (#116, PR #119); F06-07b, ensino, incorporada (#117, PR #120); F06-07c, privacidade (#118): F06-07c1 incorporada (PR #121), F06-07c2 em revisão |
-| F06-08 | Segurança (dependências e código), testes de autorização em massa, carga básica, relatório de aceite | proposta pendente |
+| F06-07 | Metas, atividades e feedback; consentimento, menores, compartilhamento revogável, exportação e exclusão; revisão de eventos e acesso de professor e gestor às análises | aprovada em 3 partes (decisões T0 a T11 abaixo): F06-07a, compartilhamento, revisão e auditoria, incorporada (#116, PR #119); F06-07b, ensino, incorporada (#117, PR #120); F06-07c, privacidade (#118): F06-07c1 incorporada (PR #121), F06-07c2 incorporada (PR #122) |
+| F06-08 | Segurança (dependências e código), testes de autorização em massa, carga básica, relatório de aceite | aprovada em 3 partes (decisões U1 a U10 abaixo): F06-08a, segurança, em revisão (#124); F06-08b, administração e autorização em massa; F06-08c, carga e relatório de aceite |
 
 Cada etapa tem proposta, aprovação e PR próprios. O isolamento entre dojos (F06-04) é testado antes de qualquer endpoint com dados de dojo.
 
@@ -75,7 +75,7 @@ Cada etapa tem proposta, aprovação e PR próprios. O isolamento entre dojos (F
 - Serviço `api` no Compose (contêiner `senpai_api`, perfis `core` e `full`, porta em `127.0.0.1`).
 - **Achado do build:** o Norton intercepta o HTTPS da VM do Docker Desktop. Decisão do responsável (2026-12-15): segredo opcional `ca_local` do BuildKit, nos Dockerfiles da API e do motor, com a CA do antivírus. A verificação continua ligada e a CA não fica na imagem (SETUP, seção 7).
 
-**Pendente:** a documentação em `/api/v1/docs` baixa o Swagger UI de um CDN; decidir na F06-08 se ela fica desligada fora do desenvolvimento. O `opentelemetry-api` entra como dependência do FastAPI, sem uso.
+**Pendente:** a documentação em `/api/v1/docs` baixa o Swagger UI de um CDN (desde a F06-08a, só liga com `SENPAI_API_DOCS=1`; U5). O `opentelemetry-api` entra como dependência do FastAPI, sem uso.
 
 ### F06-03: decisões do responsável (2026-12-15)
 
@@ -97,7 +97,7 @@ Cada etapa tem proposta, aprovação e PR próprios. O isolamento entre dojos (F
 - Toda resposta da API passa a sair com `Cache-Control: no-store`.
 - As tabelas de identidade ficam fora da regra do `dojo_id`: são da conta.
 
-**Pendente:** lista de senhas vazadas (F06-08); troca de e-mail; reconfigurar o MFA com a sessão completa; rotação da chave (F12); provedor de e-mail real (F12).
+**Pendente:** lista de senhas vazadas (feita na F06-08a); troca de e-mail; reconfigurar o MFA com a sessão completa; rotação da chave (F12); provedor de e-mail real (F12).
 
 ### F06-04: decisões do responsável (2026-12-15)
 
@@ -119,7 +119,7 @@ Cada etapa tem proposta, aprovação e PR próprios. O isolamento entre dojos (F
 - A auditoria passa a ser gravada sem `RETURNING` (`senpai_backend.auditoria`): com o RLS, a linha sem dojo não passaria na política de leitura.
 - Testes de isolamento entre dois dojos em cada rota, e testes do RLS conectados como um papel membro do `senpai_app`.
 
-**Pendente:** suspensão de contas e listagem de dojos pelo administrador; auditoria do dojo pela API (feita na F06-07a); limite de convites por pessoa (F06-08); transferência de dojo e convites para menores (F06-07); cadastro livre de dojos (F10); conferir o "Try it out" do Swagger com o cookie `Secure` em `http://127.0.0.1` (F06-08).
+**Pendente:** suspensão de contas e listagem de dojos pelo administrador; auditoria do dojo pela API (feita na F06-07a); limite de convites por pessoa (feito na F06-08a); transferência de dojo e convites para menores (F06-07); cadastro livre de dojos (F10); conferir o "Try it out" do Swagger com o cookie `Secure` em `http://127.0.0.1` (F06-08a: ainda pendente, S5 em [F06-seguranca.md](F06-seguranca.md)).
 
 ### F06-05: decisões do responsável (2026-12-15)
 
@@ -245,6 +245,49 @@ Pontos fechados na mesma aprovação:
 - Os nomes do mapa de endpoints mudaram: `GET /me/exportacoes` e `GET /me/exportacoes/{id}/url` se juntaram a `POST /me/exportacao`; o cancelamento ficou em `POST /auth/exclusao/cancelar`, sem sessão, pelo token do e-mail.
 
 **Pendente:** as cópias de segurança guardam os dados excluídos até a rotação delas (ainda não há política de backup do volume: F09/F10); uma exclusão que falhe de vez (`exclusao.falhou`) deixa a conta em `exclusao_pendente` e precisa da operação; o menor cujo responsável foi excluído continua com os consentimentos concedidos por ele e sem responsável vigente (decidir se a conta deve ser suspensa); `features_ref` não tem arquivo no armazenamento novo, então a exclusão apaga só as linhas; a exportação usa o tempo máximo da tarefa (30 min), o que limita mídia muito grande; os termos continuam rascunho; o e-mail ao responsável não diz o nome do menor, e não há uma prévia antes da confirmação; um menor tem um só responsável; a recusa de login `aguardando-responsavel` não fica na auditoria; a pessoa que recebeu não pode recusar o compartilhamento, só o titular revoga; paginação por instante nas outras listas (sessões, histórico, revisões recebidas), que pode pular itens criados no mesmo instante.
+
+### F06-08: decisões do responsável (2026-12-16)
+
+| # | Decisão |
+| --- | --- |
+| U1 | `pip-audit` e `bandit` como ferramentas de desenvolvimento e CI, com versão fixa depois de verificar a licença |
+| U2 | O `pip-audit` consulta uma base pública de vulnerabilidades, só com nomes e versões dos pacotes |
+| U3 | Lista local de senhas vazadas, versionada com SHA-256, de fonte pública com licença verificada (SecLists, MIT); não a API do Have I Been Pwned |
+| U4 | No máximo 50 convites pendentes por dojo e 20 convites por hora por pessoa; acima disso, 429 `limite-convites` |
+| U5 | Swagger só com `SENPAI_API_DOCS=1`; o `openapi.json` continua servido |
+| U6 | Testar o "Try it out" com o cookie `Secure` em `http://127.0.0.1` no Chrome e no Firefox |
+| U7 | Suspensão de contas pela API (sessão com MFA, motivo de uma lista fechada, auditoria; o administrador não suspende a si mesmo) e pela linha de comando (F06-08b) |
+| U8 | O menor cujo responsável foi excluído fica `suspensa_responsavel` (F06-08b) |
+| U9 | Carga sem metas: o relatório traz o medido como linha de base; as metas ficam para a F11 (F06-08c) |
+| U10 | Achado que mude comportamento ou contrato vira proposta própria |
+
+Achados das ferramentas, decididos no mesmo dia:
+
+| # | Decisão |
+| --- | --- |
+| D1 | `starlette` 0.52.1 → 1.10.0, mantendo o FastAPI 0.163.2 |
+| D2 | `setuptools` 78.1.0 → 84.1.0 |
+| D3 | `pillow`, `filelock` e `protobuf`, só no ambiente de referência: sem troca, com o risco aceito e registrado |
+| D4 | Job de segurança no CI, que falha com qualquer achado; vira check obrigatório depois de 1 ou 2 PRs estáveis |
+
+**Feito na F06-08a (#124):**
+
+- Revisão em [F06-seguranca.md](F06-seguranca.md): ferramentas, dependências, análise estática, revisão manual e achados pendentes (S1 a S7).
+- `pip-audit` 2.10.1 e `bandit` 1.9.4 no lockfile novo `requirements/seguranca-py311-linux.txt`, fora da imagem da API.
+- Job `segurança (pip-audit, bandit e npm audit)` no CI.
+- Dependências: `starlette` 1.10.0 e `setuptools` 84.1.0 nos dois lockfiles.
+- Lista de senhas vazadas no cadastro e na recuperação: 46.146 senhas de 12 a 128 caracteres, com o SHA-256 conferido. `SENPAI_SENHAS_VAZADAS=0` desliga.
+- Limite de convites:
+  - 429 `limite-convites`, com `Retry-After` no limite por hora;
+  - registro `convite.limite` na auditoria;
+  - `SENPAI_CONVITES_PENDENTES_MAX` e `SENPAI_CONVITES_POR_HORA`.
+- Swagger desligado por padrão (`SENPAI_API_DOCS`).
+
+**Pendente:**
+
+- os achados S1 a S7 de [F06-seguranca.md](F06-seguranca.md), cada um com proposta própria;
+- tornar o job de segurança obrigatório no `main`;
+- F06-08b e F06-08c.
 
 ## Papéis
 

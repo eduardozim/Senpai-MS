@@ -149,3 +149,51 @@ jobs:
       # Sem limite de cobertura: export_onnx.py e compare_onnx.py precisam do modelo e não rodam aqui.
       - name: Testes
         run: python -m pytest -p no:cacheprovider -q -rs tools/model/tests
+
+  # F06-08a (#124; decisões U1, U2 e D4): auditoria das dependências e análise estática do código.
+  # - pip-audit no lockfile que vai para a imagem da API (ci-py311-linux.txt). Ele consulta uma base pública de
+  #   vulnerabilidades só com nomes e versões dos pacotes. O lockfile de referência (Windows, com o legado) é
+  #   auditado à mão a cada etapa (docs/F06-seguranca.md).
+  # - bandit a partir da severidade média (-ll). As migrações ficam de fora: são DDL com constantes do código,
+  #   rodadas só pelo dono do banco, e o `# nosec` não cabe nas strings de várias linhas delas.
+  # - npm audit no motor do navegador, pelo package-lock.json.
+  # - As ferramentas vêm de um lockfile próprio, para não entrarem na imagem da API.
+  seguranca:
+    name: segurança (pip-audit, bandit e npm audit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Python 3.11.9
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11.9"
+
+      - name: Node.js 26.15.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.15.0"
+
+      - name: Ferramentas (lockfile com hashes)
+        run: |
+          python -m pip install --require-hashes --no-deps -r requirements/seguranca-py311-linux.txt
+          python -m pip check
+
+      - name: pip-audit
+        run: pip-audit -r requirements/ci-py311-linux.txt --require-hashes --disable-pip --progress-spinner off
+
+      - name: bandit
+        run: |
+          bandit -ll -x '*/migrations/versions/*' -r \
+            apps/backend/src packages/kendo-rules/src packages/schemas/src services/video-engine/src services/ai-engine/src
+
+      - name: npm audit
+        working-directory: packages/browser-engine
+        run: npm audit

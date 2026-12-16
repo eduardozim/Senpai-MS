@@ -2,3 +2,6 @@
 # mesmo com core.autocrlf=true no Windows.
 *.sh text eol=lf
 Dockerfile text eol=lf
+
+# Lista de senhas vazadas (F06-08a, #124): o SHA-256 conferido no backend é o do arquivo com LF.
+apps/backend/src/senpai_backend/identidade/dados/senhas_vazadas.txt text eol=lf

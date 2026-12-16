@@ -54,7 +54,7 @@ def _count_batch(conn: Connection, lote_id: str) -> tuple[int, dict[str, int]]:
     tipadas = {
         model.__tablename__: conn.execute(
             text(
-                f"SELECT count(*) FROM legado.{model.__tablename__} AS t "
+                f"SELECT count(*) FROM legado.{model.__tablename__} AS t "  # nosec B608: nome das tabelas do modelo
                 "JOIN legado.registro_legado AS r ON r.id = t.registro_id WHERE r.lote_id = :l"
             ),
             {"l": lote_id},

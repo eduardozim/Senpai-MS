@@ -53,7 +53,7 @@ def test_chave_invalida(texto: str) -> None:
 
 
 def test_politica_de_senha() -> None:
-    assert senhas.validar("a" * 12, "x@y.z") == "a" * 12
+    assert senhas.validar("b" * 11 + "c", "x@y.z") == "b" * 11 + "c"
     assert senhas.validar("a" * 128, "x@y.z") == "a" * 128
     # NFKC: a ligadura "ﬁ" vira "fi" antes de medir e de gerar o hash.
     assert senhas.validar("ﬁ" * 6 + "abcdef", "x@y.z") == "fi" * 6 + "abcdef"
@@ -61,6 +61,23 @@ def test_politica_de_senha() -> None:
         with pytest.raises(ErroIdentidade) as erro:
             senhas.validar(ruim, "pessoa@example.org")
         assert erro.value.codigo == "senha-fraca"
+
+
+def test_senhas_vazadas(monkeypatch: pytest.MonkeyPatch) -> None:
+    """F06-08a (#124; U3): a lista é conferida pelo SHA-256 e compara sem maiúsculas."""
+    assert len(senhas.vazadas()) == 46146
+    for vazada in ("password1234", "PASSWORD1234", "a" * 12):
+        with pytest.raises(ErroIdentidade) as erro:
+            senhas.validar(vazada, "x@y.z")
+        assert erro.value.codigo == "senha-fraca"
+    assert senhas.validar("password1234", "x@y.z", conferir_vazadas=False) == "password1234"
+    senhas.vazadas.cache_clear()
+    monkeypatch.setattr(senhas, "VAZADAS_SHA256", "0" * 64)
+    try:
+        with pytest.raises(RuntimeError, match="SHA-256"):
+            senhas.validar("uma senha longa o bastante", "x@y.z")
+    finally:
+        senhas.vazadas.cache_clear()
 
 
 def test_hash_argon2id() -> None:
@@ -163,6 +180,7 @@ def test_config_padroes_e_valores(tmp_path: Path) -> None:
     assert padrao is not None
     assert (padrao.app_url, padrao.idade_minima) == ("http://127.0.0.1:8000", 18)
     assert (padrao.inatividade, padrao.duracao_maxima) == (timedelta(minutes=60), timedelta(hours=12))
+    assert (padrao.senhas_vazadas, padrao.convites_pendentes, padrao.convites_por_hora) == (True, 50, 20)
     config = carregar(
         {
             **base,
@@ -170,11 +188,17 @@ def test_config_padroes_e_valores(tmp_path: Path) -> None:
             "SENPAI_IDADE_MINIMA": "16",
             "SENPAI_SESSAO_INATIVIDADE_MIN": "30",
             "SENPAI_SESSAO_MAXIMA_H": "8",
+            "SENPAI_SENHAS_VAZADAS": "0",
+            "SENPAI_CONVITES_PENDENTES_MAX": "3",
+            "SENPAI_CONVITES_POR_HORA": "2",
         }
     )
     assert config is not None
     assert (config.app_url, config.idade_minima) == ("https://app.example", 16)
     assert (config.inatividade, config.duracao_maxima) == (timedelta(minutes=30), timedelta(hours=8))
+    assert (config.senhas_vazadas, config.convites_pendentes, config.convites_por_hora) == (False, 3, 2)
+    ligada = carregar({**base, "SENPAI_SENHAS_VAZADAS": "1"})
+    assert ligada is not None and ligada.senhas_vazadas
 
 
 @pytest.mark.parametrize(
@@ -184,6 +208,8 @@ def test_config_padroes_e_valores(tmp_path: Path) -> None:
         ("SENPAI_IDADE_MINIMA", "dezoito"),
         ("SENPAI_IDADE_MINIMA", "0"),
         ("SENPAI_SESSAO_MAXIMA_H", "100000"),
+        ("SENPAI_SENHAS_VAZADAS", "sim"),
+        ("SENPAI_CONVITES_POR_HORA", "0"),
     ],
 )
 def test_config_invalida(tmp_path: Path, variavel: str, valor: str) -> None:

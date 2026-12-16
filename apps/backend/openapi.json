@@ -1386,6 +1386,16 @@
                 }
               }
             }
+          },
+          "429": {
+            "description": "Limite de convites atingido (`limite-convites`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
           }
         }
       },

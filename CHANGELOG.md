@@ -7,6 +7,15 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ## [Não publicado]
 
+### Segurança
+
+- **Revisão de segurança do backend (F06-08a, #124):** [docs/F06-seguranca.md](docs/F06-seguranca.md), com ferramentas, dependências, análise estática, revisão manual e os achados pendentes S1 a S7.
+- **Dependências com vulnerabilidades conhecidas:** `starlette` 0.52.1 → 1.10.0 (D1) e `setuptools` 78.1.0 → 84.1.0 (D2), nos lockfiles de referência e do CI. O `pillow`, o `filelock` e o `protobuf`, só no ambiente de referência, ficaram como risco aceito (D3).
+- **Job de segurança no CI (D4):** `pip-audit` no lockfile da imagem, `bandit` e `npm audit`, com as ferramentas no lockfile próprio `requirements/seguranca-py311-linux.txt`.
+- **Senhas vazadas (U3):** o cadastro e a recuperação de senha recusam (`senha-fraca`) as 46.146 senhas de 12 a 128 caracteres da lista do SecLists (MIT), conferida pelo SHA-256. `SENPAI_SENHAS_VAZADAS=0` desliga.
+- **Limite de convites (U4):** 50 pendentes por dojo e 20 por hora por pessoa em cada dojo; acima disso, 429 `limite-convites`. Configurável por `SENPAI_CONVITES_PENDENTES_MAX` e `SENPAI_CONVITES_POR_HORA`.
+- **Swagger (U5):** `/api/v1/docs` só liga com `SENPAI_API_DOCS=1`; o `openapi.json` continua servido.
+
 ### Removido
 
 - **Inferência CUDA no motor (#83, ADR 0006):** o `services/ai-engine` não tem mais o carregador do YOLO26 (`pose.py`), a extra `cuda` (torch e ultralytics) nem a marca de teste `gpu`. A imagem Docker não tem mais torch nem CUDA e usa o lockfile do CI; saem `requirements/engine-py311-linux-cu126.txt` e `requirements/engine.in`. O Compose não reserva GPU nem monta os pesos; sai o volume do modelo do Kubernetes (`model-pvc.yaml`). As variáveis `SENPAI_MODEL_MANIFEST`, `YOLO_CONFIG_DIR` e `YOLO_OFFLINE` saem do `.env.example`.

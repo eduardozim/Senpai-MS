@@ -56,6 +56,7 @@ TITULOS: dict[str, str] = {
     "mfa-nao-configurado": "MFA não configurado",
     "sessao-nao-encontrada": "Sessão não encontrada",
     "muitas-tentativas": "Muitas tentativas; aguarde",
+    "limite-convites": "Limite de convites atingido",
     # Dojos (F06-04, #110): os status estão em senpai_backend.dojos.erros.
     "banco-usuario-dono": "API conectada ao banco com o usuário dono",
     "sem-permissao": "Sem permissão para esta ação",
@@ -186,7 +187,8 @@ async def _identidade(request: Request, exc: Exception) -> JSONResponse:
 
 async def _dojo(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, ErroDojo)
-    return resposta(exc.status, exc.codigo, _request_id(request))
+    headers = None if exc.retry_apos is None else {"Retry-After": str(exc.retry_apos)}
+    return resposta(exc.status, exc.codigo, _request_id(request), headers=headers)
 
 
 async def _midia(request: Request, exc: Exception) -> JSONResponse:
