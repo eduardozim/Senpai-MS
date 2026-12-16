@@ -5,6 +5,8 @@
 - **Reprocessamento** cria outra `analise`, sem sobrescrever (PR-07). Desde a F06-06 (#114), cada análise aponta os
   keypoints de que saiu (`pose_id`).
 - **Fila** (F06-06; S1 a S5): `tarefa`, com RLS como o resto do conteúdo de dojo.
+- **Compartilhamento** (F06-07a, #116; T1 a T3): o kendoca concede a leitura das próprias análises a um professor ou
+  gestor do dojo; a revisão humana guarda a decisão e a graduação de quem revisou, sem `UPDATE`.
 - **Identidade:** `usuario` guarda o perfil; senha, MFA e sessões ficam em `models/identidade.py` (F06-03, #108).
 """
 
@@ -61,6 +63,8 @@ USER_STATES = ("pendente_email", "ativa", "suspensa")
 TASK_KINDS = ("analise",)
 TASK_STATES = ("pendente", "executando", "concluida", "falhou", "cancelada")
 TASK_FINAL_STATES = ("concluida", "falhou", "cancelada")
+REVIEW_DECISIONS = ("confirma", "discorda", "falso_positivo")
+REVIEW_NOTES_MAX = 2000
 
 _APP = {"schema": SCHEMA_APP}
 
@@ -389,8 +393,21 @@ class Avaliacao(Base):
 
 
 class Revisao(Base):
+    """Revisão humana de uma avaliação (F06-07a, #116; T3). Não aceita `UPDATE`: corrigir é revisar de novo.
+
+    - `discorda` exige o `veredito` do revisor; `confirma` e `falso_positivo`, não.
+    - `graduacao_revisor` é a graduação no momento da revisão (ADR 0003), não a de hoje.
+    - A revisão não alimenta treino; vários juízes e o modo shinpan ficam para a PR-08.
+    """
+
     __tablename__ = "revisao"
-    __table_args__ = (_APP,)
+    __table_args__ = (
+        one_of("decisao", REVIEW_DECISIONS, "decisao"),
+        one_of("veredito", VERDICTS, "veredito"),
+        CheckConstraint("(decisao = 'discorda') = (veredito IS NOT NULL)", name="veredito_discorda"),
+        CheckConstraint(f"notas IS NULL OR length(notas) BETWEEN 1 AND {REVIEW_NOTES_MAX}", name="notas"),
+        _APP,
+    )
 
     id: Mapped[uuid.UUID] = uuid_pk()
     dojo_id: Mapped[uuid.UUID] = _dojo_fk()
@@ -399,8 +416,48 @@ class Revisao(Base):
     )
     revisor_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.usuario.id"), nullable=False)
     decisao: Mapped[str] = mapped_column(Text, nullable=False)
+    veredito: Mapped[str | None] = mapped_column(Text)
+    graduacao_revisor: Mapped[str | None] = mapped_column(Text)
     notas: Mapped[str | None] = mapped_column(Text)
     criada_em: Mapped[datetime] = created_at()
+
+
+class Compartilhamento(Base):
+    """Leitura concedida pelo kendoca a uma pessoa do dojo (F06-07a, #116; T1 e T2).
+
+    - **Quem:** o titular é kendoca no dojo; o destinatário, professor ou gestor ativo no mesmo dojo. Não há
+      "todos os professores".
+    - **Escopo:** sessões, análises, eventos e histórico; a URL do vídeo só com `videos`.
+    - **Vigência:** até `revogado_em`. O acesso também acaba quando o vínculo de um dos dois termina: a API confere
+      a cada requisição. Mudar o escopo revoga e concede de novo, para o histórico ficar completo.
+    """
+
+    __tablename__ = "compartilhamento"
+    __table_args__ = (
+        CheckConstraint("titular_id <> destinatario_id", name="destinatario"),
+        CheckConstraint("revogado_em IS NULL OR revogado_em >= concedido_em", name="periodo"),
+        Index(
+            "uq_compartilhamento_vigente",
+            "titular_id",
+            "destinatario_id",
+            "dojo_id",
+            unique=True,
+            postgresql_where=text("revogado_em IS NULL"),
+        ),
+        _APP,
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    dojo_id: Mapped[uuid.UUID] = _dojo_fk()
+    titular_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey(f"{SCHEMA_APP}.usuario.id"), nullable=False, index=True
+    )
+    destinatario_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey(f"{SCHEMA_APP}.usuario.id"), nullable=False, index=True
+    )
+    videos: Mapped[bool] = mapped_column(Boolean, nullable=False, server_default=false())
+    concedido_em: Mapped[datetime] = created_at()
+    revogado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Tarefa(Base):

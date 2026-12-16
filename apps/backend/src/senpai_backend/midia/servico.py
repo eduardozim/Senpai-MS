@@ -1,7 +1,8 @@
 """Casos de uso de sessões, vídeos e keypoints (F06-05, #112; decisões R1 a R9).
 
 - **Permissões** (matriz do plano): só o kendoca cria sessão e envia vídeo e keypoints, e só vê os próprios. O
-  administrador da plataforma não tem acesso. Professor e gestor só verão com o compartilhamento (F06-07).
+  administrador da plataforma não tem acesso. Professor e gestor veem a sessão com o compartilhamento vigente, e a
+  URL de leitura do vídeo só com o escopo `videos` (F06-07a, #116; T1 e T2); não enviam nem descartam.
 - **Respostas negadas** (Q8): dojo de que a pessoa não participa, ou recurso de outro dojo, responde
   `nao-encontrado`; no próprio dojo, recurso de outra pessoa ou sem o papel, `sem-permissao`. Toda negação gera
   `acesso.negado` na auditoria.
@@ -36,6 +37,7 @@ from senpai_backend.armazenamento.local import (
     contexto_video,
 )
 from senpai_backend.armazenamento.urls import Permissao, Urls
+from senpai_backend.compartilhamento import acesso as leitura
 from senpai_backend.dojos.servico import TODOS, Acesso, Dojos
 from senpai_backend.midia import poses
 from senpai_backend.midia.config import ConfigMidia
@@ -121,20 +123,27 @@ class Midia:
     def _abrir(self, dojo_id: uuid.UUID, permitidos: frozenset[str]) -> Acesso:
         return self._dojos.abrir(dojo_id, permitidos, administrador=False)
 
-    def _sessao(self, acesso: Acesso, sessao_id: uuid.UUID) -> SessaoAnalise:
+    def _sessao(self, acesso: Acesso, sessao_id: uuid.UUID, escopo: leitura.Escopo | None = None) -> SessaoAnalise:
+        """Sem `escopo`, só o titular; com ele, também quem tem o compartilhamento vigente."""
         sessao = self._db.get(SessaoAnalise, sessao_id)
         if sessao is None or sessao.dojo_id != acesso.dojo.id:
             raise self._dojos.negar("nao-encontrado", acesso.dojo.id, "sessao", sessao_id)
-        if sessao.criada_por != self._eu:
+        if escopo is not None:
+            leitura.conferir(self._db, self._dojos, acesso, sessao.criada_por, escopo, "sessao", sessao_id)
+        elif sessao.criada_por != self._eu:
             raise self._dojos.negar("sem-permissao", acesso.dojo.id, "sessao", sessao_id)
         return sessao
 
-    def _video(self, acesso: Acesso, video_id: uuid.UUID) -> Video:
+    def _video(self, acesso: Acesso, video_id: uuid.UUID, escopo: leitura.Escopo | None = None) -> Video:
         video = self._db.get(Video, video_id)
         if video is None or video.dojo_id != acesso.dojo.id:
             raise self._dojos.negar("nao-encontrado", acesso.dojo.id, "video", video_id)
+        # Vídeo sem sessão não tem titular: ninguém o alcança por aqui.
         sessao = None if video.sessao_id is None else self._db.get(SessaoAnalise, video.sessao_id)
-        if sessao is None or sessao.criada_por != self._eu:
+        titular = None if sessao is None else sessao.criada_por
+        if escopo is not None:
+            leitura.conferir(self._db, self._dojos, acesso, titular, escopo, "video", video_id)
+        elif titular != self._eu:
             raise self._dojos.negar("sem-permissao", acesso.dojo.id, "video", video_id)
         return video
 
@@ -159,7 +168,7 @@ class Midia:
         return sessao
 
     def ver_sessao(self, dojo_id: uuid.UUID, sessao_id: uuid.UUID) -> DetalheSessao:
-        sessao = self._sessao(self._abrir(dojo_id, TODOS), sessao_id)
+        sessao = self._sessao(self._abrir(dojo_id, TODOS), sessao_id, "analises")
         videos = self._db.scalars(select(Video).where(Video.sessao_id == sessao.id).order_by(Video.criado_em))
         refs = self._db.scalars(select(PoseRef).where(PoseRef.sessao_id == sessao.id).order_by(PoseRef.criado_em))
         return DetalheSessao(sessao, list(videos), list(refs))
@@ -237,7 +246,7 @@ class Midia:
         return video
 
     def url_video(self, dojo_id: uuid.UUID, video_id: uuid.UUID) -> UrlTemporaria:
-        video = self._video(self._abrir(dojo_id, TODOS), video_id)
+        video = self._video(self._abrir(dojo_id, TODOS), video_id, "videos")
         if video.situacao != "disponivel" or video.storage_ref is None:
             raise ErroMidia("video-indisponivel")
         permissao = Permissao(

@@ -1,8 +1,9 @@
 """Sessões, análises, tarefas e histórico em `/api/v1/dojos/{id}` (F06-06, #114; S3 a S5, S8 e S9).
 
-Todas as rotas exigem a sessão completa (com MFA) e um vínculo no dojo; cada kendoca só vê o que é seu. Dojo de que
-a pessoa não participa responde 404 (`nao-encontrado`); no próprio dojo, recurso de outra pessoa ou sem o papel,
-403 (`sem-permissao`). O progresso das tarefas também chega pelo WebSocket `/api/v1/ws` (`rotas/ws.py`).
+Todas as rotas exigem a sessão completa (com MFA) e um vínculo no dojo; cada kendoca só vê o que é seu. Professor e
+gestor leem sessões, análises, eventos e histórico do kendoca que lhes concedeu o compartilhamento (F06-07a, #116):
+nas listas, com `kendoca_id`. Dojo de que a pessoa não participa responde 404 (`nao-encontrado`); no próprio dojo,
+recurso de outra pessoa sem o compartilhamento, ou sem o papel, 403 (`sem-permissao`). O progresso das tarefas também chega pelo WebSocket `/api/v1/ws` (`rotas/ws.py`).
 """
 
 from __future__ import annotations
@@ -197,15 +198,25 @@ def _historico(detalhe: DetalheAnalise) -> HistoricoItem:
 
 Limite = Annotated[int, Query(ge=1, le=LIMITE_MAXIMO)]
 Antes = Annotated[datetime | None, Query(description="Pagina: só itens criados antes deste instante")]
+KendocaId = Annotated[
+    uuid.UUID | None,
+    Query(description="Kendoca que compartilhou com a pessoa (F06-07a); sem ele, as próprias"),
+]
 
 
 @router.get(
-    "/{dojo_id}/sessoes", summary="As próprias sessões, da mais nova para a mais antiga", responses=erros_analises()
+    "/{dojo_id}/sessoes",
+    summary="As próprias sessões, ou as de quem compartilhou, da mais nova para a mais antiga",
+    responses=erros_analises(),
 )
 def listar_sessoes(
-    dojo_id: uuid.UUID, servico: ServicoAnalises, limite: Limite = LIMITE_PADRAO, antes: Antes = None
+    dojo_id: uuid.UUID,
+    servico: ServicoAnalises,
+    limite: Limite = LIMITE_PADRAO,
+    antes: Antes = None,
+    kendoca_id: KendocaId = None,
 ) -> list[SessaoSaida]:
-    return [sessao_saida(s) for s in servico.listar_sessoes(dojo_id, limite, antes)]
+    return [sessao_saida(s) for s in servico.listar_sessoes(dojo_id, limite, antes, kendoca_id)]
 
 
 @router.post(
@@ -255,7 +266,9 @@ def cancelar(dojo_id: uuid.UUID, tarefa_id: uuid.UUID, servico: ServicoAnalises)
 
 
 @router.get(
-    "/{dojo_id}/analises/{analise_id}", summary="A própria análise, com o documento", responses=erros_analises()
+    "/{dojo_id}/analises/{analise_id}",
+    summary="A própria análise, ou a de quem compartilhou, com o documento",
+    responses=erros_analises(),
 )
 def ver_analise(dojo_id: uuid.UUID, analise_id: uuid.UUID, servico: ServicoAnalises) -> AnaliseSaida:
     return _analise(servico.ver_analise(dojo_id, analise_id))
@@ -263,7 +276,7 @@ def ver_analise(dojo_id: uuid.UUID, analise_id: uuid.UUID, servico: ServicoAnali
 
 @router.get(
     "/{dojo_id}/analises/{analise_id}/eventos",
-    summary="Golpes da própria análise de luta, com as avaliações",
+    summary="Golpes da análise de luta (própria ou compartilhada), com as avaliações",
     responses=erros_analises(),
 )
 def eventos(dojo_id: uuid.UUID, analise_id: uuid.UUID, servico: ServicoAnalises) -> list[EventoSaida]:
@@ -272,10 +285,14 @@ def eventos(dojo_id: uuid.UUID, analise_id: uuid.UUID, servico: ServicoAnalises)
 
 @router.get(
     "/{dojo_id}/historico",
-    summary="Histórico das próprias análises, da mais nova para a mais antiga",
+    summary="Histórico das próprias análises, ou das de quem compartilhou, da mais nova para a mais antiga",
     responses=erros_analises(),
 )
 def historico(
-    dojo_id: uuid.UUID, servico: ServicoAnalises, limite: Limite = LIMITE_PADRAO, antes: Antes = None
+    dojo_id: uuid.UUID,
+    servico: ServicoAnalises,
+    limite: Limite = LIMITE_PADRAO,
+    antes: Antes = None,
+    kendoca_id: KendocaId = None,
 ) -> list[HistoricoItem]:
-    return [_historico(d) for d in servico.historico(dojo_id, limite, antes)]
+    return [_historico(d) for d in servico.historico(dojo_id, limite, antes, kendoca_id)]

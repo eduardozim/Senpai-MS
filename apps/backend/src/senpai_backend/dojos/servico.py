@@ -7,7 +7,8 @@
   antes do erro.
 - **Vínculos** (Q7): trocar o papel encerra o vínculo e cria outro, para o histórico ficar completo. Os índices
   únicos do banco garantem um dojo ativo por kendoca e um vínculo vigente por papel, também em corrida.
-- **Auditoria:** só IDs, ação e alvo; nunca e-mail, nome ou token.
+- **Auditoria:** só IDs, ação e alvo; nunca e-mail, nome ou token. O gestor e o administrador consultam a trilha do
+  dojo (F06-07a, #116; T4), só com esses metadados; a consulta também fica registrada.
 """
 
 from __future__ import annotations
@@ -17,7 +18,7 @@ from collections.abc import Callable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, tuple_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -27,7 +28,7 @@ from senpai_backend.dojos.erros import ErroDojo
 from senpai_backend.identidade import tokens
 from senpai_backend.identidade.email import EnviadorEmail, Mensagem
 from senpai_backend.identidade.servico import Autenticacao, normalizar_email
-from senpai_backend.models.dominio import Convite, Dojo, Usuario, VinculoDojo
+from senpai_backend.models.dominio import Auditoria, Convite, Dojo, Usuario, VinculoDojo
 from senpai_backend.models.identidade import AdministradorPlataforma
 
 VALIDADE_CONVITE = timedelta(days=7)
@@ -356,3 +357,37 @@ class Dojos:
             .order_by(Dojo.nome, VinculoDojo.papel)
         )
         return [MeuVinculo(vinculo, nome) for vinculo, nome in linhas]
+
+    # --- Auditoria -------------------------------------------------------------------------------------------
+
+    def auditoria(
+        self,
+        dojo_id: uuid.UUID,
+        *,
+        desde: datetime | None,
+        ate: datetime | None,
+        acao: str | None,
+        limite: int,
+        antes: datetime | None,
+        antes_id: uuid.UUID | None,
+    ) -> list[Auditoria]:
+        """A trilha do dojo, da mais nova para a mais antiga (T4). Só o gestor e o administrador.
+
+        `desde` (inclusive) e `ate` (exclusive) filtram o período; `antes` e `antes_id` paginam pelo último item da
+        página anterior. Várias linhas da mesma transação têm o mesmo instante: o ID desempata.
+        """
+        self._abrir(dojo_id, GESTAO)
+        consulta = select(Auditoria).where(Auditoria.dojo_id == dojo_id)
+        if desde is not None:
+            consulta = consulta.where(Auditoria.em >= desde)
+        if ate is not None:
+            consulta = consulta.where(Auditoria.em < ate)
+        if acao is not None:
+            consulta = consulta.where(Auditoria.acao == acao)
+        if antes is not None and antes_id is not None:
+            consulta = consulta.where(tuple_(Auditoria.em, Auditoria.id) < tuple_(antes, antes_id))
+        elif antes is not None:
+            consulta = consulta.where(Auditoria.em < antes)
+        linhas = list(self._db.scalars(consulta.order_by(Auditoria.em.desc(), Auditoria.id.desc()).limit(limite)))
+        self._auditar("auditoria.consultada", dojo_id, "dojo", dojo_id)
+        return linhas

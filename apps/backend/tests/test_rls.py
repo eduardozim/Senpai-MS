@@ -202,6 +202,9 @@ def test_criar_dojo_so_com_o_id_declarado(base: Base) -> None:
         "CREATE TABLE app.intrusa (id int)",
         "ALTER TABLE app.dojo DISABLE ROW LEVEL SECURITY",
         "TRUNCATE app.sessao_analise",
+        # F06-07a (#116): a revisão não se altera, e o compartilhamento se revoga, não se apaga.
+        "UPDATE app.revisao SET notas = 'x'",
+        "DELETE FROM app.compartilhamento",
     ],
 )
 def test_senpai_app_nao_tem_essas_permissoes(base: Base, sql: str) -> None:
@@ -236,6 +239,7 @@ def test_toda_tabela_de_dojo_tem_rls(base: Base) -> None:
                 "AND NOT a.attisdropped))"
             )
         ).all()
-    assert len(linhas) == 14  # `dojo` e as 13 tabelas com `dojo_id` (`tarefa` desde a F06-06, #114)
+    # `dojo` e as 14 tabelas com `dojo_id` (`tarefa` desde a F06-06, #114; `compartilhamento` desde a F06-07a, #116)
+    assert len(linhas) == 15
     for tabela, ligado, politicas in linhas:
         assert ligado and politicas >= 1, tabela

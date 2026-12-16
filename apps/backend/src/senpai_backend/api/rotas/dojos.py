@@ -10,7 +10,7 @@ import uuid
 from datetime import datetime
 from typing import Annotated, Literal
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field, StringConstraints
 
 from senpai_backend.api.config import PREFIXO
@@ -19,6 +19,9 @@ from senpai_backend.api.erros import documentar
 from senpai_backend.dojos.servico import Acesso, MeuVinculo, situacao_convite
 from senpai_backend.models.dominio import Convite
 
+LIMITE_AUDITORIA = 50
+LIMITE_AUDITORIA_MAXIMO = 200
+Acao = Annotated[str, StringConstraints(pattern=r"^[a-z_]{1,40}(\.[a-z_]{1,40})?$")]
 NomeDojo = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 Papel = Literal["gestor", "professor", "kendoca"]
 
@@ -216,3 +219,36 @@ def alterar_vinculo(
 )
 def encerrar_vinculo(dojo_id: uuid.UUID, vinculo_id: uuid.UUID, servico: ServicoDojos) -> None:
     servico.encerrar_vinculo(dojo_id, vinculo_id)
+
+
+class AuditoriaSaida(BaseModel):
+    """Só metadados (T4): ação, quem fez, o alvo e quando. Nunca e-mail, nome, token nem conteúdo."""
+
+    id: uuid.UUID
+    acao: str
+    ator_id: uuid.UUID | None
+    alvo_tipo: str | None
+    alvo_id: uuid.UUID | None
+    em: datetime
+
+
+@router.get(
+    "/{dojo_id}/auditoria",
+    summary="Trilha de auditoria do dojo, da mais nova para a mais antiga (gestor e administrador)",
+    responses=_erros(documentar(422, "entrada-invalida")),
+)
+def auditoria(
+    dojo_id: uuid.UUID,
+    servico: ServicoDojos,
+    desde: Annotated[datetime | None, Query(description="Desde este instante, inclusive")] = None,
+    ate: Annotated[datetime | None, Query(description="Até este instante, exclusive")] = None,
+    acao: Annotated[Acao | None, Query(description="Só esta ação, como `compartilhamento.concedido`")] = None,
+    limite: Annotated[int, Query(ge=1, le=LIMITE_AUDITORIA_MAXIMO)] = LIMITE_AUDITORIA,
+    antes: Annotated[datetime | None, Query(description="Pagina: o `em` do último item da página anterior")] = None,
+    antes_id: Annotated[uuid.UUID | None, Query(description="Pagina: o `id` do último item da página anterior")] = None,
+) -> list[AuditoriaSaida]:
+    linhas = servico.auditoria(dojo_id, desde=desde, ate=ate, acao=acao, limite=limite, antes=antes, antes_id=antes_id)
+    return [
+        AuditoriaSaida(id=a.id, acao=a.acao, ator_id=a.ator_id, alvo_tipo=a.alvo_tipo, alvo_id=a.alvo_id, em=a.em)
+        for a in linhas
+    ]

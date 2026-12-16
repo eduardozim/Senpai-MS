@@ -488,3 +488,17 @@ Decisões S1 a S10 em [F06-backend-apis.md](F06-backend-apis.md). Rotas em `/api
    - **Sem imagem:** a análise roda só sobre os keypoints, e o documento traz o aviso `sem_imagem`. Nesse modo, Aka e Shiro podem sair trocados (medição em F06-backend-apis.md).
    - **Limites:** até 3 tarefas abertas por pessoa (429 `fila-cheia`); 30 min por tentativa; 3 tentativas só para falha de banco ou de disco.
    - O downgrade desta revisão (`alembic downgrade 6a273a868f7c`) para se houver tarefas ou análises com keypoints; apagá-las antes exige aprovação.
+
+### Compartilhamento, revisões e auditoria (F06-07a)
+
+Decisões T1 a T4 em [F06-backend-apis.md](F06-backend-apis.md). Rotas em `/api/v1/dojos/{id}/compartilhamentos`, `/api/v1/dojos/{id}/eventos/{evento_id}/revisoes`, `/api/v1/dojos/{id}/revisoes/recebidas` e `/api/v1/dojos/{id}/auditoria`. Sem dependência nova.
+
+1. **Migração** (uma vez, com a `SENPAI_DATABASE_URL` do dono no ambiente do processo): `.venv-baseline\Scripts\python.exe -m alembic -c apps\backend\alembic.ini upgrade head`. Depois, reconstruir a imagem e subir `api` e `worker` de novo.
+2. **Fluxo** (sessão completa, com MFA):
+   1. O kendoca concede: `POST /dojos/{id}/compartilhamentos` com `{"destinatario_email": ..., "videos": false}`. O e-mail tem de ser de um professor ou gestor ativo do dojo. Conceder de novo à mesma pessoa troca o escopo (revoga o anterior e cria outro). Revogar: `DELETE /dojos/{id}/compartilhamentos/{compartilhamento_id}`.
+   2. Quem recebeu vê os kendocas em `GET /dojos/{id}/compartilhamentos/recebidos` e lê pelas rotas de sempre: `GET /dojos/{id}/sessoes?kendoca_id=...`, `GET /dojos/{id}/historico?kendoca_id=...`, a sessão, a análise e os eventos. A URL do vídeo só sai com `videos: true`.
+   3. O professor revisa um golpe: `POST /dojos/{id}/eventos/{evento_id}/revisoes` com `{"decisao": "confirma" | "discorda" | "falso_positivo", "veredito": ..., "notas": ...}` (`veredito` só com `discorda`, e obrigatório nela). O kendoca vê as revisões em `GET /dojos/{id}/revisoes/recebidas`.
+   4. Gestor e administrador consultam `GET /dojos/{id}/auditoria`, com `desde`, `ate`, `acao`, `limite` (até 200) e, para a página seguinte, `antes` e `antes_id` do último item.
+3. **Cuidados:**
+   - A revogação e o fim de um vínculo valem na próxima requisição; uma URL de vídeo já emitida continua válida até vencer (5 minutos).
+   - A revisão e a auditoria não aceitam alteração. O downgrade desta revisão (`alembic downgrade 1dbbb6926ea1`) para se houver compartilhamentos ou revisões; apagá-los antes exige aprovação.

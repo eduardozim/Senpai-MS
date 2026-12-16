@@ -162,7 +162,7 @@ def criar_sessao(dojo_id: uuid.UUID, dados: NovaSessao, servico: ServicoMidia) -
 
 @router.get(
     "/{dojo_id}/sessoes/{sessao_id}",
-    summary="A própria sessão, com os vídeos e os keypoints enviados",
+    summary="A própria sessão, ou a de quem compartilhou, com os vídeos e os keypoints enviados",
     responses=erros_midia(),
 )
 def ver_sessao(dojo_id: uuid.UUID, sessao_id: uuid.UUID, servico: ServicoMidia) -> SessaoDetalhe:

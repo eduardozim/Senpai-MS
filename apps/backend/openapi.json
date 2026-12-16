@@ -1784,6 +1784,200 @@
         }
       }
     },
+    "/api/v1/dojos/{dojo_id}/auditoria": {
+      "get": {
+        "tags": [
+          "dojos"
+        ],
+        "summary": "Trilha de auditoria do dojo, da mais nova para a mais antiga (gestor e administrador)",
+        "operationId": "auditoria_api_v1_dojos__dojo_id__auditoria_get",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          },
+          {
+            "name": "desde",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Desde este instante, inclusive",
+              "title": "Desde"
+            },
+            "description": "Desde este instante, inclusive"
+          },
+          {
+            "name": "ate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Até este instante, exclusive",
+              "title": "Ate"
+            },
+            "description": "Até este instante, exclusive"
+          },
+          {
+            "name": "acao",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-z_]{1,40}(\\.[a-z_]{1,40})?$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Só esta ação, como `compartilhamento.concedido`",
+              "title": "Acao"
+            },
+            "description": "Só esta ação, como `compartilhamento.concedido`"
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limite"
+            }
+          },
+          {
+            "name": "antes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pagina: o `em` do último item da página anterior",
+              "title": "Antes"
+            },
+            "description": "Pagina: o `em` do último item da página anterior"
+          },
+          {
+            "name": "antes_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pagina: o `id` do último item da página anterior",
+              "title": "Antes Id"
+            },
+            "description": "Pagina: o `id` do último item da página anterior"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AuditoriaSaida"
+                  },
+                  "title": "Response Auditoria Api V1 Dojos  Dojo Id  Auditoria Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/convites/aceitar": {
       "post": {
         "tags": [
@@ -1971,7 +2165,7 @@
         "tags": [
           "analises"
         ],
-        "summary": "As próprias sessões, da mais nova para a mais antiga",
+        "summary": "As próprias sessões, ou as de quem compartilhou, da mais nova para a mais antiga",
         "operationId": "listar_sessoes_api_v1_dojos__dojo_id__sessoes_get",
         "parameters": [
           {
@@ -2014,6 +2208,25 @@
               "title": "Antes"
             },
             "description": "Pagina: só itens criados antes deste instante"
+          },
+          {
+            "name": "kendoca_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Kendoca que compartilhou com a pessoa (F06-07a); sem ele, as próprias",
+              "title": "Kendoca Id"
+            },
+            "description": "Kendoca que compartilhou com a pessoa (F06-07a); sem ele, as próprias"
           }
         ],
         "responses": {
@@ -2089,7 +2302,7 @@
         "tags": [
           "sessoes"
         ],
-        "summary": "A própria sessão, com os vídeos e os keypoints enviados",
+        "summary": "A própria sessão, ou a de quem compartilhou, com os vídeos e os keypoints enviados",
         "operationId": "ver_sessao_api_v1_dojos__dojo_id__sessoes__sessao_id__get",
         "parameters": [
           {
@@ -2552,7 +2765,7 @@
         "tags": [
           "videos"
         ],
-        "summary": "URL temporária de leitura do vídeo (GET, 5 minutos, aceita Range)",
+        "summary": "URL temporária de leitura do vídeo (GET, 5 minutos, aceita Range); compartilhado, só com o escopo videos",
         "operationId": "url_api_v1_dojos__dojo_id__videos__video_id__url_get",
         "parameters": [
           {
@@ -3273,7 +3486,7 @@
         "tags": [
           "analises"
         ],
-        "summary": "A própria análise, com o documento",
+        "summary": "A própria análise, ou a de quem compartilhou, com o documento",
         "operationId": "ver_analise_api_v1_dojos__dojo_id__analises__analise_id__get",
         "parameters": [
           {
@@ -3366,7 +3579,7 @@
         "tags": [
           "analises"
         ],
-        "summary": "Golpes da própria análise de luta, com as avaliações",
+        "summary": "Golpes da análise de luta (própria ou compartilhada), com as avaliações",
         "operationId": "eventos_api_v1_dojos__dojo_id__analises__analise_id__eventos_get",
         "parameters": [
           {
@@ -3463,8 +3676,724 @@
         "tags": [
           "analises"
         ],
-        "summary": "Histórico das próprias análises, da mais nova para a mais antiga",
+        "summary": "Histórico das próprias análises, ou das de quem compartilhou, da mais nova para a mais antiga",
         "operationId": "historico_api_v1_dojos__dojo_id__historico_get",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limite"
+            }
+          },
+          {
+            "name": "antes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pagina: só itens criados antes deste instante",
+              "title": "Antes"
+            },
+            "description": "Pagina: só itens criados antes deste instante"
+          },
+          {
+            "name": "kendoca_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Kendoca que compartilhou com a pessoa (F06-07a); sem ele, as próprias",
+              "title": "Kendoca Id"
+            },
+            "description": "Kendoca que compartilhou com a pessoa (F06-07a); sem ele, as próprias"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HistoricoItem"
+                  },
+                  "title": "Response Historico Api V1 Dojos  Dojo Id  Historico Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dojos/{dojo_id}/compartilhamentos": {
+      "post": {
+        "tags": [
+          "compartilhamentos"
+        ],
+        "summary": "O kendoca concede a leitura das próprias análises a um professor ou gestor do dojo",
+        "operationId": "conceder_api_v1_dojos__dojo_id__compartilhamentos_post",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovoCompartilhamento"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CompartilhamentoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "A pessoa não é professor nem gestor ativo deste dojo (`destinatario-invalido`); E-mail inválido (`email-invalido`); Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Outro pedido concedeu à mesma pessoa ao mesmo tempo; tente de novo (`compartilhamento-conflito`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "compartilhamentos"
+        ],
+        "summary": "Os compartilhamentos que a pessoa concedeu, vigentes e revogados",
+        "operationId": "concedidos_api_v1_dojos__dojo_id__compartilhamentos_get",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CompartilhamentoSaida"
+                  },
+                  "title": "Response Concedidos Api V1 Dojos  Dojo Id  Compartilhamentos Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dojos/{dojo_id}/compartilhamentos/recebidos": {
+      "get": {
+        "tags": [
+          "compartilhamentos"
+        ],
+        "summary": "Os compartilhamentos vigentes recebidos (professor e gestor)",
+        "operationId": "recebidos_api_v1_dojos__dojo_id__compartilhamentos_recebidos_get",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/CompartilhamentoSaida"
+                  },
+                  "title": "Response Recebidos Api V1 Dojos  Dojo Id  Compartilhamentos Recebidos Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dojos/{dojo_id}/compartilhamentos/{compartilhamento_id}": {
+      "delete": {
+        "tags": [
+          "compartilhamentos"
+        ],
+        "summary": "Revoga o compartilhamento sem apagá-lo (só o titular); vale na próxima requisição",
+        "operationId": "revogar_api_v1_dojos__dojo_id__compartilhamentos__compartilhamento_id__delete",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          },
+          {
+            "name": "compartilhamento_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Compartilhamento Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O compartilhamento já foi revogado (`compartilhamento-encerrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dojos/{dojo_id}/eventos/{evento_id}/revisoes": {
+      "post": {
+        "tags": [
+          "compartilhamentos"
+        ],
+        "summary": "O professor com o compartilhamento revisa a avaliação do golpe; a avaliação original fica como está",
+        "operationId": "revisar_api_v1_dojos__dojo_id__eventos__evento_id__revisoes_post",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          },
+          {
+            "name": "evento_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Evento Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovaRevisao"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RevisaoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Só a decisão `discorda` leva veredito, e ela o exige (`revisao-invalida`); Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O golpe não tem avaliação para revisar (`evento-sem-avaliacao`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "compartilhamentos"
+        ],
+        "summary": "As revisões do golpe, para o titular e quem tem o compartilhamento",
+        "operationId": "revisoes_api_v1_dojos__dojo_id__eventos__evento_id__revisoes_get",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          },
+          {
+            "name": "evento_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Evento Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/RevisaoSaida"
+                  },
+                  "title": "Response Revisoes Api V1 Dojos  Dojo Id  Eventos  Evento Id  Revisoes Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dojos/{dojo_id}/revisoes/recebidas": {
+      "get": {
+        "tags": [
+          "compartilhamentos"
+        ],
+        "summary": "As revisões dos próprios golpes, da mais nova para a mais antiga",
+        "operationId": "recebidas_api_v1_dojos__dojo_id__revisoes_recebidas_get",
         "parameters": [
           {
             "name": "dojo_id",
@@ -3516,9 +4445,9 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/HistoricoItem"
+                    "$ref": "#/components/schemas/RevisaoSaida"
                   },
-                  "title": "Response Historico Api V1 Dojos  Dojo Id  Historico Get"
+                  "title": "Response Recebidas Api V1 Dojos  Dojo Id  Revisoes Recebidas Get"
                 }
               }
             }
@@ -3748,6 +4677,70 @@
         ],
         "title": "AnaliseSaida"
       },
+      "AuditoriaSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "acao": {
+            "type": "string",
+            "title": "Acao"
+          },
+          "ator_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ator Id"
+          },
+          "alvo_tipo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alvo Tipo"
+          },
+          "alvo_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alvo Id"
+          },
+          "em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "acao",
+          "ator_id",
+          "alvo_tipo",
+          "alvo_id",
+          "em"
+        ],
+        "title": "AuditoriaSaida",
+        "description": "Só metadados (T4): ação, quem fez, o alvo e quando. Nunca e-mail, nome, token nem conteúdo."
+      },
       "AvaliacaoSaida": {
         "properties": {
           "id": {
@@ -3848,6 +4841,49 @@
           "codigos"
         ],
         "title": "CodigosRecuperacao"
+      },
+      "CompartilhamentoSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "pessoa": {
+            "$ref": "#/components/schemas/PessoaSaida",
+            "description": "O destinatário, para quem concedeu; o titular, para quem recebeu"
+          },
+          "videos": {
+            "type": "boolean",
+            "title": "Videos"
+          },
+          "concedido_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Concedido Em"
+          },
+          "revogado_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revogado Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "pessoa",
+          "videos",
+          "concedido_em",
+          "revogado_em"
+        ],
+        "title": "CompartilhamentoSaida"
       },
       "ConcluirRecuperacao": {
         "properties": {
@@ -4325,6 +5361,54 @@
         "title": "NovaAnalise",
         "description": "Luta: `perfil` opcional (padrão: `normal`). Treino: `modalidade` e `trechos_ms` opcionais, sem perfil."
       },
+      "NovaRevisao": {
+        "properties": {
+          "decisao": {
+            "type": "string",
+            "enum": [
+              "confirma",
+              "discorda",
+              "falso_positivo"
+            ],
+            "title": "Decisao"
+          },
+          "veredito": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "VALIDO",
+                  "INVALIDO",
+                  "INCONCLUSIVO"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Veredito"
+          },
+          "notas": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 2000,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notas"
+          }
+        },
+        "type": "object",
+        "required": [
+          "decisao"
+        ],
+        "title": "NovaRevisao",
+        "description": "`discorda` exige o `veredito` do revisor; `confirma` e `falso_positivo` não o aceitam."
+      },
       "NovaSessao": {
         "properties": {
           "tipo": {
@@ -4353,6 +5437,27 @@
           "tipo"
         ],
         "title": "NovaSessao"
+      },
+      "NovoCompartilhamento": {
+        "properties": {
+          "destinatario_email": {
+            "type": "string",
+            "maxLength": 320,
+            "title": "Destinatario Email",
+            "description": "E-mail de um professor ou gestor ativo do dojo"
+          },
+          "videos": {
+            "type": "boolean",
+            "title": "Videos",
+            "description": "Também a URL de leitura dos vídeos",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "destinatario_email"
+        ],
+        "title": "NovoCompartilhamento"
       },
       "NovoConvite": {
         "properties": {
@@ -4547,6 +5652,37 @@
         "title": "PerfilSaida",
         "description": "Perfil aprovado usado na análise. Quem aprovou fica na governança (ADR 0001)."
       },
+      "PessoaSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "graduacao": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Graduacao"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "graduacao"
+        ],
+        "title": "PessoaSaida"
+      },
       "PoseSaida": {
         "properties": {
           "id": {
@@ -4628,6 +5764,107 @@
           "email"
         ],
         "title": "Recuperacao"
+      },
+      "RevisaoSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "evento_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Evento Id"
+          },
+          "analise_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Analise Id"
+          },
+          "avaliacao_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Avaliacao Id"
+          },
+          "revisor_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Revisor Id"
+          },
+          "revisor_nome": {
+            "type": "string",
+            "title": "Revisor Nome"
+          },
+          "graduacao_revisor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Graduacao Revisor",
+            "description": "Graduação de quem revisou, no momento da revisão"
+          },
+          "decisao": {
+            "type": "string",
+            "enum": [
+              "confirma",
+              "discorda",
+              "falso_positivo"
+            ],
+            "title": "Decisao"
+          },
+          "veredito": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "VALIDO",
+                  "INVALIDO",
+                  "INCONCLUSIVO"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Veredito"
+          },
+          "notas": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Notas"
+          },
+          "criada_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criada Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "evento_id",
+          "analise_id",
+          "avaliacao_id",
+          "revisor_id",
+          "revisor_nome",
+          "graduacao_revisor",
+          "decisao",
+          "veredito",
+          "notas",
+          "criada_em"
+        ],
+        "title": "RevisaoSaida"
       },
       "Saude": {
         "properties": {

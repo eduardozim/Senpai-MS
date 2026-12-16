@@ -44,6 +44,7 @@ APP_TABLES = {
     "auditoria",
     "convite",
     "tarefa",  # F06-06, #114
+    "compartilhamento",  # F06-07a, #116
 }
 # Identidade (F06-03, #108): da conta, não de um dojo; ficam fora da regra do `dojo_id`.
 IDENTITY_TABLES = {
@@ -471,13 +472,52 @@ def test_evaluation_is_immutable_and_review_is_new_row(conn: Connection) -> None
         "app.avaliacao não aceita UPDATE",
         i=avaliacao,
     )
-    conn.execute(
-        text(
-            "INSERT INTO app.revisao (dojo_id, avaliacao_id, revisor_id, decisao) VALUES (:d, :a, :u, 'VALIDO')"
-        ),
-        {"d": dojo, "a": avaliacao, "u": _usuario(conn)},
+    revisao = _one(
+        conn,
+        "INSERT INTO app.revisao (dojo_id, avaliacao_id, revisor_id, decisao) VALUES (:d, :a, :u, 'confirma') "
+        "RETURNING id",
+        d=dojo,
+        a=avaliacao,
+        u=_usuario(conn),
     )
     assert _one(conn, "SELECT veredito FROM app.avaliacao WHERE id = :i", i=avaliacao) == "INCONCLUSIVO"
+    # A revisão também não aceita UPDATE (F06-07a, #116; T3): corrigir é revisar de novo.
+    _rejects(
+        conn, "UPDATE app.revisao SET notas = 'x' WHERE id = :i", "app.revisao não aceita UPDATE", i=revisao
+    )
+
+
+def test_review_checks(conn: Connection) -> None:
+    """Decisões, veredito só ao discordar e notas de 1 a 2000 caracteres (F06-07a, #116; T3)."""
+    dojo = _dojo(conn)
+    params = {"d": dojo, "a": _avaliacao(conn, dojo), "u": _usuario(conn)}
+    sql = (
+        "INSERT INTO app.revisao (dojo_id, avaliacao_id, revisor_id, decisao, veredito, notas) "
+        "VALUES (:d, :a, :u, :c, :v, :n)"
+    )
+    _rejects(conn, sql, "ck_revisao_decisao", c="VALIDO", v=None, n=None, **params)
+    _rejects(conn, sql, "ck_revisao_veredito_discorda", c="discorda", v=None, n=None, **params)
+    _rejects(conn, sql, "ck_revisao_veredito_discorda", c="confirma", v="VALIDO", n=None, **params)
+    _rejects(conn, sql, "ck_revisao_veredito\"", c="discorda", v="IPPON", n=None, **params)
+    _rejects(conn, sql, "ck_revisao_notas", c="confirma", v=None, n="", **params)
+    _rejects(conn, sql, "ck_revisao_notas", c="confirma", v=None, n="x" * 2001, **params)
+    conn.execute(text(sql), {**params, "c": "discorda", "v": "INVALIDO", "n": "x" * 2000})
+    conn.execute(text(sql), {**params, "c": "falso_positivo", "v": None, "n": None})
+
+
+def test_share_checks(conn: Connection) -> None:
+    """Titular diferente do destinatário, período e um só compartilhamento vigente por par (F06-07a, #116; T1)."""
+    dojo, titular, destinatario = _dojo(conn), _usuario(conn), _usuario(conn, "outra@example.invalid")
+    sql = (
+        "INSERT INTO app.compartilhamento (dojo_id, titular_id, destinatario_id, concedido_em, revogado_em) "
+        "VALUES (:d, :t, :p, '2026-12-16T10:00:00-03:00', :r)"
+    )
+    _rejects(conn, sql, "ck_compartilhamento_destinatario", d=dojo, t=titular, p=titular, r=None)
+    _rejects(conn, sql, "ck_compartilhamento_periodo", d=dojo, t=titular, p=destinatario, r="2026-12-15")
+    conn.execute(text(sql), {"d": dojo, "t": titular, "p": destinatario, "r": "2026-12-17T10:00:00-03:00"})
+    conn.execute(text(sql), {"d": dojo, "t": titular, "p": destinatario, "r": None})
+    _rejects(conn, sql, "uq_compartilhamento_vigente", d=dojo, t=titular, p=destinatario, r=None)
+    assert _one(conn, "SELECT videos FROM app.compartilhamento LIMIT 1") is False
 
 
 def test_audit_is_append_only(conn: Connection) -> None:
