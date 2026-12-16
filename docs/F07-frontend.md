@@ -1,6 +1,6 @@
 # Fase 07: frontend e experiência
 
-- **Issue:** #133, com as etapas em issues próprias (F07-01: #134)
+- **Issue:** #133, com as etapas em issues próprias (F07-01: #134; F07-02: #136)
 - **Requisitos:** PR-01, PR-02 e PR-03
 - **Gate:** AC-03 e AC-10:
   - fluxos completos de Lutas e Treinos no desktop;
@@ -97,14 +97,45 @@ Um link que só aparece numa subpágina reduz quem encontra o ambiente, mas não
 
 | Etapa | Conteúdo | Situação |
 | --- | --- | --- |
-| F07-01 | Este plano: decisões Y1 a Y12, navegação, mapa de telas e testes | em revisão (#134) |
-| F07-02 | `packages/ui` (design system, tema e i18n com os dicionários de EN e JA), `apps/site` (homepage e `/ambientes`) e CI do frontend | proposta |
+| F07-01 | Este plano: decisões Y1 a Y12, navegação, mapa de telas e testes | incorporada (#134, PR #135) |
+| F07-02 | `packages/ui` (design system, tema e i18n com os dicionários de EN e JA), `apps/site` (homepage e `/ambientes`) e CI do frontend | em revisão (#136) |
 | F07-03 | Base do sistema (configuração por ambiente, faixa, menu, cliente tipado da API) e tela de acesso | proposta |
 | F07-04 | Conta, dojo e ensino | proposta |
 | F07-05 | Fluxo de análise com pose no navegador | proposta |
 | F07-06 | Player, resultado, revisão, grid, keypoints por URL e correção de Aka e Shiro; decisão do placar (V10) | proposta |
 | F07-07 | Histórico, dashboard, administração e exportação | proposta |
 | F07-08 | E2E completos, `senpai_site` e `senpai_web` no Compose, manual de uso inicial, guia administrativo e relatório de aceite | proposta |
+
+## F07-02: design system e site institucional (#136)
+
+Recomendações Z1 a Z8 aprovadas pelo responsável em 2026-12-16.
+
+| # | Decisão |
+| --- | --- |
+| Z1 | **npm workspaces na raiz:** `packages/ui` e `apps/site` (e `apps/frontend` a partir da F07-03), com um `package-lock.json` só. O `packages/browser-engine` continua com o lockfile próprio |
+| Z2 | **`packages/ui`:** tema claro, escuro ou do sistema, com a escolha só no `localStorage`; paleta sumi, washi, aka e ai como variáveis do Tailwind 4, com contraste AA conferido por teste; Inter e Noto Sans JP (400 e 700) pelos pacotes `@fontsource`, sem CDN; componentes no estilo do shadcn/ui escritos à mão, sem a CLI: `Botao`, `SeletorTema`, `SeletorIdioma` e `Marca` |
+| Z3 | **i18n:** i18next com PT-BR padrão e de reserva e `returnEmptyString: false`; detecção pelo `localStorage` (`senpai.idioma`) e pelo navegador, levada a `pt-BR`, `en` ou `ja`; `<html lang>` atualizado. Os três dicionários têm as mesmas chaves, com EN e JA em branco. Testes: mesmas chaves, PT-BR sem branco e nenhum texto literal no JSX nem em `aria-label`, `title`, `alt` e `placeholder` |
+| Z4 | **`apps/site`:** duas páginas do Vite, sem roteador; `/ambientes/` com `noindex, nofollow` e sem link; `config.json` e `ambientes.json` lidos em tempo de execução; `robots.txt` sem ambientes e sem sitemap; CSP como `<meta>` só no build; porta 5175 |
+| Z5 | **Conteúdo da homepage:** cabeçalho (marca, idioma, tema e Entrar), apresentação, o que faz, como funciona em quatro passos, privacidade e rodapé com "não substitui a decisão dos shinpans". Ilustração original de esqueleto de pose, sem fotos. Sem promessa de desempenho nem de conformidade |
+| Z6 | **Entrar:** leva a `<sistema>/entrar`; sem configuração válida, o botão fica desligado com aviso |
+| Z7 | **Testes:** `tsc`, ESLint, Prettier e Vitest com jsdom, cobertura mínima de 80% em cada pacote; o Playwright entra na F07-03 |
+| Z8 | **CI:** job novo "frontend (ui e site)" e `npm audit` da raiz no job de segurança. Nenhum dos dois vira check obrigatório na `main` sem autorização |
+
+**Feito (observado em 2026-12-16):**
+
+- **`packages/ui`:** 53 testes; cobertura de 100% das linhas e 96,2% dos ramos. O teste de contraste confere seis pares de cor nos dois temas.
+- **`apps/site`:** 42 testes; cobertura de 100% das linhas e 96,66% dos ramos. Os testes conferem a configuração ausente ou inválida, a lista de ambientes, o `noindex` só na subpágina, a ausência de link e de sitemap e a CSP.
+- **Mutação:** um texto literal e um link para `/ambientes/` postos na homepage fizeram três testes falharem; o arquivo foi restaurado.
+- **Build:** `npm run build` termina com `scripts/conferir-dist.mjs`, que passou. Numa cópia do `dist` sem a CSP, com `noindex` na homepage e com um sitemap, ele reprovou os três.
+- **`vite preview`:** `/`, `/ambientes/`, `config.json`, `ambientes.json` e `robots.txt` respondem 200; caminho desconhecido e `/sitemap.xml` respondem 404 (`appType: "mpa"`).
+- **Dependências:** `npm audit` sem vulnerabilidades; licenças conferidas no lockfile. A `lightningcss` (MPL-2.0) e a `caniuse-lite` (CC-BY-4.0) são ferramentas de build do Tailwind e não vão para o bundle.
+
+**Observações:**
+
+- **Ids dos ambientes:** `dev`, `test` e `homologacao`, como no ADR 0007; o nome mostrado vem do dicionário.
+- **`/ambientes` sem a barra:** dá 404 no `vite preview`. O redirecionamento para `/ambientes/` fica para a hospedagem (F12).
+- **Pasta `plugins/`:** o plugin da CSP ficaria em `build/`, mas o `.gitignore` ignora `build/` em qualquer nível.
+- **Matchers do jest-dom:** com `@testing-library/jest-dom/vitest`, os testes que importam `@senpai/ui` falharam de forma intermitente ("Invalid Chai property"). Com `expect.extend(matchers)` no setup, foram 30 execuções sem falha. A causa é inferida, não confirmada.
 
 ## Testes (Y10)
 
@@ -130,14 +161,19 @@ Um link que só aparece numa subpágina reduz quem encontra o ambiente, mas não
 | react-router | MIT | F07-03 |
 | @tanstack/react-query, openapi-fetch, openapi-typescript | MIT | F07-03 |
 | recharts | MIT | F07-07 |
-| @playwright/test | Apache-2.0 | F07-02 ou F07-08 |
+| @playwright/test | Apache-2.0 | F07-03 (Z7) |
 | Imagem nginx, fixada por digest | BSD-2-Clause | F07-08 |
+
+**Fixadas na F07-02** (no `package-lock.json` da raiz, com as licenças conferidas):
+
+- **Execução:** react e react-dom 19.3.1, radix-ui 1.9.0, clsx 2.1.1, tailwind-merge 3.7.3, class-variance-authority 0.7.1, lucide-react 1.93.0, i18next 27.2.13, react-i18next 18.0.3, i18next-browser-languagedetector 8.3.1, @fontsource/noto-sans-jp e @fontsource-variable/inter 5.3.2, tailwindcss e @tailwindcss/vite 4.3.5.
+- **Desenvolvimento:** vite 8.4.2, @vitejs/plugin-react 6.3.1, vitest e @vitest/coverage-v8 5.1.2, jsdom 31.3.0, @testing-library/react 16.3.3, user-event 14.6.15, jest-dom 8.0.0 e dom 10.4.2, typescript 6.0.3 (Apache-2.0), eslint 10.16.0, @eslint/js 10.0.1, typescript-eslint 8.75.0, eslint-plugin-react-hooks 7.1.1, prettier 3.10.2, @types/react 19.3.4 e @types/react-dom 19.3.0, todas MIT salvo indicação.
 
 ## Riscos
 
 - **Pose de vídeo longo sem WebGPU:** no fallback para CPU, o tempo cresce muito. A tela mostra o modo, o motivo e o andamento, e permite cancelar.
 - **Cookie `Secure` em `localhost` (S5):** inferido que funciona; é o primeiro teste da F07-03.
-- **Fontes japonesas:** o pacote é grande, mas o navegador baixa só os trechos usados.
+- **Fontes japonesas:** o pacote é grande. Medido no build da F07-02: 248 arquivos woff2 (6,1 MB) e 248 woff (7,4 MB) no `dist`, e 255 regras `@font-face` num CSS de 70,6 KB com gzip, carregado em toda página. O navegador baixa só os trechos com caracteres usados (inferido, não medido num navegador). Carregar a Noto Sans JP só com o idioma japonês pede proposta própria.
 - **Correção de Aka e Shiro:** depende de como o motor identifica os lados; a investigação vem antes da proposta.
 - **Aceite sem vídeo real de Kendo:** depende da #24. O aceite registra o que foi visto só com vídeos sintéticos.
 - **EN e JA sem tradução:** a interface nesses idiomas mostra PT-BR até a tradução, registrada como pendência.

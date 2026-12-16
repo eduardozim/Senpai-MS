@@ -1,0 +1,42 @@
+import { describe, expect, it } from "vitest";
+
+import paginaAmbientes from "../ambientes/index.html?raw";
+import paginaInicio from "../index.html?raw";
+import robots from "../public/robots.txt?raw";
+
+const fontes = import.meta.glob<string>(["../src/**/*.{ts,tsx}", "!../src/paginas/ambientes.tsx"], {
+  query: "?raw",
+  import: "default",
+  eager: true,
+});
+const publicos = import.meta.glob("../public/*", { query: "?url", import: "default", eager: true });
+
+describe("páginas", () => {
+  it("só a subpágina de ambientes pede para não ser indexada", () => {
+    expect(paginaAmbientes).toMatch(/<meta name="robots" content="noindex, nofollow" \/>/);
+    expect(paginaInicio).not.toMatch(/noindex/);
+  });
+
+  it("as duas páginas começam em PT-BR e montam #raiz", () => {
+    for (const pagina of [paginaInicio, paginaAmbientes]) {
+      expect(pagina).toMatch(/<html lang="pt-BR">/);
+      expect(pagina).toMatch(/<div id="raiz"><\/div>/);
+    }
+  });
+
+  it("nada fora da subpágina e do carregador aponta para ambientes", () => {
+    expect(paginaInicio).not.toMatch(/ambientes/);
+    expect(robots).not.toMatch(/ambientes/i);
+    for (const [arquivo, codigo] of Object.entries(fontes)) {
+      if (arquivo.endsWith("/config.ts") || arquivo.endsWith("/ambientes-main.tsx") || arquivo.includes("/locales/")) {
+        continue;
+      }
+      expect(codigo, arquivo).not.toMatch(/\/ambientes/);
+    }
+  });
+
+  it("não há sitemap", () => {
+    expect(Object.keys(publicos).some((arquivo) => arquivo.includes("sitemap"))).toBe(false);
+    expect(robots).not.toMatch(/sitemap/i);
+  });
+});

@@ -1,0 +1,13 @@
+import * as matchers from "@testing-library/jest-dom/matchers";
+import { cleanup } from "@testing-library/react";
+import { afterEach, expect } from "vitest";
+
+// Registro explícito, como no apps/site (ver o comentário em apps/site/tests/setup.ts).
+expect.extend(matchers);
+
+afterEach(() => {
+  cleanup();
+  window.localStorage.clear();
+  document.documentElement.className = "";
+  document.documentElement.lang = "";
+});

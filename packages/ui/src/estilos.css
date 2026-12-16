@@ -1,0 +1,67 @@
+/*
+ * Design system do SenpAI (F07-02, #136; decisão Z2).
+ *
+ * Paleta: sumi (tinta), washi (papel), aka (vermelho) e ai (índigo do keikogi). Os pares de texto e fundo têm
+ * contraste AA (4,5:1), conferido por teste (tests/contraste.test.ts). O tema escuro liga com a classe `dark` no
+ * <html>, aplicada por `ProvedorTema`. As fontes vêm dos pacotes, sem CDN.
+ */
+@import "tailwindcss";
+@import "@fontsource-variable/inter";
+@import "@fontsource/noto-sans-jp/400.css";
+@import "@fontsource/noto-sans-jp/700.css";
+
+/* Quem importa este arquivo também gera as classes usadas pelos componentes do pacote. */
+@source "./";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root {
+  --fundo: #f6f1e7;
+  --superficie: #fffdf8;
+  --texto: #1b1a19;
+  --texto-suave: #57534e;
+  --borda: #d8cfbf;
+  --destaque: #b3242a;
+  --destaque-texto: #ffffff;
+  --secundaria: #1f3a5f;
+  --secundaria-texto: #ffffff;
+  color-scheme: light;
+}
+
+.dark {
+  --fundo: #141312;
+  --superficie: #1e1c1a;
+  --texto: #f2ece1;
+  --texto-suave: #b8b0a3;
+  --borda: #3a3632;
+  --destaque: #c7333a;
+  --destaque-texto: #ffffff;
+  --secundaria: #3d6a9e;
+  --secundaria-texto: #ffffff;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-fundo: var(--fundo);
+  --color-superficie: var(--superficie);
+  --color-texto: var(--texto);
+  --color-texto-suave: var(--texto-suave);
+  --color-borda: var(--borda);
+  --color-destaque: var(--destaque);
+  --color-destaque-texto: var(--destaque-texto);
+  --color-secundaria: var(--secundaria);
+  --color-secundaria-texto: var(--secundaria-texto);
+  --font-sans: "Inter Variable", "Noto Sans JP", system-ui, sans-serif;
+}
+
+@layer base {
+  html {
+    background-color: var(--fundo);
+    color: var(--texto);
+    font-family: var(--font-sans);
+  }
+
+  html:lang(ja) {
+    font-family: "Noto Sans JP", "Inter Variable", system-ui, sans-serif;
+  }
+}
