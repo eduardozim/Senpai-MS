@@ -74,4 +74,5 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | F06-07b | [#117](https://github.com/eduardozim/Senpai-MS/issues/117) | Ensino: atividades, metas e pareceres do professor | tipo:melhoria, seguranca, fase:F04+ | closed |
 | F06-07c | [#118](https://github.com/eduardozim/Senpai-MS/issues/118) | Privacidade: consentimentos, menores, exportação e exclusão | tipo:melhoria, seguranca, dados, fase:F04+ | closed |
 | F06-08a | [#124](https://github.com/eduardozim/Senpai-MS/issues/124) | Segurança: análise de dependências e de código, revisão manual, senhas vazadas, limite de convites e Swagger | tipo:melhoria, seguranca, fase:F04+ | closed |
-| F06-08b | [#126](https://github.com/eduardozim/Senpai-MS/issues/126) | Administração, menor sem responsável e teste de autorização em massa | tipo:melhoria, seguranca, fase:F04+ | open |
+| F06-08b | [#126](https://github.com/eduardozim/Senpai-MS/issues/126) | Administração, menor sem responsável e teste de autorização em massa | tipo:melhoria, seguranca, fase:F04+ | closed |
+| F06-08c | [#128](https://github.com/eduardozim/Senpai-MS/issues/128) | Carga básica e relatório de aceite da F06 | tipo:melhoria, fase:F04+ | open |

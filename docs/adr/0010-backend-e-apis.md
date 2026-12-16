@@ -1,0 +1,71 @@
+# ADR 0010: backend e APIs da F06
+
+- **Situação:** proposta para o aceite da F06. As decisões foram aprovadas pelo responsável de 2026-12-14 a 2026-12-16, etapa a etapa.
+- **Data:** 2026-12-16
+- **Decisão de:** responsável pelo produto.
+- **Issue:** #128 (F06-08c), dentro da #103 (F06).
+- **Fase:** F06, aguardando o aceite ([relatório de aceite](../F06-relatorio-aceite.md)).
+
+## Contexto
+
+O PR-04 pede contas com MFA, dojos com papéis, privacidade por padrão, compartilhamento revogável, auditoria e cuidado com menores. O PR-05 pede APIs para sessões, análises, eventos, revisão, metas, atividades e histórico, com filas, progresso, idempotência e cancelamento. O gate da F06 (AC-04, AC-05 e AC-10) pede fluxos permitidos e negados testados, nenhuma fuga entre dojos e contratos e erros documentados.
+
+Os detalhes de cada etapa, com as decisões, o que foi feito e o que ficou pendente, estão em [F06-backend-apis.md](../F06-backend-apis.md). A matriz conferida está em [F06-matriz-autorizacao.md](../F06-matriz-autorizacao.md) e a revisão de segurança, em [F06-seguranca.md](../F06-seguranca.md). Este ADR consolida só as decisões que valem daqui em diante.
+
+## Decisões
+
+### Plataforma (N6, N10, O1 a O4)
+
+- FastAPI e Pydantic v2, rotas em `/api/v1/<domínio>`, erros RFC 9457 com `codigo` estável. O OpenAPI fica versionado em `apps/backend/openapi.json` e o CI falha se ele divergir do código.
+- Serviços `senpai_api` (uvicorn) e `senpai_worker` no Compose, na mesma imagem, com o lockfile do CI e usuário sem privilégios. `/health` sem banco; `/ready` com o banco, a revisão mais nova e o usuário da aplicação.
+- Logs JSON por requisição, sem caminho bruto, query, cabeçalhos, cookies nem corpo. A telemetria do FastAPI fica desligada.
+
+### Identidade (N1, N2, P1 a P8)
+
+- Identidade própria: argon2id, MFA TOTP obrigatório para todos, com 10 códigos de recuperação, e sessões opacas no PostgreSQL. O cookie `senpai_sessao` é HttpOnly, Secure e SameSite=Strict, e o `Origin` é conferido nas alterações. O Keycloak foi avaliado e não adotado.
+- Limites contra força bruta e enumeração; o IP só entra como HMAC. Senhas da lista local de vazadas são recusadas (U3).
+- Segredos derivados da `SENPAI_CHAVE_SEGREDOS` por HKDF. E-mail por adaptador local, gravado numa pasta fora do repositório; o provedor real fica para a F12.
+
+### Autorização (N3, Q1 a Q8, T1, T2, V8, V9)
+
+- **Duas barreiras:**
+  - no serviço, a matriz de permissões, conferida operação por operação por um teste gerado do OpenAPI;
+  - no PostgreSQL, RLS por dojo, com o papel `senpai_app`, que não é dono das tabelas.
+- Funções `SECURITY DEFINER` só onde o RLS impediria uma leitura necessária, cada uma com a própria checagem.
+- Administrador da plataforma fora dos vínculos de dojo. Ele é concedido só pela linha de comando e não vê sessões, vídeos nem análises.
+- Negações:
+  - dojo alheio ou recurso invisível responde 404 `nao-encontrado`;
+  - no próprio dojo, sem o papel, 403 `sem-permissao`;
+  - toda negação gera `acesso.negado` na auditoria.
+- O conteúdo do kendoca é privado por padrão. Professor e gestor só leem com o compartilhamento do kendoca, que é revogável e conferido a cada requisição.
+
+### Mídia e análises (N4, N5, N7, R1 a R9, S1 a S10)
+
+- **Envio de vídeo em três passos, no formato do S3:** declarar, enviar por URL temporária com HMAC e concluir.
+- **Keypoints:** em NDJSON `pose.v1`, validados enquanto chegam, com os pesos aprovados.
+- **Armazenamento:** objetos cifrados na aplicação (AES-256-GCM em blocos, com uma chave por objeto), numa pasta local. Compatível com S3 só na F08 ou F12.
+- **Fila:** no próprio PostgreSQL (`SKIP LOCKED`), com idempotência obrigatória, até 3 tarefas abertas por pessoa, retentativas só para falhas passageiras e cancelamento. O progresso vai por WebSocket.
+- **Regras:** rodam no servidor, sobre os keypoints guardados, sem a imagem e com o aviso `sem_imagem`. Uma revisão cria registro novo e nunca sobrescreve; reprocessar cria outra análise.
+
+### Ensino e privacidade (N8, T3 a T10)
+
+- Revisão de eventos, atividades, metas e pareceres, sem notas nem escalas inventadas.
+- **Consentimentos:** por dojo, com a versão do termo. O de serviço é exigido para enviar vídeo e keypoints; o de treino é separado e só fica registrado. Também se exige a declaração de que terceiros filmados autorizaram o uso.
+- **Menores:** a conta depende de um responsável adulto, com MFA, que decide os consentimentos, exporta e exclui. A tutela termina na maioridade.
+- **Exportação e exclusão:** exportação em ZIP cifrado, com URL de 5 minutos, válido por 7 dias. Exclusão com reautenticação e 7 dias para desistir; depois, a função do banco apaga os dados e anonimiza a conta.
+- Os termos são rascunho, sem validação jurídica. Nenhuma conformidade legal é declarada.
+
+### Segurança e operação (U1 a U10, D1 a D4, V1 a V7, W1 a W8)
+
+- **Job de segurança no CI:** `pip-audit`, `bandit` e `npm audit`, com as ferramentas num lockfile próprio, fora da imagem.
+- **Limites e Swagger:** convites limitados por dojo e por pessoa; Swagger só em desenvolvimento.
+- **Administração:** lista de dojos sem nomes nem e-mails; suspensão e reativação pela API, com motivo de lista fechada, e pela linha de comando. O menor sem responsável fica suspenso até a maioridade ou a reativação.
+- **Carga:** medida como linha de base, sem metas, com uma ferramenta própria (`tools/carga`). As metas ficam para a F11.
+
+## Consequências
+
+- O AC-04 e o gate da F06 têm evidência por testes automatizados, pelo teste de autorização em massa e por demonstrações com dados sintéticos. As pendências estão no relatório de aceite.
+- Toda operação nova da API precisa de uma linha na matriz de autorização, ou o teste falha. Mudar uma linha muda uma regra de acesso e exige aprovação.
+- A identidade e a cifra são código de segurança próprio, com revisão manual registrada (F06-08a) e achados pendentes (S1 a S7).
+- A perda da `SENPAI_CHAVE_SEGREDOS` torna ilegíveis vídeos, keypoints, exportações e segredos de MFA. A chave entra no backup, separada do backup dos objetos, e a rotação fica para a F12.
+- A linha de base mostrou que a configuração atual do pool de conexões não aguenta 50 conexões simultâneas (achado C1 do relatório de aceite, com proposta própria). A capacidade real e as metas ficam para a F11.

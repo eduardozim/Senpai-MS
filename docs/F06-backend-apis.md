@@ -55,7 +55,7 @@
 | F06-05 | Armazenamento de objetos e URLs temporárias; vídeos e keypoints | incorporada (#112, PR #113); decisões R1 a R9 abaixo |
 | F06-06 | Fila, tarefas e WebSocket; sessões, análises (regras no servidor), eventos e histórico | incorporada (#114, PR #115); decisões S1 a S10 abaixo; a revisão de eventos passou para a F06-07 |
 | F06-07 | Metas, atividades e feedback; consentimento, menores, compartilhamento revogável, exportação e exclusão; revisão de eventos e acesso de professor e gestor às análises | aprovada em 3 partes (decisões T0 a T11 abaixo): F06-07a, compartilhamento, revisão e auditoria, incorporada (#116, PR #119); F06-07b, ensino, incorporada (#117, PR #120); F06-07c, privacidade (#118): F06-07c1 incorporada (PR #121), F06-07c2 incorporada (PR #122) |
-| F06-08 | Segurança (dependências e código), testes de autorização em massa, carga básica, relatório de aceite | aprovada em 3 partes (decisões U1 a U10 abaixo): F06-08a, segurança, incorporada (#124, PR #125); F06-08b, administração e autorização em massa, em revisão (#126); F06-08c, carga e relatório de aceite |
+| F06-08 | Segurança (dependências e código), testes de autorização em massa, carga básica, relatório de aceite | aprovada em 3 partes (decisões U1 a U10 abaixo): F06-08a, segurança, incorporada (#124, PR #125); F06-08b, administração e autorização em massa, incorporada (#126, PR #127); F06-08c, carga e relatório de aceite, em revisão (#128); decisões W1 a W8 abaixo |
 
 Cada etapa tem proposta, aprovação e PR próprios. O isolamento entre dojos (F06-04) é testado antes de qualquer endpoint com dados de dojo.
 
@@ -302,7 +302,7 @@ Recomendações da F06-08b, aprovadas em 2026-12-16:
 | V8 | Teste de autorização em massa gerado do OpenAPI: cada operação com nove personas, contra uma tabela versionada no repositório; operação sem linha, ou linha sem operação, falha o teste |
 | V9 | [F06-matriz-autorizacao.md](F06-matriz-autorizacao.md) gerado da mesma tabela e conferido por teste; a matriz proposta abaixo aponta para ele, com as divergências conhecidas |
 
-**Feito na F06-08b (#126):**
+**Feito na F06-08b (#126, PR #127):**
 
 - Revisão `9d4b2f7a6c18`:
   - tabela `suspensao`, da conta, sem RLS; uma suspensão aberta por conta; o `senpai_app` não apaga;
@@ -317,8 +317,28 @@ Recomendações da F06-08b, aprovadas em 2026-12-16:
 
 - o fluxo de novo responsável para o menor suspenso (V7), com proposta própria;
 - ver os dados do menor pelas rotas do dojo, pelo responsável (divergência registrada na matriz);
-- a lista de suspensões pela API (hoje, só no banco e na auditoria);
-- F06-08c.
+- a lista de suspensões pela API (hoje, só no banco e na auditoria).
+
+Recomendações da F06-08c, aprovadas em 2026-12-16:
+
+| # | Decisão |
+| --- | --- |
+| W1 | Ferramenta própria em `tools/carga/carga.py`, com `httpx`, `asyncio` e `websockets`, sem dependência nova |
+| W2 | Alvo: o Compose local (`senpai_api` na porta 8080, um `senpai_worker`, `senpai_db`), sem mudar a configuração; o equipamento fica registrado |
+| W3 | Cenários: leitura autenticada misturada; 20 logins seguidos; 40 análises de 4 kendocas, até 3 abertas por pessoa; 10 e depois 50 conexões WebSocket mantidas por 60 s |
+| W4 | Níveis de 1, 10 e 50 conexões; aquecimento de 15 s, descartado; 3 repetições de 60 s; pausa de 10 s |
+| W5 | p50, p95 e p99, req/s, falhas por status e código, CPU e memória do `docker stats` a cada 2 s. Resultados brutos fora do repositório, em `D:\Projetos\Senpai-MS\test-runs\carga_<data>\`. Sem metas (U9) |
+| W6 | 7 contas sintéticas `demo-f0608c-*` (1 administrador, 1 gestor, 1 professor e 4 kendocas). Os dados ficam no `senpai_db`; nada é apagado |
+| W7 | Este relatório de aceite ([F06-relatorio-aceite.md](F06-relatorio-aceite.md)) e o [ADR 0010](adr/0010-backend-e-apis.md); o checklist do ROADMAP só é marcado com o aceite do responsável |
+| W8 | Testes da estatística da ferramenta em `tools/carga/tests`, no job `tools/model` do CI; a carga não roda no CI |
+
+**Feito na F06-08c (#128):**
+
+- Ferramenta [tools/carga](../tools/carga/README.md), com os 4 cenários, o `docker stats` e o resumo em JSON e Markdown.
+- Linha de base medida e registrada na seção 3.4 do [relatório de aceite](F06-relatorio-aceite.md).
+- [ADR 0010](adr/0010-backend-e-apis.md), com as decisões da fase.
+
+**Pendente:** o achado C1: com 50 conexões, o pool de conexões do SQLAlchemy esgota e a API responde 500 depois de 30 s. A correção pede proposta própria (U10).
 
 ## Papéis
 
