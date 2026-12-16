@@ -19,7 +19,7 @@ from analises_sinteticas import PERFIS_LEGADO, PESOS_CENA, ndjson, quadros_luta
 from sqlalchemy import Engine
 from sqlalchemy.exc import OperationalError
 from test_api_dojos import V1, Mundo, Pessoa, _codigo, _dojo
-from test_api_midia import Midia, _acoes, _declarar, _enviar, _poses, _sessao, mundo_sql_um
+from test_api_midia import Midia, _acoes, _declarar, _enviar, _poses, _sessao, consentir, mundo_sql_um
 
 from senpai_backend.analises import fila, motor, perfis
 from senpai_backend.analises.erros import ErroAnalise
@@ -62,6 +62,7 @@ def _pedir(pessoa: Pessoa, dojo: str, sessao: str, corpo: dict[str, Any], chave:
 
 
 def _pose(pessoa: Pessoa, dojo: str, sessao: str, corpo: bytes = LUTA, video: str | None = None) -> str:
+    consentir(pessoa, dojo)  # keypoints exigem o consentimento de serviço (F06-07c2, P4)
     r = _poses(pessoa, dojo, sessao, corpo, params=None if video is None else {"video_id": video})
     assert r.status_code == 201, r.text
     pose: str = r.json()["id"]

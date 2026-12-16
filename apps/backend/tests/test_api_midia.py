@@ -274,6 +274,7 @@ def test_permissoes(cen: Midia) -> None:
     assert _codigo(b.post(f"/dojos/{cen.b.id}/videos/{video}/concluir")) == "nao-encontrado"
     assert _codigo(_poses(b, cen.b.id, sessao, ndjson([quadro(0)]))) == "nao-encontrado"
     outra = _sessao(b, cen.b.id)
+    consentir(b, cen.b.id)  # keypoints exigem o consentimento de serviço (F06-07c2, P4)
     r = _poses(b, cen.b.id, outra, ndjson([quadro(0)]), params={"video_id": video})
     assert _codigo(r) == "nao-encontrado"
 
@@ -402,6 +403,7 @@ def test_conclusao_com_tamanho_divergente(cen: Midia) -> None:
 def test_poses_recusadas(cen: Midia) -> None:
     k, dojo = cen.a.kendoca, cen.a.id
     sessao = _sessao(k, dojo)
+    consentir(k, dojo)
     r = _poses(k, dojo, sessao, ndjson([quadro(0), quadro(1, pesos=OUTROS_PESOS)]))
     assert _codigo(r) == "pose-invalida"
     assert r.json()["erros"] == [{"local": ["quadro", "1"], "tipo": "modelo"}]
@@ -437,6 +439,7 @@ def test_poses_limite_do_corpo(legado_engine: Engine, papel_app: tuple[str, str]
         admin = pequeno.pessoa("admin", admin=True)
         a = _dojo(pequeno, admin, "a")
         sessao = _sessao(a.kendoca, a.id)
+        consentir(a.kendoca, a.id)
         r = _poses(a.kendoca, a.id, sessao, ndjson([quadro(0)]))
         assert r.status_code == 413 and _codigo(r) == "objeto-grande"
     finally:

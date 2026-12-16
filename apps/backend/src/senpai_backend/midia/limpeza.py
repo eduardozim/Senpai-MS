@@ -5,6 +5,9 @@
 - Temporário com mais de `horas_temporarios` (padrão: 1 h) é apagado se não for de um vídeo ainda pendente: um
   arquivo parcial de um envio interrompido, ou o de um vídeo já concluído, expirado ou descartado.
 
+- Exportação dos dados com o prazo vencido (F06-07c2, #118; T8): o arquivo é apagado e a linha fica com
+  `apagada_em`, com auditoria.
+
 Não há retenção automática dos vídeos disponíveis: ela depende da política por plano (PR-06 e F10).
 """
 
@@ -19,12 +22,14 @@ from sqlalchemy.orm import Session
 from senpai_backend import auditoria
 from senpai_backend.armazenamento.local import ArmazenamentoLocal, chave_temporaria
 from senpai_backend.models.dominio import Video
+from senpai_backend.models.identidade import Exportacao
 
 
 @dataclass(frozen=True)
 class Resultado:
     videos_expirados: int
     temporarios_apagados: int
+    exportacoes_apagadas: int = 0
 
 
 def limpar(
@@ -48,6 +53,21 @@ def limpar(
             )
         expirados = [video.id for video in vencidos]
         pendentes = {chave_temporaria(i) for i in db.scalars(select(Video.id).where(Video.situacao == "pendente"))}
+        vencidas = db.scalars(
+            select(Exportacao)
+            .where(Exportacao.storage_ref.is_not(None), Exportacao.expira_em <= agora)
+            .with_for_update()
+        ).all()
+        exportacoes = []
+        for exportacao in vencidas:
+            assert exportacao.storage_ref is not None
+            exportacoes.append(exportacao.storage_ref)
+            exportacao.storage_ref = None
+            exportacao.apagada_em = agora
+            auditoria.registrar(db, "exportacao.apagada", ator_id=None, alvo_tipo="exportacao", alvo_id=exportacao.id)
+    # Depois do commit: no pior caso sobra um arquivo sem registro, nunca um registro apontando para o nada.
+    for chave in exportacoes:
+        armazenamento.remover(chave)
     for video_id in expirados:
         armazenamento.remover(chave_temporaria(video_id))
     apagar = [
@@ -57,4 +77,4 @@ def limpar(
     ]
     for chave in apagar:
         armazenamento.remover(chave)
-    return Resultado(len(expirados), len(apagar))
+    return Resultado(len(expirados), len(apagar), len(exportacoes))

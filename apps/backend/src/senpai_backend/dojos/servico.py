@@ -166,16 +166,19 @@ class Dojos:
         return vinculo
 
     def _conferir_ultimo_gestor(self, vinculo: VinculoDojo) -> None:
+        """Gestor com exclusão agendada não conta: a conta dele vai sumir (F06-07c2, #118; P2)."""
         if vinculo.papel != "gestor":
             return
         gestores = self._db.scalars(
             select(VinculoDojo.id)
+            .join(Usuario, Usuario.id == VinculoDojo.usuario_id)
             .where(
                 VinculoDojo.dojo_id == vinculo.dojo_id,
                 VinculoDojo.papel == "gestor",
                 VinculoDojo.situacao == "ativo",
+                Usuario.situacao != "exclusao_pendente",
             )
-            .with_for_update()
+            .with_for_update(of=VinculoDojo)
         ).all()
         if len(gestores) <= 1:
             raise ErroDojo("ultimo-gestor")

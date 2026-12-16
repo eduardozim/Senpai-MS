@@ -303,6 +303,9 @@ class Midia:
             raise ErroMidia("pose-nao-configurada")
         acesso = self._abrir(dojo_id, KENDOCA)
         sessao = self._sessao(acesso, sessao_id)
+        # Keypoints também são dados pessoais do titular: exigem o consentimento de serviço (F06-07c2, #118; P4).
+        if consentimento_vigente(self._db, self._eu, dojo_id, "servico") is None:
+            raise ErroPrivacidade("consentimento-ausente")
         dimensoes = None
         if video_id is not None:
             video = self._video(acesso, video_id)

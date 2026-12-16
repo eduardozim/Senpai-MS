@@ -38,6 +38,7 @@ class ConfigIdentidade:
     validade_confirmacao: timedelta = timedelta(hours=24)
     validade_recuperacao: timedelta = timedelta(minutes=30)
     validade_responsavel: timedelta = timedelta(days=7)  # link enviado ao responsável pelo menor (F06-07c1, T7)
+    prazo_exclusao: timedelta = timedelta(days=7)  # até a exclusão rodar; o link de cancelamento vale o mesmo (T10)
 
 
 def _inteiro(source: Mapping[str, str], nome: str, padrao: int, minimo: int, maximo: int) -> int:

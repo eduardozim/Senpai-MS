@@ -63,7 +63,7 @@ erDiagram
         text nome
         text graduacao
         date data_nascimento "F06-03"
-        text situacao "pendente_email | pendente_responsavel | ativa | suspensa | suspensa_responsavel (F06-03, F06-07c1)"
+        text situacao "pendente_email | pendente_responsavel | ativa | suspensa | suspensa_responsavel | exclusao_pendente | excluida (F06-03, F06-07c1, F06-07c2)"
         timestamptz email_confirmado_em "F06-03"
         timestamptz criado_em
         timestamptz atualizado_em "F06-03"
@@ -271,7 +271,7 @@ erDiagram
     TOKEN_USO_UNICO {
         uuid id PK
         uuid usuario_id FK
-        text finalidade "confirmacao_email | recuperacao"
+        text finalidade "confirmacao_email | recuperacao | cancelar_exclusao (F06-07c2)"
         text token_sha256 "único"
         timestamptz expira_em
         timestamptz usado_em
@@ -391,6 +391,38 @@ erDiagram
         timestamptz confirmado_em
         timestamptz encerrado_em
         timestamptz criado_em
+    }
+```
+
+## 1h. Exportação e exclusão (F06-07c2)
+
+Revisão `7c2e4a9b1d60` (#118; decisões T8 e T10 e recomendações P1 a P5 em [F06-backend-apis.md](F06-backend-apis.md)).
+
+- **Usuário:** `situacao` ganha `exclusao_pendente` (pedido feito, cancelável por 7 dias) e `excluida` (dados apagados; linha anonimizada, para a auditoria e a autoria de conteúdo sobre outras pessoas continuarem válidas).
+- **Token:** finalidade `cancelar_exclusao`.
+- **Tarefa:** tipos `exportacao` e `exclusao`, da conta. `dojo_id` passa a aceitar nulo e `titular_id` é novo; os CHECKs `ck_tarefa_dojo` e `ck_tarefa_titular` exigem dojo só na análise e titular só nas da conta; `ck_tarefa_resultado` vale só para a análise. A política `tarefa_dojo` mostra a tarefa da conta a quem pediu e ao titular. O RLS continua em 18 tabelas.
+- **Exportação:** tabela da conta, sem RLS: `titular_id`, `solicitante_id` (o titular ou o responsável), `tarefa_id` (único), `incluir_midia`, `storage_ref`, `sha256` e `tamanho_bytes` do ZIP em claro, `concluida_em`, `expira_em` (7 dias), `apagada_em`. CHECKs de arquivo completo e de que a apagada não tem arquivo. O `senpai_app` lê, grava e altera; não apaga.
+- **Funções** (SECURITY DEFINER): `app.dojos_do_titular()`, os dojos (fora o técnico do legado) com dados do usuário declarado; `app.unico_gestor(titular)`, para o titular ou o responsável; `app.conferir_exclusao(titular)`, `app.arquivos_do_titular(titular)` e `app.excluir_titular(titular, agora)`, que só agem com o titular declarado, em `exclusao_pendente` e com a tarefa de exclusão em execução. A exclusão apaga revisões das avaliações do titular, avaliações, eventos, pareceres e metas sobre ele, exportações, tarefas (menos as de exclusão), análises, `features_ref`, keypoints, vídeos, sessões, compartilhamentos, consentimentos, o pedido de responsável dele, convites aceitos ou pendentes para o e-mail, vínculos, credenciais, códigos, sessões de login, tokens, o papel de administrador e o limite de tentativas; encerra, sem o e-mail, os vínculos em que ele é o responsável; e anonimiza a linha do usuário. Ficam a auditoria, as atividades, as metas, os pareceres e as revisões que ele escreveu sobre outras pessoas e os convites que criou.
+
+```mermaid
+erDiagram
+    USUARIO ||--o{ EXPORTACAO : "titular"
+    USUARIO ||--o{ EXPORTACAO : "solicitante"
+    TAREFA ||--|| EXPORTACAO : "gera"
+    USUARIO |o--o{ TAREFA : "titular (conta)"
+    EXPORTACAO {
+        uuid id PK
+        uuid titular_id FK
+        uuid solicitante_id FK
+        uuid tarefa_id FK "único"
+        boolean incluir_midia
+        text storage_ref "contas/{titular}/exportacoes/{id}"
+        text sha256 "do ZIP em claro"
+        bigint tamanho_bytes
+        timestamptz concluida_em
+        timestamptz expira_em "7 dias"
+        timestamptz apagada_em
+        timestamptz criada_em
     }
 ```
 

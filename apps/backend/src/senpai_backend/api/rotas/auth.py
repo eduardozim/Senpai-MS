@@ -3,6 +3,9 @@
 Fluxo: cadastro → confirmação do e-mail → login (pré-sessão) → MFA (configurar e ativar na primeira vez; verificar
 nas seguintes) → sessão completa. O cadastro e a recuperação respondem 202 com ou sem conta.
 
+Exclusão da conta (F06-07c2, #118; T10): o login de uma conta com exclusão agendada responde `exclusao-pendente`; o
+link do e-mail cancela (`POST /api/v1/auth/exclusao/cancelar`).
+
 Menor de idade (F06-07c1, #118; T7): o cadastro exige `responsavel_email`. Depois da confirmação do e-mail, o
 responsável recebe o link (`POST /api/v1/responsaveis/confirmar`); até ele confirmar, o login responde
 `aguardando-responsavel`.
@@ -106,6 +109,10 @@ class SenhaRedefinida(BaseModel):
     status: Literal["senha-redefinida"]
 
 
+class ExclusaoCancelada(BaseModel):
+    status: Literal["exclusao-cancelada"]
+
+
 class Sessao(BaseModel):
     id: uuid.UUID
     criada_em: datetime
@@ -153,7 +160,14 @@ def confirmar_email(dados: TokenEntrada, identidade: Servico) -> Confirmado:
     summary="Confere e-mail e senha e abre a pré-sessão do MFA",
     responses=_erros(
         documentar(401, "credenciais-invalidas"),
-        documentar(403, "email-nao-confirmado", "conta-suspensa", "aguardando-responsavel", "origem-recusada"),
+        documentar(
+            403,
+            "email-nao-confirmado",
+            "conta-suspensa",
+            "aguardando-responsavel",
+            "exclusao-pendente",
+            "origem-recusada",
+        ),
         documentar(429, "muitas-tentativas"),
     ),
 )
@@ -225,6 +239,16 @@ def recuperacao(dados: Recuperacao, request: Request, identidade: Servico) -> Ac
 def recuperacao_concluir(dados: ConcluirRecuperacao, identidade: Servico) -> SenhaRedefinida:
     identidade.concluir_recuperacao(dados.token, dados.nova_senha)
     return SenhaRedefinida(status="senha-redefinida")
+
+
+@router.post(
+    "/exclusao/cancelar",
+    summary="Cancela a exclusão agendada da conta com o token do e-mail (F06-07c2); a conta volta à situação anterior",
+    responses=_erros(documentar(400, "token-invalido"), documentar(409, "exclusao-em-execucao")),
+)
+def exclusao_cancelar(dados: TokenEntrada, identidade: Servico) -> ExclusaoCancelada:
+    identidade.cancelar_exclusao(dados.token)
+    return ExclusaoCancelada(status="exclusao-cancelada")
 
 
 @router.post(

@@ -17,6 +17,9 @@ STATUS: dict[str, int] = {
     "consentimento-conflito": 409,
     "responsavel-menor": 403,
     "responsavel-outro-email": 403,
+    # Exportação (F06-07c2, #118; T8).
+    "exportacao-em-andamento": 409,
+    "exportacao-indisponivel": 409,
 }
 
 

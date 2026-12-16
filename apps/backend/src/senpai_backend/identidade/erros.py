@@ -21,6 +21,12 @@ STATUS: dict[str, int] = {
     "mfa-nao-configurado": 409,
     "sessao-nao-encontrada": 404,
     "muitas-tentativas": 429,
+    # Exclusão da conta (F06-07c2, #118; T10).
+    "reautenticacao-invalida": 403,
+    "exclusao-pendente": 403,
+    "exclusao-em-andamento": 409,
+    "exclusao-em-execucao": 409,
+    "ultimo-gestor": 409,
 }
 
 
