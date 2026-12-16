@@ -1,0 +1,179 @@
+"""Análise no servidor sobre os keypoints `pose.v1`, sem a imagem do vídeo (F06-06, #114; S7 e ponto 1).
+
+O navegador envia só os pontos da pose (ADR 0006, decisão 5). Aqui os quadros gravados entram no `ai-engine` pelo
+mesmo caminho testado do vídeo (`track_video` e `track_training`): um estimador que só devolve os quadros já
+prontos, e quadros sem imagem. Nenhuma regra muda.
+
+- **Sem imagem** (ponto 1): o rastreador não vê a fita vermelha, e Aka e Shiro saem da posição na quadra; o shinai
+  é estimado pelo antebraço; no treino, os praticantes são separados só pela posição e pelo corpo. O documento
+  ganha a ressalva `sem_imagem`. Medição nas lutas sintéticas do `ai-engine` em docs/F06-backend-apis.md.
+- **fps:** medido pelos instantes dos quadros (`measure_fps`), como na leitura de um vídeo. O fps declarado do
+  vídeo, quando houver, fica ao lado (`read.container_fps`).
+- **Leitura:** o relatório `read` descreve os quadros recebidos: sempre `COMPLETO`, passo 1.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Iterable, Iterator, Sequence
+from dataclasses import dataclass
+from typing import Any, Protocol
+
+import senpai_kendo_rules as kr
+from senpai_ai_engine.pipeline import PipelineError, analyze_tracks, match_document, track_video
+from senpai_ai_engine.training import analyze_training, segments_from_ms, track_training, training_document
+from senpai_schemas import MATCH_ANALYSIS_V1, TRAINING_ANALYSIS_V1, PoseFrame, validate
+from senpai_video_engine import COMPLETO, ReadReport
+from senpai_video_engine.reader import measure_fps
+from senpai_video_engine.source import TIMESTAMPS_FROM_DECODER
+
+from senpai_backend.analises.erros import ErroAnalise
+
+LOTE = 64
+SEM_IMAGEM = "sem_imagem"
+
+# PipelineError.code -> falha da tarefa.
+_FALHAS_DO_MOTOR = {
+    "sem_frames": "sem-quadros",
+    "fps_indisponivel": "fps-indisponivel",
+    "sem_praticantes": "sem-praticantes",
+}
+
+
+class Controle(Protocol):
+    """Cancelamento, reserva e progresso (`analises.fila.Controle`): chamado antes de cada lote de quadros."""
+
+    def raise_if_cancelled(self, frames_read: int = 0) -> None: ...
+
+
+@dataclass(frozen=True)
+class Quadro:
+    """Um quadro para o `ai-engine`, sem imagem."""
+
+    index: int
+    timestamp_ms: float
+    image: None = None
+
+
+class Reprodutor:
+    """Estimador que devolve os quadros `pose.v1` já recebidos, na ordem em que foram pedidos."""
+
+    def __init__(self, quadros: Sequence[PoseFrame]) -> None:
+        self._quadros = iter(quadros)
+
+    def predict(
+        self, frames: Sequence[Any], source_id: str, frame_indices: Sequence[int], timestamps_ms: Sequence[float]
+    ) -> list[PoseFrame]:
+        return [next(self._quadros) for _ in frame_indices]
+
+
+def ler_quadros(trechos: Iterable[bytes]) -> list[PoseFrame]:
+    """NDJSON decifrado -> quadros. O envio (F06-05) já validou o contrato; aqui só se confere de novo a forma."""
+    quadros: list[PoseFrame] = []
+    resto = b""
+    try:
+        for trecho in trechos:
+            linhas = (resto + trecho).split(b"\n")
+            resto = linhas.pop()
+            quadros.extend(PoseFrame.from_dict(json.loads(linha)) for linha in linhas if linha.strip())
+        if resto.strip():
+            quadros.append(PoseFrame.from_dict(json.loads(resto)))
+    except (ValueError, KeyError, TypeError, AttributeError):
+        raise ErroAnalise("keypoints-ilegiveis") from None
+    return quadros
+
+
+def _lotes(quadros: Sequence[PoseFrame]) -> Iterator[list[Quadro]]:
+    for inicio in range(0, len(quadros), LOTE):
+        yield [Quadro(q.frame_index, q.timestamp_ms) for q in quadros[inicio : inicio + LOTE]]
+
+
+def leitura(quadros: Sequence[PoseFrame], fps_declarado: float | None) -> ReadReport:
+    instantes = [q.timestamp_ms for q in quadros]
+    fps, origem, variavel = measure_fps(instantes, fps_declarado, 1, TIMESTAMPS_FROM_DECODER)
+    if fps is None:
+        raise ErroAnalise("fps-indisponivel")
+    return ReadReport(
+        status=COMPLETO,
+        reason=None,
+        frames_kept=len(quadros),
+        frames_consumed=None,
+        container_frame_count=None,
+        frame_step=1,
+        fps=fps,
+        fps_source=origem,
+        container_fps=fps_declarado,
+        variable_fps=variavel,
+        first_timestamp_ms=instantes[0],
+        last_timestamp_ms=instantes[-1],
+    )
+
+
+def _sem_imagem(documento: dict[str, Any], esquema: str) -> dict[str, Any]:
+    documento["flags"] = [*documento["flags"], SEM_IMAGEM]
+    validate(documento, esquema)
+    return documento
+
+
+def analisar_luta(
+    quadros: Sequence[PoseFrame],
+    perfil: kr.ProfileVersion,
+    *,
+    fps_declarado: float | None,
+    video_sha256: str | None,
+    controle: Controle | None = None,
+) -> dict[str, Any]:
+    """Documento `match-analysis.v1`, com a ressalva `sem_imagem`."""
+    if not quadros:
+        raise ErroAnalise("sem-quadros")
+    lido = leitura(quadros, fps_declarado)
+    assert lido.fps is not None
+    try:
+        kr.validate_profile(perfil.config)
+    except kr.ProfileGovernanceError:
+        raise ErroAnalise("perfil-invalido") from None
+    try:
+        rastreado = track_video(
+            _lotes(quadros),
+            Reprodutor(quadros),
+            quadros[0].source_id,
+            cancel=controle,
+        )
+        analise = analyze_tracks(rastreado, lido.fps, perfil)
+    except PipelineError as erro:
+        raise ErroAnalise(_FALHAS_DO_MOTOR.get(erro.code, "erro-interno")) from None
+    return _sem_imagem(match_document(analise, lido, video_sha256), MATCH_ANALYSIS_V1)
+
+
+def analisar_treino(
+    quadros: Sequence[PoseFrame],
+    *,
+    fps_declarado: float | None,
+    video_sha256: str | None,
+    modalidade: str | None,
+    trechos_ms: Sequence[tuple[float, float, str]] | None,
+    controle: Controle | None = None,
+) -> dict[str, Any]:
+    """Documento `training-analysis.v1`, com a ressalva `sem_imagem`."""
+    if not quadros:
+        raise ErroAnalise("sem-quadros")
+    lido = leitura(quadros, fps_declarado)
+    assert lido.fps is not None
+    try:
+        rastreado = track_training(
+            _lotes(quadros),
+            Reprodutor(quadros),
+            quadros[0].source_id,
+            lido.fps,
+            cancel=controle,
+        )
+    except PipelineError as erro:
+        raise ErroAnalise(_FALHAS_DO_MOTOR.get(erro.code, "erro-interno")) from None
+    if not rastreado.histories:
+        raise ErroAnalise("sem-praticantes")
+    try:
+        trechos = segments_from_ms(rastreado.timestamps_ms, trechos_ms) if trechos_ms else None
+        analise = analyze_training(rastreado.histories, lido.fps, modalidade, trechos)
+    except ValueError:
+        raise ErroAnalise("trechos-invalidos") from None
+    return _sem_imagem(training_document(analise, rastreado, lido, video_sha256), TRAINING_ANALYSIS_V1)

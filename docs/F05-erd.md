@@ -23,7 +23,7 @@ erDiagram
     SESSAO_ANALISE ||--o{ ANALISE : tem
     VIDEO ||--o{ ANALISE : "analisado em"
     ANALISE ||--o| ANALISE : substitui
-    ANALISE |o--o{ POSE_REF : "keypoints em"
+    POSE_REF ||--o{ ANALISE : "analisados em (F06-06)"
     SESSAO_ANALISE ||--o{ POSE_REF : "keypoints da sessão (F06-05)"
     VIDEO |o--o{ POSE_REF : "keypoints do vídeo (F06-05)"
     VIDEO ||--o{ FEATURES_REF : "features em"
@@ -36,6 +36,9 @@ erDiagram
     USUARIO ||--o{ CONSENTIMENTO : concede
     VIDEO }o--o| CONSENTIMENTO : "coberto por"
     DOJO ||--o{ AUDITORIA : registra
+    USUARIO ||--o{ TAREFA : solicita
+    DOJO ||--o{ TAREFA : "fila (F06-06)"
+    TAREFA |o--o| ANALISE : "resultado"
 
     DOJO {
         uuid id PK
@@ -95,6 +98,7 @@ erDiagram
         uuid dojo_id FK
         uuid sessao_id FK
         uuid video_id FK
+        uuid pose_id FK "keypoints analisados (F06-06)"
         text esquema "match-analysis.v1 | training-analysis.v1 (G7)"
         text modelo_sha256
         uuid perfil_id FK
@@ -106,7 +110,6 @@ erDiagram
         uuid id PK
         uuid sessao_id FK "F06-05"
         uuid video_id FK "opcional (F06-05)"
-        uuid analise_id FK "opcional desde a F06-05"
         text storage_ref "keypoints completos no armazenamento (G5)"
         text sha256 "do NDJSON sem compressão"
         int quadros
@@ -252,6 +255,22 @@ erDiagram
         uuid aceito_por FK
         timestamptz revogado_em
     }
+    TAREFA {
+        uuid id PK
+        uuid dojo_id FK
+        uuid solicitante_id FK
+        text tipo "analise"
+        text situacao "pendente | executando | concluida | falhou | cancelada"
+        text chave_idempotencia "única por solicitante"
+        text pedido_sha256
+        jsonb parametros
+        int tentativas
+        timestamptz disponivel_em
+        timestamptz reservada_ate
+        int progresso
+        text erro "código, sem conteúdo"
+        uuid analise_id FK
+    }
     ADMINISTRADOR_PLATAFORMA {
         uuid usuario_id PK
         timestamptz concedido_em
@@ -260,15 +279,24 @@ erDiagram
 
 - **Papéis:** `administrador` saiu de `vinculo_dojo.papel`; é papel da plataforma, em `administrador_plataforma` (Q1).
 - **Vínculos:** índice único parcial `uq_vinculo_dojo_kendoca_ativo` (um vínculo ativo de kendoca por pessoa) e `uq_vinculo_dojo_papel_vigente` (um vínculo pendente ou ativo por pessoa, dojo e papel) (Q7).
-- **RLS:** ligado na `dojo` e nas 12 tabelas com `dojo_id`, com as funções `app.usuario_atual()`, `app.dojo_declarado()`, `app.dojo_atual()`, `app.dojos_do_usuario()` e `app.dojo_do_convite()` (Q3 e Q4). O papel `senpai_app` é o usuário de banco da API (Q2).
+- **RLS:** ligado na `dojo` e nas 12 tabelas com `dojo_id` (13 com a `tarefa`, F06-06), com as funções `app.usuario_atual()`, `app.dojo_declarado()`, `app.dojo_atual()`, `app.dojos_do_usuario()` e `app.dojo_do_convite()` (Q3 e Q4). O papel `senpai_app` é o usuário de banco da API (Q2).
 
 ## 1c. Vídeos e keypoints (F06-05)
 
 Revisão `6a273a868f7c` (#112; decisões R3, R4, R8 e R9 em [F06-backend-apis.md](F06-backend-apis.md)). Sem tabelas novas; as colunas estão no diagrama da seção 1.
 
 - **Vídeo:** `situacao`, `tamanho_bytes`, `tipo_midia` e `enviado_em`. CHECKs: o arquivo (`storage_ref`) só existe com o vídeo `disponivel`, que tem `enviado_em`; o vídeo `descartado`, e só ele, tem `descartado_em`.
-- **Keypoints:** a `pose_ref` pertence à sessão e, se houver, ao vídeo; `analise_id` passou a opcional, porque os keypoints chegam antes da análise. `modelo_sha256` guarda os pesos que geraram os quadros.
+- **Keypoints:** a `pose_ref` pertence à sessão e, se houver, ao vídeo; `analise_id` passou a opcional, porque os keypoints chegam antes da análise (na F06-06, a ligação se inverteu: ver 1d). `modelo_sha256` guarda os pesos que geraram os quadros.
 - **Arquivos:** ficam no armazenamento de objetos, cifrados (R6); o banco guarda só a chave do objeto e o SHA-256 do conteúdo.
+
+## 1d. Fila e análises (F06-06)
+
+Revisão `1dbbb6926ea1` (#114; decisões S1, S3, S4 e S8 em [F06-backend-apis.md](F06-backend-apis.md)).
+
+- **Tarefa:** a fila de análises, com RLS por dojo. CHECKs de situação, tentativas, progresso, reserva (só em execução), resultado (só concluída tem análise), erro (só falhou tem código) e encerramento (só as finais têm `concluida_em`). Índice parcial `ix_tarefa_fila` nas pendentes. A chave de idempotência é única por solicitante.
+- **Reserva:** a função `app.reservar_tarefa(agora, segundos)`, `SECURITY DEFINER`, devolve as reservas vencidas à fila (ou as encerra) e reserva a próxima pendente com `FOR UPDATE SKIP LOCKED`. O `senpai_app` só a executa; não lê a fila de outros dojos.
+- **Análise e keypoints:** `analise.pose_id` aponta os keypoints analisados; `pose_ref.analise_id` saiu, porque os mesmos keypoints podem ter várias análises (reprocessamento).
+- **Resultado:** na luta, cada golpe vira um `evento` com uma `avaliacao` imutável; o golpe indeterminado, um `evento` sem avaliação. O treino fica só no `documento`.
 
 ## 2. Importação do legado
 

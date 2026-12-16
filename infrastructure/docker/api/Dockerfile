@@ -1,5 +1,6 @@
 # syntax=docker/dockerfile:1
-# Imagem da API do SenpAI (FastAPI no uvicorn; F06-02, #106, decisão O3).
+# Imagem da API do SenpAI (FastAPI no uvicorn; F06-02, #106, decisão O3). A mesma imagem roda o trabalhador da fila
+# de análises (`python -m senpai_backend trabalhador`; F06-06, #114, decisão S2).
 #
 # Contexto de build: raiz do repositório. Comandos e cuidados: docs/SETUP.md, seção 14.
 #
@@ -11,6 +12,12 @@
 
 # Python 3.11.9, a mesma versão do ambiente de referência; base fixada pelo digest (a mesma do motor).
 FROM python:3.11.9-slim-bookworm@sha256:8fb099199b9f2d70342674bd9dbccd3ed03a258f26bbd1d556822c6dfc60c317
+
+# Bibliotecas de sistema exigidas pelo opencv-python, que o ai-engine e o video-engine importam (F06-06, #114).
+# As mesmas da imagem do motor (não fixadas por versão: ver docs/F02-fundacao.md).
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libgl1 libglib2.0-0 \
+    && rm -rf /var/lib/apt/lists/*
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
@@ -33,13 +40,22 @@ RUN --mount=type=secret,id=ca_local,required=false \
 WORKDIR /app
 # Só o código e o pyproject: sem testes, sem alembic.ini e sem o openapi.json (as migrações vão no pacote).
 # O senpai-schemas (packages/schemas) traz o contrato pose.v1 que valida os keypoints (F06-05, #112).
+# Regras, motor de IA e leitura de vídeo entram para o trabalhador (F06-06, #114): o ai-engine traz o catálogo de
+# exercícios do treino como dado do pacote.
 COPY packages/schemas/pyproject.toml packages/schemas/pyproject.toml
 COPY packages/schemas/src packages/schemas/src
+COPY packages/kendo-rules/pyproject.toml packages/kendo-rules/pyproject.toml
+COPY packages/kendo-rules/src packages/kendo-rules/src
+COPY services/video-engine/pyproject.toml services/video-engine/pyproject.toml
+COPY services/video-engine/src services/video-engine/src
+COPY services/ai-engine/pyproject.toml services/ai-engine/pyproject.toml
+COPY services/ai-engine/src services/ai-engine/src
 COPY apps/backend/pyproject.toml apps/backend/pyproject.toml
 COPY apps/backend/src apps/backend/src
 # --no-build-isolation: usa o setuptools do lockfile (com hash), sem baixar ferramentas de build.
-RUN pip install --no-deps --no-build-isolation ./packages/schemas ./apps/backend \
-    && rm -rf /app/apps /app/packages
+RUN pip install --no-deps --no-build-isolation ./packages/schemas ./packages/kendo-rules ./services/video-engine \
+        ./services/ai-engine ./apps/backend \
+    && rm -rf /app/apps /app/packages /app/services
 
 # /emails: pasta dos e-mails locais (F06-03, #108); /objetos: vídeos e keypoints cifrados (F06-05, #112).
 # As duas são montadas pelo Compose; o volume nomeado herda o dono.

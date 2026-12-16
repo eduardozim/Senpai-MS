@@ -43,6 +43,7 @@ APP_TABLES = {
     "revisao",
     "auditoria",
     "convite",
+    "tarefa",  # F06-06, #114
 }
 # Identidade (F06-03, #108): da conta, não de um dojo; ficam fora da regra do `dojo_id`.
 IDENTITY_TABLES = {
@@ -428,17 +429,19 @@ def test_references_and_consent_checks(conn: Connection) -> None:
         d=dojo,
         h=H1,
     )
-    # Keypoints da sessão (F06-05, #112): a análise é opcional; o modelo tem SHA-256.
+    # Keypoints da sessão (F06-05, #112): o modelo tem SHA-256. Desde a F06-06 (#114), a análise aponta a pose.
     sql = (
-        "INSERT INTO app.pose_ref (dojo_id, sessao_id, video_id, analise_id, storage_ref, sha256, quadros, "
-        "modelo_sha256) VALUES (:d, :s, :v, :a, 'x', :h, :q, :m)"
+        "INSERT INTO app.pose_ref (dojo_id, sessao_id, video_id, storage_ref, sha256, quadros, "
+        "modelo_sha256) VALUES (:d, :s, :v, 'x', :h, :q, :m)"
     )
-    ok = {"d": dojo, "s": sessao, "v": video, "a": None, "h": H1, "q": 3, "m": H2}
+    ok = {"d": dojo, "s": sessao, "v": video, "h": H1, "q": 3, "m": H2}
     _rejects(conn, sql, "ck_pose_ref_quadros", **{**ok, "q": -1})
     _rejects(conn, sql, "ck_pose_ref_modelo_sha256_hex", **{**ok, "m": "ABC"})
     _rejects(conn, sql, "fk_pose_ref_sessao_id", **{**ok, "s": uuid.uuid4()})
     conn.execute(text(sql), ok)
-    conn.execute(text(sql), {**ok, "v": None, "a": analise})
+    pose = _one(conn, sql + " RETURNING id", **{**ok, "v": None})
+    conn.execute(text("UPDATE app.analise SET pose_id = :p WHERE id = :a"), {"p": pose, "a": analise})
+    _rejects(conn, "UPDATE app.analise SET pose_id = :p WHERE id = :a", "fk_analise_pose_id", p=uuid.uuid4(), a=analise)
     sql = (
         "INSERT INTO app.features_ref (dojo_id, video_id, envelope, key_digest, storage_ref, sha256) "
         "VALUES (:d, :v, :env, 'k1', 'x', :h)"

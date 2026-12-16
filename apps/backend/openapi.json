@@ -1966,6 +1966,122 @@
             }
           }
         }
+      },
+      "get": {
+        "tags": [
+          "analises"
+        ],
+        "summary": "As próprias sessões, da mais nova para a mais antiga",
+        "operationId": "listar_sessoes_api_v1_dojos__dojo_id__sessoes_get",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limite"
+            }
+          },
+          {
+            "name": "antes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pagina: só itens criados antes deste instante",
+              "title": "Antes"
+            },
+            "description": "Pagina: só itens criados antes deste instante"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SessaoSaida"
+                  },
+                  "title": "Response Listar Sessoes Api V1 Dojos  Dojo Id  Sessoes Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
       }
     },
     "/api/v1/dojos/{dojo_id}/sessoes/{sessao_id}": {
@@ -2802,6 +2918,663 @@
           }
         }
       }
+    },
+    "/api/v1/dojos/{dojo_id}/sessoes/{sessao_id}/analises": {
+      "post": {
+        "tags": [
+          "analises"
+        ],
+        "summary": "Pede a análise dos keypoints da sessão (exige Idempotency-Key). Repetir o pedido devolve a mesma tarefa",
+        "operationId": "pedir_analise_api_v1_dojos__dojo_id__sessoes__sessao_id__analises_post",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          },
+          {
+            "name": "sessao_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Sessao Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:-]{1,200}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovaAnalise"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TarefaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Perfil de regras sem versão aprovada (`perfil-nao-encontrado`); Parâmetros que não valem para o tipo da sessão (`parametros-invalidos`); Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Pedido repetido: a mesma tarefa de antes"
+          },
+          "409": {
+            "description": "Idempotency-Key já usada com outro pedido (`idempotencia-conflito`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Cabeçalho Idempotency-Key obrigatório (`chave-idempotencia-ausente`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Muitas tarefas abertas; aguarde uma terminar (`fila-cheia`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dojos/{dojo_id}/tarefas/{tarefa_id}": {
+      "get": {
+        "tags": [
+          "analises"
+        ],
+        "summary": "Situação e progresso da própria tarefa",
+        "operationId": "ver_tarefa_api_v1_dojos__dojo_id__tarefas__tarefa_id__get",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          },
+          {
+            "name": "tarefa_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tarefa Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TarefaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dojos/{dojo_id}/tarefas/{tarefa_id}/cancelar": {
+      "post": {
+        "tags": [
+          "analises"
+        ],
+        "summary": "Cancela a própria tarefa: pendente, na hora; em execução, no próximo lote de quadros",
+        "operationId": "cancelar_api_v1_dojos__dojo_id__tarefas__tarefa_id__cancelar_post",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          },
+          {
+            "name": "tarefa_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tarefa Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TarefaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A tarefa já terminou (`tarefa-encerrada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dojos/{dojo_id}/analises/{analise_id}": {
+      "get": {
+        "tags": [
+          "analises"
+        ],
+        "summary": "A própria análise, com o documento",
+        "operationId": "ver_analise_api_v1_dojos__dojo_id__analises__analise_id__get",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          },
+          {
+            "name": "analise_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Analise Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnaliseSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dojos/{dojo_id}/analises/{analise_id}/eventos": {
+      "get": {
+        "tags": [
+          "analises"
+        ],
+        "summary": "Golpes da própria análise de luta, com as avaliações",
+        "operationId": "eventos_api_v1_dojos__dojo_id__analises__analise_id__eventos_get",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          },
+          {
+            "name": "analise_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Analise Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/EventoSaida"
+                  },
+                  "title": "Response Eventos Api V1 Dojos  Dojo Id  Analises  Analise Id  Eventos Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dojos/{dojo_id}/historico": {
+      "get": {
+        "tags": [
+          "analises"
+        ],
+        "summary": "Histórico das próprias análises, da mais nova para a mais antiga",
+        "operationId": "historico_api_v1_dojos__dojo_id__historico_get",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limite"
+            }
+          },
+          {
+            "name": "antes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pagina: só itens criados antes deste instante",
+              "title": "Antes"
+            },
+            "description": "Pagina: só itens criados antes deste instante"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/HistoricoItem"
+                  },
+                  "title": "Response Historico Api V1 Dojos  Dojo Id  Historico Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -2883,6 +3656,134 @@
           "papel"
         ],
         "title": "AlteracaoVinculo"
+      },
+      "AnaliseSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "sessao_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sessao Id"
+          },
+          "video_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Id"
+          },
+          "pose_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pose Id"
+          },
+          "esquema": {
+            "type": "string",
+            "enum": [
+              "match-analysis.v1",
+              "training-analysis.v1"
+            ],
+            "title": "Esquema"
+          },
+          "perfil": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PerfilSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "modelo_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo Sha256"
+          },
+          "criada_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criada Em"
+          },
+          "documento": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Documento",
+            "description": "match-analysis.v1 ou training-analysis.v1 (packages/schemas)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "sessao_id",
+          "video_id",
+          "pose_id",
+          "esquema",
+          "perfil",
+          "modelo_sha256",
+          "criada_em",
+          "documento"
+        ],
+        "title": "AnaliseSaida"
+      },
+      "AvaliacaoSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "esquema": {
+            "type": "string",
+            "const": "strike-evaluation.v2",
+            "title": "Esquema"
+          },
+          "veredito": {
+            "type": "string",
+            "enum": [
+              "VALIDO",
+              "INVALIDO",
+              "INCONCLUSIVO"
+            ],
+            "title": "Veredito"
+          },
+          "documento": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Documento",
+            "description": "strike-evaluation.v2 (packages/schemas)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "esquema",
+          "veredito",
+          "documento"
+        ],
+        "title": "AvaliacaoSaida"
       },
       "Cadastro": {
         "properties": {
@@ -3128,6 +4029,71 @@
         ],
         "title": "EtapaLogin"
       },
+      "EventoSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "golpe",
+              "golpe_indeterminado"
+            ],
+            "title": "Tipo"
+          },
+          "quadro": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Quadro"
+          },
+          "instante_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Instante Ms"
+          },
+          "dados": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Dados"
+          },
+          "avaliacao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AvaliacaoSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tipo",
+          "quadro",
+          "instante_ms",
+          "dados",
+          "avaliacao"
+        ],
+        "title": "EventoSaida",
+        "description": "Golpe avaliado (com `avaliacao`) ou de tipo indeterminado (`golpe_indeterminado`, sem avaliação)."
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -3140,6 +4106,77 @@
         },
         "type": "object",
         "title": "HTTPValidationError"
+      },
+      "HistoricoItem": {
+        "properties": {
+          "analise_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Analise Id"
+          },
+          "sessao_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sessao Id"
+          },
+          "esquema": {
+            "type": "string",
+            "enum": [
+              "match-analysis.v1",
+              "training-analysis.v1"
+            ],
+            "title": "Esquema"
+          },
+          "perfil": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PerfilSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "criada_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criada Em"
+          },
+          "avisos": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Avisos",
+            "description": "Ressalvas (`flags`) do documento, como `sem_imagem`"
+          },
+          "contagem": {
+            "anyOf": [
+              {
+                "additionalProperties": {
+                  "type": "integer"
+                },
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Contagem",
+            "description": "Golpes por veredito (só luta)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "analise_id",
+          "sessao_id",
+          "esquema",
+          "perfil",
+          "criada_em",
+          "avisos",
+          "contagem"
+        ],
+        "title": "HistoricoItem"
       },
       "Login": {
         "properties": {
@@ -3232,6 +4269,61 @@
         ],
         "title": "MembroSaida",
         "description": "O professor vê só nome, graduação e papel; o gestor e o administrador, também o vínculo (Q7)."
+      },
+      "NovaAnalise": {
+        "properties": {
+          "pose_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Pose Id"
+          },
+          "perfil": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z_]{1,40}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Perfil"
+          },
+          "modalidade": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z_]{1,40}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modalidade"
+          },
+          "trechos_ms": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/Trecho"
+                },
+                "type": "array",
+                "maxItems": 100,
+                "minItems": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Trechos Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pose_id"
+        ],
+        "title": "NovaAnalise",
+        "description": "Luta: `perfil` opcional (padrão: `normal`). Treino: `modalidade` e `trechos_ms` opcionais, sem perfil."
       },
       "NovaSessao": {
         "properties": {
@@ -3429,6 +4521,31 @@
           "vinculos"
         ],
         "title": "Perfil"
+      },
+      "PerfilSaida": {
+        "properties": {
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "versao": {
+            "type": "integer",
+            "title": "Versao"
+          },
+          "aprovado_em": {
+            "type": "string",
+            "format": "date",
+            "title": "Aprovado Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nome",
+          "versao",
+          "aprovado_em"
+        ],
+        "title": "PerfilSaida",
+        "description": "Perfil aprovado usado na análise. Quem aprovou fica na governança (ADR 0001)."
       },
       "PoseSaida": {
         "properties": {
@@ -3691,6 +4808,163 @@
         ],
         "title": "SessaoSaida"
       },
+      "TarefaSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "situacao": {
+            "type": "string",
+            "enum": [
+              "pendente",
+              "executando",
+              "concluida",
+              "falhou",
+              "cancelada"
+            ],
+            "title": "Situacao"
+          },
+          "sessao_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sessao Id"
+          },
+          "pose_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Pose Id"
+          },
+          "perfil": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Perfil"
+          },
+          "modalidade": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modalidade"
+          },
+          "progresso": {
+            "type": "integer",
+            "title": "Progresso",
+            "description": "Quadros processados"
+          },
+          "total": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Total",
+            "description": "Quadros dos keypoints"
+          },
+          "tentativas": {
+            "type": "integer",
+            "title": "Tentativas"
+          },
+          "erro": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Erro",
+            "description": "Código da falha, quando `falhou`: `keypoints-indisponiveis` (o arquivo dos keypoints sumiu ou não confere), `keypoints-ilegiveis` (os keypoints não são pose.v1), `sem-quadros` (não há quadros para analisar), `fps-indisponivel` (um só quadro: não há como medir o fps), `sem-praticantes` (nenhum praticante foi rastreado), `trechos-invalidos` (os trechos do treino não cobrem quadros), `perfil-invalido` (o perfil aprovado não passou na conferência das regras), `tempo-esgotado` (a análise passou do tempo máximo), `tentativas-esgotadas` (falhas passageiras em todas as tentativas), `erro-interno` (falha inesperada; o log guarda só o tipo)"
+          },
+          "analise_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Analise Id"
+          },
+          "criada_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criada Em"
+          },
+          "iniciada_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Iniciada Em"
+          },
+          "concluida_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concluida Em"
+          },
+          "cancelamento_pedido_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cancelamento Pedido Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "situacao",
+          "sessao_id",
+          "pose_id",
+          "perfil",
+          "modalidade",
+          "progresso",
+          "total",
+          "tentativas",
+          "erro",
+          "analise_id",
+          "criada_em",
+          "iniciada_em",
+          "concluida_em",
+          "cancelamento_pedido_em"
+        ],
+        "title": "TarefaSaida"
+      },
       "TokenEntrada": {
         "properties": {
           "token": {
@@ -3705,6 +4979,32 @@
           "token"
         ],
         "title": "TokenEntrada"
+      },
+      "Trecho": {
+        "properties": {
+          "inicio_ms": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Inicio Ms"
+          },
+          "fim_ms": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Fim Ms"
+          },
+          "modalidade": {
+            "type": "string",
+            "pattern": "^[a-z_]{1,40}$",
+            "title": "Modalidade"
+          }
+        },
+        "type": "object",
+        "required": [
+          "inicio_ms",
+          "fim_ms",
+          "modalidade"
+        ],
+        "title": "Trecho"
       },
       "UrlSaida": {
         "properties": {

@@ -236,6 +236,6 @@ def test_toda_tabela_de_dojo_tem_rls(base: Base) -> None:
                 "AND NOT a.attisdropped))"
             )
         ).all()
-    assert len(linhas) == 13  # `dojo` e as 12 tabelas com `dojo_id`
+    assert len(linhas) == 14  # `dojo` e as 13 tabelas com `dojo_id` (`tarefa` desde a F06-06, #114)
     for tabela, ligado, politicas in linhas:
         assert ligado and politicas >= 1, tabela

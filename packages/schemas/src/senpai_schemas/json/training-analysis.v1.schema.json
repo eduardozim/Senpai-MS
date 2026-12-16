@@ -49,7 +49,8 @@
     "flags": {
       "type": "array",
       "uniqueItems": true,
-      "items": {"enum": ["leitura_incompleta", "fps_variavel", "modalidade_nao_informada"]}
+      "description": "Ressalvas da análise inteira. sem_imagem (0.6.0): análise só sobre os pontos da pose, sem a imagem do vídeo (ADR 0006); os praticantes são separados só pela posição e pelo corpo, sem a aparência.",
+      "items": {"enum": ["leitura_incompleta", "fps_variavel", "modalidade_nao_informada", "sem_imagem"]}
     },
     "modality": {
       "type": "object",
