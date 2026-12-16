@@ -80,3 +80,28 @@ def test_rollback_guard_downgrade_keeps_data(temp_engine: Engine, alembic_config
     ):
         conn.execute(text("DELETE FROM legado.registro_legado"))
     command.downgrade(alembic_config, "base")
+
+
+def test_suspension_downgrade_guard(temp_engine: Engine, alembic_config: Config) -> None:
+    """Com suspensão registrada, o downgrade da F06-08b recusa; sem ela, sai e volta (F06-08b, #126; V3)."""
+    command.upgrade(alembic_config, "head")
+    with temp_engine.begin() as conn:
+        usuario = conn.execute(
+            text(
+                "INSERT INTO app.usuario (email, nome, data_nascimento) "
+                "VALUES ('x@example.invalid', 'x', '1990-01-01') RETURNING id"
+            )
+        ).scalar_one()
+        conn.execute(text("INSERT INTO app.suspensao (usuario_id, motivo) VALUES (:u, 'seguranca')"), {"u": usuario})
+    with pytest.raises(Exception, match="há suspensões registradas"):
+        command.downgrade(alembic_config, "7c2e4a9b1d60")
+    temp_engine.dispose()
+    assert _version(temp_engine) == ["9d4b2f7a6c18"]
+
+    with temp_engine.begin() as conn:
+        conn.execute(text("DELETE FROM app.suspensao"))
+    command.downgrade(alembic_config, "7c2e4a9b1d60")
+    temp_engine.dispose()
+    assert _version(temp_engine) == ["7c2e4a9b1d60"]
+    command.upgrade(alembic_config, "head")
+    command.downgrade(alembic_config, "base")

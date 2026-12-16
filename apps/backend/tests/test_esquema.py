@@ -59,6 +59,7 @@ IDENTITY_TABLES = {
     "administrador_plataforma",  # F06-04, #110: papel da plataforma, não de um dojo
     "responsavel",  # F06-07c1, #118: responsável pelo menor, da conta
     "exportacao",  # F06-07c2, #118: exportação dos dados, da conta
+    "suspensao",  # F06-08b, #126: suspensão pela plataforma, da conta
 }
 APP_TABLES |= IDENTITY_TABLES
 LEGADO_TABLES = {
@@ -629,6 +630,25 @@ def test_account_task_and_export_checks(conn: Connection) -> None:
     )
     _rejects(conn, token, "ck_token_uso_unico_finalidade", u=titular, f="outra", h=H2)
     conn.execute(text(token), {"u": titular, "f": "cancelar_exclusao", "h": H2})
+
+
+def test_suspension_checks(conn: Connection) -> None:
+    """Motivo, datas da reativação e uma só suspensão aberta por conta (F06-08b, #126; V3)."""
+    usuario, admin = _usuario(conn), _usuario(conn, "admin@example.invalid")
+    sql = (
+        "INSERT INTO app.suspensao (usuario_id, motivo, suspensa_por, suspensa_em, reativada_por, reativada_em) "
+        "VALUES (:u, :m, :a, '2026-12-16T10:00:00-03:00', :p, :r)"
+    )
+    aberta = {"u": usuario, "m": "seguranca", "a": admin, "p": None, "r": None}
+    _rejects(conn, sql, "ck_suspensao_motivo", **(aberta | {"m": "outro"}))
+    _rejects(conn, sql, "ck_suspensao_reativada_depois", **(aberta | {"r": "2026-12-15T10:00:00-03:00"}))
+    _rejects(conn, sql, "ck_suspensao_reativacao_completa", **(aberta | {"p": admin}))
+    _rejects(conn, sql, "fk_suspensao_usuario_id", **(aberta | {"u": uuid.uuid4()}))
+    conn.execute(text(sql), aberta | {"a": None})  # pela CLI: sem ator
+    _rejects(conn, sql, "uq_suspensao_aberta", **aberta)
+    encerrada = aberta | {"p": admin, "r": "2026-12-17T10:00:00-03:00"}
+    conn.execute(text(sql), encerrada)  # encerrada: não conta
+    conn.execute(text(sql), encerrada)
 
 
 def test_share_checks(conn: Connection) -> None:

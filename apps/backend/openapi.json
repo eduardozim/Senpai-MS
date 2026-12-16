@@ -7016,6 +7016,319 @@
           }
         }
       }
+    },
+    "/api/v1/admin/dojos": {
+      "get": {
+        "tags": [
+          "administracao"
+        ],
+        "summary": "Dojos da plataforma, só com metadados e contagens (administrador)",
+        "operationId": "dojos_api_v1_admin_dojos_get",
+        "parameters": [
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limite"
+            }
+          },
+          {
+            "name": "antes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pagina: o `criado_em` do último item da página anterior",
+              "title": "Antes"
+            },
+            "description": "Pagina: o `criado_em` do último item da página anterior"
+          },
+          {
+            "name": "antes_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pagina: o `id` do último item da página anterior",
+              "title": "Antes Id"
+            },
+            "description": "Pagina: o `id` do último item da página anterior"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/DojoPlataformaSaida"
+                  },
+                  "title": "Response Dojos Api V1 Admin Dojos Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/usuarios/{usuario_id}/suspender": {
+      "post": {
+        "tags": [
+          "administracao"
+        ],
+        "summary": "Suspende uma conta ativa e encerra as sessões dela (administrador)",
+        "operationId": "suspender_api_v1_admin_usuarios__usuario_id__suspender_post",
+        "parameters": [
+          {
+            "name": "usuario_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Usuario Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovaSuspensao"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A situação da conta não permite a operação (`situacao-incompativel`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/usuarios/{usuario_id}/reativar": {
+      "post": {
+        "tags": [
+          "administracao"
+        ],
+        "summary": "Reativa uma conta suspensa pela administração (administrador)",
+        "operationId": "reativar_api_v1_admin_usuarios__usuario_id__reativar_post",
+        "parameters": [
+          {
+            "name": "usuario_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Usuario Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ContaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A situação da conta não permite a operação (`situacao-incompativel`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -7613,6 +7926,25 @@
         ],
         "title": "ConsentimentoSaida"
       },
+      "ContaSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "situacao": {
+            "type": "string",
+            "title": "Situacao"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "situacao"
+        ],
+        "title": "ContaSaida"
+      },
       "ConviteEnviado": {
         "properties": {
           "id": {
@@ -7684,6 +8016,52 @@
           "expira_em"
         ],
         "title": "ConviteSaida"
+      },
+      "DojoPlataformaSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "criado_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criado Em"
+          },
+          "gestores": {
+            "type": "integer",
+            "title": "Gestores",
+            "description": "Vínculos ativos de gestor"
+          },
+          "professores": {
+            "type": "integer",
+            "title": "Professores"
+          },
+          "kendocas": {
+            "type": "integer",
+            "title": "Kendocas"
+          },
+          "convites_pendentes": {
+            "type": "integer",
+            "title": "Convites Pendentes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "criado_em",
+          "gestores",
+          "professores",
+          "kendocas",
+          "convites_pendentes"
+        ],
+        "title": "DojoPlataformaSaida"
       },
       "DojoSaida": {
         "properties": {
@@ -8513,6 +8891,25 @@
           "tipo"
         ],
         "title": "NovaSessao"
+      },
+      "NovaSuspensao": {
+        "properties": {
+          "motivo": {
+            "type": "string",
+            "enum": [
+              "seguranca",
+              "uso_indevido",
+              "pedido_do_titular"
+            ],
+            "title": "Motivo",
+            "description": "Lista fechada, sem texto livre"
+          }
+        },
+        "type": "object",
+        "required": [
+          "motivo"
+        ],
+        "title": "NovaSuspensao"
       },
       "NovoCompartilhamento": {
         "properties": {

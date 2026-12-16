@@ -5,6 +5,9 @@
 - **Data de nascimento** (F06-07c1, #118; T9): só a administração corrige, por aqui. A correção não transforma um
   adulto em menor (o menor entra pelo cadastro, com o responsável); se o menor passa a ser adulto, a tutela termina.
   Fica na auditoria, sem a data.
+- **Suspensão** (F06-08b, #126; V6): suspende e reativa qualquer conta, inclusive de administradores, com o motivo da
+  lista fechada. Reativa também o menor que ficou sem responsável (V7). As regras ficam em
+  `administracao/suspensao.py`.
 - **Senha do `senpai_app`** (Q2): vem de `SENPAI_APP_DB_PASSWORD`. O comando manda ao servidor só o verificador
   SCRAM-SHA-256, calculado no cliente pela libpq; a senha não aparece no SQL, em logs nem na saída.
 """
@@ -22,6 +25,8 @@ from sqlalchemy import Engine, select, text
 from sqlalchemy.orm import Session
 
 from senpai_backend import auditoria
+from senpai_backend.administracao import suspensao
+from senpai_backend.administracao.erros import ErroAdministracao
 from senpai_backend.identidade.erros import ErroIdentidade
 from senpai_backend.identidade.servico import idade, normalizar_email
 from senpai_backend.models.dominio import Usuario
@@ -104,6 +109,35 @@ def corrigir_nascimento(engine: Engine, email: str, nascimento: date, idade_mini
             tutela.encerrar(db, usuario, agora, None)
         _auditar(db, "plataforma.data_nascimento_corrigida", usuario)
     return "corrigida"
+
+
+def _conta(db: Session, email: str) -> Usuario:
+    try:
+        normal = normalizar_email(email)
+    except ErroIdentidade:
+        raise PlataformaError("e-mail inválido") from None
+    usuario = db.scalars(select(Usuario).where(Usuario.email == normal).with_for_update()).one_or_none()
+    if usuario is None:
+        raise PlataformaError("conta não encontrada")
+    return usuario
+
+
+def suspender_conta(engine: Engine, email: str, motivo: str, agora: datetime) -> None:
+    with Session(engine) as db, db.begin():
+        try:
+            suspensao.suspender(db, _conta(db, email), motivo, None, agora)
+        except ErroAdministracao:
+            raise PlataformaError("só uma conta ativa pode ser suspensa") from None
+
+
+def reativar_conta(engine: Engine, email: str, agora: datetime) -> None:
+    with Session(engine) as db, db.begin():
+        try:
+            suspensao.reativar(db, _conta(db, email), None, agora, sem_responsavel=True)
+        except ErroAdministracao:
+            raise PlataformaError(
+                "só uma conta suspensa pela administração, ou um menor sem responsável, pode ser reativada"
+            ) from None
 
 
 def senha_app(source: Mapping[str, str]) -> str:

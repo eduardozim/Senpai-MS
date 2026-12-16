@@ -2,6 +2,9 @@
 
 Quando o menor atinge a idade mínima, no próximo login ou na correção da data de nascimento pela linha de comando, o
 pedido ou vínculo do responsável termina e a conta deixa de depender dele. Fica na auditoria, só com o ID.
+
+Desde a F06-08b (#126; V7), o menor que ficou sem responsável (o responsável excluiu a conta, e a conta do menor
+foi suspensa) também volta a `ativa` na maioridade, mesmo sem vínculo em aberto.
 """
 
 from __future__ import annotations
@@ -31,11 +34,12 @@ def vigente(db: Session, menor_id: uuid.UUID) -> Responsavel | None:
 def encerrar(db: Session, usuario: Usuario, agora: datetime, ator_id: uuid.UUID | None) -> bool:
     """Encerra o vínculo vigente e libera a conta. Devolve se algo mudou."""
     pedido = vigente(db, usuario.id)
-    if pedido is None:
+    if pedido is None and usuario.situacao not in DEPENDEM_DO_RESPONSAVEL:
         return False
-    pedido.encerrado_em = agora
-    pedido.token_sha256 = None
-    pedido.expira_em = None
+    if pedido is not None:
+        pedido.encerrado_em = agora
+        pedido.token_sha256 = None
+        pedido.expira_em = None
     if usuario.situacao in DEPENDEM_DO_RESPONSAVEL:
         usuario.situacao = "ativa"
         usuario.atualizado_em = agora

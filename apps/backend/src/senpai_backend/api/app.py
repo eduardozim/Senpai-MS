@@ -40,6 +40,7 @@ from sqlalchemy.orm import Session, sessionmaker
 from senpai_backend.api import erros, logs
 from senpai_backend.api.config import PREFIXO, Configuracao, carregar
 from senpai_backend.api.rotas import (
+    admin,
     analises,
     auth,
     compartilhamentos,
@@ -153,6 +154,7 @@ def create_app(config: Configuracao | None = None, relogio: Callable[[], datetim
     app.include_router(ensino.router)
     app.include_router(privacidade.router)
     app.include_router(conta.router)
+    app.include_router(admin.router)
     app.include_router(ws.router)
     app.openapi = lambda: _openapi(app)  # type: ignore[method-assign]
     return app

@@ -443,7 +443,7 @@ def test_exclusao_pelo_responsavel(cen: Midia) -> None:
     assert "menor sob sua responsabilidade" in m.ultimo_email(responsavel.email).get_content()
     assert _codigo(_excluir(responsavel, codigos[1], caminho)) == "exclusao-em-andamento"
 
-    # Um segundo menor do mesmo responsável, que continua depois que o responsável sai.
+    # Um segundo menor do mesmo responsável: quando o responsável sai, fica sem responsável (F06-08b, #126; U8 e V7).
     menor2 = _menor_com_responsavel(m, "menora", responsavel).pessoa
     assert _excluir(responsavel, codigos[2]).status_code == 202
 
@@ -451,7 +451,11 @@ def test_exclusao_pelo_responsavel(cen: Midia) -> None:
     trabalhador = _trabalhador(m)
     assert trabalhador.executar_uma() and trabalhador.executar_uma()
     assert not trabalhador.executar_uma()
-    assert (_situacao(m, menor), _situacao(m, responsavel), _situacao(m, menor2)) == ("excluida", "excluida", "ativa")
+    situacoes = (_situacao(m, menor), _situacao(m, responsavel), _situacao(m, menor2))
+    assert situacoes == ("excluida", "excluida", "suspensa_responsavel")
+    assert _codigo(menor2.get("/me")) == "nao-autenticado"  # as sessões terminaram
+    assert _codigo(_login(menor2)) == "conta-suspensa"
+    assert _contar(m, "auditoria", "acao = 'privacidade.conta_suspensa' AND alvo_id = :u", u=menor2.id) == 1
     assert _contar(m, "responsavel", "menor_id = :u", u=menor.id) == 0
     [(email, token, encerrado)] = m.sql(
         "SELECT email, token_sha256, encerrado_em IS NOT NULL FROM app.responsavel WHERE menor_id = :u", u=menor2.id

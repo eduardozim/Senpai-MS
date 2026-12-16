@@ -55,7 +55,7 @@
 | F06-05 | Armazenamento de objetos e URLs temporárias; vídeos e keypoints | incorporada (#112, PR #113); decisões R1 a R9 abaixo |
 | F06-06 | Fila, tarefas e WebSocket; sessões, análises (regras no servidor), eventos e histórico | incorporada (#114, PR #115); decisões S1 a S10 abaixo; a revisão de eventos passou para a F06-07 |
 | F06-07 | Metas, atividades e feedback; consentimento, menores, compartilhamento revogável, exportação e exclusão; revisão de eventos e acesso de professor e gestor às análises | aprovada em 3 partes (decisões T0 a T11 abaixo): F06-07a, compartilhamento, revisão e auditoria, incorporada (#116, PR #119); F06-07b, ensino, incorporada (#117, PR #120); F06-07c, privacidade (#118): F06-07c1 incorporada (PR #121), F06-07c2 incorporada (PR #122) |
-| F06-08 | Segurança (dependências e código), testes de autorização em massa, carga básica, relatório de aceite | aprovada em 3 partes (decisões U1 a U10 abaixo): F06-08a, segurança, em revisão (#124); F06-08b, administração e autorização em massa; F06-08c, carga e relatório de aceite |
+| F06-08 | Segurança (dependências e código), testes de autorização em massa, carga básica, relatório de aceite | aprovada em 3 partes (decisões U1 a U10 abaixo): F06-08a, segurança, incorporada (#124, PR #125); F06-08b, administração e autorização em massa, em revisão (#126); F06-08c, carga e relatório de aceite |
 
 Cada etapa tem proposta, aprovação e PR próprios. O isolamento entre dojos (F06-04) é testado antes de qualquer endpoint com dados de dojo.
 
@@ -119,7 +119,7 @@ Cada etapa tem proposta, aprovação e PR próprios. O isolamento entre dojos (F
 - A auditoria passa a ser gravada sem `RETURNING` (`senpai_backend.auditoria`): com o RLS, a linha sem dojo não passaria na política de leitura.
 - Testes de isolamento entre dois dojos em cada rota, e testes do RLS conectados como um papel membro do `senpai_app`.
 
-**Pendente:** suspensão de contas e listagem de dojos pelo administrador; auditoria do dojo pela API (feita na F06-07a); limite de convites por pessoa (feito na F06-08a); transferência de dojo e convites para menores (F06-07); cadastro livre de dojos (F10); conferir o "Try it out" do Swagger com o cookie `Secure` em `http://127.0.0.1` (F06-08a: ainda pendente, S5 em [F06-seguranca.md](F06-seguranca.md)).
+**Pendente:** suspensão de contas e listagem de dojos pelo administrador (feitas na F06-08b); auditoria do dojo pela API (feita na F06-07a); limite de convites por pessoa (feito na F06-08a); transferência de dojo e convites para menores (F06-07); cadastro livre de dojos (F10); conferir o "Try it out" do Swagger com o cookie `Secure` em `http://127.0.0.1` (F06-08a: ainda pendente, S5 em [F06-seguranca.md](F06-seguranca.md)).
 
 ### F06-05: decisões do responsável (2026-12-15)
 
@@ -244,7 +244,7 @@ Pontos fechados na mesma aprovação:
 - Auditoria: `privacidade.exportacao_solicitada`, `privacidade.exportacao_concluida`, `privacidade.exportacao_baixada`, `exportacao.apagada`, `identidade.reautenticacao_recusada`, `identidade.exclusao_solicitada`, `identidade.exclusao_cancelada`, `privacidade.conta_excluida`, `exportacao.falhou` e `exclusao.falhou`. Só IDs; a auditoria antiga fica, com os IDs da conta excluída.
 - Os nomes do mapa de endpoints mudaram: `GET /me/exportacoes` e `GET /me/exportacoes/{id}/url` se juntaram a `POST /me/exportacao`; o cancelamento ficou em `POST /auth/exclusao/cancelar`, sem sessão, pelo token do e-mail.
 
-**Pendente:** as cópias de segurança guardam os dados excluídos até a rotação delas (ainda não há política de backup do volume: F09/F10); uma exclusão que falhe de vez (`exclusao.falhou`) deixa a conta em `exclusao_pendente` e precisa da operação; o menor cujo responsável foi excluído continua com os consentimentos concedidos por ele e sem responsável vigente (decidir se a conta deve ser suspensa); `features_ref` não tem arquivo no armazenamento novo, então a exclusão apaga só as linhas; a exportação usa o tempo máximo da tarefa (30 min), o que limita mídia muito grande; os termos continuam rascunho; o e-mail ao responsável não diz o nome do menor, e não há uma prévia antes da confirmação; um menor tem um só responsável; a recusa de login `aguardando-responsavel` não fica na auditoria; a pessoa que recebeu não pode recusar o compartilhamento, só o titular revoga; paginação por instante nas outras listas (sessões, histórico, revisões recebidas), que pode pular itens criados no mesmo instante.
+**Pendente:** as cópias de segurança guardam os dados excluídos até a rotação delas (ainda não há política de backup do volume: F09/F10); uma exclusão que falhe de vez (`exclusao.falhou`) deixa a conta em `exclusao_pendente` e precisa da operação; o menor cujo responsável foi excluído continua com os consentimentos concedidos por ele e sem responsável vigente (desde a F06-08b, a conta fica `suspensa_responsavel`, U8 e V7; falta o fluxo de novo responsável); `features_ref` não tem arquivo no armazenamento novo, então a exclusão apaga só as linhas; a exportação usa o tempo máximo da tarefa (30 min), o que limita mídia muito grande; os termos continuam rascunho; o e-mail ao responsável não diz o nome do menor, e não há uma prévia antes da confirmação; um menor tem um só responsável; a recusa de login `aguardando-responsavel` não fica na auditoria; a pessoa que recebeu não pode recusar o compartilhamento, só o titular revoga; paginação por instante nas outras listas (sessões, histórico, revisões recebidas), que pode pular itens criados no mesmo instante.
 
 ### F06-08: decisões do responsável (2026-12-16)
 
@@ -270,7 +270,7 @@ Achados das ferramentas, decididos no mesmo dia:
 | D3 | `pillow`, `filelock` e `protobuf`, só no ambiente de referência: sem troca, com o risco aceito e registrado |
 | D4 | Job de segurança no CI, que falha com qualquer achado; vira check obrigatório depois de 1 ou 2 PRs estáveis |
 
-**Feito na F06-08a (#124):**
+**Feito na F06-08a (#124, PR #125):**
 
 - Revisão em [F06-seguranca.md](F06-seguranca.md): ferramentas, dependências, análise estática, revisão manual e achados pendentes (S1 a S7).
 - `pip-audit` 2.10.1 e `bandit` 1.9.4 no lockfile novo `requirements/seguranca-py311-linux.txt`, fora da imagem da API.
@@ -286,8 +286,39 @@ Achados das ferramentas, decididos no mesmo dia:
 **Pendente:**
 
 - os achados S1 a S7 de [F06-seguranca.md](F06-seguranca.md), cada um com proposta própria;
-- tornar o job de segurança obrigatório no `main`;
-- F06-08b e F06-08c.
+- tornar o job de segurança obrigatório no `main`.
+
+Recomendações da F06-08b, aprovadas em 2026-12-16:
+
+| # | Decisão |
+| --- | --- |
+| V1 | `GET /admin/dojos`, só para o administrador: metadados de cada dojo, contagens de membros ativos por papel e de convites pendentes, sem nomes nem e-mails. Função `app.dojos_da_plataforma` (SECURITY DEFINER), 50 por página (até 100), do mais novo para o mais antigo, sem o dojo técnico do legado |
+| V2 | `POST /admin/usuarios/{id}/suspender`, com `motivo` de uma lista fechada (`seguranca`, `uso_indevido`, `pedido_do_titular`), e `POST /admin/usuarios/{id}/reativar` |
+| V3 | Tabela `suspensao` (quem, motivo, quando, quem reativou e quando) e auditoria `plataforma.conta_suspensa` e `plataforma.conta_reativada` |
+| V4 | Só `ativa` → `suspensa` e `suspensa` → `ativa`; o resto responde 409 `situacao-incompativel`. Pela API, ninguém suspende a si mesmo nem outro administrador (403 `sem-permissao`). A `suspensa_responsavel` continua decisão do responsável |
+| V5 | A suspensão encerra todas as sessões; dados, compartilhamentos e tarefas na fila ficam. Sem reautenticação |
+| V6 | Linha de comando: `admin suspender --email --motivo` e `admin reativar --email`, também para administradores |
+| V7 | U8: o menor cujo responsável exclui a conta fica `suspensa_responsavel` (sessões encerradas, auditoria). Volta a `ativa` na maioridade, no login, mesmo sem vínculo, ou pela linha de comando. O fluxo de novo responsável fica para proposta própria |
+| V8 | Teste de autorização em massa gerado do OpenAPI: cada operação com nove personas, contra uma tabela versionada no repositório; operação sem linha, ou linha sem operação, falha o teste |
+| V9 | [F06-matriz-autorizacao.md](F06-matriz-autorizacao.md) gerado da mesma tabela e conferido por teste; a matriz proposta abaixo aponta para ele, com as divergências conhecidas |
+
+**Feito na F06-08b (#126):**
+
+- Revisão `9d4b2f7a6c18`:
+  - tabela `suspensao`, da conta, sem RLS; uma suspensão aberta por conta; o `senpai_app` não apaga;
+  - função `app.dojos_da_plataforma`, que recusa quem não é administrador;
+  - `app.excluir_titular` passa a suspender o menor do titular e a apagar as suspensões dele.
+- Rotas `/api/v1/admin` (V1, V2, V4 e V5) e comandos `admin suspender` e `admin reativar` (V6).
+- Menor sem responsável (V7): suspenso na exclusão do responsável; reativado na maioridade, no login, ou pela linha de comando.
+- Teste de autorização em massa (V8): 78 operações × 9 personas, em `apps/backend/tests/test_autorizacao.py`, com a tabela em `tests/matriz_autorizacao.py`. Não achou acesso indevido; as divergências da matriz proposta já eram decisões registradas.
+- [F06-matriz-autorizacao.md](F06-matriz-autorizacao.md), gerado e conferido (V9).
+
+**Pendente:**
+
+- o fluxo de novo responsável para o menor suspenso (V7), com proposta própria;
+- ver os dados do menor pelas rotas do dojo, pelo responsável (divergência registrada na matriz);
+- a lista de suspensões pela API (hoje, só no banco e na auditoria);
+- F06-08c.
 
 ## Papéis
 
@@ -331,6 +362,8 @@ Prefixo `/api/v1`. Os nomes podem mudar na etapa que implementa, sempre com o Op
 | Auditoria | `GET /dojos/{id}/auditoria` (metadados; filtros `desde`, `ate` e `acao`; paginação `antes` e `antes_id`) | F06-07a |
 
 ## Matriz de permissões (proposta)
+
+A matriz conferida na API, operação por operação, está em [F06-matriz-autorizacao.md](F06-matriz-autorizacao.md) (F06-08b, V9), com as divergências conhecidas desta proposta.
 
 Legenda:
 - **S:** sim.

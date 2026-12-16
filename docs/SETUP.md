@@ -571,3 +571,23 @@ Decisões T8 e T10 e recomendações P1 a P5 em [F06-backend-apis.md](F06-backen
    - Quem é o único gestor ativo de um dojo recebe `ultimo-gestor`: outra pessoa precisa assumir a gestão antes.
    - Uma exclusão que falhe de vez (`exclusao.falhou` na auditoria) deixa a conta bloqueada: precisa da operação.
    - O downgrade desta revisão (`alembic downgrade 5e7a9c1d3f40`) para se houver tarefas da conta, exportações, contas em exclusão ou excluídas, ou tokens de cancelamento; apagá-los antes exige aprovação.
+
+### Administração da plataforma (F06-08b)
+
+Recomendações V1 a V9 em [F06-backend-apis.md](F06-backend-apis.md). Rotas em `/api/v1/admin`, só para o administrador da plataforma, com a sessão completa (com MFA). Sem dependência nova.
+
+1. **Migração** (uma vez, com a `SENPAI_DATABASE_URL` do dono no ambiente do processo): `.venv-baseline\Scripts\python.exe -m alembic -c apps\backend\alembic.ini upgrade head`. Depois, reconstruir a imagem e subir `api` e `worker` de novo.
+2. **Dojos:** `GET /admin/dojos` lista os dojos, do mais novo para o mais antigo, com as contagens de gestores, professores e kendocas ativos e de convites pendentes; sem nomes nem e-mails. Página de 50 (`limite` até 100); a seguinte vem com `antes` e `antes_id`, o `criado_em` e o `id` do último item.
+3. **Suspensão:**
+   1. `POST /admin/usuarios/{id}/suspender` com `{"motivo": ...}`: `seguranca`, `uso_indevido` ou `pedido_do_titular`. A conta para na hora: as sessões terminam e o login responde `conta-suspensa`. Dados, compartilhamentos e tarefas ficam.
+   2. `POST /admin/usuarios/{id}/reativar` devolve a conta a `ativa`.
+   3. O ID da conta aparece na lista de membros de cada dojo. Pela API, ninguém suspende a si mesmo nem outro administrador; só uma conta `ativa` é suspensa, e só uma `suspensa` é reativada (o resto responde 409 `situacao-incompativel`).
+4. **Linha de comando** (com a URL do dono; vale também para administradores):
+   ```
+   .venv-baseline\Scripts\python.exe -m senpai_backend admin suspender --email <e-mail> --motivo seguranca
+   .venv-baseline\Scripts\python.exe -m senpai_backend admin reativar --email <e-mail>
+   ```
+   O `reativar` também devolve a `ativa` o menor que ficou sem responsável (o responsável excluiu a conta). Com um responsável vigente, a decisão é dele.
+5. **Menor sem responsável:** quando o responsável exclui a conta, o menor fica `suspensa_responsavel`, com as sessões encerradas. Volta a `ativa` sozinho no primeiro login depois da maioridade.
+6. **Matriz de autorização:** [F06-matriz-autorizacao.md](F06-matriz-autorizacao.md) é gerado de `apps/backend/tests/matriz_autorizacao.py`. Depois de mudar a tabela (com aprovação), rode em `apps/backend`: `..\..\.venv-baseline\Scripts\python.exe tests\matriz_autorizacao.py`.
+7. **Cuidados:** o downgrade desta revisão (`alembic downgrade 7c2e4a9b1d60`) para se houver suspensões registradas; apagá-las antes exige aprovação.
