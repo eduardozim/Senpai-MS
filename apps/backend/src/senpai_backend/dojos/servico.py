@@ -9,6 +9,8 @@
   únicos do banco garantem um dojo ativo por kendoca e um vínculo vigente por papel, também em corrida.
 - **Auditoria:** só IDs, ação e alvo; nunca e-mail, nome ou token. O gestor e o administrador consultam a trilha do
   dojo (F06-07a, #116; T4), só com esses metadados; a consulta também fica registrada.
+- **Limite de convites** (F06-08a, #124; U4): por padrão, até 50 pendentes por dojo e 20 por hora por pessoa em cada dojo,
+  contados nos próprios convites (o RLS mostra só os do dojo declarado). Acima disso, `limite-convites` (429).
 """
 
 from __future__ import annotations
@@ -32,6 +34,9 @@ from senpai_backend.models.dominio import Auditoria, Convite, Dojo, Usuario, Vin
 from senpai_backend.models.identidade import AdministradorPlataforma
 
 VALIDADE_CONVITE = timedelta(days=7)
+LIMITE_PENDENTES = 50
+LIMITE_POR_HORA = 20
+JANELA_CONVITES = timedelta(hours=1)
 TODOS = frozenset({"gestor", "professor", "kendoca"})
 GESTAO = frozenset({"gestor"})
 CONVIDAM = frozenset({"gestor", "professor"})
@@ -84,8 +89,10 @@ class Dojos:
         email: EnviadorEmail,
         app_url: str,
         agora: Callable[[], datetime],
+        limites_convite: tuple[int, int] = (LIMITE_PENDENTES, LIMITE_POR_HORA),
     ) -> None:
         self._db = db
+        self._limite_pendentes, self._limite_por_hora = limites_convite
         self._eu = auth.usuario
         self._email = email
         self._app_url = app_url
@@ -222,6 +229,7 @@ class Dojos:
 
     def _convidar(self, dojo: Dojo, email: str, papel: str) -> Convite:
         agora = self._agora()
+        self._conferir_limite_convites(dojo.id, email, papel, agora)
         # Um convite novo substitui o pendente para o mesmo e-mail e papel.
         pendentes = self._db.scalars(
             select(Convite).where(
@@ -262,6 +270,40 @@ class Dojos:
             )
         )
         return convite
+
+    def _conferir_limite_convites(self, dojo_id: uuid.UUID, email: str, papel: str, agora: datetime) -> None:
+        """O convite que vai ser substituído (mesmo e-mail e papel) não conta entre os pendentes."""
+        recentes = list(
+            self._db.scalars(
+                select(Convite.criado_em)
+                .where(
+                    Convite.dojo_id == dojo_id,
+                    Convite.criado_por == self._eu.id,
+                    Convite.criado_em > agora - JANELA_CONVITES,
+                )
+                .order_by(Convite.criado_em)
+            )
+        )
+        retry: int | None = None
+        if len(recentes) >= self._limite_por_hora:
+            retry = int((recentes[-self._limite_por_hora] + JANELA_CONVITES - agora).total_seconds()) + 1
+        else:
+            pendentes = self._db.scalar(
+                select(func.count())
+                .select_from(Convite)
+                .where(
+                    Convite.dojo_id == dojo_id,
+                    Convite.aceito_em.is_(None),
+                    Convite.revogado_em.is_(None),
+                    Convite.expira_em > agora,
+                    tuple_(Convite.email, Convite.papel) != (email, papel),
+                )
+            )
+            if not pendentes or pendentes < self._limite_pendentes:
+                return
+        self._auditar("convite.limite", dojo_id, "dojo", dojo_id)
+        self._db.commit()
+        raise ErroDojo("limite-convites", retry_apos=retry)
 
     def convites(self, dojo_id: uuid.UUID) -> list[Convite]:
         self._abrir(dojo_id, GESTAO)

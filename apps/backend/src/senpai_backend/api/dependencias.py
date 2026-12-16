@@ -101,7 +101,8 @@ QualquerSessao = Annotated[Autenticacao, Depends(qualquer_sessao)]
 def dojos(request: Request, auth: Autenticado, db: SessaoDb) -> Dojos:
     config = request.app.state.config.identidade
     assert config is not None  # `autenticado` já exigiu a identidade
-    return Dojos(db, auth, request.app.state.email, config.app_url, request.app.state.relogio)
+    limites = (config.convites_pendentes, config.convites_por_hora)
+    return Dojos(db, auth, request.app.state.email, config.app_url, request.app.state.relogio, limites)
 
 
 ServicoDojos = Annotated[Dojos, Depends(dojos)]

@@ -1,0 +1,7 @@
+# Job de segurança do CI (F06-08a, #124; decisões U1, U2 e D4): auditoria de dependências e análise estática.
+# Lockfile separado: a imagem da API instala o ci-py311-linux.txt inteiro, e estas ferramentas não vão para ela.
+# pip-audit (Apache-2.0) consulta uma base pública de vulnerabilidades, só com nomes e versões dos pacotes.
+# bandit (Apache-2.0). As versões ficam presas às do ambiente de referência (baseline-py311-win-cu126.txt).
+# Regenerar: ver docs/SETUP.md, seção 9.
+pip-audit>=2.10
+bandit>=1.9

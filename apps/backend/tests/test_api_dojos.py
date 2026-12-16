@@ -401,6 +401,58 @@ def test_aceite_recusado(cen: Cenario) -> None:
     assert _codigo(pre.post(f"{V1}/convites/aceitar", json={"token": token})) == "nao-autenticado"
 
 
+def test_limite_de_convites(cen: Cenario) -> None:
+    """F06-08a (#124; U4): 20 por hora por pessoa em cada dojo e 50 pendentes por dojo."""
+    m, g, d = cen.mundo, cen.a.gestor, cen.a.id
+
+    def convidar(pessoa: Pessoa, dojo: str, endereco: str, papel: str = "kendoca") -> httpx.Response:
+        return pessoa.post(f"/dojos/{dojo}/convites", {"email": endereco, "papel": papel})
+
+    # O gestor já convidou o professor e o kendoca nesta hora.
+    for i in range(18):
+        assert convidar(g, d, f"lote{i}@example.org").status_code == 202
+    r = convidar(g, d, "lote18@example.org")
+    assert (r.status_code, _codigo(r)) == (429, "limite-convites")
+    assert 0 < int(r.headers["Retry-After"]) <= 3601  # relógio parado: o primeiro convite é de agora
+    # Substituir um pendente também conta na hora; a conta é por pessoa e por dojo.
+    assert _codigo(convidar(g, d, "lote0@example.org")) == "limite-convites"
+    assert convidar(cen.a.professor, d, "aluno@example.org").status_code == 202
+    assert convidar(cen.b.gestor, cen.b.id, "aluno@example.org").status_code == 202
+    limite = "SELECT count(*) FROM app.auditoria WHERE dojo_id = :d AND acao = 'convite.limite'"
+    assert m.sql(limite, d=d) == [(2,)]
+
+    # Fora da janela de uma hora vale o limite de 50 pendentes no dojo (19 aqui, mais 31).
+    m.sql(
+        "UPDATE app.convite SET criado_em = criado_em - interval '2 hours', "
+        "expira_em = expira_em - interval '2 hours' WHERE dojo_id = :d",
+        d=d,
+    )
+    for i in range(31):
+        m.sql(
+            "INSERT INTO app.convite (id, dojo_id, email, papel, token_sha256, criado_por, criado_em, expira_em) "
+            "VALUES (gen_random_uuid(), :d, :e, 'kendoca', md5(random()::text) || md5(random()::text), :g, :c, :x)",
+            d=d,
+            e=f"antigo{i}@example.org",
+            g=g.id,
+            c=m.relogio.agora - timedelta(hours=2),
+            x=m.relogio.agora + timedelta(days=5),
+        )
+    r = convidar(g, d, "novo@example.org")
+    assert (r.status_code, _codigo(r)) == (429, "limite-convites")
+    assert "Retry-After" not in r.headers
+    # O convite que substitui um pendente (mesmo e-mail e papel) não conta; outro papel conta.
+    assert convidar(g, d, "lote0@example.org").status_code == 202
+    assert _codigo(convidar(g, d, "lote0@example.org", "professor")) == "limite-convites"
+    # Um pendente que vence abre a vaga.
+    m.sql(
+        "UPDATE app.convite SET criado_em = :c, expira_em = :x WHERE email = 'antigo0@example.org'",
+        c=m.relogio.agora - timedelta(days=8),
+        x=m.relogio.agora - timedelta(days=1),
+    )
+    assert convidar(g, d, "novo@example.org").status_code == 202
+    assert m.sql(limite, d=d) == [(4,)]
+
+
 def test_aceite_usado_e_revogado(cen: Cenario) -> None:
     m, d, g = cen.mundo, cen.a.id, cen.a.gestor
     novo = m.pessoa("novo")

@@ -39,7 +39,12 @@ test = ["pytest>=8", "pytest-cov>=5", "ruff>=0.17", "mypy>=2.4", "httpx>=0.28"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-senpai_backend = ["migrations/script.py.mako", "migrations/versions/.gitkeep", "migrations/versions/*.py"]
+senpai_backend = [
+    "migrations/script.py.mako",
+    "migrations/versions/.gitkeep",
+    "migrations/versions/*.py",
+    "identidade/dados/*",
+]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

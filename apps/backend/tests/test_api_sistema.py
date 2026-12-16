@@ -44,6 +44,20 @@ def test_create_app_le_o_ambiente(monkeypatch: pytest.MonkeyPatch) -> None:
     app.state.engine.dispose()
 
 
+def test_swagger_so_com_a_variavel() -> None:
+    """F06-08a (#124; U5): o Swagger baixa o Swagger UI de um CDN; fica desligado fora do desenvolvimento."""
+    assert carregar({}).docs is False
+    assert carregar({"SENPAI_API_DOCS": "0"}).docs is False
+    assert carregar({"SENPAI_API_DOCS": "1"}).docs is True
+    with pytest.raises(ValueError, match="SENPAI_API_DOCS"):
+        carregar({"SENPAI_API_DOCS": "sim"})
+    with TestClient(create_app(Configuracao(database_url=None))) as client:
+        assert client.get("/api/v1/docs").status_code == 404
+        assert client.get("/api/v1/openapi.json").status_code == 200
+    with TestClient(create_app(Configuracao(database_url=None, docs=True))) as client:
+        assert client.get("/api/v1/docs").status_code == 200
+
+
 def test_revisoes_esperadas_sao_as_heads_do_alembic(alembic_config: Config) -> None:
     assert revisoes_esperadas() == set(ScriptDirectory.from_config(alembic_config).get_heads())
 

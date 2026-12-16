@@ -12,11 +12,13 @@ STATUS: dict[str, int] = {
     "ja-vinculado": 409,
     "kendoca-ja-vinculado": 409,
     "ultimo-gestor": 409,
+    "limite-convites": 429,  # F06-08a, #124; U4
 }
 
 
 class ErroDojo(Exception):
-    def __init__(self, codigo: str) -> None:
+    def __init__(self, codigo: str, retry_apos: int | None = None) -> None:
         super().__init__(codigo)
         self.codigo = codigo
         self.status = STATUS[codigo]
+        self.retry_apos = retry_apos

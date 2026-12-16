@@ -210,7 +210,7 @@ class Identidade:
         email = normalizar_email(email)
         if responsavel == email:
             raise ErroIdentidade("responsavel-invalido")
-        senha = senhas.validar(senha, email)
+        senha = senhas.validar(senha, email, self._config.senhas_vazadas)
 
         chave_ip = self._chave_ip("ip-email", ip)
         self._conferir_limite(chave_ip, LIMITE_IP_EMAIL)
@@ -483,7 +483,7 @@ class Identidade:
     def concluir_recuperacao(self, token: str, nova_senha: str) -> None:
         linha = self._usar_token(token, "recuperacao")
         usuario = self._db.get_one(Usuario, linha.usuario_id)
-        senha = senhas.validar(nova_senha, usuario.email)
+        senha = senhas.validar(nova_senha, usuario.email, self._config.senhas_vazadas)
         credencial = self._db.get_one(Credencial, usuario.id)
         credencial.senha_hash = senhas.gerar_hash(senha)
         credencial.senha_alterada_em = self._agora()

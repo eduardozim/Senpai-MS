@@ -16,7 +16,7 @@ py -3.11 -m venv .venv-baseline
 .venv-baseline\Scripts\python.exe -m pip install -e packages\kendo-rules -e packages\schemas -e services\ai-engine -e services\video-engine -e apps\backend
 ```
 
-- O arquivo `requirements/baseline-py311-win-cu126.txt` fixa versão e hash SHA-256 de todos os pacotes. São 129 pacotes, idênticos ao ambiente que passou nos testes. Na F05-02 (#88) entraram SQLAlchemy, Alembic, Mako, psycopg e psycopg-binary; na F06-02 (#106), FastAPI, Pydantic, pydantic-core, annotated-types, typing-inspection, annotated-doc e opentelemetry-api; na F06-03 (#108), argon2-cffi, argon2-cffi-bindings e pyotp. Nenhum pacote existente mudou de versão.
+- O arquivo `requirements/baseline-py311-win-cu126.txt` fixa versão e hash SHA-256 de todos os pacotes. São 129 pacotes, idênticos ao ambiente que passou nos testes. Na F05-02 (#88) entraram SQLAlchemy, Alembic, Mako, psycopg e psycopg-binary; na F06-02 (#106), FastAPI, Pydantic, pydantic-core, annotated-types, typing-inspection, annotated-doc e opentelemetry-api; na F06-03 (#108), argon2-cffi, argon2-cffi-bindings e pyotp. Nenhum pacote existente mudou de versão até a F06-08a (#124). Nela entraram as ferramentas de segurança: pip-audit, bandit e mais 20 dependências delas, além do pip 26.3, que o pip-api exige. Também subiram o starlette (0.52.1 → 1.10.0, D1) e o setuptools (78.1.0 → 84.1.0, D2), por vulnerabilidades conhecidas ([F06-seguranca.md](F06-seguranca.md)).
 - Para regenerar o lockfile depois de uma mudança aprovada de dependência:
   ```
   uv pip freeze --python .venv-baseline\Scripts\python.exe | findstr /v /b "-e pip== senpai-" > freeze.txt
@@ -202,13 +202,26 @@ O workflow é `.github/workflows/ci.yml`. Roda em cada PR e em cada push no `mai
 - **Motor do navegador (F04-06):** job `browser-engine`, com Node.js 26.15.0: `npm ci --ignore-scripts`, `npm run check` (tsc, ESLint, Prettier e Vitest com mínimo de 80%) e `npm run poc:build`. O teste com o modelo real se pula, porque a referência local fica fora do Git.
 - **Ferramentas do modelo (F04-06):** job `ferramentas-modelo`, com o mesmo lockfile: pytest de `tools/model/tests`. Os testes que precisam do PyTorch ou do Ultralytics se pulam; sem limite de cobertura, porque `export_onnx.py` e `compare_onnx.py` precisam do modelo.
 - **Checks obrigatórios no `main`** (desde 2026-12-14, #81): os três jobs acima, pelo nome e pelo app do GitHub Actions (`app_id` 15368). Ao renomear um job no `ci.yml`, ajuste a regra no mesmo PR, ou os PRs ficam esperando um check que não existe mais. Rollback: `PATCH .../protection/required_status_checks` só com os checks desejados; nunca `DELETE` na proteção, que apagaria também o PR obrigatório.
-- **O que o CI não roda:** os testes contra o legado, os que precisam do modelo e do PyTorch (`tools/model`) e o `npm audit`, que depende da rede. Eles continuam rodando no Windows.
+- **Segurança (F06-08a, #124):** job `seguranca`, com o lockfile próprio `requirements/seguranca-py311-linux.txt`, que fica fora da imagem da API. Roda:
+  - `pip-audit` sobre `requirements/ci-py311-linux.txt`, o que vai para a imagem;
+  - `bandit -ll` sobre os cinco pacotes, sem as migrações;
+  - `npm audit` no motor do navegador.
+
+  Qualquer achado faz o job falhar. Ele ainda não é check obrigatório (decisão D4). Os achados e as decisões estão em [F06-seguranca.md](F06-seguranca.md).
+- **O que o CI não roda:** os testes contra o legado e os que precisam do modelo e do PyTorch (`tools/model`). Eles continuam rodando no Windows.
+- **Auditoria do ambiente de referência** (à mão, a cada etapa; na raiz). Com o antivírus, o `requests` do `pip-audit` precisa da CA local:
+  ```
+  set REQUESTS_CA_BUNDLE=<caminho do PEM da CA do antivírus>
+  .venv-baseline\Scripts\python.exe -m pip_audit -r requirements\baseline-py311-win-cu126.txt --require-hashes --disable-pip
+  ```
+  O `pillow`, o `filelock` e o `protobuf` aparecem como risco aceito (D3); o `torch` e o `torchvision` não são auditados, porque não estão no PyPI.
 - **Para gerar o lockfile de novo** (na raiz, depois de uma mudança aprovada):
   ```
   uv pip compile requirements\ci.in -c requirements\baseline-py311-win-cu126.txt ^
       --python-version 3.11 --python-platform x86_64-manylinux_2_28 --native-tls ^
       --index-url https://pypi.org/simple --generate-hashes --no-header -o requirements\ci-py311-linux.txt
   ```
+  O de segurança sai do mesmo jeito, trocando `ci.in` por `seguranca.in` e a saída por `requirements\seguranca-py311-linux.txt`.
 
 ## 10. Variáveis de ambiente
 
@@ -220,7 +233,7 @@ O modelo é o `.env.example`, na raiz, e as regras estão no ADR 0007.
   - `SENPAI_DATABASE_URL`: lida pelo backend, pela API e pelo Alembic, no ambiente do processo; só `postgresql+psycopg://`. No Compose, a da API é montada a partir da senha;
   - `SENPAI_APP_DB_PASSWORD` (F06-04, #110): senha do `senpai_app`, o usuário de banco da API; lida pelo Compose e pelo comando `banco senha-app` (seção 14);
   - `SENPAI_API_PORT` (F06-02, #106): porta da API no `127.0.0.1`, lida pelo Compose; padrão 8000;
-  - identidade (F06-03, #108): `SENPAI_CHAVE_SEGREDOS`, `SENPAI_EMAIL_DIR`, `SENPAI_API_ORIGENS`, `SENPAI_APP_URL`, `SENPAI_IDADE_MINIMA`, `SENPAI_SESSAO_INATIVIDADE_MIN` e `SENPAI_SESSAO_MAXIMA_H` (seção 14);
+  - identidade (F06-03, #108): `SENPAI_CHAVE_SEGREDOS`, `SENPAI_EMAIL_DIR`, `SENPAI_API_ORIGENS`, `SENPAI_APP_URL`, `SENPAI_IDADE_MINIMA`, `SENPAI_SESSAO_INATIVIDADE_MIN` e `SENPAI_SESSAO_MAXIMA_H` (seção 14); desde a F06-08a (#124), `SENPAI_SENHAS_VAZADAS`, `SENPAI_CONVITES_PENDENTES_MAX`, `SENPAI_CONVITES_POR_HORA` e `SENPAI_API_DOCS`;
   - vídeos e keypoints (F06-05, #112): `SENPAI_OBJETOS_DIR`, `SENPAI_POSE_PESOS_SHA256`, `SENPAI_VIDEO_MAX_BYTES` e `SENPAI_POSE_MAX_BYTES` (seção 14);
   - `SENPAI_BUILD_CA_FILE` (#106): opcional, só no build das imagens; caminho no Ubuntu de um PEM com a CA do antivírus (seção 7);
   - `SENPAI_REQUIRE_POSTGRES=1`: só no CI, faz os testes `postgres` falharem em vez de se pular.
@@ -365,7 +378,7 @@ FastAPI no uvicorn (F06-02, #106; decisões O1 a O4 em [F06-backend-apis.md](F06
 3. **Rotas de sistema**, sem autenticação e sem dados:
    - `GET /api/v1/health`: 200 com `{"status": "ok"}` enquanto o processo está de pé; não usa o banco;
    - `GET /api/v1/ready`: 200 com `{"status": "pronto"}` se o banco responde e está na revisão mais nova do Alembic. Senão, 503 com `codigo` `banco-nao-configurado`, `banco-indisponivel` ou `esquema-desatualizado`. Desde a F06-04, também `banco-usuario-dono`, se a API estiver conectada como superusuário, com `BYPASSRLS` ou como dona das tabelas: o RLS não valeria. Desde a F06-05, também `armazenamento-indisponivel`, se a pasta dos objetos estiver configurada e não aceitar gravação.
-4. **Documentação:** `/api/v1/docs` (Swagger UI, que baixa o JavaScript de um CDN) e `/api/v1/openapi.json`.
+4. **Documentação:** `/api/v1/openapi.json`. O Swagger UI em `/api/v1/docs` só liga com `SENPAI_API_DOCS=1` (F06-08a, #124; U5), porque baixa o JavaScript de um CDN: use só em desenvolvimento.
 5. **Contrato versionado:** `apps/backend/openapi.json`. Depois de mudar uma rota ou um modelo:
    ```
    .venv-baseline\Scripts\python.exe -m senpai_backend openapi            # grava
@@ -389,6 +402,10 @@ Decisões P1 a P8 em [F06-backend-apis.md](F06-backend-apis.md). Rotas em `/api/
    - `SENPAI_EMAIL_DIR`: pasta dos e-mails, fora do repositório, no caminho do Ubuntu (`/mnt/d/...`). Vazia: o Compose usa o volume `senpai-emails`.
    - `SENPAI_API_ORIGENS`: origens aceitas, como `http://127.0.0.1:8000`. Métodos que alteram estado recusam outro `Origin` (`origem-recusada`); com o cookie de sessão, o `Origin` é obrigatório.
    - `SENPAI_APP_URL`: endereço dos links dos e-mails. Opcionais: `SENPAI_IDADE_MINIMA` (18), `SENPAI_SESSAO_INATIVIDADE_MIN` (60) e `SENPAI_SESSAO_MAXIMA_H` (12).
+   - Desde a F06-08a (#124), também opcionais:
+     - `SENPAI_SENHAS_VAZADAS`: padrão 1; com 0, o cadastro e a recuperação deixam de recusar senhas da lista de vazadas;
+     - `SENPAI_CONVITES_PENDENTES_MAX`: padrão 50 convites pendentes por dojo;
+     - `SENPAI_CONVITES_POR_HORA`: padrão 20 convites por hora por pessoa, em cada dojo. Acima disso, 429 `limite-convites`.
 2. **Fluxo:**
    1. `POST /auth/cadastro` (e-mail, nome, senha, data de nascimento) responde 202 com ou sem conta e grava um `.eml` em `SENPAI_EMAIL_DIR`.
    2. `POST /auth/email/confirmar` com o `token` do link.
