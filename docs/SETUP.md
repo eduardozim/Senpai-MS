@@ -591,3 +591,18 @@ Recomendações V1 a V9 em [F06-backend-apis.md](F06-backend-apis.md). Rotas em 
 5. **Menor sem responsável:** quando o responsável exclui a conta, o menor fica `suspensa_responsavel`, com as sessões encerradas. Volta a `ativa` sozinho no primeiro login depois da maioridade.
 6. **Matriz de autorização:** [F06-matriz-autorizacao.md](F06-matriz-autorizacao.md) é gerado de `apps/backend/tests/matriz_autorizacao.py`. Depois de mudar a tabela (com aprovação), rode em `apps/backend`: `..\..\.venv-baseline\Scripts\python.exe tests\matriz_autorizacao.py`.
 7. **Cuidados:** o downgrade desta revisão (`alembic downgrade 7c2e4a9b1d60`) para se houver suspensões registradas; apagá-las antes exige aprovação.
+
+### Carga básica (F06-08c)
+
+Recomendações W1 a W8 em [F06-backend-apis.md](F06-backend-apis.md). Mede a API do Compose local como linha de base, sem metas (U9). Detalhes dos cenários e das saídas em [tools/carga/README.md](../tools/carga/README.md). Sem dependência nova.
+
+1. **Pré-requisitos:** `api` e `worker` no ar na porta 8080; a pasta dos e-mails da API (`SENPAI_EMAIL_DIR`) acessível pelo Windows; a `SENPAI_DATABASE_URL` do dono no ambiente do processo, para conceder o administrador.
+2. **Execução** (cerca de 16 minutos com os padrões):
+   ```
+   .venv-baseline\Scripts\python.exe tools\carga\carga.py --saida D:\Projetos\Senpai-MS\test-runs\carga_<data> --emails D:\Projetos\Senpai-MS\emails --docker "wsl.exe -d Ubuntu-24.04 -- docker" --hardware "<processador, núcleos e memória>" --segredos <arquivo temporário fora do repositório>
+   ```
+   O resumo fica em `resumo.md` na pasta de saída.
+3. **Cuidados:**
+   - Cada execução cria 7 contas `demo-f0608c-*`, um dojo e análises no `senpai_db`. Apagá-los exige aprovação.
+   - O cadastro aceita 10 contas por IP a cada 15 minutos: entre duas execuções, espere a janela seguinte.
+   - Confira os logs dos contêineres contra o arquivo de `--segredos` e apague o arquivo depois.

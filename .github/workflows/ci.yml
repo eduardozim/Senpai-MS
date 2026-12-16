@@ -147,8 +147,9 @@ jobs:
 
       # Os testes que precisam do PyTorch ou do Ultralytics se pulam sozinhos (importorskip).
       # Sem limite de cobertura: export_onnx.py e compare_onnx.py precisam do modelo e não rodam aqui.
+      # tools/carga (F06-08c, #128; W8): só a estatística e os argumentos; a carga não roda no CI.
       - name: Testes
-        run: python -m pytest -p no:cacheprovider -q -rs tools/model/tests
+        run: python -m pytest -p no:cacheprovider -q -rs tools/model/tests tools/carga/tests
 
   # F06-08a (#124; decisões U1, U2 e D4): auditoria das dependências e análise estática do código.
   # - pip-audit no lockfile que vai para a imagem da API (ci-py311-linux.txt). Ele consulta uma base pública de
