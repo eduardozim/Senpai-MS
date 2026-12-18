@@ -69,7 +69,9 @@
       "titulo": "",
       "texto": "",
       "enviar": ""
-    }
+    },
+    "criar_conta": "",
+    "esqueci": ""
   },
   "nao_encontrado": {
     "titulo": "",
@@ -156,5 +158,60 @@
     "video-nao-enviado": "",
     "generico": "",
     "sem-conexao": ""
+  },
+  "cadastro": {
+    "titulo": "",
+    "nome": "",
+    "senha": "",
+    "nascimento": "",
+    "responsavel": "",
+    "dica_senha": "",
+    "dica_responsavel": "",
+    "enviar": "",
+    "ja_tenho": "",
+    "enviado": {
+      "titulo": "",
+      "texto": "",
+      "menor": ""
+    }
+  },
+  "recuperar": {
+    "titulo": "",
+    "texto": "",
+    "enviar": "",
+    "voltar": "",
+    "enviado": {
+      "titulo": "",
+      "texto": ""
+    }
+  },
+  "confirmar_email": {
+    "titulo": "",
+    "texto": "",
+    "botao": "",
+    "feito": {
+      "titulo": "",
+      "texto": ""
+    }
+  },
+  "recuperar_senha": {
+    "titulo": "",
+    "nova": "",
+    "confirmacao": "",
+    "enviar": "",
+    "diferentes": "",
+    "feito": {
+      "titulo": "",
+      "texto": ""
+    }
+  },
+  "cancelar_exclusao": {
+    "titulo": "",
+    "texto": "",
+    "botao": "",
+    "feito": {
+      "titulo": "",
+      "texto": ""
+    }
   }
 }

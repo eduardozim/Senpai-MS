@@ -2,13 +2,15 @@
 
 O sistema SenpAI: as telas do produto, com um build só para todos os ambientes. Base e tela de acesso criadas na F07-03 (#138), decisões AA1 a AA12 em [docs/F07-frontend.md](../../docs/F07-frontend.md).
 
-## O que tem (F07-03a)
+## O que tem (F07-03)
 
 - **Configuração por ambiente:** `public/config.json`, com `{"ambiente": "dev" | "test" | "homologacao" | "prod", "site": "https://..."}`, trocado na publicação de cada ambiente. Sem o arquivo ou com ele inválido, o sistema mostra um aviso e não abre.
 - **Faixa:** fora de produção, uma faixa fixa mostra o nome do ambiente em todas as telas. O HTML tem `noindex, nofollow` em todos os ambientes e `Referrer-Policy: no-referrer`.
 - **Cliente da API:** `src/api/esquema.d.ts` é gerado do `apps/backend/openapi.json` por `npm run api:gerar`, e o CI falha se ele divergir. As chamadas usam o `openapi-fetch`, e os dados do servidor ficam no React Query. Os erros são traduzidos pelo `codigo` (`erros.<codigo>` no dicionário).
 - **Telas:**
   - `/entrar`: login e MFA, com QR code gerado no navegador e códigos de recuperação;
+  - `/cadastro` e `/recuperar`: criar conta e pedir o link de nova senha;
+  - `/confirmar-email`, `/recuperar-senha` e `/cancelar-exclusao`: as telas dos links dos e-mails. O token sai da barra de endereços na hora, e a ação só acontece com o clique;
   - `/`: Início, com o perfil e os vínculos;
   - página para endereço inexistente;
   - rota protegida sem sessão: leva a `/entrar?volta=…`.
