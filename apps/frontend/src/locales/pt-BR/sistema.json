@@ -69,7 +69,9 @@
       "titulo": "Verificação em duas etapas",
       "texto": "Digite o código do aplicativo autenticador ou um dos códigos de recuperação.",
       "enviar": "Verificar"
-    }
+    },
+    "criar_conta": "Criar conta",
+    "esqueci": "Esqueci a senha"
   },
   "nao_encontrado": {
     "titulo": "Página não encontrada",
@@ -156,5 +158,60 @@
     "video-nao-enviado": "O arquivo do vídeo ainda não foi enviado.",
     "generico": "Não foi possível concluir. Tente de novo.",
     "sem-conexao": "Sem conexão com o servidor. Confira a internet e tente de novo."
+  },
+  "cadastro": {
+    "titulo": "Criar conta",
+    "nome": "Nome",
+    "senha": "Senha",
+    "nascimento": "Data de nascimento",
+    "responsavel": "E-mail do responsável (para menores de idade)",
+    "dica_senha": "De 12 a 128 caracteres, diferente do e-mail. Senhas conhecidas de vazamentos são recusadas.",
+    "dica_responsavel": "Obrigatório para menores de idade: o responsável recebe um pedido de confirmação. Para adultos, deixe em branco.",
+    "enviar": "Criar conta",
+    "ja_tenho": "Já tenho conta",
+    "enviado": {
+      "titulo": "Confira seu e-mail",
+      "texto": "Se o endereço puder ser cadastrado, enviamos um link de confirmação. Ele vale 24 horas.",
+      "menor": "A conta também depende da confirmação do responsável, que recebe um e-mail próprio."
+    }
+  },
+  "recuperar": {
+    "titulo": "Esqueci a senha",
+    "texto": "Informe o e-mail da conta. Enviaremos um link para definir uma nova senha.",
+    "enviar": "Enviar o link",
+    "voltar": "Voltar para entrar",
+    "enviado": {
+      "titulo": "Confira seu e-mail",
+      "texto": "Se houver conta com este e-mail, enviamos o link. Ele vale 30 minutos."
+    }
+  },
+  "confirmar_email": {
+    "titulo": "Confirmar e-mail",
+    "texto": "Confirme o e-mail para concluir o cadastro.",
+    "botao": "Confirmar e-mail",
+    "feito": {
+      "titulo": "E-mail confirmado",
+      "texto": "Agora você pode entrar no sistema."
+    }
+  },
+  "recuperar_senha": {
+    "titulo": "Nova senha",
+    "nova": "Nova senha",
+    "confirmacao": "Repita a nova senha",
+    "enviar": "Definir a nova senha",
+    "diferentes": "As duas senhas não são iguais.",
+    "feito": {
+      "titulo": "Senha redefinida",
+      "texto": "Todas as sessões da conta foram encerradas. Entre com a nova senha."
+    }
+  },
+  "cancelar_exclusao": {
+    "titulo": "Cancelar a exclusão da conta",
+    "texto": "A exclusão da conta está agendada. Cancele para mantê-la.",
+    "botao": "Cancelar a exclusão",
+    "feito": {
+      "titulo": "Exclusão cancelada",
+      "texto": "A conta voltou à situação anterior. Você pode entrar de novo."
+    }
   }
 }

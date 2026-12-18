@@ -10,9 +10,12 @@ import { Faixa } from "./componentes/faixa";
 import { RotaProtegida } from "./componentes/rota-protegida";
 import type { Config } from "./config";
 import { enderecoEntrar } from "./navegacao";
+import { Cadastro } from "./paginas/cadastro";
 import { Entrar } from "./paginas/entrar";
 import { Inicio } from "./paginas/inicio";
+import { CancelarExclusao, ConfirmarEmail, RecuperarSenha } from "./paginas/links";
 import { NaoEncontrado } from "./paginas/nao-encontrado";
+import { Recuperar } from "./paginas/recuperar";
 
 function Raiz() {
   return (
@@ -28,6 +31,12 @@ export const ROTAS: RouteObject[] = [
     element: <Raiz />,
     children: [
       { path: "/entrar", element: <Entrar /> },
+      { path: "/cadastro", element: <Cadastro /> },
+      { path: "/recuperar", element: <Recuperar /> },
+      // Links dos e-mails da API (SENPAI_APP_URL + caminho + ?token=).
+      { path: "/confirmar-email", element: <ConfirmarEmail /> },
+      { path: "/recuperar-senha", element: <RecuperarSenha /> },
+      { path: "/cancelar-exclusao", element: <CancelarExclusao /> },
       { path: "/", element: <RotaProtegida />, children: [{ index: true, element: <Inicio /> }] },
       { path: "*", element: <NaoEncontrado /> },
     ],

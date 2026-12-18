@@ -39,6 +39,12 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Adicionado
 
+- **Cadastro, recuperação e links dos e-mails (F07-03b, #138; decisões AA1 e AA9):**
+  - `/cadastro`, com o e-mail do responsável opcional e a recusa de menor sem ele mostrada pelo `codigo`;
+  - `/recuperar`, com a mesma resposta com ou sem conta;
+  - `/confirmar-email`, `/recuperar-senha` e `/cancelar-exclusao`: o token sai da barra de endereços na hora, e a ação só acontece com o clique;
+  - links "Criar conta" e "Esqueci a senha" em `/entrar`;
+  - E2E local do cadastro e da recuperação pelos links dos `.eml`.
 - **Base do sistema e tela de acesso (F07-03a, #138; decisões AA1 a AA12):**
   - `apps/frontend` nos workspaces, com o Vite encaminhando `/api` para a API;
   - cliente tipado gerado do `openapi.json`, conferido no CI, com o gerador em `tools/openapi-ts/` (TypeScript 5 só ali);

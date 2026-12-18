@@ -99,7 +99,7 @@ Um link que só aparece numa subpágina reduz quem encontra o ambiente, mas não
 | --- | --- | --- |
 | F07-01 | Este plano: decisões Y1 a Y12, navegação, mapa de telas e testes | incorporada (#134, PR #135) |
 | F07-02 | `packages/ui` (design system, tema e i18n com os dicionários de EN e JA), `apps/site` (homepage e `/ambientes`) e CI do frontend | incorporada (#136, PR #137) |
-| F07-03 | Base do sistema (configuração por ambiente, faixa, menu, cliente tipado da API) e tela de acesso, em duas partes (AA1) | F07-03a em revisão (#138); F07-03b proposta |
+| F07-03 | Base do sistema (configuração por ambiente, faixa, menu, cliente tipado da API) e tela de acesso, em duas partes (AA1) | F07-03a incorporada (#138, PR #139); F07-03b em revisão |
 | F07-04 | Conta, dojo e ensino | proposta |
 | F07-05 | Fluxo de análise com pose no navegador | proposta |
 | F07-06 | Player, resultado, revisão, grid, keypoints por URL e correção de Aka e Shiro; decisão do placar (V10) | proposta |
@@ -186,6 +186,27 @@ Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o paco
 - **Declaração do `qrcode`:** a declaração de tipos é local (`src/tipos/qrcode.d.ts`); o `@types/qrcode` não entrou.
 - **Navegadores do Playwright:** cerca de 1 GB no D: (Chromium, *headless shell* e ffmpeg), mais do que o estimado na proposta.
 - **Origens da API:** vão no comando que sobe o Compose, sem mudar o `.env`.
+
+**Feito na F07-03b (observado em 2026-12-18):**
+
+- **Telas novas:**
+  - `/cadastro`: nome, e-mail, senha, data de nascimento e, opcional, o e-mail do responsável. O campo do responsável fica sempre visível, porque a idade mínima é configurada no servidor (`idade_minima`); um menor sem ele recebe 403 `menor-requer-responsavel`, mostrado na tela;
+  - `/recuperar`: pede o link e mostra a mesma mensagem com ou sem conta;
+  - `/confirmar-email`, `/recuperar-senha` e `/cancelar-exclusao`: as telas dos links dos e-mails (AA9). O token sai da barra de endereços na hora, e nada é enviado antes do clique. Sem token, a tela avisa que o link é inválido e não mostra a ação. A nova senha é digitada duas vezes e conferida no navegador.
+- **Tela de acesso:** ganhou os links "Criar conta" e "Esqueci a senha". As telas públicas usam o mesmo cabeçalho e rodapé (`TelaPublica`).
+- **Termos:** o cadastro não chama `GET /termos`. Os consentimentos são por dojo e entram com o convite, na F07-04.
+- **`apps/frontend`:** 82 testes; cobertura de 99,23% das linhas e 96,47% dos ramos. Os testes novos passam por cadastro de adulto e de menor, três recusas do servidor, recuperação, os três links com e sem token, link usado, exclusão já em execução, senhas diferentes e senha fraca.
+- **E2E (Chromium, contra o Compose local):** 7 testes passaram, os 5 da F07-03a e 2 novos:
+  - cadastro pela tela, confirmação pelo link do `.eml` (o token sai da barra) e link usado recusado;
+  - recuperação pela tela, nova senha pelo link do `.eml`, senha antiga recusada e a nova aceita.
+
+  Na primeira execução, o teste da homepage passou do limite de 30 s esperando o link "Entrar" do site; na seguinte, sem mudança nesse teste, passou. Os logs da API não têm o e-mail das contas de teste nem tokens.
+- **Build:** `npm run build` e `scripts/conferir-dist.mjs` passaram. O JavaScript tem 526 KB (166 KB com gzip).
+
+**Pendências da F07-03b:**
+
+- **Cancelar a exclusão no E2E:** a tela tem teste de componente, mas não E2E. Pedir a exclusão exige sessão com MFA e bloqueia a conta por 7 dias; fica para a F07-07, com a tela de exclusão.
+- **Teste da homepage no E2E:** se o tempo limite voltar a estourar na primeira execução, aquecer o site antes dos testes.
 
 ## Testes (Y10)
 

@@ -650,5 +650,5 @@ O sistema fica em `apps/frontend` (seção 15 para os comandos de qualidade e bu
     npm run e2e
     ```
   - **`SENPAI_E2E_EMAILS`:** se a `SENPAI_EMAIL_DIR` do `.env` está em `/mnt/d/...`, use o caminho do Windows (`D:/...`). Se está dentro do Ubuntu, use `\\wsl.localhost\Ubuntu-24.04\...`.
-  - O Playwright sobe o sistema (5173) e o site (5175), se ainda não estiverem no ar. O preparo (`e2e/preparo.mjs`) cria a cada execução uma conta `demo-f07-e2e-*@example.invalid` e confirma o e-mail pelo `.eml`. As contas ficam no banco local (decisão Y11), e o limite é de 10 cadastros por IP a cada 15 minutos.
+  - O Playwright sobe o sistema (5173) e o site (5175), se ainda não estiverem no ar. O preparo (`e2e/preparo.mjs`) cria a cada execução uma conta `demo-f07-e2e-*@example.invalid` e confirma o e-mail pelo `.eml`; o `e2e/publicas.spec.ts` cria outra pela tela de cadastro e pede uma recuperação de senha. As contas ficam no banco local (decisão Y11). Cada execução faz três pedidos do limite de 10 cadastros ou recuperações por IP a cada 15 minutos.
   - Relatório em `apps/frontend/playwright-report/` e rastros das falhas em `test-results/`, fora do Git.
