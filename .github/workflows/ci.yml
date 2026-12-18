@@ -121,9 +121,10 @@ jobs:
       - name: Build da POC
         run: npm run poc:build
 
-  # F07-02 (#136; decisão Z8): workspaces da raiz (packages/ui e apps/site). Não é obrigatório na main sem autorização.
+  # F07-02 (#136; decisão Z8) e F07-03 (#138): workspaces da raiz (packages/ui, apps/site e apps/frontend).
+  # Não é obrigatório na main sem autorização.
   frontend:
-    name: frontend (ui e site)
+    name: frontend (ui, site e sistema)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     steps:
@@ -139,6 +140,17 @@ jobs:
 
       - name: Dependências (package-lock.json da raiz)
         run: npm ci --ignore-scripts
+
+      # O gerador dos tipos fica fora dos workspaces: o openapi-typescript só aceita o TypeScript 5 (F07-03).
+      - name: Gerador dos tipos da API (tools/openapi-ts)
+        working-directory: tools/openapi-ts
+        run: npm ci --ignore-scripts
+
+      # Os tipos do cliente precisam bater com o contrato (decisão AA3).
+      - name: Tipos da API iguais ao openapi.json
+        run: |
+          npm run api:gerar -w apps/frontend
+          git diff --exit-code -- apps/frontend/src/api/esquema.d.ts
 
       # tsc, ESLint, Prettier e Vitest com cobertura mínima de 80% em cada pacote.
       - name: Verificação
@@ -227,4 +239,8 @@ jobs:
         run: npm audit
 
       - name: npm audit (workspaces da raiz)
+        run: npm audit
+
+      - name: npm audit (gerador dos tipos da API)
+        working-directory: tools/openapi-ts
         run: npm audit

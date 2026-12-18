@@ -1,0 +1,160 @@
+{
+  "titulo": "SenpAI",
+  "carregando": "Carregando",
+  "ambientes": {
+    "dev": "Desenvolvimento",
+    "test": "Teste",
+    "homologacao": "Homologação",
+    "prod": "Produção"
+  },
+  "faixa": {
+    "texto": "Ambiente de {{ambiente}}. Este não é o sistema de produção."
+  },
+  "config": {
+    "titulo": "Configuração indisponível",
+    "texto": "O sistema não encontrou a configuração deste ambiente. Avise o administrador."
+  },
+  "estado": {
+    "erro": "Não foi possível carregar esta tela.",
+    "tentar": "Tentar de novo"
+  },
+  "menu": {
+    "rotulo": "Menu principal",
+    "recolher": "Recolher o menu",
+    "expandir": "Expandir o menu",
+    "inicio": "Início"
+  },
+  "cabecalho": {
+    "sair": "Sair",
+    "marca": "SenpAI, início"
+  },
+  "papeis": {
+    "gestor": "Gestor",
+    "professor": "Professor",
+    "kendoca": "Kendoca"
+  },
+  "inicio": {
+    "titulo": "Início",
+    "ola": "Olá, {{nome}}",
+    "vinculos": {
+      "titulo": "Seus dojos",
+      "vazio": "Você ainda não tem vínculo com um dojo.",
+      "item": "{{papel}} desde {{data}}"
+    }
+  },
+  "entrar": {
+    "titulo": "Entrar",
+    "email": "E-mail",
+    "senha": "Senha",
+    "enviar": "Entrar",
+    "voltar_site": "Voltar ao site",
+    "reiniciar": "Começar de novo",
+    "codigo": "Código",
+    "configurar": {
+      "titulo": "Configure a verificação em duas etapas",
+      "texto": "Leia o QR code com um aplicativo autenticador ou digite nele o código em texto. Depois informe o código de 6 dígitos que o aplicativo mostrar.",
+      "qr": "QR code para o aplicativo autenticador",
+      "segredo": "Código para digitar no aplicativo",
+      "ativar": "Ativar"
+    },
+    "codigos": {
+      "titulo": "Códigos de recuperação",
+      "texto": "Guarde estes códigos num lugar seguro. Cada um vale uma vez, se você perder o acesso ao aplicativo autenticador. Eles não serão mostrados de novo.",
+      "copiar": "Copiar os códigos",
+      "copiados": "Códigos copiados.",
+      "guardei": "Guardei os códigos num lugar seguro",
+      "continuar": "Continuar"
+    },
+    "verificar": {
+      "titulo": "Verificação em duas etapas",
+      "texto": "Digite o código do aplicativo autenticador ou um dos códigos de recuperação.",
+      "enviar": "Verificar"
+    }
+  },
+  "nao_encontrado": {
+    "titulo": "Página não encontrada",
+    "texto": "O endereço não existe no sistema.",
+    "voltar": "Ir para o início"
+  },
+  "erros": {
+    "aguardando-responsavel": "A conta espera a confirmação do responsável.",
+    "armazenamento-indisponivel": "O servidor não conseguiu atender agora. Tente de novo em instantes.",
+    "armazenamento-nao-configurado": "O servidor não conseguiu atender agora. Tente de novo em instantes.",
+    "atividade-cancelada": "A atividade já foi cancelada.",
+    "banco-indisponivel": "O servidor não conseguiu atender agora. Tente de novo em instantes.",
+    "banco-nao-configurado": "O servidor não conseguiu atender agora. Tente de novo em instantes.",
+    "banco-usuario-dono": "O servidor não conseguiu atender agora. Tente de novo em instantes.",
+    "chave-idempotencia-ausente": "Não foi possível concluir o pedido.",
+    "codigo-mfa-invalido": "Código incorreto. Confira o aplicativo e tente de novo.",
+    "compartilhamento-conflito": "Outro pedido concedeu à mesma pessoa ao mesmo tempo; tente de novo.",
+    "compartilhamento-encerrado": "O compartilhamento já foi revogado.",
+    "consentimento-ausente": "Falta o consentimento de serviço vigente neste dojo.",
+    "consentimento-conflito": "Outro pedido concedeu a mesma finalidade ao mesmo tempo; tente de novo.",
+    "consentimento-do-responsavel": "Consentimentos do menor só pelo responsável.",
+    "consentimento-encerrado": "O consentimento já foi revogado.",
+    "conta-suspensa": "Esta conta está suspensa.",
+    "convite-encerrado": "Convite já aceito, revogado ou expirado.",
+    "convite-invalido": "Convite inválido, usado ou expirado.",
+    "convite-outro-email": "O convite é para outro e-mail.",
+    "credenciais-invalidas": "E-mail ou senha incorretos.",
+    "data-nascimento-invalida": "Data de nascimento inválida.",
+    "destinatario-invalido": "A pessoa não é professor nem gestor ativo deste dojo.",
+    "email-invalido": "E-mail inválido.",
+    "email-nao-confirmado": "Confirme seu e-mail pelo link que enviamos antes de entrar.",
+    "entrada-invalida": "Confira os dados informados.",
+    "erro-http": "Não foi possível concluir o pedido.",
+    "erro-interno": "O servidor não conseguiu atender agora. Tente de novo em instantes.",
+    "esquema-desatualizado": "O servidor não conseguiu atender agora. Tente de novo em instantes.",
+    "evento-sem-avaliacao": "O golpe não tem avaliação para revisar.",
+    "exclusao-em-andamento": "A conta já tem exclusão agendada.",
+    "exclusao-em-execucao": "A exclusão já começou ou terminou e não pode mais ser cancelada.",
+    "exclusao-pendente": "A conta tem exclusão agendada; use o link do e-mail para cancelar.",
+    "exportacao-em-andamento": "Já há uma exportação em andamento.",
+    "exportacao-indisponivel": "A exportação não está pronta ou já expirou.",
+    "fila-cheia": "Muitas tarefas abertas; aguarde uma terminar.",
+    "idempotencia-conflito": "Este pedido já foi feito com outros dados.",
+    "identidade-nao-configurada": "O servidor não conseguiu atender agora. Tente de novo em instantes.",
+    "intervalo-invalido": "Intervalo de bytes fora do arquivo.",
+    "ja-vinculado": "A pessoa já tem esse papel no dojo.",
+    "kendoca-ja-vinculado": "O kendoca já tem um dojo ativo.",
+    "ligacao-invalida": "A sessão ou análise indicada não é do aluno, ou foram indicadas as duas.",
+    "limite-convites": "Limite de convites atingido.",
+    "menor-requer-responsavel": "Cadastro de menor exige o e-mail do responsável.",
+    "meta-encerrada": "A meta já foi concluída ou cancelada.",
+    "metodo-nao-permitido": "Não foi possível concluir o pedido.",
+    "mfa-ja-ativo": "A verificação em duas etapas já está ativa. Entre de novo.",
+    "mfa-nao-configurado": "A verificação em duas etapas ainda não foi configurada. Entre de novo.",
+    "muitas-tentativas": "Muitas tentativas. Aguarde um pouco e tente de novo.",
+    "nao-autenticado": "Entre para continuar.",
+    "nao-encontrado": "Recurso não encontrado.",
+    "objeto-divergente": "Arquivo diferente do declarado.",
+    "objeto-grande": "Arquivo maior que o permitido.",
+    "origem-recusada": "O pedido veio de um endereço não autorizado. Recarregue a página.",
+    "parametros-invalidos": "Parâmetros que não valem para o tipo da sessão.",
+    "perfil-nao-encontrado": "Perfil de regras sem versão aprovada.",
+    "pose-invalida": "Os pontos da pose estão fora do formato esperado.",
+    "pose-modelo-nao-aprovado": "Os pontos da pose vieram de um modelo não aprovado.",
+    "pose-nao-configurada": "O servidor não conseguiu atender agora. Tente de novo em instantes.",
+    "reautenticacao-invalida": "Senha ou código de verificação incorretos.",
+    "responsavel-invalido": "O e-mail do responsável precisa ser outro.",
+    "responsavel-menor": "O responsável precisa ser maior de idade.",
+    "responsavel-outro-email": "O pedido de responsável é para outro e-mail.",
+    "revisao-invalida": "Só a decisão \"discorda\" leva veredito, e ela o exige.",
+    "sem-permissao": "Sem permissão para esta ação.",
+    "senha-fraca": "Senha fora da política.",
+    "servidor-ocupado": "O servidor está ocupado. Tente de novo em alguns segundos.",
+    "sessao-expirada": "Sua sessão expirou. Entre de novo.",
+    "sessao-nao-encontrada": "Sessão não encontrada.",
+    "situacao-incompativel": "A situação da conta não permite a operação.",
+    "tarefa-encerrada": "A tarefa já terminou.",
+    "termo-desatualizado": "A versão do termo não é a vigente.",
+    "tipo-midia-invalido": "Tipo de arquivo não aceito.",
+    "token-invalido": "Link inválido, usado ou expirado.",
+    "ultimo-gestor": "O dojo precisa de ao menos um gestor.",
+    "url-invalida": "URL temporária inválida ou vencida.",
+    "video-indisponivel": "O vídeo não está na situação exigida.",
+    "video-nao-enviado": "O arquivo do vídeo ainda não foi enviado.",
+    "generico": "Não foi possível concluir. Tente de novo.",
+    "sem-conexao": "Sem conexão com o servidor. Confira a internet e tente de novo."
+  }
+}

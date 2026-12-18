@@ -39,6 +39,14 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Adicionado
 
+- **Base do sistema e tela de acesso (F07-03a, #138; decisões AA1 a AA12):**
+  - `apps/frontend` nos workspaces, com o Vite encaminhando `/api` para a API;
+  - cliente tipado gerado do `openapi.json`, conferido no CI, com o gerador em `tools/openapi-ts/` (TypeScript 5 só ali);
+  - `config.json` por ambiente, faixa fora de produção e `noindex` fixo;
+  - estrutura com menu retrátil e Início com o perfil;
+  - `/entrar` com login, configuração do MFA por QR code, códigos de recuperação e verificação;
+  - erros traduzidos pelo `codigo` da API;
+  - E2E local com Playwright, que conferiu o cookie `Secure` em `http://localhost` (S5).
 - **Design system e site institucional (F07-02, #136; decisões Z1 a Z8):**
   - npm workspaces na raiz, com `packages/ui` e `apps/site`;
   - `packages/ui`: tema claro, escuro ou do sistema, paleta sumi, washi, aka e ai com contraste AA conferido, fontes Inter e Noto Sans JP sem CDN, componentes `Botao`, `SeletorTema`, `SeletorIdioma` e `Marca`, e i18n com PT-BR e os dicionários de EN e JA preparados, em branco;

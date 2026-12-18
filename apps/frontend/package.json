@@ -1,0 +1,34 @@
+{
+  "name": "@senpai/frontend",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Sistema SenpAI: telas do produto, um build para todos os ambientes (F07-03, #138; decisões AA2 a AA12).",
+  "license": "UNLICENSED",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build && node scripts/conferir-dist.mjs",
+    "preview": "vite preview",
+    "api:gerar": "node ../../tools/openapi-ts/node_modules/openapi-typescript/bin/cli.js ../backend/openapi.json -o src/api/esquema.d.ts",
+    "typecheck": "tsc --noEmit",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "test": "vitest run --coverage",
+    "e2e": "playwright test",
+    "check": "npm run typecheck && npm run lint && npm run format:check && npm run test"
+  },
+  "dependencies": {
+    "@senpai/ui": "0.1.0",
+    "@tailwindcss/vite": "4.3.5",
+    "@tanstack/react-query": "5.108.8",
+    "lucide-react": "1.93.0",
+    "openapi-fetch": "0.17.0",
+    "qrcode": "1.5.4",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "react-i18next": "18.0.3",
+    "react-router": "8.5.5",
+    "tailwindcss": "4.3.5"
+  }
+}

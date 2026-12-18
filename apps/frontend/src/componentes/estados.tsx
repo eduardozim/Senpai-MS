@@ -1,0 +1,27 @@
+import { Botao } from "@senpai/ui";
+import { useTranslation } from "react-i18next";
+
+import { mensagemErro } from "../erros";
+
+export function Carregando() {
+  const { t } = useTranslation();
+  return (
+    <p role="status" aria-busy="true" className="p-6 text-texto-suave">
+      {t("carregando")}
+    </p>
+  );
+}
+
+/** Falha ao carregar uma tela, com a mensagem do código e o botão de tentar de novo. */
+export function FalhaAoCarregar({ erro, tentar }: { erro: unknown; tentar: () => void }) {
+  const { t } = useTranslation();
+  return (
+    <div role="alert" className="flex flex-col items-start gap-3 p-6">
+      <p className="font-bold">{t("estado.erro")}</p>
+      <p className="text-texto-suave">{mensagemErro(t, erro)}</p>
+      <Botao type="button" variante="contorno" onClick={tentar}>
+        {t("estado.tentar")}
+      </Botao>
+    </div>
+  );
+}

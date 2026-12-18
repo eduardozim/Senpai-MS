@@ -1,0 +1,15 @@
+{
+  "name": "senpai-openapi-ts",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Gerador dos tipos do cliente da API (F07-03, #138; AA3). Fica fora dos workspaces porque o openapi-typescript 7.13.0 só aceita o TypeScript 5, e o projeto usa o 6 (decisão do responsável, 2026-12-17).",
+  "license": "UNLICENSED",
+  "type": "module",
+  "engines": {
+    "node": ">=26.15.0"
+  },
+  "devDependencies": {
+    "openapi-typescript": "7.13.0",
+    "typescript": "5.9.3"
+  }
+}

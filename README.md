@@ -18,14 +18,16 @@ O plano está em 13 fases, cada uma com aprovação explícita.
 | `apps/backend/` | FastAPI + PostgreSQL | 06 |
 | `services/ai-engine/` | YOLO26 Pose (CUDA), biomecânica, rastreamento, golpes, Sonkyō, multimodal e análise de luta | 03–04 |
 | `services/video-engine/` | Leitura de vídeo local, cancelamento e envelope de features | 03 |
-| `apps/frontend/` | React + TypeScript | 07 |
+| `apps/frontend/` | Sistema: React + TypeScript, um build para todos os ambientes | 07 |
+| `apps/site/` | Site institucional: homepage e subpágina de ambientes | 07 |
+| `packages/ui/` | Design system: tema, paleta, fontes, componentes e i18n | 07 |
 | `infrastructure/` | Docker Compose, Kubernetes, Terraform | 02+ |
 | `models/` | Manifestos de modelos. Os pesos ficam fora do Git. | 01 |
 | `docs/` | Baseline, decisões e documentação | — |
 
 ## Rodar o legado
 
-```
+```bash
 cd legacy/streamlit
 ../../.venv-baseline/Scripts/python.exe -m streamlit run app.py
 # testes: use tools/legacy/run_legacy_tests.py (ver docs/SETUP.md)
@@ -38,6 +40,7 @@ cd legacy/streamlit
 ## Licença
 
 Decisão de 2026-12-08: licença proprietária, repositório privado e acordo de contribuição (#5).
+
 - A redação da licença está pendente.
 - O caminho para o Ultralytics (AGPL-3.0) está pendente.
 - Até a nova licença, vale o `LICENSE.txt` atual (GPLv3).

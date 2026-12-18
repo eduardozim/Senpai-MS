@@ -2,7 +2,7 @@
   "name": "senpai",
   "version": "0.0.0",
   "private": true,
-  "description": "Workspaces do frontend do SenpAI (F07-02, #136; decisão Z1). O packages/browser-engine tem lockfile próprio.",
+  "description": "Workspaces do frontend do SenpAI (F07-02, #136, decisão Z1; F07-03, #138). O packages/browser-engine tem lockfile próprio.",
   "license": "UNLICENSED",
   "type": "module",
   "engines": {
@@ -10,7 +10,8 @@
   },
   "workspaces": [
     "packages/ui",
-    "apps/site"
+    "apps/site",
+    "apps/frontend"
   ],
   "scripts": {
     "check": "npm run check --workspaces",
@@ -18,6 +19,7 @@
   },
   "devDependencies": {
     "@eslint/js": "10.0.1",
+    "@playwright/test": "1.66.0",
     "@testing-library/dom": "10.4.2",
     "@testing-library/jest-dom": "8.0.0",
     "@testing-library/react": "16.3.3",
