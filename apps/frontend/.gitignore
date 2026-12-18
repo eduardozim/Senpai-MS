@@ -1,0 +1,4 @@
+# Saídas do Playwright (F07-03): relatórios, rastros e o estado do preparo (credenciais da conta de teste).
+playwright-report/
+test-results/
+e2e/.estado/

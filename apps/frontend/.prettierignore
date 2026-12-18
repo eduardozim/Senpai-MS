@@ -1,0 +1,7 @@
+coverage/
+dist/
+node_modules/
+playwright-report/
+test-results/
+# Gerado pelo openapi-typescript (npm run api:gerar); o CI confere que não diverge do openapi.json.
+src/api/esquema.d.ts

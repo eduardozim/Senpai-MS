@@ -200,13 +200,13 @@ O workflow é `.github/workflows/ci.yml`. Roda em cada PR e em cada push no `mai
 - **Banco (F05-02, #88):** o job Python sobe um `postgres:17` fixado pelo mesmo digest do Compose, com senha gerada na hora e mascarada no log. Define `SENPAI_DATABASE_URL` e `SENPAI_REQUIRE_POSTGRES=1`: no CI, os testes `postgres` do backend falham em vez de se pular.
 - **Cobertura:** mínimo de 80% no CI. Os 100% do `pyproject` continuam valendo para a suíte completa no Windows (seção 3).
 - **Motor do navegador (F04-06):** job `browser-engine`, com Node.js 26.15.0: `npm ci --ignore-scripts`, `npm run check` (tsc, ESLint, Prettier e Vitest com mínimo de 80%) e `npm run poc:build`. O teste com o modelo real se pula, porque a referência local fica fora do Git.
-- **Frontend (F07-02, #136):** job `frontend`, com Node.js 26.15.0 na raiz: `npm ci --ignore-scripts`, `npm run check` (os dois pacotes) e `npm run build`. Ainda não é check obrigatório.
+- **Frontend (F07-02, #136; F07-03, #138):** job `frontend`, com Node.js 26.15.0 na raiz: `npm ci --ignore-scripts`, os tipos da API gerados de novo e comparados com os do Git, `npm run check` (os três pacotes) e `npm run build`. Ainda não é check obrigatório.
 - **Ferramentas do modelo (F04-06):** job `ferramentas-modelo`, com o mesmo lockfile: pytest de `tools/model/tests`. Os testes que precisam do PyTorch ou do Ultralytics se pulam; sem limite de cobertura, porque `export_onnx.py` e `compare_onnx.py` precisam do modelo.
 - **Checks obrigatórios no `main`** (desde 2026-12-14, #81): os três jobs acima, pelo nome e pelo app do GitHub Actions (`app_id` 15368). Ao renomear um job no `ci.yml`, ajuste a regra no mesmo PR, ou os PRs ficam esperando um check que não existe mais. Rollback: `PATCH .../protection/required_status_checks` só com os checks desejados; nunca `DELETE` na proteção, que apagaria também o PR obrigatório.
 - **Segurança (F06-08a, #124):** job `seguranca`, com o lockfile próprio `requirements/seguranca-py311-linux.txt`, que fica fora da imagem da API. Roda:
   - `pip-audit` sobre `requirements/ci-py311-linux.txt`, o que vai para a imagem;
   - `bandit -ll` sobre os cinco pacotes, sem as migrações;
-  - `npm audit` no motor do navegador e nos workspaces da raiz (F07-02).
+  - `npm audit` no motor do navegador, nos workspaces da raiz (F07-02) e no gerador dos tipos da API (F07-03).
 
   Qualquer achado faz o job falhar. Ele ainda não é check obrigatório (decisão D4). Os achados e as decisões estão em [F06-seguranca.md](F06-seguranca.md).
 - **O que o CI não roda:** os testes contra o legado e os que precisam do modelo e do PyTorch (`tools/model`). Eles continuam rodando no Windows.
@@ -611,7 +611,7 @@ Recomendações W1 a W8 em [F06-backend-apis.md](F06-backend-apis.md). Mede a AP
 
 ## 15. Design system e site institucional (F07-02)
 
-Requer o Node.js 26.15.0 LTS. Os comandos são rodados na raiz do repositório, que tem os npm workspaces `packages/ui` e `apps/site` e um `package-lock.json` só. O `packages/browser-engine` não faz parte dos workspaces e continua com o lockfile próprio (seção 12).
+Requer o Node.js 26.15.0 LTS. Os comandos são rodados na raiz do repositório, que tem os npm workspaces `packages/ui`, `apps/site` e `apps/frontend` (desde a F07-03) e um `package-lock.json` só. O `packages/browser-engine` não faz parte dos workspaces e continua com o lockfile próprio (seção 12).
 
 ```
 npm ci --ignore-scripts
@@ -624,3 +624,31 @@ npm run build
 - **Site em desenvolvimento:** `npm run dev -w apps/site`, em `http://localhost:5175`. A homepage fica em `/` e a subpágina em `/ambientes/`. A CSP só entra no build; para vê-la, `npm run build` e depois `npm run preview -w apps/site`.
 - **Configuração do site:** `apps/site/public/config.json` (endereço do sistema de produção) e `ambientes.json` (ambientes fora de produção), com os valores de desenvolvimento. Mais detalhes em `apps/site/README.md`.
 - **Disco:** o `node_modules` da raiz fica no D:, junto do repositório.
+
+## 16. Sistema e E2E (F07-03)
+
+O sistema fica em `apps/frontend` (seção 15 para os comandos de qualidade e build).
+
+- **Em desenvolvimento:** `npm run dev -w apps/frontend` abre o sistema em `http://localhost:5173`. O Vite encaminha `/api`, WebSocket incluído, para a API na porta 8080. A API precisa aceitar essa origem, e os links dos e-mails precisam apontar para ela. Sem mudar o `.env`, suba o Compose (no Ubuntu) com:
+  ```bash
+  export SENPAI_API_PORT=8080 SENPAI_API_ORIGENS=http://localhost:5173,http://127.0.0.1:8080 SENPAI_APP_URL=http://localhost:5173
+  docker compose -f infrastructure/docker/compose.yaml --env-file .env --profile core up -d --wait api worker
+  ```
+- **Cookie de sessão:** o cookie é `Secure`, e o Chromium o aceita em `http://localhost` (S5; conferido pelo E2E em 2026-12-18). Use `localhost`, não `127.0.0.1`, no navegador.
+- **Tipos da API:** `npm ci --ignore-scripts` em `tools/openapi-ts` (uma vez) e `npm run api:gerar -w apps/frontend` depois de cada mudança no `openapi.json`.
+- **E2E (Playwright, só local até a F07-08):**
+  - Os navegadores ficam no D:, fora do repositório. Instalação única, em `apps/frontend`, no Git Bash:
+    ```bash
+    export PLAYWRIGHT_BROWSERS_PATH='D:\Projetos\Senpai-MS\playwright-navegadores' NODE_OPTIONS=--use-system-ca
+    npx playwright install chromium
+    ```
+    São cerca de 1 GB, com o Chromium, o *headless shell* e o ffmpeg.
+  - Com a API no ar como acima, em `apps/frontend`:
+    ```bash
+    export PLAYWRIGHT_BROWSERS_PATH='D:\Projetos\Senpai-MS\playwright-navegadores'
+    export SENPAI_E2E_EMAILS='<SENPAI_EMAIL_DIR do .env, visto do Windows>'
+    npm run e2e
+    ```
+  - **`SENPAI_E2E_EMAILS`:** se a `SENPAI_EMAIL_DIR` do `.env` está em `/mnt/d/...`, use o caminho do Windows (`D:/...`). Se está dentro do Ubuntu, use `\\wsl.localhost\Ubuntu-24.04\...`.
+  - O Playwright sobe o sistema (5173) e o site (5175), se ainda não estiverem no ar. O preparo (`e2e/preparo.mjs`) cria a cada execução uma conta `demo-f07-e2e-*@example.invalid` e confirma o e-mail pelo `.eml`. As contas ficam no banco local (decisão Y11), e o limite é de 10 cadastros por IP a cada 15 minutos.
+  - Relatório em `apps/frontend/playwright-report/` e rastros das falhas em `test-results/`, fora do Git.

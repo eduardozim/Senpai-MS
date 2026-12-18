@@ -1,0 +1,160 @@
+{
+  "titulo": "",
+  "carregando": "",
+  "ambientes": {
+    "dev": "",
+    "test": "",
+    "homologacao": "",
+    "prod": ""
+  },
+  "faixa": {
+    "texto": ""
+  },
+  "config": {
+    "titulo": "",
+    "texto": ""
+  },
+  "estado": {
+    "erro": "",
+    "tentar": ""
+  },
+  "menu": {
+    "rotulo": "",
+    "recolher": "",
+    "expandir": "",
+    "inicio": ""
+  },
+  "cabecalho": {
+    "sair": "",
+    "marca": ""
+  },
+  "papeis": {
+    "gestor": "",
+    "professor": "",
+    "kendoca": ""
+  },
+  "inicio": {
+    "titulo": "",
+    "ola": "",
+    "vinculos": {
+      "titulo": "",
+      "vazio": "",
+      "item": ""
+    }
+  },
+  "entrar": {
+    "titulo": "",
+    "email": "",
+    "senha": "",
+    "enviar": "",
+    "voltar_site": "",
+    "reiniciar": "",
+    "codigo": "",
+    "configurar": {
+      "titulo": "",
+      "texto": "",
+      "qr": "",
+      "segredo": "",
+      "ativar": ""
+    },
+    "codigos": {
+      "titulo": "",
+      "texto": "",
+      "copiar": "",
+      "copiados": "",
+      "guardei": "",
+      "continuar": ""
+    },
+    "verificar": {
+      "titulo": "",
+      "texto": "",
+      "enviar": ""
+    }
+  },
+  "nao_encontrado": {
+    "titulo": "",
+    "texto": "",
+    "voltar": ""
+  },
+  "erros": {
+    "aguardando-responsavel": "",
+    "armazenamento-indisponivel": "",
+    "armazenamento-nao-configurado": "",
+    "atividade-cancelada": "",
+    "banco-indisponivel": "",
+    "banco-nao-configurado": "",
+    "banco-usuario-dono": "",
+    "chave-idempotencia-ausente": "",
+    "codigo-mfa-invalido": "",
+    "compartilhamento-conflito": "",
+    "compartilhamento-encerrado": "",
+    "consentimento-ausente": "",
+    "consentimento-conflito": "",
+    "consentimento-do-responsavel": "",
+    "consentimento-encerrado": "",
+    "conta-suspensa": "",
+    "convite-encerrado": "",
+    "convite-invalido": "",
+    "convite-outro-email": "",
+    "credenciais-invalidas": "",
+    "data-nascimento-invalida": "",
+    "destinatario-invalido": "",
+    "email-invalido": "",
+    "email-nao-confirmado": "",
+    "entrada-invalida": "",
+    "erro-http": "",
+    "erro-interno": "",
+    "esquema-desatualizado": "",
+    "evento-sem-avaliacao": "",
+    "exclusao-em-andamento": "",
+    "exclusao-em-execucao": "",
+    "exclusao-pendente": "",
+    "exportacao-em-andamento": "",
+    "exportacao-indisponivel": "",
+    "fila-cheia": "",
+    "idempotencia-conflito": "",
+    "identidade-nao-configurada": "",
+    "intervalo-invalido": "",
+    "ja-vinculado": "",
+    "kendoca-ja-vinculado": "",
+    "ligacao-invalida": "",
+    "limite-convites": "",
+    "menor-requer-responsavel": "",
+    "meta-encerrada": "",
+    "metodo-nao-permitido": "",
+    "mfa-ja-ativo": "",
+    "mfa-nao-configurado": "",
+    "muitas-tentativas": "",
+    "nao-autenticado": "",
+    "nao-encontrado": "",
+    "objeto-divergente": "",
+    "objeto-grande": "",
+    "origem-recusada": "",
+    "parametros-invalidos": "",
+    "perfil-nao-encontrado": "",
+    "pose-invalida": "",
+    "pose-modelo-nao-aprovado": "",
+    "pose-nao-configurada": "",
+    "reautenticacao-invalida": "",
+    "responsavel-invalido": "",
+    "responsavel-menor": "",
+    "responsavel-outro-email": "",
+    "revisao-invalida": "",
+    "sem-permissao": "",
+    "senha-fraca": "",
+    "servidor-ocupado": "",
+    "sessao-expirada": "",
+    "sessao-nao-encontrada": "",
+    "situacao-incompativel": "",
+    "tarefa-encerrada": "",
+    "termo-desatualizado": "",
+    "tipo-midia-invalido": "",
+    "token-invalido": "",
+    "ultimo-gestor": "",
+    "url-invalida": "",
+    "video-indisponivel": "",
+    "video-nao-enviado": "",
+    "generico": "",
+    "sem-conexao": ""
+  }
+}

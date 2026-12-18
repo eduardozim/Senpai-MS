@@ -1,6 +1,6 @@
 # Fase 07: frontend e experiência
 
-- **Issue:** #133, com as etapas em issues próprias (F07-01: #134; F07-02: #136)
+- **Issue:** #133, com as etapas em issues próprias (F07-01: #134; F07-02: #136; F07-03: #138)
 - **Requisitos:** PR-01, PR-02 e PR-03
 - **Gate:** AC-03 e AC-10:
   - fluxos completos de Lutas e Treinos no desktop;
@@ -98,8 +98,8 @@ Um link que só aparece numa subpágina reduz quem encontra o ambiente, mas não
 | Etapa | Conteúdo | Situação |
 | --- | --- | --- |
 | F07-01 | Este plano: decisões Y1 a Y12, navegação, mapa de telas e testes | incorporada (#134, PR #135) |
-| F07-02 | `packages/ui` (design system, tema e i18n com os dicionários de EN e JA), `apps/site` (homepage e `/ambientes`) e CI do frontend | em revisão (#136) |
-| F07-03 | Base do sistema (configuração por ambiente, faixa, menu, cliente tipado da API) e tela de acesso | proposta |
+| F07-02 | `packages/ui` (design system, tema e i18n com os dicionários de EN e JA), `apps/site` (homepage e `/ambientes`) e CI do frontend | incorporada (#136, PR #137) |
+| F07-03 | Base do sistema (configuração por ambiente, faixa, menu, cliente tipado da API) e tela de acesso, em duas partes (AA1) | F07-03a em revisão (#138); F07-03b proposta |
 | F07-04 | Conta, dojo e ensino | proposta |
 | F07-05 | Fluxo de análise com pose no navegador | proposta |
 | F07-06 | Player, resultado, revisão, grid, keypoints por URL e correção de Aka e Shiro; decisão do placar (V10) | proposta |
@@ -137,6 +137,56 @@ Recomendações Z1 a Z8 aprovadas pelo responsável em 2026-12-16.
 - **Pasta `plugins/`:** o plugin da CSP ficaria em `build/`, mas o `.gitignore` ignora `build/` em qualquer nível.
 - **Matchers do jest-dom:** com `@testing-library/jest-dom/vitest`, os testes que importam `@senpai/ui` falharam de forma intermitente ("Invalid Chai property"). Com `expect.extend(matchers)` no setup, foram 30 execuções sem falha. A causa é inferida, não confirmada.
 
+## F07-03: base do sistema e tela de acesso (#138)
+
+Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o pacote `qrcode`. O responsável quer deixar aberta a opção de fazer o MFA pelo futuro aplicativo SenpAI Mobile.
+
+| # | Decisão |
+| --- | --- |
+| AA1 | **Duas partes:**<br>• F07-03a: base, `/entrar` com MFA e Playwright;<br>• F07-03b: cadastro, recuperação e as telas dos links `/confirmar-email`, `/recuperar-senha` e `/cancelar-exclusao`.<br>`/convite` e `/responsavel/confirmar` ficam para a F07-04 |
+| AA2 | **`apps/frontend` nos workspaces:** porta 5173; o Vite encaminha `/api`, WebSocket incluído, para a API na 8080 |
+| AA3 | **Cliente tipado:** tipos gerados do `openapi.json` (`openapi-typescript`), chamadas com `openapi-fetch` e dados do servidor no React Query. O CI falha se os tipos divergirem |
+| AA4 | **`config.json`:** com `ambiente` (`dev`, `test`, `homologacao` ou `prod`) e `site`; sem ele, ou com ele inválido, o sistema não abre |
+| AA5 | **Faixa e indexação:** faixa fora de produção; `noindex, nofollow` fixo no HTML em todos os ambientes |
+| AA6 | **Estrutura:** rotas, cabeçalho com idioma, tema e Sair, e menu retrátil só com telas que existem. Início com dados de `GET /me`. Sem sessão, vai para `/entrar?volta=…`, aceitando só destino interno |
+| AA7 | **`/entrar`:** login; no primeiro acesso, QR code (gerado no navegador) e segredo, ativação e códigos de recuperação mostrados uma vez; depois, verificação; link de volta ao site |
+| AA8 | **Erros:** texto por `erros.<codigo>`, com mensagem genérica para código desconhecido; teste de que todo código do contrato tem texto; 401 de sessão leva a `/entrar` |
+| AA9 | **Links de e-mail (F07-03b):** token tirado da barra de endereços na hora; `Referrer-Policy: no-referrer` (a meta já entrou na F07-03a) |
+| AA10 | **Testes de componentes:** Vitest e Testing Library, mínimo de 80%; `fetch` injetado no cliente, sem MSW |
+| AA11 | **E2E local:** Playwright contra o Compose; contas `demo-f07-*`; navegadores no D:. CI só na F07-08 |
+| AA12 | **Configuração local e documentação**, com as correções do markdownlint no README |
+
+**Decisão do responsável no caminho (2026-12-17):** o `openapi-typescript` 7.13.0, a versão mais recente, só aceita o TypeScript 5. O TypeScript 5.9.3 fica só no gerador. Como o TypeScript é dependência *peer*, o `overrides` do npm não resolve; o gerador ficou em `tools/openapi-ts/`, com lockfile próprio, fora dos workspaces.
+
+**Feito na F07-03a (observado em 2026-12-18):**
+
+- **`apps/frontend`:** 66 testes; cobertura de 98,96% das linhas e 96,52% dos ramos. Os testes passam por:
+  - configuração válida, ausente e inválida;
+  - cliente e erros, inclusive sem conexão;
+  - destino do `?volta=`;
+  - faixa, rota protegida e sessão que vence no meio do uso;
+  - Início, menu e Sair;
+  - o fluxo de `/entrar`: senha errada, primeiro acesso com QR code, código errado, códigos de recuperação e verificação;
+  - dicionários e códigos do contrato;
+  - CSP e `noindex`.
+- **E2E (Chromium, contra o Compose local):** 5 testes passaram:
+  - a homepage leva a `/entrar`;
+  - rota protegida sem sessão;
+  - senha errada;
+  - primeiro acesso com MFA, com o TOTP calculado no teste e conferido pelos vetores da RFC 6238;
+  - acesso seguinte com verificação.
+
+  O cookie `senpai_sessao` ficou guardado com `Secure`, `HttpOnly`, `SameSite=Strict` e `Path=/api` em `http://localhost` (S5). Os logs da API não têm o e-mail da conta de teste.
+- **Mutação:** sem a proteção que evita redirecionar quando já se está em `/entrar`, o teste correspondente falhou; o arquivo foi restaurado.
+- **Build:** `npm run build` e `scripts/conferir-dist.mjs` passaram. O `npm audit` não achou vulnerabilidades, nem na raiz nem em `tools/openapi-ts`.
+
+**Observações:**
+
+- **Tamanho:** o JavaScript do sistema tem 516 KB (164 KB com gzip), e o Vite avisa do tamanho. Dividir o código por rota fica para quando houver mais telas.
+- **Declaração do `qrcode`:** a declaração de tipos é local (`src/tipos/qrcode.d.ts`); o `@types/qrcode` não entrou.
+- **Navegadores do Playwright:** cerca de 1 GB no D: (Chromium, *headless shell* e ffmpeg), mais do que o estimado na proposta.
+- **Origens da API:** vão no comando que sobe o Compose, sem mudar o `.env`.
+
 ## Testes (Y10)
 
 - **Componentes:** Vitest, Testing Library e jsdom, com cobertura mínima de 80% em `apps/site`, `apps/frontend` e `packages/ui`, separadamente.
@@ -160,6 +210,7 @@ Recomendações Z1 a Z8 aprovadas pelo responsável em 2026-12-16.
 | @testing-library/react, user-event, jest-dom; jsdom | MIT | F07-02 |
 | react-router | MIT | F07-03 |
 | @tanstack/react-query, openapi-fetch, openapi-typescript | MIT | F07-03 |
+| qrcode | MIT | F07-03 (AA7) |
 | recharts | MIT | F07-07 |
 | @playwright/test | Apache-2.0 | F07-03 (Z7) |
 | Imagem nginx, fixada por digest | BSD-2-Clause | F07-08 |
@@ -172,7 +223,7 @@ Recomendações Z1 a Z8 aprovadas pelo responsável em 2026-12-16.
 ## Riscos
 
 - **Pose de vídeo longo sem WebGPU:** no fallback para CPU, o tempo cresce muito. A tela mostra o modo, o motivo e o andamento, e permite cancelar.
-- **Cookie `Secure` em `localhost` (S5):** inferido que funciona; é o primeiro teste da F07-03.
+- **Cookie `Secure` em `localhost` (S5):** conferido no Chromium pelo E2E da F07-03a, em 2026-12-18. Firefox e Safari não foram testados.
 - **Fontes japonesas:** o pacote é grande. Medido no build da F07-02: 248 arquivos woff2 (6,1 MB) e 248 woff (7,4 MB) no `dist`, e 255 regras `@font-face` num CSS de 70,6 KB com gzip, carregado em toda página. O navegador baixa só os trechos com caracteres usados (inferido, não medido num navegador). Carregar a Noto Sans JP só com o idioma japonês pede proposta própria.
 - **Correção de Aka e Shiro:** depende de como o motor identifica os lados; a investigação vem antes da proposta.
 - **Aceite sem vídeo real de Kendo:** depende da #24. O aceite registra o que foi visto só com vídeos sintéticos.
