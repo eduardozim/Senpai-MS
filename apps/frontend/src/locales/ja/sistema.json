@@ -23,7 +23,8 @@
     "recolher": "",
     "expandir": "",
     "inicio": "",
-    "conta": ""
+    "conta": "",
+    "dojo": ""
   },
   "cabecalho": {
     "sair": "",
@@ -341,5 +342,100 @@
     "titulo": "",
     "quando": "",
     "texto": ""
+  },
+  "dojo": {
+    "seletor": "",
+    "escolher": "",
+    "sem_acesso": {
+      "titulo": "",
+      "texto": ""
+    },
+    "abas": {
+      "rotulo": "",
+      "geral": "",
+      "membros": "",
+      "convites": "",
+      "auditoria": ""
+    },
+    "geral": {
+      "titulo": "",
+      "criado": "",
+      "sair": "",
+      "sair_titulo": "",
+      "sair_texto": "",
+      "renomear": "",
+      "nome": "",
+      "salvo": ""
+    },
+    "membros": {
+      "vazio": "",
+      "novo_papel": "",
+      "trocar": "",
+      "trocar_titulo": "",
+      "trocar_texto": "",
+      "encerrar": "",
+      "encerrar_titulo": "",
+      "encerrar_texto": ""
+    },
+    "convites": {
+      "titulo": "",
+      "texto": "",
+      "texto_professor": "",
+      "papel": "",
+      "enviar": "",
+      "enviado": "",
+      "lista": "",
+      "vazio": "",
+      "item": "",
+      "situacoes": {
+        "pendente": "",
+        "aceito": "",
+        "revogado": "",
+        "expirado": ""
+      },
+      "revogar": "",
+      "revogar_titulo": "",
+      "revogar_texto": ""
+    },
+    "auditoria": {
+      "texto": "",
+      "desde": "",
+      "ate": "",
+      "acao": "",
+      "todas": "",
+      "filtrar": "",
+      "vazio": "",
+      "mais": "",
+      "acoes": {
+        "vinculo.criado": "",
+        "vinculo.encerrado": "",
+        "vinculo.papel_alterado": "",
+        "convite.criado": "",
+        "convite.aceito": "",
+        "convite.revogado": "",
+        "convite.limite": "",
+        "dojo.criado": "",
+        "dojo.alterado": "",
+        "consentimento.concedido": "",
+        "consentimento.revogado": "",
+        "compartilhamento.concedido": "",
+        "compartilhamento.revogado": "",
+        "compartilhamento.lido": "",
+        "atividade.criada": "",
+        "atividade.cancelada": "",
+        "meta.criada": "",
+        "meta.alterada": "",
+        "parecer.criado": "",
+        "revisao.criada": "",
+        "acesso.negado": "",
+        "auditoria.consultada": ""
+      }
+    }
+  },
+  "convite": {
+    "titulo": "",
+    "texto": "",
+    "botao": "",
+    "sem_token": ""
   }
 }

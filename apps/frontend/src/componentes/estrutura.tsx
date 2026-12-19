@@ -1,6 +1,6 @@
 import { Botao, Marca, SeletorIdioma, SeletorTema, cn } from "@senpai/ui";
 import { useQueryClient } from "@tanstack/react-query";
-import { House, LogOut, PanelLeftClose, PanelLeftOpen, UserRound } from "lucide-react";
+import { Building2, House, LogOut, PanelLeftClose, PanelLeftOpen, UserRound } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
@@ -8,12 +8,14 @@ import { Link, NavLink, Outlet, useNavigate } from "react-router";
 import { exigir } from "../api/cliente";
 import type { components } from "../api/esquema";
 import { useSistema } from "../api/contexto";
+import { SeletorDojo } from "./seletor-dojo";
 
 export const CHAVE_MENU = "senpai.menu";
 
 /** Itens do menu: só telas que já existem (o critério de aceite proíbe tela decorativa). */
 const ITENS = [
   { para: "/", chave: "menu.inicio", Icone: House, fim: true },
+  { para: "/dojo", chave: "menu.dojo", Icone: Building2, fim: false },
   { para: "/conta", chave: "menu.conta", Icone: UserRound, fim: false },
 ] as const;
 
@@ -45,6 +47,8 @@ export function Estrutura({ perfil }: { perfil: components["schemas"]["Perfil"] 
   const navegar = useNavigate();
   const idMenu = useId();
   const [recolhido, setRecolhido] = useState(lerRecolhido);
+  // "Dojo" só para quem tem vínculo (decisão BB3); o administrador sem vínculo entra pelo endereço.
+  const itens = ITENS.filter((item) => item.para !== "/dojo" || perfil.vinculos.length > 0);
 
   const alternar = () => {
     gravarRecolhido(!recolhido);
@@ -81,6 +85,7 @@ export function Estrutura({ perfil }: { perfil: components["schemas"]["Perfil"] 
           </Link>
         </div>
         <div className="flex flex-wrap items-center gap-2">
+          <SeletorDojo perfil={perfil} />
           <SeletorIdioma />
           <SeletorTema />
           <span className="text-sm text-texto-suave">{perfil.nome}</span>
@@ -97,7 +102,7 @@ export function Estrutura({ perfil }: { perfil: components["schemas"]["Perfil"] 
           className={cn("border-r border-borda bg-superficie p-2", recolhido ? "w-14" : "w-56")}
         >
           <ul className="flex flex-col gap-1">
-            {ITENS.map(({ para, chave, Icone, fim }) => (
+            {itens.map(({ para, chave, Icone, fim }) => (
               <li key={para}>
                 <NavLink
                   to={para}

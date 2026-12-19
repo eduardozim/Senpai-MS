@@ -11,6 +11,7 @@ import { GuardarLink } from "./componentes/guardar-link";
 import { RotaProtegida } from "./componentes/rota-protegida";
 import type { Config } from "./config";
 import { enderecoEntrar } from "./navegacao";
+import { AceitarConvite } from "./paginas/aceitar-convite";
 import { Cadastro } from "./paginas/cadastro";
 import { CompartilhamentosConta } from "./paginas/conta/compartilhamentos";
 import { ConfirmarResponsavel } from "./paginas/conta/confirmar-responsavel";
@@ -23,6 +24,11 @@ import { Entrar } from "./paginas/entrar";
 import { ExclusaoAgendada } from "./paginas/exclusao-agendada";
 import { Inicio } from "./paginas/inicio";
 import { CancelarExclusao, ConfirmarEmail, RecuperarSenha } from "./paginas/links";
+import { AuditoriaDojo } from "./paginas/dojo/auditoria";
+import { ConvitesDojo } from "./paginas/dojo/convites";
+import { GeralDojo } from "./paginas/dojo/geral";
+import { EscolherDojo, LayoutDojo } from "./paginas/dojo/layout";
+import { MembrosDojo } from "./paginas/dojo/membros";
 import { NaoEncontrado } from "./paginas/nao-encontrado";
 import { Recuperar } from "./paginas/recuperar";
 
@@ -48,12 +54,25 @@ export const ROTAS: RouteObject[] = [
       { path: "/cancelar-exclusao", element: <CancelarExclusao /> },
       // Links que exigem sessão (decisão BB9): o token fica na aba, fora do endereço.
       { path: "/responsavel/confirmar", element: <GuardarLink tipo="responsavel" destino="/conta/responsavel" /> },
+      { path: "/convite", element: <GuardarLink tipo="convite" destino="/convite/aceitar" /> },
       { path: "/exclusao-agendada", element: <ExclusaoAgendada /> },
       {
         path: "/",
         element: <RotaProtegida />,
         children: [
           { index: true, element: <Inicio /> },
+          { path: "convite/aceitar", element: <AceitarConvite /> },
+          { path: "dojo", element: <EscolherDojo /> },
+          {
+            path: "dojo/:dojoId",
+            element: <LayoutDojo />,
+            children: [
+              { index: true, element: <GeralDojo /> },
+              { path: "membros", element: <MembrosDojo /> },
+              { path: "convites", element: <ConvitesDojo /> },
+              { path: "auditoria", element: <AuditoriaDojo /> },
+            ],
+          },
           {
             path: "conta",
             element: <LayoutConta />,

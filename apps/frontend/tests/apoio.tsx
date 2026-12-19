@@ -13,6 +13,8 @@ export interface Chamada {
   metodo: string;
   caminho: string;
   corpo: unknown;
+  /** A query string, sem o "?"; ausente quando não há (o `toEqual` ignora o campo indefinido). */
+  consulta?: string | undefined;
 }
 
 type Resposta = { status: number; corpo?: unknown } | "rede";
@@ -36,12 +38,14 @@ export function apiFalsa(rotas: Record<string, Manipulador | Manipulador[]>) {
   const filas = new Map(Object.entries(rotas).map(([rota, m]) => [rota, Array.isArray(m) ? [...m] : [m]]));
   const buscar = async (entrada: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     const pedido = new Request(entrada, init);
-    const caminho = new URL(pedido.url).pathname;
+    const endereco = new URL(pedido.url);
+    const caminho = endereco.pathname;
     const texto = await pedido.text();
-    const chamada = {
+    const chamada: Chamada = {
       metodo: pedido.method,
       caminho,
       corpo: texto === "" ? undefined : (JSON.parse(texto) as unknown),
+      consulta: endereco.search === "" ? undefined : endereco.search.slice(1),
     };
     chamadas.push(chamada);
     const fila = filas.get(`${pedido.method} ${caminho}`);

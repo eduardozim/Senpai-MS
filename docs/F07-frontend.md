@@ -100,7 +100,7 @@ Um link que só aparece numa subpágina reduz quem encontra o ambiente, mas não
 | F07-01 | Este plano: decisões Y1 a Y12, navegação, mapa de telas e testes | incorporada (#134, PR #135) |
 | F07-02 | `packages/ui` (design system, tema e i18n com os dicionários de EN e JA), `apps/site` (homepage e `/ambientes`) e CI do frontend | incorporada (#136, PR #137) |
 | F07-03 | Base do sistema (configuração por ambiente, faixa, menu, cliente tipado da API) e tela de acesso, em duas partes (AA1) | incorporada (#138, PRs #139 e #140) |
-| F07-04 | Conta, dojo e ensino, em três partes (BB1) | F07-04a em revisão (#141); F07-04b e F07-04c propostas |
+| F07-04 | Conta, dojo e ensino, em três partes (BB1) | F07-04a incorporada (#141, PR #142); F07-04b em revisão; F07-04c proposta |
 | F07-05 | Fluxo de análise com pose no navegador | proposta |
 | F07-06 | Player, resultado, revisão, grid, keypoints por URL e correção de Aka e Shiro; decisão do placar (V10) | proposta |
 | F07-07 | Histórico, dashboard, administração e exportação | proposta |
@@ -249,6 +249,27 @@ Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o paco
   Os 2 testes das telas públicas também passaram.
 - **Teste da homepage:** na mesma execução, o teste da homepage estourou o tempo limite de novo, e falhou também na repetição. O log do Vite do site mostrou `Invalid hook call` e `Cannot read properties of null (reading 'useCallback')`, o que indica duas cópias do React na página. Na partida, o Vite do site registra "Re-optimizing dependencies because vite config has changed". Com o servidor do site já aquecido, os 5 testes de `acesso.spec.ts` passaram. A causa provável é a otimização de dependências do site na partida a frio, sem relação com as telas da F07-04a; a correção pede proposta própria.
 - **Build:** `npm run build` e `scripts/conferir-dist.mjs` passaram. O JavaScript tem 558 KB (172 KB com gzip).
+- **Sem dependência nova.**
+
+**Feito na F07-04b (observado em 2026-12-18):**
+
+- **Telas:**
+  - `/dojo`: vai para o último dojo escolhido (só o id fica no navegador) ou para o primeiro; sem vínculo, avisa;
+  - `/dojo/:dojoId`: visão geral, com os próprios vínculos, "Sair do dojo" e, para gestor e administrador, o nome do dojo;
+  - `/dojo/:dojoId/membros`: o professor vê nome e graduação; gestor e administrador trocam o papel e encerram o vínculo, com confirmação;
+  - `/dojo/:dojoId/convites`: o professor só convida kendocas e não vê a lista; gestor e administrador convidam qualquer papel, listam e revogam o pendente;
+  - `/dojo/:dojoId/auditoria`: só metadados, com filtro por período e ação e páginas de 50 pelo cursor da API;
+  - `/convite`: guarda o token na aba e leva a `/convite/aceitar`; aceito como kendoca, vai para os consentimentos (BB5), nos outros papéis, para o dojo.
+- **Navegação:** item "Dojo" no menu e seletor do dojo no cabeçalho, só para quem tem vínculo (BB3). Um dojo sem vínculo mostra "sem acesso" sem chamar a API; o administrador entra pelo endereço.
+- **`apps/frontend`:** 126 testes; cobertura de 97,79% das linhas e 95,34% dos ramos. A API falsa dos testes passou a registrar a query string, para conferir os filtros e o cursor da auditoria.
+- **E2E (Chromium, contra o Compose local):** 4 testes novos passaram (`dojo.spec.ts`):
+  - um administrador demo cria o dojo pela API (a tela de criar dojo é da F07-07) e aceita o convite de gestor pelo link do `.eml`;
+  - o gestor renomeia o dojo e convida um kendoca;
+  - o kendoca abre o link sem sessão, faz o primeiro acesso, aceita e concede o consentimento de serviço; o token não aparece no endereço;
+  - o gestor troca o papel do kendoca, encerra o vínculo e vê os registros na auditoria.
+
+  Sem `SENPAI_E2E_PYTHON` e `SENPAI_DATABASE_URL`, os 4 testes são pulados com o motivo (conferido). Os logs da API não têm os e-mails das contas de teste nem tokens.
+- **Build:** `npm run build` e `scripts/conferir-dist.mjs` passaram. O JavaScript tem 580 KB (177 KB com gzip).
 - **Sem dependência nova.**
 
 ## Testes (Y10)
