@@ -23,6 +23,7 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Alterado
 
+- **Servidor de desenvolvimento do site (#144, em observação):** `optimizeDeps.include` em `apps/site/vite.config.ts`, para o Vite otimizar juntas, na partida, as dependências do site e do `@senpai/ui`. É um reforço contra a falha intermitente do teste E2E da homepage (`Invalid hook call`), que não se reproduziu sob controle; a issue continua aberta. O build não muda.
 - **Usuário de banco da API (F06-04, #110):** o `senpai_api` conecta como `senpai_app`, sujeito ao RLS, e não recebe mais a senha do dono. O `/api/v1/ready` responde 503 `banco-usuario-dono` se a API estiver conectada como dona. Num ambiente já criado: aplique a revisão `57a81cceaa61`, defina `SENPAI_APP_DB_PASSWORD` e rode `python -m senpai_backend banco senha-app` (docs/SETUP.md, seção 14).
 - **Papel `administrador` (F06-04, #110):** sai dos papéis de vínculo de dojo e passa a ser papel da plataforma (`administrador_plataforma`).
 - **Cache das respostas da API (#108):** todas saem com `Cache-Control: no-store`; antes, só as de erro.
