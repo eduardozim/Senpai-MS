@@ -355,7 +355,10 @@
       "geral": "",
       "membros": "",
       "convites": "",
-      "auditoria": ""
+      "auditoria": "",
+      "atividades": "",
+      "metas": "",
+      "pareceres": ""
     },
     "geral": {
       "titulo": "",
@@ -437,5 +440,62 @@
     "texto": "",
     "botao": "",
     "sem_token": ""
+  },
+  "ensino": {
+    "titulo": "",
+    "descricao": "",
+    "aluno": "",
+    "escolher_aluno": "",
+    "sem_alunos": "",
+    "atividades": {
+      "titulo": "",
+      "nova": "",
+      "data": "",
+      "criar": "",
+      "vazio": "",
+      "autor": "",
+      "autor_data": "",
+      "cancelada": "",
+      "cancelar": "",
+      "cancelar_titulo": "",
+      "cancelar_texto": ""
+    },
+    "metas": {
+      "suas": "",
+      "dos_alunos": "",
+      "nova": "",
+      "prazo": "",
+      "criar": "",
+      "vazio": "",
+      "item": "",
+      "prazo_item": "",
+      "situacoes": {
+        "aberta": "",
+        "concluida": "",
+        "cancelada": ""
+      },
+      "concluir": "",
+      "concluir_titulo": "",
+      "cancelar": "",
+      "cancelar_titulo": "",
+      "encerrar_texto": ""
+    },
+    "pareceres": {
+      "seus": "",
+      "dos_alunos": "",
+      "novo": "",
+      "tipo": "",
+      "tipos": {
+        "avaliacao": "",
+        "feedback": ""
+      },
+      "texto": "",
+      "enviar": "",
+      "confirmar_titulo": "",
+      "enviado": "",
+      "aviso": "",
+      "vazio": "",
+      "item": ""
+    }
   }
 }

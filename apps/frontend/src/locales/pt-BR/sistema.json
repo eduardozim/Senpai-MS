@@ -355,7 +355,10 @@
       "geral": "Visão geral",
       "membros": "Membros",
       "convites": "Convites",
-      "auditoria": "Auditoria"
+      "auditoria": "Auditoria",
+      "atividades": "Atividades",
+      "metas": "Metas",
+      "pareceres": "Pareceres"
     },
     "geral": {
       "titulo": "Seus vínculos",
@@ -437,5 +440,62 @@
     "texto": "Aceite para entrar no dojo com o papel do convite. O convite precisa ser para o e-mail desta conta.",
     "botao": "Aceitar o convite",
     "sem_token": "Abra de novo o link do e-mail. Ele vale nesta aba por 30 minutos depois de aberto. Se ainda não tem conta, crie uma com o e-mail do convite e abra o link de novo."
+  },
+  "ensino": {
+    "titulo": "Título",
+    "descricao": "Descrição (opcional)",
+    "aluno": "Aluno",
+    "escolher_aluno": "Escolha um aluno",
+    "sem_alunos": "Nenhum aluno compartilhou dados com você neste dojo. O aluno compartilha na conta dele, em Compartilhamentos.",
+    "atividades": {
+      "titulo": "Atividades do dojo",
+      "nova": "Nova atividade",
+      "data": "Data (opcional)",
+      "criar": "Criar a atividade",
+      "vazio": "Nenhuma atividade ainda.",
+      "autor": "Por {{autor}}, em {{criada}}",
+      "autor_data": "Para {{data}}. Por {{autor}}, em {{criada}}",
+      "cancelada": "Cancelada em {{data}}",
+      "cancelar": "Cancelar",
+      "cancelar_titulo": "Cancelar a atividade “{{titulo}}”?",
+      "cancelar_texto": "A atividade continua na lista, marcada como cancelada. Não é possível reabrir."
+    },
+    "metas": {
+      "suas": "Suas metas",
+      "dos_alunos": "Metas dos alunos",
+      "nova": "Nova meta para o aluno",
+      "prazo": "Prazo (opcional)",
+      "criar": "Criar a meta",
+      "vazio": "Nenhuma meta.",
+      "item": "{{situacao}}. Por {{professor}}, em {{criada}}",
+      "prazo_item": "Prazo: {{data}}",
+      "situacoes": {
+        "aberta": "Aberta",
+        "concluida": "Concluída",
+        "cancelada": "Cancelada"
+      },
+      "concluir": "Concluir",
+      "concluir_titulo": "Concluir a meta “{{titulo}}”?",
+      "cancelar": "Cancelar",
+      "cancelar_titulo": "Cancelar a meta “{{titulo}}”?",
+      "encerrar_texto": "Uma meta encerrada não volta a ficar aberta."
+    },
+    "pareceres": {
+      "seus": "Seus pareceres",
+      "dos_alunos": "Pareceres dos alunos",
+      "novo": "Novo parecer para o aluno",
+      "tipo": "Tipo",
+      "tipos": {
+        "avaliacao": "Avaliação",
+        "feedback": "Feedback"
+      },
+      "texto": "Texto",
+      "enviar": "Enviar o parecer",
+      "confirmar_titulo": "Enviar o parecer ({{tipo}})? Depois de enviado, ele não pode ser alterado nem apagado.",
+      "enviado": "Parecer enviado.",
+      "aviso": "Antes de enviar, você revisa o texto. Um parecer enviado não se altera.",
+      "vazio": "Nenhum parecer.",
+      "item": "{{tipo}} de {{autor}}, em {{data}}"
+    }
   }
 }

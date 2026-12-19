@@ -7,38 +7,11 @@
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import { semAdministrador, tornarAdministrador } from "./administrador.mjs";
-import { emailsAtuais, pastaDosEmails, tokenDoEmail } from "./emails.mjs";
-import { passo, totp } from "./totp";
+import { criarConta, criarDojoComoGestor, novaConta, primeiroAcesso, SISTEMA, sufixo } from "./demo";
+import { pastaDosEmails, tokenDoEmail } from "./emails.mjs";
 
-const SISTEMA = "http://localhost:5173";
-
-function aleatorio(bytes: number): string {
-  return Array.from(crypto.getRandomValues(new Uint8Array(bytes)), (b) => b.toString(16).padStart(2, "0")).join("");
-}
-
-interface Conta {
-  email: string;
-  senha: string;
-  nome: string;
-  segredo: string;
-  passoUsado: number;
-}
-
-const sufixo = `${Date.now().toString(36)}-${aleatorio(3)}`;
-const gestor: Conta = {
-  email: `demo-f07-e2e-adm-${sufixo}@example.invalid`,
-  senha: aleatorio(18),
-  nome: "Demo F07 Gestor",
-  segredo: "",
-  passoUsado: -1,
-};
-const aluno: Conta = {
-  email: `demo-f07-e2e-aluno-${sufixo}@example.invalid`,
-  senha: aleatorio(18),
-  nome: "Demo F07 Aluno",
-  segredo: "",
-  passoUsado: -1,
-};
+const gestor = novaConta("adm", "Demo F07 Gestor");
+const aluno = novaConta("aluno", "Demo F07 Aluno");
 const nomeDojo = `Dojo Demo F07 ${sufixo}`;
 let dojoId = "";
 let paginaGestor: Page;
@@ -47,51 +20,6 @@ let paginaAluno: Page;
 test.describe.configure({ mode: "serial" });
 test.setTimeout(120_000);
 test.skip(semAdministrador() !== null, semAdministrador() ?? "");
-
-async function chamar(caminho: string, corpo: unknown, esperado: number) {
-  const resposta = await fetch(`${SISTEMA}/api/v1${caminho}`, {
-    method: "POST",
-    headers: { "content-type": "application/json", origin: SISTEMA },
-    body: JSON.stringify(corpo),
-  });
-  expect(resposta.status, caminho).toBe(esperado);
-}
-
-async function codigoNovo(conta: Conta): Promise<string> {
-  while (passo() === conta.passoUsado) {
-    await new Promise((fim) => setTimeout(fim, 1000));
-  }
-  conta.passoUsado = passo();
-  return totp(conta.segredo, conta.passoUsado);
-}
-
-async function criarConta(conta: Conta) {
-  const pasta = pastaDosEmails();
-  const antes = await emailsAtuais(pasta);
-  await chamar(
-    "/auth/cadastro",
-    { email: conta.email, senha: conta.senha, nome: conta.nome, data_nascimento: "1980-02-02" },
-    202,
-  );
-  await chamar(
-    "/auth/email/confirmar",
-    { token: await tokenDoEmail(pasta, conta.email, antes, "/confirmar-email") },
-    200,
-  );
-}
-
-/** Primeiro acesso pela tela, já em /entrar: credenciais, MFA e códigos de recuperação. */
-async function primeiroAcesso(page: Page, conta: Conta) {
-  await page.getByLabel("E-mail").fill(conta.email);
-  await page.getByLabel("Senha").fill(conta.senha);
-  await page.getByRole("button", { name: "Entrar" }).click();
-  await expect(page.getByRole("heading", { name: "Configure a verificação em duas etapas" })).toBeVisible();
-  conta.segredo = ((await page.locator("code").textContent()) ?? "").replace(/\s/g, "");
-  await page.getByLabel("Código").fill(await codigoNovo(conta));
-  await page.getByRole("button", { name: "Ativar" }).click();
-  await page.getByRole("checkbox", { name: "Guardei os códigos num lugar seguro" }).check();
-  await page.getByRole("button", { name: "Continuar" }).click();
-}
 
 test.beforeAll(async ({ browser }: { browser: Browser }) => {
   await criarConta(gestor);
@@ -107,28 +35,8 @@ test("o administrador cria o dojo e aceita o convite de gestor pelo link", async
   await expect(paginaGestor.getByRole("heading", { name: `Olá, ${gestor.nome}` })).toBeVisible();
   await expect(paginaGestor.getByRole("link", { name: "Dojo" })).toHaveCount(0);
 
-  // Criar dojo é tela da F07-07: aqui vai pela API, de dentro da página, com o cookie da sessão.
-  const pasta = pastaDosEmails();
-  const antes = await emailsAtuais(pasta);
-  const criado = await paginaGestor.evaluate(
-    async ([nome, email]) => {
-      const resposta = await fetch("/api/v1/dojos", {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ nome, gestor_email: email }),
-      });
-      return { status: resposta.status, corpo: (await resposta.json()) as { id: string } };
-    },
-    [nomeDojo, gestor.email],
-  );
-  expect(criado.status).toBe(201);
-  dojoId = criado.corpo.id;
-
-  const token = await tokenDoEmail(pasta, gestor.email, antes, "/convite");
-  await paginaGestor.goto(`/convite?token=${token}`);
-  await expect(paginaGestor).toHaveURL("/convite/aceitar");
-  await paginaGestor.getByRole("button", { name: "Aceitar o convite" }).click();
-  await expect(paginaGestor).toHaveURL(`/dojo/${dojoId}`);
+  // Criar dojo é tela da F07-07: aqui vai pela API (ver `criarDojoComoGestor`).
+  dojoId = await criarDojoComoGestor(paginaGestor, nomeDojo, gestor.email);
   await expect(paginaGestor.getByRole("heading", { name: nomeDojo })).toBeVisible();
   await expect(paginaGestor.getByRole("link", { name: "Auditoria" })).toBeVisible();
 });
