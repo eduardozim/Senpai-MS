@@ -8,8 +8,8 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["src/**/*.{ts,tsx}", "plugins/**/*.ts"],
-      // main.tsx só liga o app ao navegador; esquema.d.ts é gerado.
-      exclude: ["src/main.tsx", "src/api/esquema.d.ts"],
+      // main.tsx só liga o app ao navegador; esquema.d.ts é gerado; motor/worker.ts cria o Web Worker real, que o jsdom não roda.
+      exclude: ["src/main.tsx", "src/api/esquema.d.ts", "src/motor/worker.ts"],
       reporter: ["text", "json-summary"],
       thresholds: { lines: 80, branches: 80, functions: 80, statements: 80 },
     },

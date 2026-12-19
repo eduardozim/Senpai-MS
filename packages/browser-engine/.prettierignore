@@ -1,3 +1,4 @@
 # Saídas geradas: relatório de cobertura e casos gerados por tools/model/make_ts_fixtures.py.
 coverage/
+dist/
 tests/fixtures/

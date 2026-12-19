@@ -199,7 +199,7 @@ O workflow é `.github/workflows/ci.yml`. Roda em cada PR e em cada push no `mai
 - **Passos:** `ruff check .` e `mypy` em cada pacote; depois o pytest um pacote por vez, sem a marca `legacy`. A marca `gpu` saiu com a inferência (#83).
 - **Banco (F05-02, #88):** o job Python sobe um `postgres:17` fixado pelo mesmo digest do Compose, com senha gerada na hora e mascarada no log. Define `SENPAI_DATABASE_URL` e `SENPAI_REQUIRE_POSTGRES=1`: no CI, os testes `postgres` do backend falham em vez de se pular.
 - **Cobertura:** mínimo de 80% no CI. Os 100% do `pyproject` continuam valendo para a suíte completa no Windows (seção 3).
-- **Motor do navegador (F04-06):** job `browser-engine`, com Node.js 26.15.0: `npm ci --ignore-scripts`, `npm run check` (tsc, ESLint, Prettier e Vitest com mínimo de 80%) e `npm run poc:build`. O teste com o modelo real se pula, porque a referência local fica fora do Git.
+- **Motor do navegador (F04-06):** job `browser-engine`, com Node.js 26.15.0: `npm ci --ignore-scripts` na raiz (desde a F07-05a, o motor é um workspace), `npm run check -w packages/browser-engine` (tsc, ESLint, Prettier e Vitest com mínimo de 80%) e `npm run poc:build -w packages/browser-engine`. O teste com o modelo real se pula, porque a referência local fica fora do Git.
 - **Frontend (F07-02, #136; F07-03, #138):** job `frontend`, com Node.js 26.15.0 na raiz: `npm ci --ignore-scripts`, os tipos da API gerados de novo e comparados com os do Git, `npm run check` (os três pacotes) e `npm run build`. Ainda não é check obrigatório.
 - **Ferramentas do modelo (F04-06):** job `ferramentas-modelo`, com o mesmo lockfile: pytest de `tools/model/tests`. Os testes que precisam do PyTorch ou do Ultralytics se pulam; sem limite de cobertura, porque `export_onnx.py` e `compare_onnx.py` precisam do modelo.
 - **Checks obrigatórios no `main`** (desde 2026-12-14, #81): os três jobs acima, pelo nome e pelo app do GitHub Actions (`app_id` 15368). Ao renomear um job no `ci.yml`, ajuste a regra no mesmo PR, ou os PRs ficam esperando um check que não existe mais. Rollback: `PATCH .../protection/required_status_checks` só com os checks desejados; nunca `DELETE` na proteção, que apagaria também o PR obrigatório.
@@ -259,11 +259,11 @@ Os comandos são rodados na raiz, no `.venv-baseline`. Não baixam nada e não i
 
 ## 12. Motor de pose no navegador (F04)
 
-Requer o Node.js 26.15.0 LTS. Os comandos são rodados em `packages/browser-engine`.
+Requer o Node.js 26.15.0 LTS. Desde a F07-05a (#147, decisão DD3), o motor é um workspace da raiz, com o `package-lock.json` da raiz. Instale na raiz e rode o resto em `packages/browser-engine`, ou na raiz com `-w packages/browser-engine`.
 
 ```
-npm ci --ignore-scripts
-npm run check
+npm ci --ignore-scripts                       # na raiz
+npm run check -w packages/browser-engine
 ```
 
 - **`npm run check`:** roda a checagem de tipos (`tsc`), o ESLint, o Prettier e o Vitest. A cobertura mínima é de 80%.
@@ -611,7 +611,7 @@ Recomendações W1 a W8 em [F06-backend-apis.md](F06-backend-apis.md). Mede a AP
 
 ## 15. Design system e site institucional (F07-02)
 
-Requer o Node.js 26.15.0 LTS. Os comandos são rodados na raiz do repositório, que tem os npm workspaces `packages/ui`, `apps/site` e `apps/frontend` (desde a F07-03) e um `package-lock.json` só. O `packages/browser-engine` não faz parte dos workspaces e continua com o lockfile próprio (seção 12).
+Requer o Node.js 26.15.0 LTS. Os comandos são rodados na raiz do repositório, que tem os npm workspaces `packages/browser-engine` (desde a F07-05a, seção 12), `packages/ui`, `apps/site` e `apps/frontend` (desde a F07-03) e um `package-lock.json` só.
 
 ```
 npm ci --ignore-scripts
@@ -634,6 +634,7 @@ O sistema fica em `apps/frontend` (seção 15 para os comandos de qualidade e bu
   export SENPAI_API_PORT=8080 SENPAI_API_ORIGENS=http://localhost:5173,http://127.0.0.1:8080 SENPAI_APP_URL=http://localhost:5173
   docker compose -f infrastructure/docker/compose.yaml --env-file .env --profile core up -d --wait api worker
   ```
+- **Motor de análise (F07-05a):** o servidor de desenvolvimento serve o modelo de pose local, `models/pose/yolo26/yolo26n-pose.onnx` (fora do Git, seção 11), em `/modelo/yolo26n-pose.onnx`, e acrescenta ao `/config.json` o bloco `modelo`, com o SHA-256 do `manifest.json`. Sem o arquivo, a tela `/motor` diz que a análise não está disponível. O build não leva o modelo, e o `scripts/conferir-dist.mjs` confere isso (decisão D3 da F04). O servidor manda os cabeçalhos de isolamento entre origens (COOP e COEP), que liberam várias threads no WebAssembly. A CSP do build ainda não libera o WebAssembly (`'wasm-unsafe-eval'`): a mudança tem proposta própria, junto da decisão da #5.
 - **Cookie de sessão:** o cookie é `Secure`, e o Chromium o aceita em `http://localhost` (S5; conferido pelo E2E em 2026-12-18). Use `localhost`, não `127.0.0.1`, no navegador.
 - **Tipos da API:** `npm ci --ignore-scripts` em `tools/openapi-ts` (uma vez) e `npm run api:gerar -w apps/frontend` depois de cada mudança no `openapi.json`.
 - **E2E (Playwright, só local até a F07-08):**
@@ -650,6 +651,6 @@ O sistema fica em `apps/frontend` (seção 15 para os comandos de qualidade e bu
     npm run e2e
     ```
   - **`SENPAI_E2E_EMAILS`:** se a `SENPAI_EMAIL_DIR` do `.env` está em `/mnt/d/...`, use o caminho do Windows (`D:/...`). Se está dentro do Ubuntu, use `\\wsl.localhost\Ubuntu-24.04\...`.
-  - O Playwright sobe o sistema (5173) e o site (5175), se ainda não estiverem no ar. O preparo (`e2e/preparo.mjs`) cria a cada execução uma conta `demo-f07-e2e-*@example.invalid` e confirma o e-mail pelo `.eml`; o `e2e/publicas.spec.ts` cria outra pela tela de cadastro e pede uma recuperação de senha; o `e2e/conta.spec.ts` cria um adulto e um menor com ele de responsável, pede uma exportação (precisa do trabalhador no ar) e agenda e cancela a exclusão do adulto. As contas ficam no banco local (decisão Y11). O `e2e/dojo.spec.ts` e o `e2e/ensino.spec.ts` criam, cada um, mais duas contas e um dojo e tornam uma das contas administradora pelo comando da seção 11, item 2. Cada execução completa faz nove pedidos do limite de 10 cadastros ou recuperações por IP a cada 15 minutos: espere 15 minutos entre duas execuções completas.
+  - O Playwright sobe o sistema (5173) e o site (5175), se ainda não estiverem no ar. O preparo (`e2e/preparo.mjs`) cria a cada execução uma conta `demo-f07-e2e-*@example.invalid` e confirma o e-mail pelo `.eml`; o `e2e/publicas.spec.ts` cria outra pela tela de cadastro e pede uma recuperação de senha; o `e2e/conta.spec.ts` cria um adulto e um menor com ele de responsável, pede uma exportação (precisa do trabalhador no ar) e agenda e cancela a exclusão do adulto. As contas ficam no banco local (decisão Y11). O `e2e/dojo.spec.ts` e o `e2e/ensino.spec.ts` criam, cada um, mais duas contas e um dojo e tornam uma das contas administradora pelo comando da seção 11, item 2. O `e2e/motor.spec.ts` cria mais uma conta e abre o modelo real; sem o `.onnx` local, ele é pulado sem criar conta. Cada execução completa faz dez pedidos, o limite inteiro de 10 cadastros ou recuperações por IP a cada 15 minutos: espere 15 minutos entre duas execuções completas.
   - Para o `e2e/dojo.spec.ts` e o `e2e/ensino.spec.ts`, defina no terminal `SENPAI_E2E_PYTHON` (o `python.exe` do `.venv-baseline`) e `SENPAI_DATABASE_URL` (a URL do dono do banco local, seção 13, item 3). Sem elas, os testes do dojo e do ensino são pulados com o motivo. Não grave a URL em arquivo.
   - Relatório em `apps/frontend/playwright-report/` e rastros das falhas em `test-results/`, fora do Git.

@@ -1,4 +1,4 @@
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "vite";
 
@@ -7,11 +7,19 @@ const pkg = fileURLToPath(new URL("..", import.meta.url));
 // Só o manifesto é servido de fora do pacote; o .onnx entra pelo seletor de arquivo e nunca é servido.
 const manifest = fileURLToPath(new URL("../../../models/pose/yolo26/manifest.json", import.meta.url));
 
-const ortVersion = (
-  JSON.parse(readFileSync(new URL("../node_modules/onnxruntime-web/package.json", import.meta.url), "utf-8")) as {
-    version: string;
+/** O `package.json` do onnxruntime-web, procurado para cima como o Node faz: nos workspaces ele fica na raiz. */
+function ortPackageJson(): URL {
+  for (let dir = new URL("..", import.meta.url); ; dir = new URL("..", dir)) {
+    const candidate = new URL("node_modules/onnxruntime-web/package.json", dir);
+    if (existsSync(candidate)) return candidate;
+    if (new URL("..", dir).href === dir.href) throw new Error("onnxruntime-web não instalado");
   }
-).version;
+}
+
+const ortPackage = ortPackageJson();
+const ortVersion = (JSON.parse(readFileSync(ortPackage, "utf-8")) as { version: string }).version;
+// Os .wasm do ONNX Runtime são servidos da pasta do pacote, que fica fora do motor nos workspaces.
+const ortDir = fileURLToPath(new URL(".", ortPackage));
 
 // Isolamento entre origens: permite SharedArrayBuffer e, com ele, várias threads no WebAssembly.
 const isolation = {
@@ -28,7 +36,7 @@ export default defineConfig({
     port: 5173,
     strictPort: true,
     headers: isolation,
-    fs: { strict: true, allow: [pkg, manifest] },
+    fs: { strict: true, allow: [pkg, manifest, ortDir] },
   },
   preview: { host: "127.0.0.1", port: 4173, strictPort: true, headers: isolation },
   optimizeDeps: { exclude: ["onnxruntime-web"] },

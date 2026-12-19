@@ -1,6 +1,6 @@
 # Fase 07: frontend e experiência
 
-- **Issue:** #133, com as etapas em issues próprias (F07-01: #134; F07-02: #136; F07-03: #138; F07-04: #141)
+- **Issue:** #133, com as etapas em issues próprias (F07-01: #134; F07-02: #136; F07-03: #138; F07-04: #141; F07-05: #147)
 - **Requisitos:** PR-01, PR-02 e PR-03
 - **Gate:** AC-03 e AC-10:
   - fluxos completos de Lutas e Treinos no desktop;
@@ -100,8 +100,8 @@ Um link que só aparece numa subpágina reduz quem encontra o ambiente, mas não
 | F07-01 | Este plano: decisões Y1 a Y12, navegação, mapa de telas e testes | incorporada (#134, PR #135) |
 | F07-02 | `packages/ui` (design system, tema e i18n com os dicionários de EN e JA), `apps/site` (homepage e `/ambientes`) e CI do frontend | incorporada (#136, PR #137) |
 | F07-03 | Base do sistema (configuração por ambiente, faixa, menu, cliente tipado da API) e tela de acesso, em duas partes (AA1) | incorporada (#138, PRs #139 e #140) |
-| F07-04 | Conta, dojo e ensino, em três partes (BB1) | F07-04a e F07-04b incorporadas (#141, PRs #142 e #143); F07-04c em revisão |
-| F07-05 | Fluxo de análise com pose no navegador | proposta |
+| F07-04 | Conta, dojo e ensino, em três partes (BB1) | incorporada (#141, PRs #142, #143 e #146) |
+| F07-05 | Fluxo de análise com pose no navegador, em duas partes (DD1) | F07-05a em revisão (#147); F07-05b aprovada |
 | F07-06 | Player, resultado, revisão, grid, keypoints por URL e correção de Aka e Shiro; decisão do placar (V10) | proposta |
 | F07-07 | Histórico, dashboard, administração e exportação | proposta |
 | F07-08 | E2E completos, `senpai_site` e `senpai_web` no Compose, manual de uso inicial, guia administrativo e relatório de aceite | proposta |
@@ -298,6 +298,56 @@ Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o paco
 
   O `dojo.spec.ts` passou a usar os auxiliares comuns de `e2e/demo.ts` e passou de novo (4 testes). Os logs da API não têm os e-mails das contas de teste nem tokens.
 - **Build:** `npm run build` e `scripts/conferir-dist.mjs` passaram. O JavaScript tem 595 KB (178 KB com gzip).
+- **Sem dependência nova.**
+
+## F07-05: análise com pose no navegador (#147)
+
+**Ponto de partida (observado em 2026-12-19):**
+
+- **Motor:** o `packages/browser-engine` (F04) só era usado pela página da POC, na máquina local.
+- **API:** a sequência sessão → keypoints → análise na fila → WebSocket já existe. Só o kendoca cria sessões e análises. A API exige o consentimento de serviço vigente e os pesos na lista `SENPAI_POSE_PESOS_SHA256`. O treino sem modalidade é aceito: o diagnóstico sai sem exercícios recomendados, com o motivo.
+- **Licença:** o YOLO26 é AGPL-3.0, e a #5 segue aberta. Pela decisão D3 da F04, o modelo não é publicado.
+
+**Decisões aprovadas pelo responsável em 2026-12-19:**
+
+| # | Decisão |
+| --- | --- |
+| DD1 | **Duas partes:** F07-05a, o motor dentro do sistema; F07-05b, nova luta e novo treino até a análise concluída |
+| DD2 | **Modelo:** bloco opcional `modelo` no `config.json`, que só o servidor de desenvolvimento preenche, servindo o `.onnx` local. O build nunca leva o modelo. Sem o bloco, "análise indisponível neste ambiente". O SHA-256 é conferido antes de abrir, e o arquivo não fica em cache. Nenhum ambiente publicado recebe o modelo até a decisão da #5 |
+| DD3 | **Workspaces:** o `browser-engine` entra nos npm workspaces, com o lockfile da raiz; o job de CI do motor continua com o mesmo nome. Sem dependência nova |
+| DD4 | **Isolamento entre origens** (COOP e COEP) no servidor do sistema, para várias threads no WebAssembly; os cabeçalhos de produção ficam para a F12 |
+| DD5 | **Modo na tela:** WebGPU ou CPU, a GPU e o motivo do fallback; troca para a CPU avisada; um worker por uso, encerrado no fim |
+| DD6 | **Rotas** `/dojo/:dojoId/lutas/nova` e `/dojo/:dojoId/treinos/novo`, só para quem é kendoca no dojo |
+| DD7 | **Consentimento de serviço** conferido antes de processar |
+| DD8 | **Vídeo local** quadro a quadro, com o vídeo pausado durante a inferência, o tempo de cada quadro vindo do vídeo, progresso, cobertura e Cancelar |
+| DD9 | **Envio do vídeo** opcional e desligado, com a declaração sobre terceiros e o SHA-256 calculado no navegador |
+| DD10 | **Análise:** keypoints em NDJSON com gzip, `Idempotency-Key`, progresso pelo WebSocket com consulta de reserva, perfil padrão na luta e erros pelo `codigo` |
+| DD11 | **Resumo final** com o que a análise trouxe, sem nota inventada; o resultado completo fica para a F07-06 |
+| DD12 | **Testes:** Vitest com mínimo de 80%; E2E local com o modelo real e vídeo sintético gerado no navegador, pulado sem o modelo |
+
+**Respostas do responsável:** a análise funciona só no ambiente local de desenvolvimento até a #5; o treino sai sem modalidade, e a lista de modalidades pede proposta própria do backend (U10).
+
+**Feito na F07-05a (observado em 2026-12-19):**
+
+- **Workspaces (DD3):**
+  - `packages/browser-engine` entrou nos workspaces da raiz, e o lockfile próprio saiu;
+  - as versões do motor já eram as da raiz, e o `onnxruntime-web` 1.31.1 e as dependências dele continuam nas mesmas versões. O `@types/node` aparece no lockfile da raiz porque já vinha, como dependência do `onnxruntime-web`, no lockfile do motor;
+  - o build da POC procura o `onnxruntime-web` para cima, porque ele agora fica no `node_modules` da raiz, e o servidor da POC libera a pasta dele;
+  - CI: o job do motor instala pela raiz, e o `npm audit` próprio do motor saiu, porque o da raiz o cobre. O `npm run check` da raiz passou a verificar também o motor.
+- **Modelo (DD2):** `plugins/modelo-local.ts`, só no servidor de desenvolvimento, serve `/modelo/yolo26n-pose.onnx` e acrescenta o bloco `modelo` ao `/config.json`, se o `.onnx` existir. O `scripts/conferir-dist.mjs` passou a recusar um build com modelo ou com o bloco `modelo`.
+- **Isolamento (DD4):** COOP `same-origin` e COEP `require-corp` no servidor de desenvolvimento do sistema.
+- **Tela `/motor` (DD5):** item "Motor de análise" no menu. A tela baixa o modelo, com o progresso, confere o SHA-256 e abre o motor no worker. Ela mostra o modo, a GPU e o motivo da CPU, as trocas e os avisos do motor, e encerra o worker ao sair. Sem o modelo, avisa que a análise não está disponível.
+- **CSP:** não mudou. A do build ainda não libera o WebAssembly (`'wasm-unsafe-eval'`), o que só pesa quando o modelo puder ser publicado; a mudança tem proposta própria, junto da #5.
+- **Testes:**
+  - `apps/frontend`: 164 testes; cobertura de 97,26% das linhas e 94,09% dos ramos;
+  - `packages/browser-engine`, pela raiz: 185 testes passaram, e o teste com o modelo real foi pulado no Vitest, como antes;
+  - o worker real (`src/motor/worker.ts`) fica fora da cobertura, porque o jsdom não roda workers.
+- **E2E (Chromium headless, contra o Compose local):**
+  - `e2e/motor.spec.ts` passou três vezes, a última com a tela carregada sob demanda. O modelo real abriu com o SHA-256 conferido e a página isolada. O modo foi CPU, com o motivo na tela, porque o Chromium headless não tem WebGPU. O caminho WebGPU não tem E2E;
+  - `e2e/acesso.spec.ts` passou (5 testes) com os cabeçalhos de isolamento.
+- **Build:** `npm run build` e `scripts/conferir-dist.mjs` passaram:
+  - o JavaScript principal tem 600 KB (180 KB com gzip). A tela `/motor` vem num pedaço à parte, carregado só quando aberta, porque o índice do motor puxa o ONNX Runtime: 414 KB (112 KB com gzip), mais o worker, com 422 KB (114 KB com gzip);
+  - o build leva o `.wasm` do ONNX Runtime (29,5 MB, licença MIT), baixado só quando o motor abre. Não leva o modelo.
 - **Sem dependência nova.**
 
 ## Teste da homepage no E2E (#144, em observação)

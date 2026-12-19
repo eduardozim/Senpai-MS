@@ -95,9 +95,6 @@ jobs:
     name: motor do navegador (tsc, ESLint, Prettier, Vitest e build da POC)
     runs-on: ubuntu-24.04
     timeout-minutes: 15
-    defaults:
-      run:
-        working-directory: packages/browser-engine
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -109,19 +106,21 @@ jobs:
         with:
           node-version: "26.15.0"
 
+      # Desde a F07-05a (#147, decisão DD3), o motor é um workspace da raiz, com o lockfile da raiz.
       # Sem scripts de instalação, como no SETUP (seção 12).
-      - name: Dependências (package-lock.json)
+      - name: Dependências (package-lock.json da raiz)
         run: npm ci --ignore-scripts
 
       # tsc, ESLint, Prettier e Vitest com cobertura mínima de 80% (vitest.config.ts).
       # O teste com o modelo real se pula sem a referência local, que fica fora do Git (D3).
       - name: Verificação
-        run: npm run check
+        run: npm run check -w packages/browser-engine
 
       - name: Build da POC
-        run: npm run poc:build
+        run: npm run poc:build -w packages/browser-engine
 
   # F07-02 (#136; decisão Z8) e F07-03 (#138): workspaces da raiz (packages/ui, apps/site e apps/frontend).
+  # Desde a F07-05a (#147), o `npm run check` da raiz verifica também o motor, que o sistema usa.
   # Não é obrigatório na main sem autorização.
   frontend:
     name: frontend (ui, site e sistema)
@@ -234,10 +233,7 @@ jobs:
           bandit -ll -x '*/migrations/versions/*' -r \
             apps/backend/src packages/kendo-rules/src packages/schemas/src services/video-engine/src services/ai-engine/src
 
-      - name: npm audit
-        working-directory: packages/browser-engine
-        run: npm audit
-
+      # Os workspaces da raiz incluem o motor do navegador desde a F07-05a (#147).
       - name: npm audit (workspaces da raiz)
         run: npm audit
 

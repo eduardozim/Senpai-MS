@@ -1,6 +1,7 @@
 // Confere o build do sistema (F07-03, #138): CSP, noindex e Referrer-Policy na página, robots.txt fechado, nenhum
 // script inline e config.json presente. Roda depois do `vite build`.
-import { existsSync, readFileSync } from "node:fs";
+// Desde a F07-05a (#147, decisão D3 da F04): nenhum modelo de pose no build e nenhum bloco `modelo` no config.json.
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 import process from "node:process";
 
 const falhas = [];
@@ -22,6 +23,14 @@ conferir(/<meta name="referrer" content="no-referrer"/.test(pagina), "index.html
 conferir(/Disallow: \//.test(robots), "robots.txt não fecha o sistema");
 conferir(existsSync("dist/config.json"), "falta dist/config.json");
 conferir(!/<script>(?!<\/script>)/.test(pagina), "há script inline");
+const modelos = readdirSync("dist", { recursive: true }).filter((nome) => /\.(onnx|pt)$/i.test(String(nome)));
+conferir(modelos.length === 0, `modelo de pose no build: ${modelos.join(", ")}`);
+if (existsSync("dist/config.json")) {
+  conferir(
+    !("modelo" in JSON.parse(readFileSync("dist/config.json", "utf8"))),
+    "config.json do build com o bloco modelo",
+  );
+}
 
 if (falhas.length > 0) {
   process.stderr.write(`conferir-dist: ${falhas.join("; ")}\n`);

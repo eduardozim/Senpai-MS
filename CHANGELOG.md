@@ -23,6 +23,7 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Alterado
 
+- **Motor do navegador nos workspaces npm (F07-05a, #147; decisão DD3):** o `packages/browser-engine` passa a usar o `package-lock.json` da raiz, sem dependência nova. O job de CI do motor instala pela raiz, e o `npm run check` da raiz verifica também o motor.
 - **Servidor de desenvolvimento do site (#144, em observação):** `optimizeDeps.include` em `apps/site/vite.config.ts`, para o Vite otimizar juntas, na partida, as dependências do site e do `@senpai/ui`. É um reforço contra a falha intermitente do teste E2E da homepage (`Invalid hook call`), que não se reproduziu sob controle; a issue continua aberta. O build não muda.
 - **Usuário de banco da API (F06-04, #110):** o `senpai_api` conecta como `senpai_app`, sujeito ao RLS, e não recebe mais a senha do dono. O `/api/v1/ready` responde 503 `banco-usuario-dono` se a API estiver conectada como dona. Num ambiente já criado: aplique a revisão `57a81cceaa61`, defina `SENPAI_APP_DB_PASSWORD` e rode `python -m senpai_backend banco senha-app` (docs/SETUP.md, seção 14).
 - **Papel `administrador` (F06-04, #110):** sai dos papéis de vínculo de dojo e passa a ser papel da plataforma (`administrador_plataforma`).
@@ -40,6 +41,11 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Adicionado
 
+- **Motor de análise no sistema (F07-05a, #147; decisões DD2 a DD5):**
+  - tela `/motor`: baixa o modelo de pose, confere o SHA-256 e abre o motor no navegador; mostra o modo (WebGPU ou CPU), a GPU e o motivo do fallback;
+  - o modelo só é servido pelo servidor de desenvolvimento; os demais ambientes mostram que a análise não está disponível até a decisão da licença (#5); a conferência do build recusa um build com o modelo;
+  - isolamento entre origens (COOP e COEP) no servidor de desenvolvimento do sistema, para várias threads no WebAssembly;
+  - E2E local com o modelo real.
 - **Telas de ensino (F07-04c, #141; decisões BB11 e BB12):**
   - `/dojo/:dojoId/atividades`: atividades do dojo; gestor e professor criam, e quem criou ou um gestor cancela;
   - `/dojo/:dojoId/metas`: o kendoca vê as próprias; o professor escolhe o aluno entre os compartilhamentos recebidos, cria e conclui ou cancela as metas que criou;
