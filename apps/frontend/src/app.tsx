@@ -7,11 +7,20 @@ import { createBrowserRouter, createMemoryRouter, Outlet, RouterProvider, type R
 import { semSessao, type Cliente } from "./api/cliente";
 import { ProvedorSistema } from "./api/contexto";
 import { Faixa } from "./componentes/faixa";
+import { GuardarLink } from "./componentes/guardar-link";
 import { RotaProtegida } from "./componentes/rota-protegida";
 import type { Config } from "./config";
 import { enderecoEntrar } from "./navegacao";
 import { Cadastro } from "./paginas/cadastro";
+import { CompartilhamentosConta } from "./paginas/conta/compartilhamentos";
+import { ConfirmarResponsavel } from "./paginas/conta/confirmar-responsavel";
+import { ConsentimentosConta } from "./paginas/conta/consentimentos";
+import { DadosConta } from "./paginas/conta/dados";
+import { LayoutConta } from "./paginas/conta/layout";
+import { Menor, Menores } from "./paginas/conta/menores";
+import { PerfilConta } from "./paginas/conta/perfil";
 import { Entrar } from "./paginas/entrar";
+import { ExclusaoAgendada } from "./paginas/exclusao-agendada";
 import { Inicio } from "./paginas/inicio";
 import { CancelarExclusao, ConfirmarEmail, RecuperarSenha } from "./paginas/links";
 import { NaoEncontrado } from "./paginas/nao-encontrado";
@@ -37,7 +46,29 @@ export const ROTAS: RouteObject[] = [
       { path: "/confirmar-email", element: <ConfirmarEmail /> },
       { path: "/recuperar-senha", element: <RecuperarSenha /> },
       { path: "/cancelar-exclusao", element: <CancelarExclusao /> },
-      { path: "/", element: <RotaProtegida />, children: [{ index: true, element: <Inicio /> }] },
+      // Links que exigem sessão (decisão BB9): o token fica na aba, fora do endereço.
+      { path: "/responsavel/confirmar", element: <GuardarLink tipo="responsavel" destino="/conta/responsavel" /> },
+      { path: "/exclusao-agendada", element: <ExclusaoAgendada /> },
+      {
+        path: "/",
+        element: <RotaProtegida />,
+        children: [
+          { index: true, element: <Inicio /> },
+          {
+            path: "conta",
+            element: <LayoutConta />,
+            children: [
+              { index: true, element: <PerfilConta /> },
+              { path: "consentimentos", element: <ConsentimentosConta /> },
+              { path: "compartilhamentos", element: <CompartilhamentosConta /> },
+              { path: "dados", element: <DadosConta /> },
+              { path: "menores", element: <Menores /> },
+              { path: "menores/:menorId", element: <Menor /> },
+              { path: "responsavel", element: <ConfirmarResponsavel /> },
+            ],
+          },
+        ],
+      },
       { path: "*", element: <NaoEncontrado /> },
     ],
   },

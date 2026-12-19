@@ -22,7 +22,8 @@
     "rotulo": "Menu principal",
     "recolher": "Recolher o menu",
     "expandir": "Expandir o menu",
-    "inicio": "Início"
+    "inicio": "Início",
+    "conta": "Conta"
   },
   "cabecalho": {
     "sair": "Sair",
@@ -213,5 +214,132 @@
       "titulo": "Exclusão cancelada",
       "texto": "A conta voltou à situação anterior. Você pode entrar de novo."
     }
+  },
+  "acoes": {
+    "voltar": "Voltar",
+    "salvar": "Salvar",
+    "atualizar": "Atualizar"
+  },
+  "conta": {
+    "titulo": "Conta",
+    "abas": {
+      "rotulo": "Seções da conta",
+      "perfil": "Perfil",
+      "consentimentos": "Consentimentos",
+      "compartilhamentos": "Compartilhamentos",
+      "dados": "Dados e exclusão",
+      "menores": "Menores"
+    },
+    "perfil": {
+      "titulo": "Perfil",
+      "graduacao": "Graduação",
+      "dica_graduacao": "Opcional. Escreva como preferir, por exemplo 2º dan. Em branco, a graduação é apagada.",
+      "salvo": "Perfil salvo.",
+      "dados": "Dados da conta",
+      "mfa": "Verificação em duas etapas",
+      "mfa_ativo": "Ativa",
+      "mfa_inativo": "Inativa",
+      "desde": "Conta criada em"
+    },
+    "sessoes": {
+      "titulo": "Sessões ativas",
+      "texto": "Se não reconhecer uma sessão, redefina a senha por \"Esqueci a senha\": todas as sessões terminam.",
+      "item": "Aberta em {{data}}",
+      "atual": "esta sessão",
+      "uso": "Último uso: {{uso}}. Vence em {{fim}}."
+    },
+    "consentimentos": {
+      "titulo": "Consentimentos",
+      "texto": "Cada dojo tem os seus consentimentos. O de serviço é preciso para enviar vídeos e keypoints; o de treino só fica registrado.",
+      "rascunho": "Os termos são rascunho, sem validação jurídica.",
+      "sem_dojo": "Você não tem vínculo de kendoca com um dojo.",
+      "finalidades": {
+        "servico": "Serviço",
+        "treino": "Treino de modelos"
+      },
+      "sem": "Não concedido.",
+      "conceder": "Conceder",
+      "vigente": "Concedido em {{data}} (termo {{versao}}).",
+      "vigente_responsavel": "Concedido pelo responsável em {{data}} (termo {{versao}}).",
+      "revogar": "Revogar",
+      "revogar_titulo": "Revogar o consentimento?",
+      "revogar_texto": "A revogação vale para os envios seguintes. O que já foi enviado continua guardado.",
+      "revogar_servico_menor": "Revogar o consentimento de serviço suspende a conta do menor até que ele seja concedido de novo.",
+      "historico": "Consentimentos revogados",
+      "revogado": "{{finalidade}}: de {{inicio}} a {{fim}}"
+    },
+    "compartilhamentos": {
+      "texto": "Como kendoca, você pode deixar um professor ou gestor do dojo ler as suas análises. A revogação vale na hora.",
+      "sem_dojo": "Você não tem vínculo com um dojo.",
+      "email": "E-mail do professor ou gestor",
+      "videos": "Incluir os vídeos",
+      "conceder": "Compartilhar",
+      "nenhum": "Nenhum compartilhamento neste dojo.",
+      "nenhum_recebido": "Ninguém compartilhou com você neste dojo.",
+      "recebidos": "Compartilhados com você",
+      "com_videos": "Análises e vídeos, desde {{data}}",
+      "sem_videos": "Análises, sem os vídeos, desde {{data}}",
+      "revogado_em": "Revogado em {{data}}",
+      "revogar": "Revogar",
+      "revogar_titulo": "Revogar o compartilhamento com {{nome}}?",
+      "revogar_texto": "A pessoa deixa de ler as suas análises na hora. O histórico do compartilhamento fica guardado.",
+      "pessoa": "{{nome}} ({{graduacao}})"
+    },
+    "exportacao": {
+      "titulo": "Exportar os dados",
+      "texto": "Gera um arquivo ZIP cifrado com os dados em JSON. Fica pronto em alguns minutos e vale 7 dias.",
+      "midia": "Incluir os vídeos e os keypoints",
+      "pedir": "Pedir a exportação",
+      "vazio": "Nenhuma exportação pedida.",
+      "item": "Pedida em {{data}}: {{situacao}}",
+      "expira": "Disponível até {{data}}",
+      "gerar_link": "Gerar o link de download",
+      "baixar": "Baixar o arquivo (link válido até {{data}})",
+      "situacoes": {
+        "pendente": "na fila",
+        "executando": "em preparo",
+        "concluida": "pronta",
+        "falhou": "falhou",
+        "cancelada": "cancelada"
+      }
+    },
+    "exclusao": {
+      "titulo": "Excluir a conta",
+      "texto": "A conta é bloqueada na hora, todas as sessões terminam e a exclusão acontece em 7 dias. Até lá, o link enviado por e-mail cancela a exclusão. O único gestor de um dojo não pode excluir a conta.",
+      "senha": "Senha",
+      "codigo": "Código do aplicativo ou de recuperação",
+      "frase": "excluir a conta",
+      "digite": "Digite \"{{frase}}\" para confirmar",
+      "frase_errada": "A frase de confirmação não confere.",
+      "enviar": "Agendar a exclusão"
+    },
+    "menores": {
+      "vazio": "Você não é responsável por nenhum menor.",
+      "item": "Nascimento: {{data}}. Situação: {{situacao}}.",
+      "sem_vinculo": "O menor ainda não tem vínculo com um dojo.",
+      "exclusao_texto": "A conta de {{nome}} é bloqueada na hora e excluída em 7 dias. Para confirmar, use a sua senha e o seu código.",
+      "exclusao_agendada": "A exclusão da conta de {{nome}} está agendada para {{data}}."
+    },
+    "situacoes": {
+      "pendente_email": "aguardando a confirmação do e-mail",
+      "pendente_responsavel": "aguardando o responsável",
+      "ativa": "ativa",
+      "suspensa": "suspensa",
+      "suspensa_responsavel": "suspensa pelo responsável"
+    },
+    "responsavel": {
+      "titulo": "Confirmar como responsável",
+      "texto": "Confirme que você é o responsável legal por este menor. A conta precisa ser de um adulto, com o e-mail indicado no cadastro dele.",
+      "botao": "Confirmar",
+      "sem_token": "Abra de novo o link do e-mail. Ele vale nesta aba por 30 minutos depois de aberto.",
+      "feito_titulo": "Responsável confirmado",
+      "feito_texto": "Agora você é responsável por {{nome}}.",
+      "ver": "Ver o menor"
+    }
+  },
+  "exclusao_agendada": {
+    "titulo": "Exclusão agendada",
+    "quando": "A conta será excluída em {{data}}.",
+    "texto": "A sessão terminou. Para manter a conta, use o link de cancelamento enviado por e-mail."
   }
 }

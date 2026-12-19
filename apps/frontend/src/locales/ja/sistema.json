@@ -22,7 +22,8 @@
     "rotulo": "",
     "recolher": "",
     "expandir": "",
-    "inicio": ""
+    "inicio": "",
+    "conta": ""
   },
   "cabecalho": {
     "sair": "",
@@ -213,5 +214,132 @@
       "titulo": "",
       "texto": ""
     }
+  },
+  "acoes": {
+    "voltar": "",
+    "salvar": "",
+    "atualizar": ""
+  },
+  "conta": {
+    "titulo": "",
+    "abas": {
+      "rotulo": "",
+      "perfil": "",
+      "consentimentos": "",
+      "compartilhamentos": "",
+      "dados": "",
+      "menores": ""
+    },
+    "perfil": {
+      "titulo": "",
+      "graduacao": "",
+      "dica_graduacao": "",
+      "salvo": "",
+      "dados": "",
+      "mfa": "",
+      "mfa_ativo": "",
+      "mfa_inativo": "",
+      "desde": ""
+    },
+    "sessoes": {
+      "titulo": "",
+      "texto": "",
+      "item": "",
+      "atual": "",
+      "uso": ""
+    },
+    "consentimentos": {
+      "titulo": "",
+      "texto": "",
+      "rascunho": "",
+      "sem_dojo": "",
+      "finalidades": {
+        "servico": "",
+        "treino": ""
+      },
+      "sem": "",
+      "conceder": "",
+      "vigente": "",
+      "vigente_responsavel": "",
+      "revogar": "",
+      "revogar_titulo": "",
+      "revogar_texto": "",
+      "revogar_servico_menor": "",
+      "historico": "",
+      "revogado": ""
+    },
+    "compartilhamentos": {
+      "texto": "",
+      "sem_dojo": "",
+      "email": "",
+      "videos": "",
+      "conceder": "",
+      "nenhum": "",
+      "nenhum_recebido": "",
+      "recebidos": "",
+      "com_videos": "",
+      "sem_videos": "",
+      "revogado_em": "",
+      "revogar": "",
+      "revogar_titulo": "",
+      "revogar_texto": "",
+      "pessoa": ""
+    },
+    "exportacao": {
+      "titulo": "",
+      "texto": "",
+      "midia": "",
+      "pedir": "",
+      "vazio": "",
+      "item": "",
+      "expira": "",
+      "gerar_link": "",
+      "baixar": "",
+      "situacoes": {
+        "pendente": "",
+        "executando": "",
+        "concluida": "",
+        "falhou": "",
+        "cancelada": ""
+      }
+    },
+    "exclusao": {
+      "titulo": "",
+      "texto": "",
+      "senha": "",
+      "codigo": "",
+      "frase": "",
+      "digite": "",
+      "frase_errada": "",
+      "enviar": ""
+    },
+    "menores": {
+      "vazio": "",
+      "item": "",
+      "sem_vinculo": "",
+      "exclusao_texto": "",
+      "exclusao_agendada": ""
+    },
+    "situacoes": {
+      "pendente_email": "",
+      "pendente_responsavel": "",
+      "ativa": "",
+      "suspensa": "",
+      "suspensa_responsavel": ""
+    },
+    "responsavel": {
+      "titulo": "",
+      "texto": "",
+      "botao": "",
+      "sem_token": "",
+      "feito_titulo": "",
+      "feito_texto": "",
+      "ver": ""
+    }
+  },
+  "exclusao_agendada": {
+    "titulo": "",
+    "quando": "",
+    "texto": ""
   }
 }

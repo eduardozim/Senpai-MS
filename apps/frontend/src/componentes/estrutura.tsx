@@ -1,6 +1,6 @@
 import { Botao, Marca, SeletorIdioma, SeletorTema, cn } from "@senpai/ui";
 import { useQueryClient } from "@tanstack/react-query";
-import { House, LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
+import { House, LogOut, PanelLeftClose, PanelLeftOpen, UserRound } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
@@ -12,7 +12,10 @@ import { useSistema } from "../api/contexto";
 export const CHAVE_MENU = "senpai.menu";
 
 /** Itens do menu: só telas que já existem (o critério de aceite proíbe tela decorativa). */
-const ITENS = [{ para: "/", chave: "menu.inicio", Icone: House }] as const;
+const ITENS = [
+  { para: "/", chave: "menu.inicio", Icone: House, fim: true },
+  { para: "/conta", chave: "menu.conta", Icone: UserRound, fim: false },
+] as const;
 
 function lerRecolhido(): boolean {
   try {
@@ -94,11 +97,11 @@ export function Estrutura({ perfil }: { perfil: components["schemas"]["Perfil"] 
           className={cn("border-r border-borda bg-superficie p-2", recolhido ? "w-14" : "w-56")}
         >
           <ul className="flex flex-col gap-1">
-            {ITENS.map(({ para, chave, Icone }) => (
+            {ITENS.map(({ para, chave, Icone, fim }) => (
               <li key={para}>
                 <NavLink
                   to={para}
-                  end
+                  end={fim}
                   title={recolhido ? t(chave) : undefined}
                   className={({ isActive }) =>
                     cn(
