@@ -20,3 +20,6 @@ export function dojosDoPerfil(perfil: Perfil, papeis?: readonly Papel[]): DojoDo
   const todos = [...dojos.values()];
   return papeis === undefined ? todos : todos.filter((dojo) => dojo.papeis.some((p) => papeis.includes(p as Papel)));
 }
+
+/** Os papéis de vínculo, na ordem em que aparecem nas telas. */
+export const PAPEIS = ["gestor", "professor", "kendoca"] as const;

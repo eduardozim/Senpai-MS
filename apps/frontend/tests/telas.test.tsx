@@ -1,4 +1,4 @@
-import { act, renderHook, screen, waitFor } from "@testing-library/react";
+import { act, renderHook, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -83,7 +83,7 @@ describe("início", () => {
       }),
     });
     expect(await screen.findByRole("heading", { name: "Olá, Pessoa Teste" })).toBeInTheDocument();
-    expect(screen.getByText("Dojo Exemplo")).toBeInTheDocument();
+    expect(within(screen.getByRole("main")).getByText("Dojo Exemplo")).toBeInTheDocument();
     expect(screen.getByText(/^Professor desde 5 de março de 2026$/)).toBeInTheDocument();
   });
 

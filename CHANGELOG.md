@@ -39,6 +39,12 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Adicionado
 
+- **Telas do dojo (F07-04b, #141; decisões BB2, BB3, BB9 e BB10):**
+  - `/dojo/:dojoId`: visão geral, membros, convites e auditoria, com as abas pelos papéis; seletor do dojo no cabeçalho;
+  - o gestor e o administrador renomeiam o dojo, trocam o papel, encerram vínculos e revogam convites, com confirmação; o professor convida kendocas;
+  - auditoria só com metadados, filtro por período e ação e páginas pelo cursor da API;
+  - `/convite`: o token fica só na aba, fora do endereço; aceito como kendoca, a pessoa vai para os consentimentos;
+  - E2E local do dojo, com um administrador demo criado pela linha de comando.
 - **Telas da conta (F07-04a, #141; decisões BB1 a BB12):**
   - `/conta`: perfil, com nome e graduação editáveis, e as sessões ativas;
   - consentimentos por dojo, com o termo vigente e o aviso de rascunho; compartilhamentos concedidos e recebidos;

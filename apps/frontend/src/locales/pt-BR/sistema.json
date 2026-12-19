@@ -23,7 +23,8 @@
     "recolher": "Recolher o menu",
     "expandir": "Expandir o menu",
     "inicio": "Início",
-    "conta": "Conta"
+    "conta": "Conta",
+    "dojo": "Dojo"
   },
   "cabecalho": {
     "sair": "Sair",
@@ -341,5 +342,100 @@
     "titulo": "Exclusão agendada",
     "quando": "A conta será excluída em {{data}}.",
     "texto": "A sessão terminou. Para manter a conta, use o link de cancelamento enviado por e-mail."
+  },
+  "dojo": {
+    "seletor": "Dojo atual",
+    "escolher": "Escolha um dojo",
+    "sem_acesso": {
+      "titulo": "Sem acesso a este dojo",
+      "texto": "Você não tem vínculo ativo com este dojo."
+    },
+    "abas": {
+      "rotulo": "Seções do dojo",
+      "geral": "Visão geral",
+      "membros": "Membros",
+      "convites": "Convites",
+      "auditoria": "Auditoria"
+    },
+    "geral": {
+      "titulo": "Seus vínculos",
+      "criado": "Dojo criado em {{data}}.",
+      "sair": "Sair do dojo",
+      "sair_titulo": "Encerrar o seu vínculo de {{papel}}?",
+      "sair_texto": "O vínculo é encerrado, não apagado. Para voltar, é preciso um novo convite.",
+      "renomear": "Nome do dojo",
+      "nome": "Nome",
+      "salvo": "Nome salvo."
+    },
+    "membros": {
+      "vazio": "Nenhum membro ativo.",
+      "novo_papel": "Novo papel de {{nome}}",
+      "trocar": "Trocar o papel",
+      "trocar_titulo": "Trocar o papel de {{nome}} para {{papel}}?",
+      "trocar_texto": "O vínculo atual é encerrado e outro é criado com o novo papel. O histórico fica guardado.",
+      "encerrar": "Encerrar o vínculo",
+      "encerrar_titulo": "Encerrar o vínculo de {{nome}}?",
+      "encerrar_texto": "A pessoa deixa o dojo na hora. O vínculo é encerrado, não apagado."
+    },
+    "convites": {
+      "titulo": "Convidar",
+      "texto": "O convite vai por e-mail e vale por tempo limitado. A resposta não diz se o e-mail já tem conta.",
+      "texto_professor": "Como professor, você convida kendocas. O convite vai por e-mail e vale por tempo limitado.",
+      "papel": "Papel",
+      "enviar": "Enviar o convite",
+      "enviado": "Convite enviado para {{email}}.",
+      "lista": "Convites do dojo",
+      "vazio": "Nenhum convite.",
+      "item": "{{papel}}, {{situacao}}. Enviado em {{criado}}; vence em {{expira}}.",
+      "situacoes": {
+        "pendente": "pendente",
+        "aceito": "aceito",
+        "revogado": "revogado",
+        "expirado": "expirado"
+      },
+      "revogar": "Revogar",
+      "revogar_titulo": "Revogar o convite para {{email}}?",
+      "revogar_texto": "O link do e-mail deixa de funcionar."
+    },
+    "auditoria": {
+      "texto": "A trilha mostra só metadados: a ação, o tipo do alvo e o instante. Nomes e conteúdos não aparecem.",
+      "desde": "Desde",
+      "ate": "Até",
+      "acao": "Ação",
+      "todas": "Todas",
+      "filtrar": "Filtrar",
+      "vazio": "Nenhum registro no período.",
+      "mais": "Carregar mais",
+      "acoes": {
+        "vinculo.criado": "Vínculo criado",
+        "vinculo.encerrado": "Vínculo encerrado",
+        "vinculo.papel_alterado": "Papel trocado",
+        "convite.criado": "Convite enviado",
+        "convite.aceito": "Convite aceito",
+        "convite.revogado": "Convite revogado",
+        "convite.limite": "Limite de convites atingido",
+        "dojo.criado": "Dojo criado",
+        "dojo.alterado": "Dojo alterado",
+        "consentimento.concedido": "Consentimento concedido",
+        "consentimento.revogado": "Consentimento revogado",
+        "compartilhamento.concedido": "Compartilhamento concedido",
+        "compartilhamento.revogado": "Compartilhamento revogado",
+        "compartilhamento.lido": "Dados compartilhados lidos",
+        "atividade.criada": "Atividade criada",
+        "atividade.cancelada": "Atividade cancelada",
+        "meta.criada": "Meta criada",
+        "meta.alterada": "Meta alterada",
+        "parecer.criado": "Parecer escrito",
+        "revisao.criada": "Revisão registrada",
+        "acesso.negado": "Acesso negado",
+        "auditoria.consultada": "Auditoria consultada"
+      }
+    }
+  },
+  "convite": {
+    "titulo": "Aceitar o convite",
+    "texto": "Aceite para entrar no dojo com o papel do convite. O convite precisa ser para o e-mail desta conta.",
+    "botao": "Aceitar o convite",
+    "sem_token": "Abra de novo o link do e-mail. Ele vale nesta aba por 30 minutos depois de aberto. Se ainda não tem conta, crie uma com o e-mail do convite e abra o link de novo."
   }
 }
