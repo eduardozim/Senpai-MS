@@ -18,6 +18,8 @@ export interface ContextoDojo {
   gerencia: boolean;
   /** Professor (ou quem gerencia): vê os membros e convida kendocas. */
   ensina: boolean;
+  /** Os papéis do próprio vínculo no dojo (vazio para o administrador sem vínculo). */
+  papeis: string[];
 }
 
 export const useDojo = () => useOutletContext<ContextoDojo>();
@@ -91,8 +93,12 @@ export function LayoutDojo() {
     { para: `${base}/membros`, chave: "dojo.abas.membros", fim: false, mostrar: ensina },
     { para: `${base}/convites`, chave: "dojo.abas.convites", fim: false, mostrar: ensina },
     { para: `${base}/auditoria`, chave: "dojo.abas.auditoria", fim: false, mostrar: gerencia },
+    // Ensino (F07-04c): só para quem tem vínculo; o backend não abre o ensino ao administrador sem vínculo.
+    { para: `${base}/atividades`, chave: "dojo.abas.atividades", fim: false, mostrar: papeis.length > 0 },
+    { para: `${base}/metas`, chave: "dojo.abas.metas", fim: false, mostrar: papeis.length > 0 },
+    { para: `${base}/pareceres`, chave: "dojo.abas.pareceres", fim: false, mostrar: papeis.length > 0 },
   ].filter((aba) => aba.mostrar);
-  const contexto: ContextoDojo = { dojo: dojo.data, gerencia, ensina };
+  const contexto: ContextoDojo = { dojo: dojo.data, gerencia, ensina, papeis };
 
   return (
     <div className="flex max-w-3xl flex-col gap-6">

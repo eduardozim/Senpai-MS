@@ -40,6 +40,11 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Adicionado
 
+- **Telas de ensino (F07-04c, #141; decisões BB11 e BB12):**
+  - `/dojo/:dojoId/atividades`: atividades do dojo; gestor e professor criam, e quem criou ou um gestor cancela;
+  - `/dojo/:dojoId/metas`: o kendoca vê as próprias; o professor escolhe o aluno entre os compartilhamentos recebidos, cria e conclui ou cancela as metas que criou;
+  - `/dojo/:dojoId/pareceres`: o professor escreve avaliações e feedbacks, com prévia e confirmação antes de enviar, porque o parecer não se altera; o kendoca lê os próprios;
+  - E2E local do ensino, com o gestor também professor e um kendoca.
 - **Telas do dojo (F07-04b, #141; decisões BB2, BB3, BB9 e BB10):**
   - `/dojo/:dojoId`: visão geral, membros, convites e auditoria, com as abas pelos papéis; seletor do dojo no cabeçalho;
   - o gestor e o administrador renomeiam o dojo, trocam o papel, encerram vínculos e revogam convites, com confirmação; o professor convida kendocas;

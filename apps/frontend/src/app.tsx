@@ -29,6 +29,9 @@ import { ConvitesDojo } from "./paginas/dojo/convites";
 import { GeralDojo } from "./paginas/dojo/geral";
 import { EscolherDojo, LayoutDojo } from "./paginas/dojo/layout";
 import { MembrosDojo } from "./paginas/dojo/membros";
+import { AtividadesDojo } from "./paginas/ensino/atividades";
+import { MetasDojo } from "./paginas/ensino/metas";
+import { PareceresDojo } from "./paginas/ensino/pareceres";
 import { NaoEncontrado } from "./paginas/nao-encontrado";
 import { Recuperar } from "./paginas/recuperar";
 
@@ -71,6 +74,9 @@ export const ROTAS: RouteObject[] = [
               { path: "membros", element: <MembrosDojo /> },
               { path: "convites", element: <ConvitesDojo /> },
               { path: "auditoria", element: <AuditoriaDojo /> },
+              { path: "atividades", element: <AtividadesDojo /> },
+              { path: "metas", element: <MetasDojo /> },
+              { path: "pareceres", element: <PareceresDojo /> },
             ],
           },
           {

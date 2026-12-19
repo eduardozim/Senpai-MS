@@ -56,7 +56,9 @@ describe("navegação do dojo", () => {
       expect(roteador.state.location.pathname).toBe(`/dojo/${B}`);
     });
     expect(await screen.findByRole("heading", { name: "Dojo Beta" })).toBeInTheDocument();
-    expect(screen.queryByRole("navigation", { name: "Seções do dojo" })).toBeNull();
+    const secoes = screen.getByRole("navigation", { name: "Seções do dojo" });
+    expect(within(secoes).getByRole("link", { name: "Atividades" })).toBeInTheDocument();
+    expect(within(secoes).queryByRole("link", { name: "Membros" })).toBeNull();
 
     await usuario.selectOptions(screen.getByLabelText("Dojo atual"), A);
     expect(await screen.findByRole("heading", { name: "Dojo Alfa" })).toBeInTheDocument();

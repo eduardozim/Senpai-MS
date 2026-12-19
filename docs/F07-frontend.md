@@ -100,7 +100,7 @@ Um link que só aparece numa subpágina reduz quem encontra o ambiente, mas não
 | F07-01 | Este plano: decisões Y1 a Y12, navegação, mapa de telas e testes | incorporada (#134, PR #135) |
 | F07-02 | `packages/ui` (design system, tema e i18n com os dicionários de EN e JA), `apps/site` (homepage e `/ambientes`) e CI do frontend | incorporada (#136, PR #137) |
 | F07-03 | Base do sistema (configuração por ambiente, faixa, menu, cliente tipado da API) e tela de acesso, em duas partes (AA1) | incorporada (#138, PRs #139 e #140) |
-| F07-04 | Conta, dojo e ensino, em três partes (BB1) | F07-04a e F07-04b incorporadas (#141, PRs #142 e #143); F07-04c proposta |
+| F07-04 | Conta, dojo e ensino, em três partes (BB1) | F07-04a e F07-04b incorporadas (#141, PRs #142 e #143); F07-04c em revisão |
 | F07-05 | Fluxo de análise com pose no navegador | proposta |
 | F07-06 | Player, resultado, revisão, grid, keypoints por URL e correção de Aka e Shiro; decisão do placar (V10) | proposta |
 | F07-07 | Histórico, dashboard, administração e exportação | proposta |
@@ -270,6 +270,34 @@ Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o paco
 
   Sem `SENPAI_E2E_PYTHON` e `SENPAI_DATABASE_URL`, os 4 testes são pulados com o motivo (conferido). Os logs da API não têm os e-mails das contas de teste nem tokens.
 - **Build:** `npm run build` e `scripts/conferir-dist.mjs` passaram. O JavaScript tem 580 KB (177 KB com gzip).
+- **Sem dependência nova.**
+
+**Feito na F07-04c (observado em 2026-12-18):**
+
+- **Abas de ensino** em `/dojo/:dojoId`, para quem tem vínculo com o dojo. O administrador sem vínculo não as vê, porque a API não abre o ensino a ele.
+- **`/dojo/:dojoId/atividades`:**
+  - todos os membros veem as atividades, as canceladas inclusive, em páginas de 50 pelo cursor da API;
+  - gestor e professor criam, com título, descrição e data opcionais;
+  - cancela quem criou ou um gestor, com confirmação.
+- **`/dojo/:dojoId/metas`:**
+  - o kendoca vê as próprias metas;
+  - professor e gestor escolhem um aluno entre os compartilhamentos recebidos e veem as metas dele (BB11);
+  - só o professor cria a meta e conclui ou cancela as que criou, com confirmação.
+- **`/dojo/:dojoId/pareceres`:**
+  - o kendoca lê os próprios, e professor e gestor leem os do aluno escolhido, em páginas de 50;
+  - só o professor escreve, com o tipo (avaliação ou feedback) e o texto;
+  - antes de enviar, o diálogo mostra a prévia e avisa que o parecer não se altera nem se apaga.
+
+  A ligação do parecer a uma sessão ou análise fica para as telas de resultado (F07-06), com as revisões.
+- **`apps/frontend`:** 139 testes; cobertura de 98,12% das linhas e 95,6% dos ramos; `src/paginas/ensino` com 100% das linhas.
+- **E2E (Chromium, contra o Compose local):** 4 testes novos passaram (`ensino.spec.ts`):
+  - o administrador demo cria o dojo como gestor, convida a si mesmo como professor, convida um kendoca e cria uma atividade;
+  - o kendoca entra pelo link, concede o consentimento de serviço, compartilha com o professor e vê a atividade, sem o formulário de criar;
+  - o professor escolhe o aluno, cria e conclui uma meta e envia um parecer depois de ver a prévia no diálogo;
+  - o kendoca vê a meta concluída e o parecer, sem ações.
+
+  O `dojo.spec.ts` passou a usar os auxiliares comuns de `e2e/demo.ts` e passou de novo (4 testes). Os logs da API não têm os e-mails das contas de teste nem tokens.
+- **Build:** `npm run build` e `scripts/conferir-dist.mjs` passaram. O JavaScript tem 595 KB (178 KB com gzip).
 - **Sem dependência nova.**
 
 ## Teste da homepage no E2E (#144, em observação)
