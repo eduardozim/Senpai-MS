@@ -1,6 +1,6 @@
 # Fase 07: frontend e experiência
 
-- **Issue:** #133, com as etapas em issues próprias (F07-01: #134; F07-02: #136; F07-03: #138)
+- **Issue:** #133, com as etapas em issues próprias (F07-01: #134; F07-02: #136; F07-03: #138; F07-04: #141)
 - **Requisitos:** PR-01, PR-02 e PR-03
 - **Gate:** AC-03 e AC-10:
   - fluxos completos de Lutas e Treinos no desktop;
@@ -99,8 +99,8 @@ Um link que só aparece numa subpágina reduz quem encontra o ambiente, mas não
 | --- | --- | --- |
 | F07-01 | Este plano: decisões Y1 a Y12, navegação, mapa de telas e testes | incorporada (#134, PR #135) |
 | F07-02 | `packages/ui` (design system, tema e i18n com os dicionários de EN e JA), `apps/site` (homepage e `/ambientes`) e CI do frontend | incorporada (#136, PR #137) |
-| F07-03 | Base do sistema (configuração por ambiente, faixa, menu, cliente tipado da API) e tela de acesso, em duas partes (AA1) | F07-03a incorporada (#138, PR #139); F07-03b em revisão |
-| F07-04 | Conta, dojo e ensino | proposta |
+| F07-03 | Base do sistema (configuração por ambiente, faixa, menu, cliente tipado da API) e tela de acesso, em duas partes (AA1) | incorporada (#138, PRs #139 e #140) |
+| F07-04 | Conta, dojo e ensino, em três partes (BB1) | F07-04a em revisão (#141); F07-04b e F07-04c propostas |
 | F07-05 | Fluxo de análise com pose no navegador | proposta |
 | F07-06 | Player, resultado, revisão, grid, keypoints por URL e correção de Aka e Shiro; decisão do placar (V10) | proposta |
 | F07-07 | Histórico, dashboard, administração e exportação | proposta |
@@ -205,8 +205,51 @@ Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o paco
 
 **Pendências da F07-03b:**
 
-- **Cancelar a exclusão no E2E:** a tela tem teste de componente, mas não E2E. Pedir a exclusão exige sessão com MFA e bloqueia a conta por 7 dias; fica para a F07-07, com a tela de exclusão.
-- **Teste da homepage no E2E:** se o tempo limite voltar a estourar na primeira execução, aquecer o site antes dos testes.
+- **Cancelar a exclusão no E2E:** resolvida na F07-04a, com a tela de exclusão da conta (BB7).
+- **Teste da homepage no E2E:** causa encontrada na F07-04a (veja a seção da F07-04); a correção pede proposta própria.
+
+## F07-04: conta, dojo e ensino (#141)
+
+**Decisões aprovadas pelo responsável em 2026-12-18:**
+
+| # | Decisão |
+| --- | --- |
+| BB1 | **Três partes**, cada uma com PR e merge próprios:<br>• F07-04a (conta): perfil, sessões, consentimentos, compartilhamentos, exportação, exclusão, área do responsável e `/responsavel/confirmar`;<br>• F07-04b (dojo): escolha do dojo, dados, membros, convites, vínculos, auditoria e `/convite`;<br>• F07-04c (ensino): atividades, metas e pareceres |
+| BB2 | **Dojo no endereço** (`/dojo/:dojoId/...`), com seletor no cabeçalho; o navegador guarda só o id do último dojo |
+| BB3 | **Menu por papel**, com a autorização no backend; a área "Menores" só aparece para quem é responsável por alguém |
+| BB4 | **Perfil:** nome e graduação editáveis, a graduação em texto livre; e-mail, nascimento e MFA só para leitura; sessões ativas |
+| BB5 | **Consentimentos** por dojo, com a versão vigente do termo e o aviso de rascunho; a revogação pede confirmação |
+| BB6 | **Compartilhamentos:** concedidos pelo e-mail do professor ou gestor, com os vídeos desligados por padrão; recebidos para professor e gestor |
+| BB7 | **Exportação e exclusão:** download por URL de 5 minutos, gerada no clique; exclusão com senha, código MFA e frase digitada |
+| BB8 | **Responsável:** menores, consentimentos por dojo, exportação e exclusão |
+| BB9 | **Links que exigem sessão** (`/convite`, `/responsavel/confirmar`): token só no `sessionStorage` da aba, por até 30 minutos, fora do endereço; apagado depois do uso ou do erro |
+| BB10 | **Dojo:** renomear, membros, convites, sair do dojo e auditoria; criar dojo fica para a F07-07 |
+| BB11 | **Ensino:** atividades, metas e pareceres, com prévia e confirmação antes de enviar um parecer; revisões de golpes na F07-06 |
+| BB12 | **Componentes e testes:** confirmação com o `<dialog>` nativo, sem dependência nova; datas com `Intl`; Vitest com mínimo de 80%; E2E com contas `demo-f07-*` (administrador demo na F07-04b) |
+
+**Lacunas da API fora do escopo** (cada uma com proposta própria, U10): encerrar outra sessão, trocar a senha estando logado, gerar novos códigos de recuperação ou redefinir o MFA.
+
+**Feito na F07-04a (observado em 2026-12-18):**
+
+- **Telas:**
+  - `/conta`: perfil e sessões ativas. Para uma sessão que a pessoa não reconhece, a tela indica a redefinição de senha, que encerra todas as sessões;
+  - `/conta/consentimentos`: por dojo em que a pessoa é kendoca (o backend só aceita esse papel);
+  - `/conta/compartilhamentos`: concedidos e recebidos;
+  - `/conta/dados`: exportação e exclusão. Agendada a exclusão, a tela vai para `/exclusao-agendada`, fora da sessão;
+  - `/conta/menores` e `/conta/menores/:id`: só para o responsável;
+  - `/responsavel/confirmar`: guarda o token na aba e leva a `/conta/responsavel`; sem sessão, passa por `/entrar?volta=%2Fconta%2Fresponsavel`, sem o token no endereço.
+- **Menu:** item "Conta". As abas da conta mostram "Menores" só se `GET /responsaveis/menores` trouxer alguém.
+- **`apps/frontend`:** 106 testes; cobertura de 97,97% das linhas e 94,63% dos ramos. Os testes novos passam por cada tela, recusas do servidor, o diálogo de confirmação (inclusive `showModal`, `close` e Esc, que o jsdom não implementa) e o token guardado (validade de 30 minutos, conteúdo corrompido, sem token).
+- **E2E (Chromium, contra o Compose local):** 4 testes novos passaram:
+  - o responsável abre o link sem sessão, faz o primeiro acesso com MFA e confirma; o token não aparece no endereço;
+  - perfil: a graduação fica salva depois de recarregar; a sessão atual aparece marcada;
+  - exportação pedida, preparada pelo trabalhador e baixada;
+  - exclusão agendada, cancelada pelo link do `.eml`, e novo acesso com MFA.
+
+  Os 2 testes das telas públicas também passaram.
+- **Teste da homepage:** na mesma execução, o teste da homepage estourou o tempo limite de novo, e falhou também na repetição. O log do Vite do site mostrou `Invalid hook call` e `Cannot read properties of null (reading 'useCallback')`, o que indica duas cópias do React na página. Na partida, o Vite do site registra "Re-optimizing dependencies because vite config has changed". Com o servidor do site já aquecido, os 5 testes de `acesso.spec.ts` passaram. A causa provável é a otimização de dependências do site na partida a frio, sem relação com as telas da F07-04a; a correção pede proposta própria.
+- **Build:** `npm run build` e `scripts/conferir-dist.mjs` passaram. O JavaScript tem 558 KB (172 KB com gzip).
+- **Sem dependência nova.**
 
 ## Testes (Y10)
 

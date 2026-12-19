@@ -80,4 +80,5 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | F07 | [#133](https://github.com/eduardozim/Senpai-MS/issues/133) | Frontend e experiência | tipo:melhoria, fase:F04+ | open |
 | F07-01 | [#134](https://github.com/eduardozim/Senpai-MS/issues/134) | Plano do frontend, decisões Y1 a Y12, mapa de telas e testes | tipo:decisao, fase:F04+ | closed |
 | F07-02 | [#136](https://github.com/eduardozim/Senpai-MS/issues/136) | Design system, site institucional e CI do frontend | tipo:melhoria, fase:F04+ | closed |
-| F07-03 | [#138](https://github.com/eduardozim/Senpai-MS/issues/138) | Base do sistema e tela de acesso | tipo:melhoria, fase:F04+ | open |
+| F07-03 | [#138](https://github.com/eduardozim/Senpai-MS/issues/138) | Base do sistema e tela de acesso | tipo:melhoria, fase:F04+ | closed |
+| F07-04 | [#141](https://github.com/eduardozim/Senpai-MS/issues/141) | Conta, dojo e ensino | tipo:melhoria, fase:F04+ | open |

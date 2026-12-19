@@ -39,6 +39,13 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Adicionado
 
+- **Telas da conta (F07-04a, #141; decisões BB1 a BB12):**
+  - `/conta`: perfil, com nome e graduação editáveis, e as sessões ativas;
+  - consentimentos por dojo, com o termo vigente e o aviso de rascunho; compartilhamentos concedidos e recebidos;
+  - exportação dos dados, com download por link de 5 minutos, e exclusão da conta com senha, código e frase de confirmação;
+  - área do responsável: menores, consentimentos, exportação e exclusão;
+  - `/responsavel/confirmar`: o token fica só na aba, fora do endereço, e sobrevive ao login;
+  - confirmação das ações num `<dialog>` nativo, sem dependência nova; E2E local da conta.
 - **Cadastro, recuperação e links dos e-mails (F07-03b, #138; decisões AA1 e AA9):**
   - `/cadastro`, com o e-mail do responsável opcional e a recusa de menor sem ele mostrada pelo `codigo`;
   - `/recuperar`, com a mesma resposta com ou sem conta;
