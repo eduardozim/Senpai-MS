@@ -10,6 +10,10 @@
   `idempotencia-conflito`. O pedido é resumido em SHA-256, sobre o JSON canônico dos parâmetros.
 - **Fila** (S3): no máximo 3 tarefas abertas (pendentes ou executando) por pessoa; acima disso, `fila-cheia`.
 - **Cancelamento** (S5): tarefa pendente é cancelada na hora; em execução, o trabalhador para no próximo lote.
+- **Correção de Aka e Shiro** (F07-06a, #150; EE3): o titular pede uma análise nova da mesma luta, com os mesmos
+  keypoints e a mesma versão do perfil, e os dois lados trocados logo depois do rastreamento. A original fica como
+  está; a nova aponta para ela (`substitui_id`, o reprocessamento sem sobrescrita da F05). Corrigir de novo desfaz a
+  troca. A troca fica nos parâmetros da tarefa (`inverter_lados`); não há migração.
 """
 
 from __future__ import annotations
@@ -67,6 +71,7 @@ class EventoAvaliado:
 class DetalheAnalise:
     analise: Analise
     perfil: PerfilRegraVersao | None
+    lados_invertidos: bool = False
 
 
 def resumo_pedido(sessao_id: uuid.UUID, pedido: Pedido) -> str:
@@ -77,6 +82,14 @@ def resumo_pedido(sessao_id: uuid.UUID, pedido: Pedido) -> str:
         "modalidade": pedido.modalidade,
         "trechos_ms": None if pedido.trechos_ms is None else [list(t) for t in pedido.trechos_ms],
     }
+    return _resumo(canonico)
+
+
+def resumo_correcao(analise_id: uuid.UUID) -> str:
+    return _resumo({"correcao": "inverter_aka_shiro", "analise_id": str(analise_id)})
+
+
+def _resumo(canonico: dict[str, Any]) -> str:
     return hashlib.sha256(json.dumps(canonico, sort_keys=True, separators=(",", ":")).encode()).hexdigest()
 
 
@@ -165,17 +178,58 @@ class Analises:
         acesso = self._abrir(dojo_id, KENDOCA)
         sessao = self._sessao(acesso, sessao_id)
         resumo = resumo_pedido(sessao.id, pedido)
-        anterior = self._db.scalars(
-            select(Tarefa).where(Tarefa.solicitante_id == self._eu, Tarefa.chave_idempotencia == chave)
-        ).first()
+        anterior = self._repetida(chave, resumo)
         if anterior is not None:
-            if anterior.pedido_sha256 != resumo:
-                raise ErroAnalise("idempotencia-conflito")
             return anterior, False
         pose = self._db.get(PoseRef, pedido.pose_id)
         if pose is None or pose.dojo_id != dojo_id or pose.sessao_id != sessao.id:
             raise self._dojos.negar("nao-encontrado", dojo_id, "pose", pedido.pose_id)
         parametros = self._parametros(sessao, pedido)
+        return self._enfileirar(dojo_id, chave, resumo, parametros, pose.quadros, "analise.solicitada"), True
+
+    def corrigir_lados(self, dojo_id: uuid.UUID, analise_id: uuid.UUID, chave: str) -> tuple[Tarefa, bool]:
+        """Pede a análise da mesma luta com Aka e Shiro trocados. Devolve a tarefa e se ela foi criada agora."""
+        acesso = self._abrir(dojo_id, KENDOCA)
+        analise = self._db.get(Analise, analise_id)
+        if analise is None or analise.dojo_id != dojo_id:
+            raise self._dojos.negar("nao-encontrado", dojo_id, "analise", analise_id)
+        sessao = self._sessao(acesso, analise.sessao_id)
+        resumo = resumo_correcao(analise.id)
+        anterior = self._repetida(chave, resumo)
+        if anterior is not None:
+            return anterior, False
+        pose = None if analise.pose_id is None else self._db.get(PoseRef, analise.pose_id)
+        perfil = None if analise.perfil_id is None else self._db.get(PerfilRegraVersao, analise.perfil_id)
+        if sessao.tipo != "luta" or pose is None or perfil is None:
+            raise ErroAnalise("correcao-indisponivel")
+        parametros = {
+            "sessao_id": str(sessao.id),
+            "pose_id": str(pose.id),
+            "perfil": perfil.nome,
+            "perfil_id": str(perfil.id),
+            "perfil_versao": perfil.versao,
+            "inverter_lados": not self.lados_invertidos(analise),
+            "substitui_id": str(analise.id),
+        }
+        return self._enfileirar(dojo_id, chave, resumo, parametros, pose.quadros, "analise.correcao_solicitada"), True
+
+    def lados_invertidos(self, analise: Analise) -> bool:
+        """Se a análise saiu com Aka e Shiro trocados, pelos parâmetros da tarefa que a criou."""
+        parametros = self._db.scalar(select(Tarefa.parametros).where(Tarefa.analise_id == analise.id))
+        return bool(parametros and parametros.get("inverter_lados"))
+
+    def _repetida(self, chave: str, resumo: str) -> Tarefa | None:
+        """A tarefa já criada com esta chave, se o pedido for o mesmo; outro pedido com a chave é conflito."""
+        anterior = self._db.scalars(
+            select(Tarefa).where(Tarefa.solicitante_id == self._eu, Tarefa.chave_idempotencia == chave)
+        ).first()
+        if anterior is not None and anterior.pedido_sha256 != resumo:
+            raise ErroAnalise("idempotencia-conflito")
+        return anterior
+
+    def _enfileirar(
+        self, dojo_id: uuid.UUID, chave: str, resumo: str, parametros: dict[str, Any], total: int, acao: str
+    ) -> Tarefa:
         abertas = self._db.scalar(
             select(func.count())
             .select_from(Tarefa)
@@ -201,7 +255,7 @@ class Analises:
             max_tentativas=MAX_TENTATIVAS,
             disponivel_em=self._agora(),
             progresso=0,
-            total=pose.quadros,
+            total=total,
             criada_em=self._agora(),
         )
         try:
@@ -210,8 +264,8 @@ class Analises:
         except IntegrityError:
             # A mesma chave já foi usada noutro dojo (que o RLS esconde) ou chegou junto, noutra requisição.
             raise ErroAnalise("idempotencia-conflito") from None
-        self._dojos.auditar("analise.solicitada", dojo_id, "tarefa", tarefa.id)
-        return tarefa, True
+        self._dojos.auditar(acao, dojo_id, "tarefa", tarefa.id)
+        return tarefa
 
     def ver_tarefa(self, dojo_id: uuid.UUID, tarefa_id: uuid.UUID) -> Tarefa:
         return self._tarefa(self._abrir(dojo_id, TODOS), tarefa_id)
@@ -235,7 +289,7 @@ class Analises:
     def ver_analise(self, dojo_id: uuid.UUID, analise_id: uuid.UUID) -> DetalheAnalise:
         analise = self._analise(self._abrir(dojo_id, TODOS), analise_id)
         perfil = None if analise.perfil_id is None else self._db.get(PerfilRegraVersao, analise.perfil_id)
-        return DetalheAnalise(analise, perfil)
+        return DetalheAnalise(analise, perfil, self.lados_invertidos(analise))
 
     def eventos(self, dojo_id: uuid.UUID, analise_id: uuid.UUID) -> list[EventoAvaliado]:
         analise = self._analise(self._abrir(dojo_id, TODOS), analise_id)

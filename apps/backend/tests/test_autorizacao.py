@@ -362,6 +362,7 @@ preparo("POST /api/v1/dojos/{dojo_id}/eventos/{evento_id}/revisoes")(
 preparo("GET /api/v1/dojos/{dojo_id}/videos/{video_id}/url")(
     _simples(dojo_id=_dojo, video_id=lambda c: str(c.luta.video))
 )
+preparo("GET /api/v1/dojos/{dojo_id}/poses/{pose_id}/url")(_simples(dojo_id=_dojo, pose_id=lambda c: c.luta.pose))
 preparo("POST /api/v1/me/exportacao", "POST /api/v1/responsaveis/menores/{menor_id}/exportacao")(
     _com_corpo(lambda _: {}, menor_id=_menor)
 )
@@ -479,6 +480,16 @@ def _pedir_analise(ctx: Ctx, _: Pessoa) -> Chamada:
     return Chamada(
         {"dojo_id": ctx.dojo, "sessao_id": sessao},
         json={"pose_id": pose},
+        headers={"Idempotency-Key": f"autorizacao-{ctx.novo()}"},
+        depois=_cancelar_se_aberta(ctx),
+    )
+
+
+@preparo("POST /api/v1/dojos/{dojo_id}/analises/{analise_id}/correcoes")
+def _corrigir_lados(ctx: Ctx, _: Pessoa) -> Chamada:
+    return Chamada(
+        {"dojo_id": ctx.dojo, "analise_id": ctx.luta.analise},
+        json={"tipo": "inverter_aka_shiro"},
         headers={"Idempotency-Key": f"autorizacao-{ctx.novo()}"},
         depois=_cancelar_se_aberta(ctx),
     )

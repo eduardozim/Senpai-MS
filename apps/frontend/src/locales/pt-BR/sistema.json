@@ -160,7 +160,8 @@
     "video-indisponivel": "O vídeo não está na situação exigida.",
     "video-nao-enviado": "O arquivo do vídeo ainda não foi enviado.",
     "generico": "Não foi possível concluir. Tente de novo.",
-    "sem-conexao": "Sem conexão com o servidor. Confira a internet e tente de novo."
+    "sem-conexao": "Sem conexão com o servidor. Confira a internet e tente de novo.",
+    "correcao-indisponivel": "Só análises de luta com os pontos da pose podem ter Aka e Shiro corrigidos."
   },
   "cadastro": {
     "titulo": "Criar conta",

@@ -2,6 +2,9 @@
 
 Só o kendoca dono do vídeo conclui o envio e descarta. A URL de leitura também sai para quem recebeu o
 compartilhamento com o escopo `videos` (F06-07a, #116). As negações seguem as das sessões.
+
+A URL de leitura dos keypoints (`/poses/{pose_id}/url`, F07-06a, #150; EE2) fica aqui porque segue a mesma regra do
+vídeo: o titular e, compartilhado, só com o escopo `videos`.
 """
 
 from __future__ import annotations
@@ -36,6 +39,15 @@ def concluir(dojo_id: uuid.UUID, video_id: uuid.UUID, servico: ServicoMidia) -> 
 )
 def url(dojo_id: uuid.UUID, video_id: uuid.UUID, servico: ServicoMidia) -> UrlSaida:
     return url_saida(servico.url_video(dojo_id, video_id))
+
+
+@router.get(
+    "/{dojo_id}/poses/{pose_id}/url",
+    summary="URL temporária dos keypoints (GET, 5 minutos, NDJSON com gzip); compartilhado, só com o escopo videos",
+    responses=erros_midia(),
+)
+def url_pose(dojo_id: uuid.UUID, pose_id: uuid.UUID, servico: ServicoMidia) -> UrlSaida:
+    return url_saida(servico.url_pose(dojo_id, pose_id))
 
 
 @router.delete(

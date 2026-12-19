@@ -3,7 +3,8 @@
 - `PUT`: recebe o arquivo do vídeo (passo 2 do envio). Grava um temporário cifrado e confere tamanho, tipo e
   SHA-256 enquanto lê; não toca no banco. Uma origem fora de `SENPAI_API_ORIGENS` é recusada, como nas outras rotas.
 - `GET`: entrega o vídeo decifrado, com `Range` (a tag `<video>` pede trechos). A exportação dos dados (ZIP, F06-07c2)
-  vem como anexo (`Content-Disposition: attachment`).
+  vem como anexo (`Content-Disposition: attachment`). Os keypoints (F07-06a, #150) vêm inteiros, sem `Range`, no
+  gzip em que foram guardados, com `Content-Encoding: gzip`: o navegador descomprime sozinho.
 
 O token é a autorização, sem cookie, como uma URL pré-assinada do S3. Token adulterado, vencido ou de outra
 operação responde 403 (`url-invalida`). O log registra o modelo da rota, nunca o token.
@@ -23,7 +24,7 @@ from senpai_backend.api.erros import documentar
 from senpai_backend.armazenamento.local import ArmazenamentoLocal
 from senpai_backend.armazenamento.urls import Operacao, Permissao, UrlInvalida, Urls
 from senpai_backend.midia.erros import ErroMidia
-from senpai_backend.midia.servico import receber_video
+from senpai_backend.midia.servico import TIPO_POSE, receber_video
 from senpai_backend.privacidade.conta import TIPO_ZIP
 
 router = APIRouter(prefix=f"{PREFIXO}/objetos", tags=["objetos"], dependencies=[Depends(conferir_origem)])
@@ -118,7 +119,7 @@ def enviar(token: str, request: Request) -> Response:
     responses={
         200: {
             "description": "O vídeo inteiro, ou o ZIP da exportação",
-            "content": {"video/mp4": {}, "video/webm": {}, "application/zip": {}},
+            "content": {"video/mp4": {}, "video/webm": {}, "application/zip": {}, TIPO_POSE: {}},
         },
         206: {"description": "O trecho pedido em Range"},
         **_ERROS,
@@ -133,14 +134,16 @@ def ler(token: str, request: Request) -> StreamingResponse:
         objeto = armazenamento.abrir(permissao.chave, permissao.contexto.encode())
     except FileNotFoundError:
         raise ErroMidia("nao-encontrado") from None
+    pose = permissao.tipo_midia == TIPO_POSE
     try:
-        trecho = intervalo(request.headers.get("range"), objeto.tamanho)
+        # Um trecho do gzip não serve sozinho: os keypoints vão sempre inteiros.
+        trecho = None if pose else intervalo(request.headers.get("range"), objeto.tamanho)
     except ErroMidia:
         objeto.fechar()
         raise
     inicio, fim = (0, objeto.tamanho) if trecho is None else trecho
     headers = {
-        "Accept-Ranges": "bytes",
+        "Accept-Ranges": "none" if pose else "bytes",
         "Content-Length": str(fim - inicio),
         "Content-Disposition": (
             'attachment; filename="senpai-exportacao.zip"' if permissao.tipo_midia == TIPO_ZIP else "inline"
@@ -148,6 +151,8 @@ def ler(token: str, request: Request) -> StreamingResponse:
         "Referrer-Policy": "no-referrer",
         "Cross-Origin-Resource-Policy": "same-origin",
     }
+    if pose:
+        headers["Content-Encoding"] = "gzip"
     if trecho is not None:
         headers["Content-Range"] = f"bytes {inicio}-{fim - 1}/{objeto.tamanho}"
     return StreamingResponse(

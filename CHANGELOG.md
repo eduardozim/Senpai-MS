@@ -41,6 +41,10 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Adicionado
 
+- **Keypoints por URL e correção de Aka e Shiro na API (F07-06a, #150; decisões EE2 e EE3):**
+  - `GET /dojos/{id}/poses/{pose_id}/url`: URL temporária de leitura dos keypoints guardados, para os overlays; compartilhado, só com o escopo `videos`;
+  - `POST /dojos/{id}/analises/{analise_id}/correcoes`: o titular pede a análise da mesma luta com Aka e Shiro trocados depois do rastreamento; a original fica como está, e a nova aponta para ela (`substitui_id`, `lados_invertidos`). As regras dos golpes não mudam; sem migração;
+  - código de erro novo `correcao-indisponivel` (409).
 - **Nova luta e novo treino (F07-05b, #147; decisões DD6 a DD12):**
   - `/dojo/:dojoId/lutas/nova` e `/dojo/:dojoId/treinos/novo`, só para o kendoca do dojo e com o consentimento de serviço vigente;
   - o vídeo é processado no navegador, quadro a quadro, com o fps medido, andamento e Cancelar; só os keypoints vão para a API, em NDJSON com gzip;

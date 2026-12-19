@@ -10,13 +10,16 @@ prontos, e quadros sem imagem. Nenhuma regra muda.
 - **fps:** medido pelos instantes dos quadros (`measure_fps`), como na leitura de um vídeo. O fps declarado do
   vídeo, quando houver, fica ao lado (`read.container_fps`).
 - **Leitura:** o relatório `read` descreve os quadros recebidos: sempre `COMPLETO`, passo 1.
+- **Aka e Shiro trocados** (F07-06a, #150; EE3): na correção pedida pelo titular, as duas trilhas do rastreamento
+  trocam de lado antes da análise. A pose rastreada não guarda o lado (`TrackedPose`); ele vem só da trilha. As regras
+  dos golpes não mudam.
 """
 
 from __future__ import annotations
 
 import json
 from collections.abc import Iterable, Iterator, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from typing import Any, Protocol
 
 import senpai_kendo_rules as kr
@@ -122,8 +125,9 @@ def analisar_luta(
     fps_declarado: float | None,
     video_sha256: str | None,
     controle: Controle | None = None,
+    inverter_lados: bool = False,
 ) -> dict[str, Any]:
-    """Documento `match-analysis.v1`, com a ressalva `sem_imagem`."""
+    """Documento `match-analysis.v1`, com a ressalva `sem_imagem`; com `inverter_lados`, Aka e Shiro trocados."""
     if not quadros:
         raise ErroAnalise("sem-quadros")
     lido = leitura(quadros, fps_declarado)
@@ -139,6 +143,8 @@ def analisar_luta(
             quadros[0].source_id,
             cancel=controle,
         )
+        if inverter_lados:
+            rastreado = replace(rastreado, aka=rastreado.shiro, shiro=rastreado.aka)
         analise = analyze_tracks(rastreado, lido.fps, perfil)
     except PipelineError as erro:
         raise ErroAnalise(_FALHAS_DO_MOTOR.get(erro.code, "erro-interno")) from None

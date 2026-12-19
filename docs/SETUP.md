@@ -503,8 +503,10 @@ Decisões S1 a S10 em [F06-backend-apis.md](F06-backend-apis.md). Rotas em `/api
    1. `POST /dojos/{id}/sessoes/{sessao_id}/analises` com o cabeçalho `Idempotency-Key` e `{"pose_id": ...}`. Luta: `perfil` opcional (`permissivo`, `normal` ou `rigido`; padrão `normal`). Treino: `modalidade` e `trechos_ms` opcionais. Resposta 202 com a tarefa `pendente`; o mesmo pedido de novo devolve a mesma tarefa (200).
    2. Acompanhar: `GET /dojos/{id}/tarefas/{tarefa_id}`, ou o WebSocket `/api/v1/ws` com `{"assinar": {"dojo_id": ..., "tarefa_id": ...}}`. Cancelar: `POST /dojos/{id}/tarefas/{tarefa_id}/cancelar`.
    3. Resultado: `GET /dojos/{id}/analises/{analise_id}` (documento `match-analysis.v1` ou `training-analysis.v1`), `GET /dojos/{id}/analises/{analise_id}/eventos` (golpes e avaliações) e `GET /dojos/{id}/historico`.
+   4. Keypoints para os overlays (F07-06a): `GET /dojos/{id}/poses/{pose_id}/url` devolve a URL de leitura (GET, 5 minutos), que entrega o NDJSON com `Content-Encoding: gzip`, sem `Range`. Compartilhado, só com o escopo `videos`.
+   5. Correção de Aka e Shiro (F07-06a): `POST /dojos/{id}/analises/{analise_id}/correcoes` com `{"tipo": "inverter_aka_shiro"}` e o cabeçalho `Idempotency-Key`; só o titular, só na luta. A análise nova aponta para a original (`substitui_id`) e sai com `lados_invertidos`; corrigir de novo desfaz a troca.
 4. **Cuidados:**
-   - **Sem imagem:** a análise roda só sobre os keypoints, e o documento traz o aviso `sem_imagem`. Nesse modo, Aka e Shiro podem sair trocados (medição em F06-backend-apis.md).
+   - **Sem imagem:** a análise roda só sobre os keypoints, e o documento traz o aviso `sem_imagem`. Nesse modo, Aka e Shiro podem sair trocados (medição em F06-backend-apis.md); a correção do item 3.5 refaz a análise com os lados trocados.
    - **Limites:** até 3 tarefas abertas por pessoa (429 `fila-cheia`); 30 min por tentativa; 3 tentativas só para falha de banco ou de disco.
    - O downgrade desta revisão (`alembic downgrade 6a273a868f7c`) para se houver tarefas ou análises com keypoints; apagá-las antes exige aprovação.
 

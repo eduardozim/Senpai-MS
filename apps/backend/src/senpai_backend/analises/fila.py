@@ -311,6 +311,7 @@ class Trabalhador:
                 fps_declarado=fps_declarado,
                 video_sha256=video_sha256,
                 controle=controle,
+                inverter_lados=bool(parametros.get("inverter_lados")),
             )
         else:
             trechos = parametros.get("trechos_ms")
@@ -334,6 +335,8 @@ class Trabalhador:
             modelo_sha256=pose.modelo_sha256,
             perfil_id=None if perfil is None else perfil.id,
             documento=documento,
+            # A correção de Aka e Shiro aponta a análise que corrige (F07-06a, #150).
+            substitui_id=None if parametros.get("substitui_id") is None else uuid.UUID(parametros["substitui_id"]),
         )
         db.add(analise)
         db.flush()
