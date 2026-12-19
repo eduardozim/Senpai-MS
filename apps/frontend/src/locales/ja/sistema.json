@@ -359,7 +359,9 @@
       "auditoria": "",
       "atividades": "",
       "metas": "",
-      "pareceres": ""
+      "pareceres": "",
+      "nova_luta": "",
+      "novo_treino": ""
     },
     "geral": {
       "titulo": "",
@@ -529,5 +531,95 @@
       "titulo": "",
       "texto": ""
     }
+  },
+  "analise": {
+    "titulo_luta": "",
+    "titulo_treino": "",
+    "texto": "",
+    "so_kendoca": "",
+    "sem_consentimento": "",
+    "ir_consentimentos": "",
+    "passo_motor": "",
+    "passo_video": "",
+    "passo_envio": "",
+    "arquivo": "",
+    "arquivo_ajuda": "",
+    "processar": "",
+    "previa": "",
+    "abrindo_video": "",
+    "andamento": "",
+    "andamento_sem_duracao": "",
+    "quadros": "",
+    "fps": "",
+    "fps_indisponivel": "",
+    "repetidos": "",
+    "sem_pessoa": "",
+    "cancelar": "",
+    "falha_processamento": "",
+    "fonte": {
+      "video-ilegivel": "",
+      "sem-quadros": ""
+    },
+    "video": {
+      "titulo": "",
+      "texto": "",
+      "enviar": "",
+      "indisponivel_tipo": "",
+      "indisponivel_fps": "",
+      "declaro": ""
+    },
+    "enviar": "",
+    "descartar": "",
+    "passos": {
+      "sessao": "",
+      "video": "",
+      "poses": "",
+      "analise": ""
+    },
+    "tarefa": {
+      "pendente": "",
+      "executando": "",
+      "concluida": "",
+      "falhou": "",
+      "cancelada": "",
+      "progresso": ""
+    },
+    "cancelar_analise": "",
+    "cancelada": "",
+    "erros_tarefa": {
+      "generico": "",
+      "sem-quadros": "",
+      "sem-praticantes": "",
+      "fps-indisponivel": "",
+      "keypoints-ilegiveis": "",
+      "keypoints-indisponiveis": "",
+      "tempo-esgotado": "",
+      "erro-interno": ""
+    },
+    "resumo": {
+      "titulo": "",
+      "golpes": "",
+      "vereditos": {
+        "VALIDO": "",
+        "INVALIDO": "",
+        "INCONCLUSIVO": "",
+        "INDETERMINADO": ""
+      },
+      "nao_placar": "",
+      "praticantes": "",
+      "ressalvas": "",
+      "flags": {
+        "leitura_incompleta": "",
+        "fps_variavel": "",
+        "limites_nao_detectados": "",
+        "limites_parciais": "",
+        "sem_imagem": "",
+        "modalidade_nao_informada": ""
+      },
+      "proxima_etapa": ""
+    },
+    "outra": "",
+    "voltar_envio": "",
+    "recomecar": ""
   }
 }

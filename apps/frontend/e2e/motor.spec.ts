@@ -1,40 +1,206 @@
 /**
- * E2E da F07-05a (#147; decisões DD2, DD4 e DD5): o motor abre o modelo real no navegador, pelo servidor de
- * desenvolvimento, com o SHA-256 conferido e a página isolada entre origens; a tela mostra o modo (WebGPU ou CPU) e,
- * na CPU, o motivo. Sem o `.onnx` local (decisão D3 da F04), o teste é pulado sem criar conta.
+ * E2E da F07-05 (#147).
+ *
+ * F07-05a (decisões DD2, DD4 e DD5): o motor abre o modelo real no navegador, pelo servidor de desenvolvimento, com o
+ * SHA-256 conferido e a página isolada entre origens; a tela mostra o modo (WebGPU ou CPU) e, na CPU, o motivo.
+ *
+ * F07-05b (decisões DD6 a DD12): a mesma conta vira administradora, cria o dojo como gestora e se convida como
+ * kendoca; sem o consentimento de serviço, a análise é barrada; com ele, um vídeo sintético (canvas e MediaRecorder,
+ * gerado na página, sem arquivo versionado) é processado quadro a quadro pelo modelo real, os keypoints vão para a
+ * API e a tarefa é acompanhada até o fim. O vídeo não tem ninguém: a análise pode concluir com dados insuficientes ou
+ * falhar com o código da tarefa; o teste aceita os dois e registra qual foi.
+ *
+ * Uma conta demo só, para não passar do limite de cadastros por IP. Sem o `.onnx` local (decisão D3 da F04), tudo é
+ * pulado sem criar conta; sem SENPAI_E2E_PYTHON e SENPAI_DATABASE_URL, só a parte da análise é pulada.
  */
-import { expect, test } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "@playwright/test";
 
-import { criarConta, novaConta, primeiroAcesso, SISTEMA } from "./demo";
+import { semAdministrador, tornarAdministrador } from "./administrador.mjs";
+import { criarConta, criarDojoComoGestor, novaConta, primeiroAcesso, SISTEMA, sufixo } from "./demo";
+import { emailsAtuais, pastaDosEmails, tokenDoEmail } from "./emails.mjs";
 
-test.setTimeout(120_000);
+const conta = novaConta("motor", "Demo F07 Motor");
+const nomeDojo = `Dojo Demo F07 Analise ${sufixo}`;
+let pagina: Page;
+let dojoId = "";
+let comModelo = false;
 
-test("o motor abre o modelo real e mostra o modo e o motivo", async ({ page }) => {
+test.describe.configure({ mode: "serial" });
+test.setTimeout(180_000);
+
+test.beforeAll(async ({ browser }: { browser: Browser }) => {
   const config = (await (await fetch(`${SISTEMA}/config.json`)).json()) as Record<string, unknown>;
-  test.skip(!("modelo" in config), "sem o modelo local em models/pose/yolo26 (decisão D3)");
-
-  const conta = novaConta("motor", "Demo F07 Motor");
+  comModelo = "modelo" in config;
+  if (!comModelo) {
+    return;
+  }
   await criarConta(conta);
-  await page.goto("/entrar");
-  await primeiroAcesso(page, conta);
-  await expect(page.getByRole("heading", { name: `Olá, ${conta.nome}` })).toBeVisible();
+  if (semAdministrador() === null) {
+    await tornarAdministrador(conta.email);
+  }
+  pagina = await (await browser.newContext({ locale: "pt-BR", baseURL: SISTEMA })).newPage();
+});
 
-  await page.getByRole("link", { name: "Motor de análise" }).click();
-  await expect(page).toHaveURL("/motor");
-  expect(await page.evaluate(() => crossOriginIsolated)).toBe(true);
+test.beforeEach(() => {
+  test.skip(!comModelo, "sem o modelo local em models/pose/yolo26 (decisão D3)");
+});
+
+const MODO = /^(WebGPU \(placa de vídeo\)|CPU \(WebAssembly\), mais lento)$/;
+
+async function prepararMotor(page: Page): Promise<string> {
   await page.getByRole("button", { name: "Preparar o motor" }).click();
-
-  const modo = page
-    .getByRole("status")
-    .filter({ hasText: /^(WebGPU \(placa de vídeo\)|CPU \(WebAssembly\), mais lento)$/ });
+  const modo = page.getByRole("status").filter({ hasText: MODO });
   await expect(modo).toBeVisible({ timeout: 90_000 });
-  const texto = (await modo.textContent()) ?? "";
+  return (await modo.textContent()) ?? "";
+}
+
+/** Vídeo WebM de 2 s, com um retângulo que se move, gravado na própria página. Não tem pessoa nenhuma. */
+async function videoSintetico(page: Page): Promise<Buffer> {
+  const bytes = await page.evaluate(async () => {
+    const canvas = document.createElement("canvas");
+    canvas.width = 320;
+    canvas.height = 240;
+    const contexto = canvas.getContext("2d");
+    if (contexto === null) {
+      throw new Error("sem canvas 2d");
+    }
+    const gravador = new MediaRecorder(canvas.captureStream(15), { mimeType: "video/webm" });
+    const partes: Blob[] = [];
+    gravador.ondataavailable = (evento) => {
+      if (evento.data.size > 0) {
+        partes.push(evento.data);
+      }
+    };
+    const parou = new Promise<void>((fim) => {
+      gravador.onstop = () => {
+        fim();
+      };
+    });
+    gravador.start(100);
+    const inicio = performance.now();
+    await new Promise<void>((fim) => {
+      const desenhar = () => {
+        const decorrido = performance.now() - inicio;
+        contexto.fillStyle = "#203040";
+        contexto.fillRect(0, 0, 320, 240);
+        contexto.fillStyle = "#e0c070";
+        contexto.fillRect(20 + (decorrido / 2000) * 240, 90, 40, 60);
+        if (decorrido < 2000) {
+          requestAnimationFrame(desenhar);
+        } else {
+          fim();
+        }
+      };
+      desenhar();
+    });
+    gravador.stop();
+    await parou;
+    return Array.from(new Uint8Array(await new Blob(partes).arrayBuffer()));
+  });
+  return Buffer.from(bytes);
+}
+
+async function escolherVideo(page: Page) {
+  const video = await videoSintetico(page);
+  await page.getByLabel("Vídeo (MP4 ou WebM)").setInputFiles({
+    name: "sintetico.webm",
+    mimeType: "video/webm",
+    buffer: video,
+  });
+}
+
+/** Espera o fim da análise: o resumo, ou a falha da tarefa com o código (e não uma falha do envio). */
+async function esperarFim(page: Page, rotulo: string) {
+  const concluida = page.getByRole("heading", { name: "Análise concluída" });
+  const falhou = page.getByRole("alert").filter({ hasText: "Detalhe técnico:" });
+  await expect(concluida.or(falhou)).toBeVisible({ timeout: 120_000 });
+  const desfecho = (await concluida.isVisible())
+    ? "concluída"
+    : ((await falhou.textContent()) ?? "").replace(/\s+/g, " ");
+  test.info().annotations.push({ type: rotulo, description: desfecho });
+}
+
+test("o motor abre o modelo real e mostra o modo e o motivo", async () => {
+  await pagina.goto("/entrar");
+  await primeiroAcesso(pagina, conta);
+  await expect(pagina.getByRole("heading", { name: `Olá, ${conta.nome}` })).toBeVisible();
+
+  await pagina.getByRole("link", { name: "Motor de análise" }).click();
+  await expect(pagina).toHaveURL("/motor");
+  expect(await pagina.evaluate(() => crossOriginIsolated)).toBe(true);
+  const texto = await prepararMotor(pagina);
   test.info().annotations.push({ type: "modo", description: texto });
   if (texto.startsWith("CPU")) {
-    await expect(page.getByText("Por que a CPU")).toBeVisible();
+    await expect(pagina.getByText("Por que a CPU")).toBeVisible();
   }
-  await expect(page.getByRole("alert")).toHaveCount(0);
+  await expect(pagina.getByRole("alert")).toHaveCount(0);
 
-  await page.getByRole("button", { name: "Encerrar o motor" }).click();
-  await expect(page.getByRole("button", { name: "Preparar o motor" })).toBeVisible();
+  await pagina.getByRole("button", { name: "Encerrar o motor" }).click();
+  await expect(pagina.getByRole("button", { name: "Preparar o motor" })).toBeVisible();
+});
+
+test.describe("análise de um vídeo", () => {
+  test.beforeEach(() => {
+    test.skip(semAdministrador() !== null, semAdministrador() ?? "");
+  });
+
+  test("sem o consentimento de serviço, a análise é barrada", async () => {
+    dojoId = await criarDojoComoGestor(pagina, nomeDojo, conta.email);
+    const pasta = pastaDosEmails();
+    const antes = await emailsAtuais(pasta);
+    await pagina.goto(`/dojo/${dojoId}/convites`);
+    await pagina.getByLabel("E-mail").fill(conta.email);
+    await pagina.getByLabel("Papel").selectOption("kendoca");
+    await pagina.getByRole("button", { name: "Enviar o convite" }).click();
+    await expect(pagina.getByText(`Convite enviado para ${conta.email}.`)).toBeVisible();
+    const token = await tokenDoEmail(pasta, conta.email, antes, "/convite");
+    await pagina.goto(`/convite?token=${token}`);
+    await pagina.getByRole("button", { name: "Aceitar o convite" }).click();
+    await expect(pagina).toHaveURL("/conta/consentimentos");
+
+    await pagina.goto(`/dojo/${dojoId}`);
+    await pagina.getByRole("link", { name: "Nova luta" }).click();
+    await expect(pagina).toHaveURL(`/dojo/${dojoId}/lutas/nova`);
+    await expect(pagina.getByText(/Falta o seu consentimento de serviço/)).toBeVisible();
+    await pagina.getByRole("link", { name: "Ir para os consentimentos" }).click();
+    const painel = pagina.getByRole("region", { name: nomeDojo });
+    await painel.getByRole("button", { name: "Conceder" }).first().click();
+    await expect(painel.getByText(/Concedido em/)).toBeVisible();
+  });
+
+  test("luta: processa o vídeo no navegador, cancela, processa de novo, envia e acompanha", async () => {
+    await pagina.goto(`/dojo/${dojoId}/lutas/nova`);
+    test.info().annotations.push({ type: "modo", description: await prepararMotor(pagina) });
+    await escolherVideo(pagina);
+
+    await pagina.getByRole("button", { name: "Processar o vídeo" }).click();
+    await pagina.getByRole("button", { name: "Cancelar o processamento" }).click();
+    await expect(pagina.getByRole("button", { name: "Processar o vídeo" })).toBeVisible();
+
+    await escolherVideo(pagina);
+    await pagina.getByRole("button", { name: "Processar o vídeo" }).click();
+    await expect(pagina.getByRole("button", { name: "Enviar e analisar" })).toBeVisible({ timeout: 120_000 });
+    const resumo = pagina.getByText(/quadros analisados/);
+    test.info().annotations.push({ type: "processamento", description: (await resumo.textContent()) ?? "" });
+    await expect(pagina.getByText(/quadros por segundo, medidos no vídeo/)).toBeVisible();
+    await expect(pagina.getByRole("checkbox", { name: "Enviar também o vídeo" })).not.toBeChecked();
+
+    await pagina.getByRole("button", { name: "Enviar e analisar" }).click();
+    await esperarFim(pagina, "luta");
+  });
+
+  test("treino: envia também o vídeo, com a declaração, e acompanha", async () => {
+    await pagina.goto(`/dojo/${dojoId}/treinos/novo`);
+    await prepararMotor(pagina);
+    await escolherVideo(pagina);
+    await pagina.getByRole("button", { name: "Processar o vídeo" }).click();
+    await expect(pagina.getByRole("button", { name: "Enviar e analisar" })).toBeVisible({ timeout: 120_000 });
+
+    await pagina.getByRole("checkbox", { name: "Enviar também o vídeo" }).check();
+    const enviar = pagina.getByRole("button", { name: "Enviar e analisar" });
+    await expect(enviar).toBeDisabled();
+    await pagina.getByRole("checkbox", { name: /^Li e aceito a declaração/ }).check();
+    await enviar.click();
+    await esperarFim(pagina, "treino");
+  });
 });

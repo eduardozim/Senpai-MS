@@ -101,7 +101,7 @@ Um link que só aparece numa subpágina reduz quem encontra o ambiente, mas não
 | F07-02 | `packages/ui` (design system, tema e i18n com os dicionários de EN e JA), `apps/site` (homepage e `/ambientes`) e CI do frontend | incorporada (#136, PR #137) |
 | F07-03 | Base do sistema (configuração por ambiente, faixa, menu, cliente tipado da API) e tela de acesso, em duas partes (AA1) | incorporada (#138, PRs #139 e #140) |
 | F07-04 | Conta, dojo e ensino, em três partes (BB1) | incorporada (#141, PRs #142, #143 e #146) |
-| F07-05 | Fluxo de análise com pose no navegador, em duas partes (DD1) | F07-05a em revisão (#147); F07-05b aprovada |
+| F07-05 | Fluxo de análise com pose no navegador, em duas partes (DD1) | F07-05a incorporada (#147, PR #148); F07-05b em revisão |
 | F07-06 | Player, resultado, revisão, grid, keypoints por URL e correção de Aka e Shiro; decisão do placar (V10) | proposta |
 | F07-07 | Histórico, dashboard, administração e exportação | proposta |
 | F07-08 | E2E completos, `senpai_site` e `senpai_web` no Compose, manual de uso inicial, guia administrativo e relatório de aceite | proposta |
@@ -327,7 +327,7 @@ Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o paco
 
 **Respostas do responsável:** a análise funciona só no ambiente local de desenvolvimento até a #5; o treino sai sem modalidade, e a lista de modalidades pede proposta própria do backend (U10).
 
-**Feito na F07-05a (observado em 2026-12-19):**
+**Feito na F07-05a (observado em 2026-12-19; incorporada pelo PR #148, merge `3f6a329`):**
 
 - **Workspaces (DD3):**
   - `packages/browser-engine` entrou nos workspaces da raiz, e o lockfile próprio saiu;
@@ -348,6 +348,39 @@ Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o paco
 - **Build:** `npm run build` e `scripts/conferir-dist.mjs` passaram:
   - o JavaScript principal tem 600 KB (180 KB com gzip). A tela `/motor` vem num pedaço à parte, carregado só quando aberta, porque o índice do motor puxa o ONNX Runtime: 414 KB (112 KB com gzip), mais o worker, com 422 KB (114 KB com gzip);
   - o build leva o `.wasm` do ONNX Runtime (29,5 MB, licença MIT), baixado só quando o motor abre. Não leva o modelo.
+- **Sem dependência nova.**
+
+**Feito na F07-05b (observado em 2026-12-19):**
+
+- **Rotas (DD6):** abas "Nova luta" e "Novo treino" no dojo, só para quem é kendoca nele; quem acessa o endereço sem o papel vê um aviso. Sem o modelo, as duas telas dizem que a análise não está disponível neste ambiente.
+- **Consentimento (DD7):** a tela lê os consentimentos da pessoa no dojo e, sem o de serviço vigente, não abre o fluxo e leva aos consentimentos.
+- **Processamento (DD8):**
+  - `src/analise/fonte-video.ts`: a cada quadro apresentado (`requestVideoFrameCallback`), o vídeo pausa, o quadro vai para um canvas e o tempo vem do próprio vídeo (`mediaTime`);
+  - `src/analise/processar.ts`: cada quadro vai ao motor, em ordem. Um quadro que o navegador entrega de novo, com o mesmo tempo, não é analisado duas vezes (o `pose.v1` não aceita tempo que volta) e é contado na tela;
+  - o fps é o medido no vídeo, pela mediana dos intervalos entre quadros (ADR 0001), e a tela mostra quantos intervalos passam de 1,5 vez essa mediana;
+  - a tela mostra o andamento (tempo processado, quadros, quadros com alguém) e tem Cancelar. Sem ninguém em nenhum quadro, avisa que a análise pode sair com dados insuficientes.
+- **Envio do vídeo (DD9):** desligado por padrão; só MP4 ou WebM com o fps medido. Ligado, a tela mostra a declaração sobre terceiros vigente e só envia depois do aceite. O SHA-256 é calculado no navegador, e o fps enviado é o medido.
+- **Análise (DD10):**
+  - sessão nova, keypoints em NDJSON com gzip (`CompressionStream`) e o pedido da análise com uma `Idempotency-Key` nova por envio;
+  - perfil padrão da API, sem modalidade (resposta do responsável);
+  - o progresso vem pelo WebSocket `/api/v1/ws`; se ele cair, a tela consulta a tarefa a cada 2 s;
+  - erros da API e da tarefa são traduzidos pelo `codigo`, e a falha da tarefa mostra o código como detalhe técnico. Uma falha no envio permite tentar de novo sem processar outra vez.
+- **Resumo (DD11):** na luta, golpes por veredito, com o aviso de que não é placar (V10 sem decisão); no treino, quantos praticantes foram encontrados; as ressalvas traduzidas, e uma desconhecida aparece pelo código. O resultado completo fica para a F07-06.
+- **Organização:** o quadro com o modo do motor saiu de `src/paginas/motor.tsx` para `src/motor/situacao.tsx`, usado pela tela do motor e pelas de análise. A API falsa dos testes (`tests/apoio.tsx`) passou a aceitar corpos que não são JSON.
+- **Testes:**
+  - `apps/frontend`: 205 testes; cobertura de 97,19% das linhas e 92,57% dos ramos;
+  - `src/analise/fonte-video.ts` fica fora da cobertura, porque o jsdom não decodifica vídeo; o E2E a exercita no Chromium.
+- **E2E (Chromium headless, contra o Compose local):**
+  - o `e2e/motor.spec.ts` ganhou a análise, com a mesma conta, para não passar do limite de cadastros. A conta vira administradora, cria o dojo como gestora, se convida como kendoca e vê a análise barrada sem o consentimento; depois concede o consentimento;
+  - na luta, um vídeo sintético de 2 s (canvas e `MediaRecorder`, gerado na página, sem arquivo versionado) é processado, cancelado, processado de novo e enviado. No treino, o mesmo vídeo vai junto, com a declaração;
+  - a primeira execução achou um defeito: o título do resumo tinha `role="status"` e deixava de ser título. Corrigido, a segunda execução passou nos 4 testes;
+  - desfechos registrados no banco local: as duas lutas (uma por execução) concluíram com 30 de 30 quadros e as ressalvas `fps_variavel`, `limites_nao_detectados` e `sem_imagem`; o treino falhou com `sem-praticantes`, porque o vídeo não tem ninguém, e a tela mostrou o código. O modo foi CPU; o caminho WebGPU não tem E2E;
+  - os logs da API não mostraram e-mails demo nem tokens.
+- **Build:** `npm run build` e `scripts/conferir-dist.mjs` passaram. O JavaScript principal tem 607 KB (184 KB com gzip); as telas de análise vêm num pedaço à parte, de 17 KB (6 KB com gzip), mais o motor.
+- **Limitações:**
+  - não há E2E com uma pessoa real no vídeo, porque não há vídeo licenciado para teste no repositório;
+  - o vídeo pausa a cada quadro, então o tempo de processamento cresce com o número de quadros e com o modo (a CPU é bem mais lenta);
+  - um WebM gravado pelo `MediaRecorder` pode não informar a duração; aí o andamento mostra só o tempo processado.
 - **Sem dependência nova.**
 
 ## Teste da homepage no E2E (#144, em observação)
