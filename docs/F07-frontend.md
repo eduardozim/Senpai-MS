@@ -100,7 +100,7 @@ Um link que só aparece numa subpágina reduz quem encontra o ambiente, mas não
 | F07-01 | Este plano: decisões Y1 a Y12, navegação, mapa de telas e testes | incorporada (#134, PR #135) |
 | F07-02 | `packages/ui` (design system, tema e i18n com os dicionários de EN e JA), `apps/site` (homepage e `/ambientes`) e CI do frontend | incorporada (#136, PR #137) |
 | F07-03 | Base do sistema (configuração por ambiente, faixa, menu, cliente tipado da API) e tela de acesso, em duas partes (AA1) | incorporada (#138, PRs #139 e #140) |
-| F07-04 | Conta, dojo e ensino, em três partes (BB1) | F07-04a incorporada (#141, PR #142); F07-04b em revisão; F07-04c proposta |
+| F07-04 | Conta, dojo e ensino, em três partes (BB1) | F07-04a e F07-04b incorporadas (#141, PRs #142 e #143); F07-04c proposta |
 | F07-05 | Fluxo de análise com pose no navegador | proposta |
 | F07-06 | Player, resultado, revisão, grid, keypoints por URL e correção de Aka e Shiro; decisão do placar (V10) | proposta |
 | F07-07 | Histórico, dashboard, administração e exportação | proposta |
@@ -206,7 +206,7 @@ Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o paco
 **Pendências da F07-03b:**
 
 - **Cancelar a exclusão no E2E:** resolvida na F07-04a, com a tela de exclusão da conta (BB7).
-- **Teste da homepage no E2E:** causa encontrada na F07-04a (veja a seção da F07-04); a correção pede proposta própria.
+- **Teste da homepage no E2E:** em observação na #144 (veja "Teste da homepage no E2E (#144)", abaixo da seção da F07-04).
 
 ## F07-04: conta, dojo e ensino (#141)
 
@@ -271,6 +271,29 @@ Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o paco
   Sem `SENPAI_E2E_PYTHON` e `SENPAI_DATABASE_URL`, os 4 testes são pulados com o motivo (conferido). Os logs da API não têm os e-mails das contas de teste nem tokens.
 - **Build:** `npm run build` e `scripts/conferir-dist.mjs` passaram. O JavaScript tem 580 KB (177 KB com gzip).
 - **Sem dependência nova.**
+
+## Teste da homepage no E2E (#144, em observação)
+
+**Sintoma:** de vez em quando, o teste "a homepage leva à tela de acesso do sistema" estoura o tempo limite. O log do Vite do site mostra `Invalid hook call` e um React carregado direto de `node_modules/react/cjs/react.development.js`, fora do otimizador de dependências.
+
+**Diagnóstico (2026-12-18), recomendações CC1 a CC4 aprovadas pelo responsável:**
+
+| Tentativa | Condição | Falhou? |
+| --- | --- | --- |
+| E2E de acesso | cache do Vite do site apagado | não |
+| E2E de acesso | logo depois, com o cache da anterior | sim |
+| E2E de acesso, 3 vezes | cache existente | não |
+| Roteiro só do site (Chromium, sem API), 3 partidas | cache apagado e depois existente | não |
+
+- **Hipóteses descartadas:** cache frio; reotimização por mudança de configuração; testes de unidade do site rodados antes.
+- **Falha intermitente:** não se reproduziu sob controle, e a condição que a dispara não foi encontrada.
+
+**Reforço aplicado (CC1, não comprovado):** `optimizeDeps.include` em `apps/site/vite.config.ts`, com as dependências de execução do site e do `@senpai/ui`. Assim o Vite otimiza todas juntas já na partida e fecha o caminho do React carregado fora do otimizador. Só o servidor de desenvolvimento muda; o build não usa essa opção.
+
+**Depois do reforço:**
+- **Roteiro do site:** 3 partidas sem erro.
+- **E2E de acesso:** passou com o cache apagado e depois com o cache existente, 5 testes em cada execução.
+- **Fechamento da #144:** só depois de execuções completas sem a falha nas próximas etapas. Se ela voltar, o log completo vira o próximo diagnóstico, e a CC1 é revista ou revertida.
 
 ## Testes (Y10)
 

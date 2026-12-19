@@ -10,6 +10,24 @@ export default defineConfig({
   appType: "mpa",
   plugins: [react(), tailwindcss(), pluginCsp()],
   server: { port: 5175, strictPort: true },
+  // O @senpai/ui vem do workspace como código-fonte. Reforço da #144: com esta lista, o Vite otimiza juntas, já na
+  // partida, as dependências do site e do @senpai/ui. Quando o teste da homepage falhou, a página tinha um React
+  // carregado fora do otimizador ("Invalid hook call"). Uma dependência nova do @senpai/ui precisa entrar aqui.
+  optimizeDeps: {
+    include: [
+      "react",
+      "react-dom/client",
+      "react/jsx-dev-runtime",
+      "react-i18next",
+      "i18next",
+      "i18next-browser-languagedetector",
+      "radix-ui",
+      "lucide-react",
+      "class-variance-authority",
+      "clsx",
+      "tailwind-merge",
+    ],
+  },
   preview: { port: 5175, strictPort: true },
   build: {
     rolldownOptions: {

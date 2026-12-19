@@ -82,3 +82,4 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | F07-02 | [#136](https://github.com/eduardozim/Senpai-MS/issues/136) | Design system, site institucional e CI do frontend | tipo:melhoria, fase:F04+ | closed |
 | F07-03 | [#138](https://github.com/eduardozim/Senpai-MS/issues/138) | Base do sistema e tela de acesso | tipo:melhoria, fase:F04+ | closed |
 | F07-04 | [#141](https://github.com/eduardozim/Senpai-MS/issues/141) | Conta, dojo e ensino | tipo:melhoria, fase:F04+ | open |
+| — | [#144](https://github.com/eduardozim/Senpai-MS/issues/144) | E2E: a homepage do site falha com o servidor de desenvolvimento frio | tipo:bug, fase:F04+ | open |
