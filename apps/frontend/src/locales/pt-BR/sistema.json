@@ -24,7 +24,8 @@
     "expandir": "Expandir o menu",
     "inicio": "Início",
     "conta": "Conta",
-    "dojo": "Dojo"
+    "dojo": "Dojo",
+    "motor": "Motor de análise"
   },
   "cabecalho": {
     "sair": "Sair",
@@ -496,6 +497,37 @@
       "aviso": "Antes de enviar, você revisa o texto. Um parecer enviado não se altera.",
       "vazio": "Nenhum parecer.",
       "item": "{{tipo}} de {{autor}}, em {{data}}"
+    }
+  },
+  "motor": {
+    "titulo": "Motor de análise",
+    "texto": "A pose é calculada no seu navegador: nenhum quadro do vídeo vai para o servidor por causa dela. Prepare o motor para ver em que modo ele roda neste computador.",
+    "modelo": "Modelo {{nome}} (SHA-256 {{sha}}…)",
+    "preparar": "Preparar o motor",
+    "tentar": "Tentar de novo",
+    "encerrar": "Encerrar o motor",
+    "baixando": "Baixando o modelo: {{recebidos}} MB",
+    "baixando_total": "Baixando o modelo: {{recebidos}} de {{total}} MB",
+    "abrindo": "Conferindo o modelo e abrindo o motor…",
+    "modo": "Modo",
+    "modos": {
+      "webgpu": "WebGPU (placa de vídeo)",
+      "cpu": "CPU (WebAssembly), mais lento"
+    },
+    "gpu": "Placa de vídeo",
+    "gpu_desconhecida": "não informada pelo navegador",
+    "motivo": "Por que a CPU",
+    "aviso": "Aviso do motor: {{aviso}}",
+    "detalhe": "Detalhe técnico: {{detalhe}}",
+    "falhas": {
+      "download": "Não foi possível baixar o modelo.",
+      "divergente": "O modelo baixado não confere com o esperado e foi recusado.",
+      "abertura": "O motor não abriu neste navegador.",
+      "execucao": "O motor parou com erro."
+    },
+    "indisponivel": {
+      "titulo": "A análise com pose não está disponível neste ambiente.",
+      "texto": "O modelo de pose ainda não é distribuído nos ambientes publicados. Por enquanto, a análise funciona só no ambiente local de desenvolvimento."
     }
   }
 }

@@ -24,7 +24,8 @@
     "expandir": "",
     "inicio": "",
     "conta": "",
-    "dojo": ""
+    "dojo": "",
+    "motor": ""
   },
   "cabecalho": {
     "sair": "",
@@ -496,6 +497,37 @@
       "aviso": "",
       "vazio": "",
       "item": ""
+    }
+  },
+  "motor": {
+    "titulo": "",
+    "texto": "",
+    "modelo": "",
+    "preparar": "",
+    "tentar": "",
+    "encerrar": "",
+    "baixando": "",
+    "baixando_total": "",
+    "abrindo": "",
+    "modo": "",
+    "modos": {
+      "webgpu": "",
+      "cpu": ""
+    },
+    "gpu": "",
+    "gpu_desconhecida": "",
+    "motivo": "",
+    "aviso": "",
+    "detalhe": "",
+    "falhas": {
+      "download": "",
+      "divergente": "",
+      "abertura": "",
+      "execucao": ""
+    },
+    "indisponivel": {
+      "titulo": "",
+      "texto": ""
     }
   }
 }

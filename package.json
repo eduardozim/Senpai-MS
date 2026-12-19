@@ -2,13 +2,14 @@
   "name": "senpai",
   "version": "0.0.0",
   "private": true,
-  "description": "Workspaces do frontend do SenpAI (F07-02, #136, decisão Z1; F07-03, #138). O packages/browser-engine tem lockfile próprio.",
+  "description": "Workspaces do frontend do SenpAI (F07-02, #136, decisão Z1; F07-03, #138; F07-05a, #147, decisão DD3: o motor do navegador entra nos workspaces).",
   "license": "UNLICENSED",
   "type": "module",
   "engines": {
     "node": ">=26.15.0"
   },
   "workspaces": [
+    "packages/browser-engine",
     "packages/ui",
     "apps/site",
     "apps/frontend"

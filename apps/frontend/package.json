@@ -19,6 +19,7 @@
     "check": "npm run typecheck && npm run lint && npm run format:check && npm run test"
   },
   "dependencies": {
+    "@senpai/browser-engine": "0.1.0",
     "@senpai/ui": "0.1.0",
     "@tailwindcss/vite": "4.3.5",
     "@tanstack/react-query": "5.108.8",

@@ -1,6 +1,6 @@
 import { Botao, Marca, SeletorIdioma, SeletorTema, cn } from "@senpai/ui";
 import { useQueryClient } from "@tanstack/react-query";
-import { Building2, House, LogOut, PanelLeftClose, PanelLeftOpen, UserRound } from "lucide-react";
+import { Building2, Cpu, House, LogOut, PanelLeftClose, PanelLeftOpen, UserRound } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
@@ -17,6 +17,7 @@ const ITENS = [
   { para: "/", chave: "menu.inicio", Icone: House, fim: true },
   { para: "/dojo", chave: "menu.dojo", Icone: Building2, fim: false },
   { para: "/conta", chave: "menu.conta", Icone: UserRound, fim: false },
+  { para: "/motor", chave: "menu.motor", Icone: Cpu, fim: false },
 ] as const;
 
 function lerRecolhido(): boolean {
