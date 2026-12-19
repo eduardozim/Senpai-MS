@@ -4,6 +4,9 @@ Todas as rotas exigem a sessão completa (com MFA) e um vínculo no dojo; cada k
 gestor leem sessões, análises, eventos e histórico do kendoca que lhes concedeu o compartilhamento (F06-07a, #116):
 nas listas, com `kendoca_id`. Dojo de que a pessoa não participa responde 404 (`nao-encontrado`); no próprio dojo,
 recurso de outra pessoa sem o compartilhamento, ou sem o papel, 403 (`sem-permissao`). O progresso das tarefas também chega pelo WebSocket `/api/v1/ws` (`rotas/ws.py`).
+
+A correção de Aka e Shiro (`POST /analises/{id}/correcoes`, F07-06a, #150; EE3) é uma análise nova, pedida pelo titular
+como as outras, com `Idempotency-Key`; a original fica como está.
 """
 
 from __future__ import annotations
@@ -96,6 +99,8 @@ class AnaliseSaida(BaseModel):
     perfil: PerfilSaida | None
     modelo_sha256: str | None
     criada_em: datetime
+    substitui_id: uuid.UUID | None = Field(description="A análise que esta corrige (correção de Aka e Shiro)")
+    lados_invertidos: bool = Field(description="Aka e Shiro trocados em relação ao que o rastreamento decidiu")
     documento: dict[str, Any] = Field(description="match-analysis.v1 ou training-analysis.v1 (packages/schemas)")
 
 
@@ -164,6 +169,8 @@ def _analise(detalhe: DetalheAnalise) -> AnaliseSaida:
         perfil=_perfil(detalhe),
         modelo_sha256=a.modelo_sha256,
         criada_em=a.criada_em,
+        substitui_id=a.substitui_id,
+        lados_invertidos=detalhe.lados_invertidos,
         documento=a.documento,
     )
 
@@ -272,6 +279,37 @@ def cancelar(dojo_id: uuid.UUID, tarefa_id: uuid.UUID, servico: ServicoAnalises)
 )
 def ver_analise(dojo_id: uuid.UUID, analise_id: uuid.UUID, servico: ServicoAnalises) -> AnaliseSaida:
     return _analise(servico.ver_analise(dojo_id, analise_id))
+
+
+class NovaCorrecao(BaseModel):
+    tipo: Literal["inverter_aka_shiro"]
+
+
+@router.post(
+    "/{dojo_id}/analises/{analise_id}/correcoes",
+    status_code=202,
+    summary="Pede a análise da mesma luta com Aka e Shiro trocados (só o titular; exige Idempotency-Key)",
+    responses=erros_analises(
+        {200: {"description": "Pedido repetido: a mesma tarefa de antes"}},
+        documentar(409, "idempotencia-conflito", "correcao-indisponivel"),
+        documentar(428, "chave-idempotencia-ausente"),
+        documentar(429, "fila-cheia"),
+    ),
+)
+def corrigir(
+    dojo_id: uuid.UUID,
+    analise_id: uuid.UUID,
+    dados: NovaCorrecao,
+    servico: ServicoAnalises,
+    response: Response,
+    chave: Annotated[Chave | None, Header(alias="Idempotency-Key")] = None,
+) -> TarefaSaida:
+    if chave is None:
+        raise ErroAnalise("chave-idempotencia-ausente")
+    tarefa, criada = servico.corrigir_lados(dojo_id, analise_id, chave)
+    if not criada:
+        response.status_code = 200
+    return tarefa_saida(tarefa)
 
 
 @router.get(

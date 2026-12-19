@@ -1,6 +1,6 @@
 # Fase 07: frontend e experiência
 
-- **Issue:** #133, com as etapas em issues próprias (F07-01: #134; F07-02: #136; F07-03: #138; F07-04: #141; F07-05: #147)
+- **Issue:** #133, com as etapas em issues próprias (F07-01: #134; F07-02: #136; F07-03: #138; F07-04: #141; F07-05: #147; F07-06: #150)
 - **Requisitos:** PR-01, PR-02 e PR-03
 - **Gate:** AC-03 e AC-10:
   - fluxos completos de Lutas e Treinos no desktop;
@@ -101,8 +101,8 @@ Um link que só aparece numa subpágina reduz quem encontra o ambiente, mas não
 | F07-02 | `packages/ui` (design system, tema e i18n com os dicionários de EN e JA), `apps/site` (homepage e `/ambientes`) e CI do frontend | incorporada (#136, PR #137) |
 | F07-03 | Base do sistema (configuração por ambiente, faixa, menu, cliente tipado da API) e tela de acesso, em duas partes (AA1) | incorporada (#138, PRs #139 e #140) |
 | F07-04 | Conta, dojo e ensino, em três partes (BB1) | incorporada (#141, PRs #142, #143 e #146) |
-| F07-05 | Fluxo de análise com pose no navegador, em duas partes (DD1) | F07-05a incorporada (#147, PR #148); F07-05b em revisão |
-| F07-06 | Player, resultado, revisão, grid, keypoints por URL e correção de Aka e Shiro; decisão do placar (V10) | proposta |
+| F07-05 | Fluxo de análise com pose no navegador, em duas partes (DD1) | Incorporada (#147, PRs #148 e #149) |
+| F07-06 | Player, resultado, revisão, grid, keypoints por URL e correção de Aka e Shiro; decisão do placar (V10), em três partes (EE1) | F07-06a em revisão (#150) |
 | F07-07 | Histórico, dashboard, administração e exportação | proposta |
 | F07-08 | E2E completos, `senpai_site` e `senpai_web` no Compose, manual de uso inicial, guia administrativo e relatório de aceite | proposta |
 
@@ -350,7 +350,7 @@ Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o paco
   - o build leva o `.wasm` do ONNX Runtime (29,5 MB, licença MIT), baixado só quando o motor abre. Não leva o modelo.
 - **Sem dependência nova.**
 
-**Feito na F07-05b (observado em 2026-12-19):**
+**Feito na F07-05b (observado em 2026-12-19; incorporada pelo PR #149, merge `9e556ca`):**
 
 - **Rotas (DD6):** abas "Nova luta" e "Novo treino" no dojo, só para quem é kendoca nele; quem acessa o endereço sem o papel vê um aviso. Sem o modelo, as duas telas dizem que a análise não está disponível neste ambiente.
 - **Consentimento (DD7):** a tela lê os consentimentos da pessoa no dojo e, sem o de serviço vigente, não abre o fluxo e leva aos consentimentos.
@@ -381,6 +381,50 @@ Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o paco
   - não há E2E com uma pessoa real no vídeo, porque não há vídeo licenciado para teste no repositório;
   - o vídeo pausa a cada quadro, então o tempo de processamento cresce com o número de quadros e com o modo (a CPU é bem mais lenta);
   - um WebM gravado pelo `MediaRecorder` pode não informar a duração; aí o andamento mostra só o tempo processado.
+- **Sem dependência nova.**
+
+## F07-06: resultado da análise (#150)
+
+**Ponto de partida (observado em 2026-12-19):**
+
+- **Documentos:** a luta (`match-analysis.v1`) traz os golpes com a avaliação `strike-evaluation.v2` (6 pilares, nota ou não medido com motivo, veredito, falhas e contexto), os indeterminados, os limites e o rastreamento de Aka e Shiro. O treino (`training-analysis.v1`) traz os praticantes, os pilares, as repetições e o diagnóstico estruturado.
+- **API:** análise, eventos, revisões, histórico, sessão e URL do vídeo já existem. Faltam a leitura dos keypoints e a correção de Aka e Shiro (Y9).
+- **Aka e Shiro:** sem a imagem, o rastreador decide pela posição na quadra e pode errar. Os keypoints de cada quadro não dizem quem é quem.
+- **Sem vídeo real** (#24): o vídeo sintético não gera golpes.
+
+**Decisões aprovadas pelo responsável em 2026-12-19:**
+
+| # | Decisão |
+| --- | --- |
+| EE1 | **Três partes:** F07-06a, backend (keypoints por URL e correção de Aka e Shiro); F07-06b, tela de resultado com o player; F07-06c, revisões, correção na tela e grid |
+| EE2 | **Keypoints por URL:** URL temporária de leitura (GET, 5 minutos) pela rota de objetos, com o NDJSON guardado; linha nova na matriz de autorização |
+| EE3 | **Correção de Aka e Shiro:** análise nova na fila, pedida só pelo titular, com os dois praticantes trocados depois do rastreamento e antes de avaliar os golpes; a original fica como está, e a nova aponta para ela |
+| EE4 | **Rota** `/dojo/:dojoId/analises/:analiseId`, com "Ver o resultado" no fim da nova análise e uma lista simples de análises; dashboard e filtros na F07-07 |
+| EE5 | **Player:** vídeo enviado (URL renovada ao vencer), o arquivo local reaberto (com largura, altura e duração conferidas e o aviso de que a identidade não é garantida) ou só o esqueleto |
+| EE6 | **Overlays:** esqueleto COCO 17 pelo `timestamp_ms` mais próximo, em cor neutra; a cor de cada lado só nos marcadores dos golpes |
+| EE7 | **Linha do tempo clicável e quadro a quadro** pelos tempos dos keypoints |
+| EE8 | **Luta:** golpes com tipo, lado, veredito e os 6 pilares; não medido com o motivo, nunca com nota (ADR 0001); contexto, ressalvas e rastreamento |
+| EE9 | **Treino:** pilares, cadência, repetições e o diagnóstico estruturado do documento, com os momentos clicáveis; textos do catálogo em PT-BR; #42 e #51 fora |
+| EE10 | **Revisões:** o professor com o compartilhamento confirma, discorda ou marca falso positivo, com prévia e confirmação; a avaliação original fica ao lado |
+| EE11 | **Grid:** até 4 vídeos da sessão, sem sincronizar (F08), e "adicionar outro ângulo à sessão" |
+| EE12 | **Testes:** Vitest com mínimo de 80%; E2E com o vídeo sintético na conta do E2E do motor; revisão coberta pelo Vitest e pelos testes do backend (#24) |
+
+**Respostas do responsável:**
+
+- **Placar (V10):** nenhum placar. A tela mostra os golpes por lado e por veredito, com o aviso "avaliação técnica, não decisão de arbitragem".
+- **Keypoints para o professor:** só com o escopo `videos` do compartilhamento, a mesma regra do vídeo.
+
+**Feito na F07-06a (observado em 2026-12-19):**
+
+- **Keypoints por URL (EE2):** `GET /dojos/{id}/poses/{pose_id}/url` devolve a URL de leitura (GET, 5 minutos). A rota de objetos entrega os keypoints inteiros, sem `Range`, no gzip em que foram guardados, com `Content-Encoding: gzip`; o navegador descomprime sozinho. O titular e quem tem o compartilhamento com o escopo `videos` recebem a URL; o resto é recusado, com a auditoria.
+- **Correção de Aka e Shiro (EE3):** `POST /dojos/{id}/analises/{analise_id}/correcoes`, com `{"tipo": "inverter_aka_shiro"}` e `Idempotency-Key`, pede uma análise nova da mesma luta, com os mesmos keypoints e a mesma versão do perfil.
+  - **Onde troca:** a pose rastreada não guarda o lado (`TrackedPose`); o lado vem só da trilha. Por isso a troca é das duas trilhas, no backend, antes de `analyze_tracks`. O `ai-engine` e as regras dos golpes não mudaram.
+  - **Registro:** a análise nova aponta para a original por `substitui_id`, a coluna do reprocessamento sem sobrescrita da F05 (PR-07), que nada preenchia. A troca fica nos parâmetros da tarefa (`inverter_lados`). Corrigir de novo desfaz a troca. **Sem migração**, menos do que a EE3 previa.
+  - **Saída:** a análise ganhou `substitui_id` e `lados_invertidos`, que o professor com o compartilhamento também lê.
+  - **Recusas:** só o titular pede; treino ou análise sem keypoints responde 409 `correcao-indisponivel` (código novo, traduzido no sistema).
+- **Matriz de autorização:** as duas operações novas entraram em `tests/matriz_autorizacao.py`, e `docs/F06-matriz-autorizacao.md` foi regenerado.
+- **Contrato:** `apps/backend/openapi.json` e `apps/frontend/src/api/esquema.d.ts` regenerados.
+- **Testes:** `tests/test_api_resultado.py`, com 5 testes. Na luta sintética, a correção deu os mesmos golpes, nos mesmos quadros, com os mesmos tipos e vereditos e o atacante trocado; o rastreamento de cada lado trocou junto; corrigir de novo voltou aos golpes da original.
 - **Sem dependência nova.**
 
 ## Teste da homepage no E2E (#144, em observação)

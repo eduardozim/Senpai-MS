@@ -92,6 +92,7 @@ TITULOS: dict[str, str] = {
     "perfil-nao-encontrado": "Perfil de regras sem versão aprovada",
     "parametros-invalidos": "Parâmetros que não valem para o tipo da sessão",
     "tarefa-encerrada": "A tarefa já terminou",
+    "correcao-indisponivel": "Só análises de luta com keypoints podem ter Aka e Shiro corrigidos",
     # Compartilhamento e revisões (F06-07a, #116): os status estão em senpai_backend.compartilhamento.erros.
     "destinatario-invalido": "A pessoa não é professor nem gestor ativo deste dojo",
     "compartilhamento-encerrado": "O compartilhamento já foi revogado",

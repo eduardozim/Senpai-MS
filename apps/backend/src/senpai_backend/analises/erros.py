@@ -17,6 +17,7 @@ STATUS: dict[str, int] = {
     "perfil-nao-encontrado": 422,
     "parametros-invalidos": 422,
     "tarefa-encerrada": 409,
+    "correcao-indisponivel": 409,
 }
 
 # Falhas gravadas em `tarefa.erro`, com a descrição para a documentação.

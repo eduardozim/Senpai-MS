@@ -502,6 +502,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dojos/{dojo_id}/poses/{pose_id}/url": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** URL temporária dos keypoints (GET, 5 minutos, NDJSON com gzip); compartilhado, só com o escopo videos */
+        get: operations["url_pose_api_v1_dojos__dojo_id__poses__pose_id__url_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dojos/{dojo_id}/videos/{video_id}": {
         parameters: {
             query?: never;
@@ -599,6 +616,23 @@ export interface paths {
         get: operations["ver_analise_api_v1_dojos__dojo_id__analises__analise_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dojos/{dojo_id}/analises/{analise_id}/correcoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pede a análise da mesma luta com Aka e Shiro trocados (só o titular; exige Idempotency-Key) */
+        post: operations["corrigir_api_v1_dojos__dojo_id__analises__analise_id__correcoes_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1240,6 +1274,16 @@ export interface components {
              */
             criada_em: string;
             /**
+             * Substitui Id
+             * @description A análise que esta corrige (correção de Aka e Shiro)
+             */
+            substitui_id: string | null;
+            /**
+             * Lados Invertidos
+             * @description Aka e Shiro trocados em relação ao que o rastreamento decidiu
+             */
+            lados_invertidos: boolean;
+            /**
              * Documento
              * @description match-analysis.v1 ou training-analysis.v1 (packages/schemas)
              */
@@ -1793,6 +1837,14 @@ export interface components {
             descricao?: string | null;
             /** Data */
             data?: string | null;
+        };
+        /** NovaCorrecao */
+        NovaCorrecao: {
+            /**
+             * Tipo
+             * @constant
+             */
+            tipo: "inverter_aka_shiro";
         };
         /** NovaMeta */
         NovaMeta: {
@@ -4762,6 +4814,74 @@ export interface operations {
             };
         };
     };
+    url_pose_api_v1_dojos__dojo_id__poses__pose_id__url_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dojo_id: string;
+                pose_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UrlSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
     descartar_api_v1_dojos__dojo_id__videos__video_id__delete: {
         parameters: {
             query?: never;
@@ -4857,6 +4977,7 @@ export interface operations {
                     "video/mp4": unknown;
                     "video/webm": unknown;
                     "application/zip": unknown;
+                    "application/x-ndjson": unknown;
                 };
             };
             /** @description O trecho pedido em Range */
@@ -5287,6 +5408,114 @@ export interface operations {
             };
             /** @description Entrada inválida (`entrada-invalida`) */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    corrigir_api_v1_dojos__dojo_id__analises__analise_id__correcoes_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                dojo_id: string;
+                analise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NovaCorrecao"];
+            };
+        };
+        responses: {
+            /** @description Pedido repetido: a mesma tarefa de antes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TarefaSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Idempotency-Key já usada com outro pedido (`idempotencia-conflito`); Só análises de luta com keypoints podem ter Aka e Shiro corrigidos (`correcao-indisponivel`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Cabeçalho Idempotency-Key obrigatório (`chave-idempotencia-ausente`) */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Muitas tarefas abertas; aguarde uma terminar (`fila-cheia`) */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

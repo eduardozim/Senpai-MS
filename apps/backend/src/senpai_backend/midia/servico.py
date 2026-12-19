@@ -15,6 +15,9 @@
 - **Consentimento** (F06-07c1, #118; T6): criar o vídeo exige o consentimento de serviço vigente do kendoca no dojo
   (do menor, concedido pelo responsável) e a declaração, na versão vigente, de que os terceiros filmados autorizaram o
   uso. O vídeo guarda os dois. Os keypoints ainda não exigem o consentimento: fica para decisão.
+- **Keypoints por URL** (F07-06a, #150; EE2): a URL de leitura entrega o NDJSON guardado, com gzip, ao titular e a
+  quem tem o compartilhamento com o escopo `videos`, a mesma regra do vídeo (resposta 2a do responsável): os keypoints
+  também são dados do corpo da pessoa.
 - **Auditoria:** só IDs e ação; nunca hash, nome ou conteúdo.
 """
 
@@ -54,6 +57,8 @@ VALIDADE_ENVIO = timedelta(minutes=15)
 VALIDADE_LEITURA = timedelta(minutes=5)
 KENDOCA = frozenset({"kendoca"})
 CAMINHO_OBJETOS = "/api/v1/objetos"
+# Os keypoints ficam guardados em NDJSON com gzip (`poses.receber`); a URL de leitura os entrega assim.
+TIPO_POSE = "application/x-ndjson"
 
 # Bytes iniciais de cada tipo aceito (R4): MP4 tem `ftyp` nos bytes 4 a 8; WebM começa com o cabeçalho EBML.
 ASSINATURA_MINIMA = 12
@@ -342,3 +347,21 @@ class Midia:
         self._db.flush()
         self._dojos.auditar("pose.enviada", dojo_id, "pose", pose_id)
         return ref
+
+    def url_pose(self, dojo_id: uuid.UUID, pose_id: uuid.UUID) -> UrlTemporaria:
+        """URL de leitura dos keypoints guardados (GET, 5 minutos), para os overlays da tela de resultado."""
+        acesso = self._abrir(dojo_id, TODOS)
+        ref = self._db.get(PoseRef, pose_id)
+        if ref is None or ref.dojo_id != acesso.dojo.id:
+            raise self._dojos.negar("nao-encontrado", acesso.dojo.id, "pose", pose_id)
+        sessao = self._db.get(SessaoAnalise, ref.sessao_id)
+        titular = None if sessao is None else sessao.criada_por
+        leitura.conferir(self._db, self._dojos, acesso, titular, "videos", "pose", pose_id)
+        permissao = Permissao(
+            operacao="ler",
+            chave=ref.storage_ref,
+            contexto=contexto_pose(ref.id).decode(),
+            expira=int((self._agora() + VALIDADE_LEITURA).timestamp()),
+            tipo_midia=TIPO_POSE,
+        )
+        return self._url(permissao, "GET")

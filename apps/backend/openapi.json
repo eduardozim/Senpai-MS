@@ -2964,6 +2964,99 @@
         }
       }
     },
+    "/api/v1/dojos/{dojo_id}/poses/{pose_id}/url": {
+      "get": {
+        "tags": [
+          "videos"
+        ],
+        "summary": "URL temporária dos keypoints (GET, 5 minutos, NDJSON com gzip); compartilhado, só com o escopo videos",
+        "operationId": "url_pose_api_v1_dojos__dojo_id__poses__pose_id__url_get",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          },
+          {
+            "name": "pose_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Pose Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UrlSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/dojos/{dojo_id}/videos/{video_id}": {
       "delete": {
         "tags": [
@@ -3175,7 +3268,8 @@
             "content": {
               "video/mp4": {},
               "video/webm": {},
-              "application/zip": {}
+              "application/zip": {},
+              "application/x-ndjson": {}
             }
           },
           "206": {
@@ -3665,6 +3759,159 @@
           },
           "503": {
             "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dojos/{dojo_id}/analises/{analise_id}/correcoes": {
+      "post": {
+        "tags": [
+          "analises"
+        ],
+        "summary": "Pede a análise da mesma luta com Aka e Shiro trocados (só o titular; exige Idempotency-Key)",
+        "operationId": "corrigir_api_v1_dojos__dojo_id__analises__analise_id__correcoes_post",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          },
+          {
+            "name": "analise_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Analise Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:-]{1,200}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovaCorrecao"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TarefaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Pedido repetido: a mesma tarefa de antes"
+          },
+          "409": {
+            "description": "Idempotency-Key já usada com outro pedido (`idempotencia-conflito`); Só análises de luta com keypoints podem ter Aka e Shiro corrigidos (`correcao-indisponivel`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Cabeçalho Idempotency-Key obrigatório (`chave-idempotencia-ausente`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Muitas tarefas abertas; aguarde uma terminar (`fila-cheia`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7498,6 +7745,24 @@
             "format": "date-time",
             "title": "Criada Em"
           },
+          "substitui_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Substitui Id",
+            "description": "A análise que esta corrige (correção de Aka e Shiro)"
+          },
+          "lados_invertidos": {
+            "type": "boolean",
+            "title": "Lados Invertidos",
+            "description": "Aka e Shiro trocados em relação ao que o rastreamento decidiu"
+          },
           "documento": {
             "additionalProperties": true,
             "type": "object",
@@ -7515,6 +7780,8 @@
           "perfil",
           "modelo_sha256",
           "criada_em",
+          "substitui_id",
+          "lados_invertidos",
           "documento"
         ],
         "title": "AnaliseSaida"
@@ -8774,6 +9041,20 @@
           "titulo"
         ],
         "title": "NovaAtividade"
+      },
+      "NovaCorrecao": {
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "const": "inverter_aka_shiro",
+            "title": "Tipo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tipo"
+        ],
+        "title": "NovaCorrecao"
       },
       "NovaMeta": {
         "properties": {
