@@ -79,6 +79,15 @@ export const ROTAS: RouteObject[] = [
               { path: "atividades", element: <AtividadesDojo /> },
               { path: "metas", element: <MetasDojo /> },
               { path: "pareceres", element: <PareceresDojo /> },
+              // Análise (F07-05b): o motor puxa o ONNX Runtime, então as telas vêm sob demanda.
+              {
+                path: "lutas/nova",
+                lazy: async () => ({ Component: (await import("./paginas/analise/nova")).NovaLuta }),
+              },
+              {
+                path: "treinos/novo",
+                lazy: async () => ({ Component: (await import("./paginas/analise/nova")).NovoTreino }),
+              },
             ],
           },
           {

@@ -1,71 +1,9 @@
 import { Botao } from "@senpai/ui";
-import type { GpuInfo } from "@senpai/browser-engine";
 import { useTranslation } from "react-i18next";
 
 import { useSistema } from "../api/contexto";
-import { useMotor, type EstadoMotor } from "../motor/use-motor";
-
-function gpuTexto(gpu: GpuInfo | null): string | null {
-  if (gpu === null) {
-    return null;
-  }
-  const nome = [gpu.vendor, gpu.architecture, gpu.description].filter((parte) => parte !== "").join(" · ");
-  return nome === "" ? null : nome;
-}
-
-function Situacao({ estado }: { estado: EstadoMotor }) {
-  const { t } = useTranslation();
-  switch (estado.fase) {
-    case "parado":
-      return null;
-    case "baixando": {
-      const { recebidos, total } = estado.progresso;
-      const mb = (bytes: number) => (bytes / 1_048_576).toFixed(1);
-      return (
-        <p role="status">
-          {total === null
-            ? t("motor.baixando", { recebidos: mb(recebidos) })
-            : t("motor.baixando_total", { recebidos: mb(recebidos), total: mb(total) })}
-        </p>
-      );
-    }
-    case "abrindo":
-      return <p role="status">{t("motor.abrindo")}</p>;
-    case "falha":
-      return (
-        <div role="alert" className="flex flex-col gap-1">
-          <p className="font-medium">{t(`motor.falhas.${estado.falha}`)}</p>
-          <p className="text-sm text-texto-suave">{t("motor.detalhe", { detalhe: estado.detalhe })}</p>
-        </div>
-      );
-    case "pronto": {
-      const gpu = gpuTexto(estado.gpu);
-      return (
-        <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
-          <dt className="font-medium">{t("motor.modo")}</dt>
-          <dd role="status">{t(`motor.modos.${estado.modo}`)}</dd>
-          {estado.modo === "webgpu" && (
-            <>
-              <dt className="font-medium">{t("motor.gpu")}</dt>
-              <dd>{gpu ?? t("motor.gpu_desconhecida")}</dd>
-            </>
-          )}
-          {estado.motivo !== null && (
-            <>
-              <dt className="font-medium">{t("motor.motivo")}</dt>
-              <dd>{estado.motivo}</dd>
-            </>
-          )}
-          {estado.avisos.map((aviso, i) => (
-            <dd key={i} className="col-span-2 text-texto-suave">
-              {t("motor.aviso", { aviso })}
-            </dd>
-          ))}
-        </dl>
-      );
-    }
-  }
-}
+import { SituacaoMotor } from "../motor/situacao";
+import { useMotor } from "../motor/use-motor";
 
 /**
  * Motor de análise (F07-05a, #147; decisões DD2 e DD5): prepara o modelo de pose no navegador e mostra o modo
@@ -103,7 +41,7 @@ export function Motor() {
               </Botao>
             )}
           </div>
-          <Situacao estado={estado} />
+          <SituacaoMotor estado={estado} />
         </>
       )}
     </div>

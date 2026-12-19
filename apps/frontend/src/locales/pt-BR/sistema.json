@@ -359,7 +359,9 @@
       "auditoria": "Auditoria",
       "atividades": "Atividades",
       "metas": "Metas",
-      "pareceres": "Pareceres"
+      "pareceres": "Pareceres",
+      "nova_luta": "Nova luta",
+      "novo_treino": "Novo treino"
     },
     "geral": {
       "titulo": "Seus vínculos",
@@ -529,5 +531,95 @@
       "titulo": "A análise com pose não está disponível neste ambiente.",
       "texto": "O modelo de pose ainda não é distribuído nos ambientes publicados. Por enquanto, a análise funciona só no ambiente local de desenvolvimento."
     }
+  },
+  "analise": {
+    "titulo_luta": "Nova luta",
+    "titulo_treino": "Novo treino",
+    "texto": "A pose é calculada neste navegador, quadro a quadro. Só os pontos da pose vão para o servidor; o vídeo vai só se você escolher.",
+    "so_kendoca": "Só quem é kendoca neste dojo analisa os próprios vídeos.",
+    "sem_consentimento": "Falta o seu consentimento de serviço neste dojo. Sem ele, a análise não é aceita.",
+    "ir_consentimentos": "Ir para os consentimentos",
+    "passo_motor": "1. Motor",
+    "passo_video": "2. Vídeo",
+    "passo_envio": "3. Envio",
+    "arquivo": "Vídeo (MP4 ou WebM)",
+    "arquivo_ajuda": "O vídeo é lido aqui mesmo, no navegador. Deixe esta aba aberta até o fim do processamento.",
+    "processar": "Processar o vídeo",
+    "previa": "Vídeo em processamento",
+    "abrindo_video": "Abrindo o vídeo…",
+    "andamento": "Processado {{tempo}} s de {{duracao}} s",
+    "andamento_sem_duracao": "Processado {{tempo}} s",
+    "quadros": "{{quadros}} quadros analisados, {{comPessoa}} com alguém",
+    "fps": "{{fps}} quadros por segundo, medidos no vídeo; {{lacunas}} intervalos maiores que o normal",
+    "fps_indisponivel": "Não deu para medir os quadros por segundo: o vídeo tem poucos quadros.",
+    "repetidos": "{{repetidos}} quadros repetidos pelo navegador não foram analisados de novo.",
+    "sem_pessoa": "Nenhuma pessoa foi encontrada. A análise pode sair com dados insuficientes.",
+    "cancelar": "Cancelar o processamento",
+    "falha_processamento": "O processamento parou com erro.",
+    "fonte": {
+      "video-ilegivel": "O navegador não conseguiu abrir este vídeo.",
+      "sem-quadros": "Não saíram quadros deste vídeo neste navegador."
+    },
+    "video": {
+      "titulo": "Vídeo",
+      "texto": "Por padrão, o vídeo fica só no seu computador. Enviá-lo permite revê-lo depois no sistema.",
+      "enviar": "Enviar também o vídeo",
+      "indisponivel_tipo": "Só vídeos MP4 ou WebM podem ser enviados.",
+      "indisponivel_fps": "O vídeo não pode ser enviado: não deu para medir os quadros por segundo.",
+      "declaro": "Li e aceito a declaração (versão {{versao}})"
+    },
+    "enviar": "Enviar e analisar",
+    "descartar": "Descartar",
+    "passos": {
+      "sessao": "Criando a sessão…",
+      "video": "Enviando o vídeo…",
+      "poses": "Enviando os pontos da pose…",
+      "analise": "Pedindo a análise…"
+    },
+    "tarefa": {
+      "pendente": "Análise na fila.",
+      "executando": "Analisando.",
+      "concluida": "Análise concluída.",
+      "falhou": "A análise falhou.",
+      "cancelada": "Análise cancelada.",
+      "progresso": "{{progresso}} de {{total}} quadros"
+    },
+    "cancelar_analise": "Cancelar a análise",
+    "cancelada": "A análise foi cancelada.",
+    "erros_tarefa": {
+      "generico": "A análise falhou.",
+      "sem-quadros": "Os pontos da pose não têm quadros para analisar.",
+      "sem-praticantes": "Ninguém foi acompanhado por tempo suficiente para a análise.",
+      "fps-indisponivel": "Não deu para saber os quadros por segundo dos pontos da pose.",
+      "keypoints-ilegiveis": "Os pontos da pose guardados não puderam ser lidos.",
+      "keypoints-indisponiveis": "Os pontos da pose não estão mais disponíveis.",
+      "tempo-esgotado": "A análise passou do tempo máximo.",
+      "erro-interno": "A análise parou por um erro do sistema."
+    },
+    "resumo": {
+      "titulo": "Análise concluída",
+      "golpes": "Golpes por veredito",
+      "vereditos": {
+        "VALIDO": "Válidos: {{n}}",
+        "INVALIDO": "Inválidos: {{n}}",
+        "INCONCLUSIVO": "Inconclusivos: {{n}}",
+        "INDETERMINADO": "Sem tipo determinado: {{n}}"
+      },
+      "nao_placar": "É a contagem por veredito, não um placar: a regra de pontuação ainda não foi decidida.",
+      "praticantes": "Praticantes encontrados: {{n}}",
+      "ressalvas": "Ressalvas",
+      "flags": {
+        "leitura_incompleta": "O vídeo terminou antes do esperado.",
+        "fps_variavel": "Os intervalos entre os quadros são irregulares.",
+        "limites_nao_detectados": "O início e o fim da luta (sonkyo) não foram encontrados.",
+        "limites_parciais": "Só uma das pontas da luta (sonkyo) foi encontrada.",
+        "sem_imagem": "A análise usou só os pontos da pose, sem a imagem do vídeo.",
+        "modalidade_nao_informada": "A modalidade do treino não foi informada; não há exercícios recomendados."
+      },
+      "proxima_etapa": "O resultado completo, com o vídeo, a linha do tempo e cada golpe, chega com a tela de resultado."
+    },
+    "outra": "Analisar outro vídeo",
+    "voltar_envio": "Tentar enviar de novo",
+    "recomecar": "Recomeçar"
   }
 }

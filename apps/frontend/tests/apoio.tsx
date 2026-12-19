@@ -33,6 +33,15 @@ export const problema = (status: number, codigo: string) => ({
   corpo: { type: "about:blank", title: codigo, status, codigo, request_id: "req-teste" },
 });
 
+/** JSON quando o corpo é JSON; o texto cru nos outros casos (como os keypoints em gzip). */
+function lerCorpo(texto: string): unknown {
+  try {
+    return JSON.parse(texto) as unknown;
+  } catch {
+    return texto;
+  }
+}
+
 export function apiFalsa(rotas: Record<string, Manipulador | Manipulador[]>) {
   const chamadas: Chamada[] = [];
   const filas = new Map(Object.entries(rotas).map(([rota, m]) => [rota, Array.isArray(m) ? [...m] : [m]]));
@@ -44,7 +53,7 @@ export function apiFalsa(rotas: Record<string, Manipulador | Manipulador[]>) {
     const chamada: Chamada = {
       metodo: pedido.method,
       caminho,
-      corpo: texto === "" ? undefined : (JSON.parse(texto) as unknown),
+      corpo: texto === "" ? undefined : lerCorpo(texto),
       consulta: endereco.search === "" ? undefined : endereco.search.slice(1),
     };
     chamadas.push(chamada);

@@ -97,6 +97,9 @@ export function LayoutDojo() {
     { para: `${base}/atividades`, chave: "dojo.abas.atividades", fim: false, mostrar: papeis.length > 0 },
     { para: `${base}/metas`, chave: "dojo.abas.metas", fim: false, mostrar: papeis.length > 0 },
     { para: `${base}/pareceres`, chave: "dojo.abas.pareceres", fim: false, mostrar: papeis.length > 0 },
+    // Análise (F07-05b, decisão DD6): só o kendoca cria sessões e análises.
+    { para: `${base}/lutas/nova`, chave: "dojo.abas.nova_luta", fim: false, mostrar: papeis.includes("kendoca") },
+    { para: `${base}/treinos/novo`, chave: "dojo.abas.novo_treino", fim: false, mostrar: papeis.includes("kendoca") },
   ].filter((aba) => aba.mostrar);
   const contexto: ContextoDojo = { dojo: dojo.data, gerencia, ensina, papeis };
 

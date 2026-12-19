@@ -41,6 +41,12 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Adicionado
 
+- **Nova luta e novo treino (F07-05b, #147; decisões DD6 a DD12):**
+  - `/dojo/:dojoId/lutas/nova` e `/dojo/:dojoId/treinos/novo`, só para o kendoca do dojo e com o consentimento de serviço vigente;
+  - o vídeo é processado no navegador, quadro a quadro, com o fps medido, andamento e Cancelar; só os keypoints vão para a API, em NDJSON com gzip;
+  - envio do vídeo opcional e desligado, com a declaração sobre terceiros e o SHA-256 calculado no navegador;
+  - a análise é acompanhada pelo WebSocket, com consulta de reserva, até o resumo: golpes por veredito (não é placar) ou praticantes encontrados, e as ressalvas;
+  - E2E local com o modelo real e um vídeo sintético gerado no navegador.
 - **Motor de análise no sistema (F07-05a, #147; decisões DD2 a DD5):**
   - tela `/motor`: baixa o modelo de pose, confere o SHA-256 e abre o motor no navegador; mostra o modo (WebGPU ou CPU), a GPU e o motivo do fallback;
   - o modelo só é servido pelo servidor de desenvolvimento; os demais ambientes mostram que a análise não está disponível até a decisão da licença (#5); a conferência do build recusa um build com o modelo;
