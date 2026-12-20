@@ -4087,6 +4087,85 @@
               "title": "Kendoca Id"
             },
             "description": "Kendoca que compartilhou com a pessoa (F06-07a); sem ele, as próprias"
+          },
+          {
+            "name": "antes_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pagina: o `analise_id` do último item; desempata o mesmo instante",
+              "title": "Antes Id"
+            },
+            "description": "Pagina: o `analise_id` do último item; desempata o mesmo instante"
+          },
+          {
+            "name": "esquema",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "match-analysis.v1",
+                    "training-analysis.v1"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Só lutas (`match-analysis.v1`) ou só treinos (`training-analysis.v1`)",
+              "title": "Esquema"
+            },
+            "description": "Só lutas (`match-analysis.v1`) ou só treinos (`training-analysis.v1`)"
+          },
+          {
+            "name": "desde",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Desde este instante, inclusive",
+              "title": "Desde"
+            },
+            "description": "Desde este instante, inclusive"
+          },
+          {
+            "name": "ate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Até este instante, exclusive",
+              "title": "Ate"
+            },
+            "description": "Até este instante, exclusive"
           }
         ],
         "responses": {
@@ -8661,6 +8740,21 @@
             ],
             "title": "Contagem",
             "description": "Golpes por veredito (só luta)"
+          },
+          "treino": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/NotaTreino"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Treino",
+            "description": "Notas de 0 a 100 de cada kenshi (só treino; F07-07a, FF3)"
           }
         },
         "type": "object",
@@ -8671,7 +8765,8 @@
           "perfil",
           "criada_em",
           "avisos",
-          "contagem"
+          "contagem",
+          "treino"
         ],
         "title": "HistoricoItem"
       },
@@ -8946,6 +9041,47 @@
           "encerrada_em"
         ],
         "title": "MetaSaida"
+      },
+      "NotaTreino": {
+        "properties": {
+          "kenshi_id": {
+            "type": "string",
+            "title": "Kenshi Id"
+          },
+          "overall": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Overall"
+          },
+          "pilares": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "object",
+            "title": "Pilares"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kenshi_id",
+          "overall",
+          "pilares"
+        ],
+        "title": "NotaTreino",
+        "description": "Só os números do treino, sem texto: a nota geral e a de cada pilar, de 0 a 100, ou nulas se não medidas."
       },
       "NovaAnalise": {
         "properties": {

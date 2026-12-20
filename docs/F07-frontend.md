@@ -1,6 +1,6 @@
 # Fase 07: frontend e experiência
 
-- **Issue:** #133, com as etapas em issues próprias (F07-01: #134; F07-02: #136; F07-03: #138; F07-04: #141; F07-05: #147; F07-06: #150)
+- **Issue:** #133, com as etapas em issues próprias (F07-01: #134; F07-02: #136; F07-03: #138; F07-04: #141; F07-05: #147; F07-06: #150; F07-07: #154)
 - **Requisitos:** PR-01, PR-02 e PR-03
 - **Gate:** AC-03 e AC-10:
   - fluxos completos de Lutas e Treinos no desktop;
@@ -102,8 +102,8 @@ Um link que só aparece numa subpágina reduz quem encontra o ambiente, mas não
 | F07-03 | Base do sistema (configuração por ambiente, faixa, menu, cliente tipado da API) e tela de acesso, em duas partes (AA1) | incorporada (#138, PRs #139 e #140) |
 | F07-04 | Conta, dojo e ensino, em três partes (BB1) | incorporada (#141, PRs #142, #143 e #146) |
 | F07-05 | Fluxo de análise com pose no navegador, em duas partes (DD1) | Incorporada (#147, PRs #148 e #149) |
-| F07-06 | Player, resultado, revisão, grid, keypoints por URL e correção de Aka e Shiro; decisão do placar (V10), em três partes (EE1) | F07-06a e F07-06b incorporadas (PRs #151 e #152); F07-06c em revisão (#150) |
-| F07-07 | Histórico, dashboard, administração e exportação | proposta |
+| F07-06 | Player, resultado, revisão, grid, keypoints por URL e correção de Aka e Shiro; decisão do placar (V10), em três partes (EE1) | incorporada (#150, PRs #151, #152 e #153) |
+| F07-07 | Histórico, painel, exportação e administração, em quatro partes (FF1) | F07-07a em revisão (#154) |
 | F07-08 | E2E completos, `senpai_site` e `senpai_web` no Compose, manual de uso inicial, guia administrativo e relatório de aceite | proposta |
 
 ## F07-02: design system e site institucional (#136)
@@ -438,7 +438,7 @@ Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o paco
 - **Testes:** `tests/resultado.test.tsx` (22 testes: documento, keypoints, tela da luta e do treino, fontes do player, renovação da URL, arquivo local, lista); o E2E da luta abre o resultado e a lista, e um E2E novo envia o vídeo da luta e confere que o player o abre pela URL temporária.
 - **Sem dependência nova.**
 
-**Feito na F07-06c (observado em 2026-12-20):**
+**Feito na F07-06c (observado em 2026-12-20; incorporada pelo PR #153, merge `b2c5ced`):**
 
 - **Revisões (EE10):** cada golpe da luta tem "Revisões do professor", aberto sob demanda: a lista (nome, graduação da época, data, decisão ou o veredito de quem discordou e as notas) para o titular e para quem tem o compartilhamento. O professor do dojo vê também o formulário: confirma, discorda (escolhendo um dos outros dois vereditos) ou marca falso positivo, com notas opcionais (até 2000 caracteres), a prévia do que será registrado e a confirmação no `<dialog>`; o erro da API aparece dentro do diálogo. A avaliação original fica acima, como está. O golpe do documento se liga ao evento pelo `evaluation_id` (`GET /analises/{id}/eventos`).
 - **Correção de Aka e Shiro na tela (EE3):** para o kendoca, numa luta com keypoints: "Corrigir Aka e Shiro", com confirmação; a chave de idempotência vale para a tela aberta. A tarefa é acompanhada pelo WebSocket, com consulta de reserva, até o link "Ver a análise corrigida". Numa análise que já é correção, o texto avisa que a nova volta os lados ao da original.
@@ -446,6 +446,41 @@ Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o paco
 - **Quem vê o quê:** a tela não sabe quem é o titular (a API não devolve o dono da análise). O kendoca só abre as próprias análises, então o papel de kendoca liga a correção e o outro ângulo; o papel de professor liga o formulário de revisão. Quem tem os dois papéis no mesmo dojo vê os dois, e a API recusa o que não cabe (o professor não revisa o próprio golpe; só o titular corrige). Um campo de dono na API pediria proposta própria (U10).
 - **Testes:** 13 testes novos em `tests/resultado.test.tsx` (revisões do titular e do professor, prévia, erro no diálogo, correção com a tarefa, grade, outro ângulo, `medirVideo`). O E2E da primeira luta pede a correção, abre a análise corrigida e volta à original; o da luta com vídeo adiciona outro ângulo e confere os dois na grade. A revisão não entra no E2E: o vídeo sintético não gera golpes (#24).
 - **Sem mudança no backend e sem dependência nova.**
+
+## F07-07: histórico, painel, exportação e administração (#154)
+
+**Ponto de partida (observado em 2026-12-20):**
+
+- **Histórico:** `GET /historico` pagina por `limite`, `antes` e `kendoca_id`, sem filtro de tipo nem de período. O item de treino não traz nenhuma nota.
+- **Achado da paginação:** o corte era só por `criada_em`, e a ordem, `criada_em desc, id`. Duas análises do mesmo instante podiam fazer a página seguinte pular uma delas. Inferido do código e reproduzido no teste da F07-07a.
+- **Lado do kendoca:** a sessão não guarda se o kendoca é Aka ou Shiro, e o treino pode ter vários kenshis. O sistema não sabe quais golpes são da pessoa.
+- **Exportação do resultado:** não há endpoint. A dos dados pessoais já existe (F07-04).
+- **Administração:** `GET /admin/dojos`, `POST /dojos`, suspender e reativar conta. Não há busca de usuários; o `usuario_id` só aparece na lista de membros de um dojo.
+
+**Decisões aprovadas pelo responsável em 2026-12-20:**
+
+| # | Decisão |
+| --- | --- |
+| FF1 | **Quatro partes:** F07-07a, backend; F07-07b, histórico e exportação; F07-07c, painel; F07-07d, administração |
+| FF2 | **Filtros do histórico (U10):** `esquema`, `desde` (inclusive), `ate` (exclusive) e o cursor `antes_id`, que desempata o mesmo instante. Todos opcionais; sem eles, o resultado é o de antes. Sem migração |
+| FF3 | **Notas do treino no histórico (U10):** `treino`, com a nota geral e a de cada pilar de cada kenshi, de 0 a 100 ou nulas, sem texto |
+| FF4 | **Exportação no navegador** (altera a Y9): JSON com o documento recebido, o id, o perfil e a data; Markdown no idioma da pessoa, com a nota de arbitragem e sem placar. Sem vídeo, keypoints, PDF, Excel e CSV (PR-06 segue pendente) |
+| FF5 | **Histórico** em `/dojo/:dojoId/analises`: filtros de tipo e período na query string; escolha do aluno para professor e gestor, pelos compartilhamentos recebidos; contagem por veredito ou nota geral de cada kenshi; exportação na tela de resultado |
+| FF6 | **Painel** `/dojo/:dojoId/desempenho`: até as 100 análises mais recentes do período, com aviso quando há mais; lutas com os dois lados somados e o aviso de que o sistema não sabe o lado da pessoa, mais a nota de arbitragem; treinos só com um kenshi; "dados insuficientes" com menos de 2 pontos; tabela equivalente a cada gráfico; sem médias como qualidade e sem placar |
+| FF7 | **Gráficos em SVG próprio**, sem dependência nova; a `recharts` sai da lista prevista |
+| FF8 | **Administração:** item no menu só para o administrador; `/admin/dojos` com páginas de 50 e "Criar dojo"; suspender (motivo da lista fechada, com confirmação) e reativar conta na página de membros, só para o administrador. Conta sem vínculo fica fora da interface (limitação registrada) |
+| FF9 | **O Início não muda.** O lado do kendoca na luta fica como pendência |
+| FF10 | **Testes:** pytest dos filtros, do cursor com empate, de parâmetro inválido, do isolamento e do campo `treino`; contrato regenerado; Vitest com mínimo de 80%; E2E do histórico, da exportação, do painel e da administração |
+| FF11 | **Documentação** deste plano, do registro de progresso, do changelog, do SETUP, do backlog e da tabela de API da F06 |
+| FF12 | **Rollback:** reverter o merge de cada parte; os parâmetros novos são opcionais e não há migração |
+
+**Feito na F07-07a (observado em 2026-12-20):**
+
+- **Filtros (FF2):** `GET /dojos/{id}/historico` aceita `esquema` (`match-analysis.v1` ou `training-analysis.v1`), `desde`, `ate` e `antes_id`. Com `antes` e `antes_id`, o corte é pelo par (`criada_em`, `id`), e a ordem passou a `criada_em desc, id desc`. Só com `antes`, vale o corte antigo, para não mudar quem já chama assim. Valor inválido responde 422 `entrada-invalida`.
+- **Notas do treino (FF3):** o item ganhou `treino` (nulo na luta): `kenshi_id`, `overall` e `pilares`, copiados do documento, sem texto.
+- **Contrato:** `apps/backend/openapi.json` e `apps/frontend/src/api/esquema.d.ts` regenerados. A matriz de autorização não muda: nenhuma operação nova.
+- **Testes:** `test_historico_filtros_e_cursor` (tipo, período, cursor com duas lutas no mesmo instante, o corte antigo que pula uma delas, 422 e isolamento) e o `test_treino` confere as notas contra o documento.
+- **Sem migração e sem dependência nova.**
 
 ## Teste da homepage no E2E (#144, em observação)
 
@@ -494,7 +529,6 @@ Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o paco
 | react-router | MIT | F07-03 |
 | @tanstack/react-query, openapi-fetch, openapi-typescript | MIT | F07-03 |
 | qrcode | MIT | F07-03 (AA7) |
-| recharts | MIT | F07-07 |
 | @playwright/test | Apache-2.0 | F07-03 (Z7) |
 | Imagem nginx, fixada por digest | BSD-2-Clause | F07-08 |
 

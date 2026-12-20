@@ -1701,6 +1701,11 @@ export interface components {
             contagem: {
                 [key: string]: number;
             } | null;
+            /**
+             * Treino
+             * @description Notas de 0 a 100 de cada kenshi (só treino; F07-07a, FF3)
+             */
+            treino: components["schemas"]["NotaTreino"][] | null;
         };
         /** Login */
         Login: {
@@ -1811,6 +1816,20 @@ export interface components {
             criada_em: string;
             /** Encerrada Em */
             encerrada_em: string | null;
+        };
+        /**
+         * NotaTreino
+         * @description Só os números do treino, sem texto: a nota geral e a de cada pilar, de 0 a 100, ou nulas se não medidas.
+         */
+        NotaTreino: {
+            /** Kenshi Id */
+            kenshi_id: string;
+            /** Overall */
+            overall: number | null;
+            /** Pilares */
+            pilares: {
+                [key: string]: number | null;
+            };
         };
         /**
          * NovaAnalise
@@ -5610,6 +5629,14 @@ export interface operations {
                 antes?: string | null;
                 /** @description Kendoca que compartilhou com a pessoa (F06-07a); sem ele, as próprias */
                 kendoca_id?: string | null;
+                /** @description Pagina: o `analise_id` do último item; desempata o mesmo instante */
+                antes_id?: string | null;
+                /** @description Só lutas (`match-analysis.v1`) ou só treinos (`training-analysis.v1`) */
+                esquema?: ("match-analysis.v1" | "training-analysis.v1") | null;
+                /** @description Desde este instante, inclusive */
+                desde?: string | null;
+                /** @description Até este instante, exclusive */
+                ate?: string | null;
             };
             header?: never;
             path: {

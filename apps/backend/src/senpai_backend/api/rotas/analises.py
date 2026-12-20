@@ -122,6 +122,14 @@ class EventoSaida(BaseModel):
     avaliacao: AvaliacaoSaida | None
 
 
+class NotaTreino(BaseModel):
+    """Só os números do treino, sem texto: a nota geral e a de cada pilar, de 0 a 100, ou nulas se não medidas."""
+
+    kenshi_id: str
+    overall: float | None
+    pilares: dict[str, float | None]
+
+
 class HistoricoItem(BaseModel):
     analise_id: uuid.UUID
     sessao_id: uuid.UUID
@@ -130,6 +138,7 @@ class HistoricoItem(BaseModel):
     criada_em: datetime
     avisos: list[str] = Field(description="Ressalvas (`flags`) do documento, como `sem_imagem`")
     contagem: dict[str, int] | None = Field(description="Golpes por veredito (só luta)")
+    treino: list[NotaTreino] | None = Field(description="Notas de 0 a 100 de cada kenshi (só treino; F07-07a, FF3)")
 
 
 def tarefa_saida(tarefa: Tarefa) -> TarefaSaida:
@@ -200,11 +209,27 @@ def _historico(detalhe: DetalheAnalise) -> HistoricoItem:
         criada_em=a.criada_em,
         avisos=list(a.documento.get("flags", [])),
         contagem=a.documento.get("counts"),
+        treino=_notas_treino(a.documento) if a.esquema == "training-analysis.v1" else None,
     )
+
+
+def _notas_treino(documento: dict[str, Any]) -> list[NotaTreino]:
+    return [
+        NotaTreino(
+            kenshi_id=str(k["kenshi_id"]),
+            overall=k.get("overall"),
+            pilares={nome: p.get("score") for nome, p in k.get("pillars", {}).items()},
+        )
+        for k in documento.get("kenshis", [])
+    ]
 
 
 Limite = Annotated[int, Query(ge=1, le=LIMITE_MAXIMO)]
 Antes = Annotated[datetime | None, Query(description="Pagina: só itens criados antes deste instante")]
+Esquema = Annotated[
+    Literal["match-analysis.v1", "training-analysis.v1"] | None,
+    Query(description="Só lutas (`match-analysis.v1`) ou só treinos (`training-analysis.v1`)"),
+]
 KendocaId = Annotated[
     uuid.UUID | None,
     Query(description="Kendoca que compartilhou com a pessoa (F06-07a); sem ele, as próprias"),
@@ -332,5 +357,14 @@ def historico(
     limite: Limite = LIMITE_PADRAO,
     antes: Antes = None,
     kendoca_id: KendocaId = None,
+    antes_id: Annotated[
+        uuid.UUID | None, Query(description="Pagina: o `analise_id` do último item; desempata o mesmo instante")
+    ] = None,
+    esquema: Esquema = None,
+    desde: Annotated[datetime | None, Query(description="Desde este instante, inclusive")] = None,
+    ate: Annotated[datetime | None, Query(description="Até este instante, exclusive")] = None,
 ) -> list[HistoricoItem]:
-    return [_historico(d) for d in servico.historico(dojo_id, limite, antes, kendoca_id)]
+    detalhes = servico.historico(
+        dojo_id, limite, antes, kendoca_id, antes_id=antes_id, esquema=esquema, desde=desde, ate=ate
+    )
+    return [_historico(d) for d in detalhes]

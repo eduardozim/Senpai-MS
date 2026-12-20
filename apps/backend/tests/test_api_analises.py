@@ -140,6 +140,7 @@ def test_fluxo_luta(cen: Midia, capsys: pytest.CaptureFixture[str]) -> None:
 
     [item] = k.get(f"/dojos/{dojo}/historico").json()
     assert item["analise_id"] == feita["analise_id"] and item["avisos"] == ["sem_imagem"]
+    assert item["treino"] is None
     assert item["contagem"]["VALIDO"] == 1 and item["perfil"]["nome"] == "normal"
     assert [s["id"] for s in k.get(f"/dojos/{dojo}/sessoes").json()] == [sessao]
 
@@ -174,6 +175,65 @@ def test_reprocessar_com_outro_perfil(cen: Midia) -> None:
     assert primeira != r.json()["id"]
 
 
+def test_historico_filtros_e_cursor(cen: Midia) -> None:
+    """Filtros de tipo e período e o cursor com desempate pelo ID (F07-07a, #154; FF2)."""
+    k, dojo, mundo = cen.a.kendoca, cen.a.id, cen.mundo
+    trechos = [{"inicio_ms": 0, "fim_ms": 4000, "modalidade": "kihon"}]
+    _tarefa(cen, "luta", "l1")
+    _tarefa(cen, "luta", "l2")
+    _tarefa(cen, "treino", "t1", trechos_ms=trechos)
+    trabalhador = _trabalhador(mundo)
+    assert trabalhador.executar_uma() and trabalhador.executar_uma() and trabalhador.executar_uma()
+    # As duas lutas no mesmo instante; o treino um minuto antes.
+    mesmo = mundo.relogio.agora
+    mundo.sql(
+        "UPDATE app.analise SET criada_em = :em WHERE esquema = 'match-analysis.v1' AND dojo_id = :d", em=mesmo, d=dojo
+    )
+    mundo.sql(
+        "UPDATE app.analise SET criada_em = :em WHERE esquema = 'training-analysis.v1' AND dojo_id = :d",
+        em=mesmo - timedelta(minutes=1),
+        d=dojo,
+    )
+
+    def listar(**params: Any) -> list[dict[str, Any]]:
+        r = k.client.get(f"{V1}/dojos/{dojo}/historico", params=params)
+        assert r.status_code == 200, r.text
+        itens: list[dict[str, Any]] = r.json()
+        return itens
+
+    todos = listar()
+    assert [h["esquema"] for h in todos] == ["match-analysis.v1", "match-analysis.v1", "training-analysis.v1"]
+    assert todos[0]["analise_id"] > todos[1]["analise_id"]  # mesmo instante: o ID desempata, do maior ao menor
+
+    # Tipo.
+    assert [h["analise_id"] for h in listar(esquema="match-analysis.v1")] == [h["analise_id"] for h in todos[:2]]
+    [treino] = listar(esquema="training-analysis.v1")
+    assert treino == todos[2]
+
+    # Período: `desde` inclusive, `ate` exclusive.
+    assert listar(desde=mesmo.isoformat()) == todos[:2]
+    assert listar(ate=mesmo.isoformat()) == todos[2:]
+    assert listar(desde=mesmo.isoformat(), ate=mesmo.isoformat()) == []
+    assert listar(desde=mesmo.isoformat(), esquema="training-analysis.v1") == []
+
+    # Cursor: com `antes_id`, a página seguinte começa na outra luta do mesmo instante.
+    [primeira] = listar(limite=1)
+    seguinte = listar(antes=primeira["criada_em"], antes_id=primeira["analise_id"])
+    assert seguinte == todos[1:]
+    # Só com `antes`, o corte antigo pula a outra luta do mesmo instante (o achado do FF2).
+    assert listar(antes=primeira["criada_em"]) == todos[2:]
+
+    # Parâmetros inválidos: 422.
+    for params in ({"esquema": "luta"}, {"desde": "ontem"}, {"antes_id": "x"}):
+        r = k.client.get(f"{V1}/dojos/{dojo}/historico", params=params)
+        assert r.status_code == 422 and _codigo(r) == "entrada-invalida", params
+    # Os filtros não abrem outro dojo nem as análises de outra pessoa.
+    de_b = cen.b.kendoca.client.get(f"{V1}/dojos/{dojo}/historico", params={"esquema": "match-analysis.v1"})
+    assert _codigo(de_b) == "nao-encontrado"
+    de_outra = cen.kendoca2.client.get(f"{V1}/dojos/{dojo}/historico", params={"desde": todos[2]["criada_em"]})
+    assert de_outra.json() == []
+
+
 def test_golpe_indeterminado(cen: Midia) -> None:
     """O golpe sem atacante determinado vira evento sem avaliação (S8). A cena 0 incompleta tem um de cada."""
     k, dojo = cen.a.kendoca, cen.a.id
@@ -205,6 +265,13 @@ def test_treino(cen: Midia) -> None:
     assert k.get(f"/dojos/{dojo}/analises/{feita['analise_id']}/eventos").json() == []
     [item] = k.get(f"/dojos/{dojo}/historico").json()
     assert item["contagem"] is None and item["perfil"] is None
+    # Só os números de cada kenshi, iguais aos do documento (F07-07a, FF3).
+    kenshis = analise["documento"]["kenshis"]
+    assert kenshis and len(item["treino"]) == len(kenshis)
+    for nota, kenshi in zip(item["treino"], kenshis, strict=True):
+        assert nota["kenshi_id"] == str(kenshi["kenshi_id"]) and nota["overall"] == kenshi["overall"]
+        assert nota["pilares"] == {nome: p["score"] for nome, p in kenshi["pillars"].items()}
+        assert set(nota) == {"kenshi_id", "overall", "pilares"}
 
 
 def test_pedido_recusado(cen: Midia) -> None:
