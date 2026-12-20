@@ -36,11 +36,15 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Corrigido
 
+- **Página do histórico pulando análises (F07-07a, #154):** com `antes` e `antes_id`, duas análises do mesmo instante não se perdem entre uma página e a seguinte. Só com `antes`, o corte continua o antigo.
 - **API travando com muitas requisições simultâneas (achado C1, #131):** a sessão completa deixa de travar a linha da sessão durante a requisição (X1). O último uso é gravado no máximo a cada 60 s, sem esperar (X2), e uma revogação vale a partir da requisição seguinte (X3). No máximo `SENPAI_API_CONEXOES_DB` requisições (padrão 20) usam o banco ao mesmo tempo, com pool do mesmo tamanho; as outras esperam sem ocupar thread e, depois de 10 s, recebem 503 `servidor-ocupado` com `Retry-After` (X4). Um pool esgotado também responde 503, e não 500 (X5). Variável nova no `.env.example` e no Compose. Sem dependência nova nem migração.
 - **Perda do dispositivo WebGPU durante a inferência (F04-04, #73):** a inferência em andamento falha com o motivo, e o motor passa para a CPU no quadro seguinte. Antes, ela podia nunca terminar, e a CPU não processava nenhum quadro.
 
 ### Adicionado
 
+- **Filtros do histórico e notas do treino na API (F07-07a, #154; decisões FF2 e FF3):**
+  - `GET /dojos/{id}/historico` aceita `esquema`, `desde`, `ate` e `antes_id`, todos opcionais;
+  - o item de treino traz `treino`, com a nota geral e a de cada pilar de cada kenshi, sem texto.
 - **Revisões, correção e grade no resultado (F07-06c, #150; decisões EE3, EE10 e EE11):**
   - revisões de cada golpe: o titular e quem tem o compartilhamento leem; o professor confirma, discorda ou marca falso positivo, com notas, prévia e confirmação; a avaliação original fica como está;
   - "Corrigir Aka e Shiro" para o titular, com o acompanhamento da tarefa até a análise corrigida;

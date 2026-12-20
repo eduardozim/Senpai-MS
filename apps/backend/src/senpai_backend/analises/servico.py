@@ -27,7 +27,7 @@ from datetime import datetime
 from typing import Any
 
 from senpai_ai_engine.training import MODALITIES
-from sqlalchemy import func, select
+from sqlalchemy import func, select, tuple_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -302,9 +302,23 @@ class Analises:
         return [EventoAvaliado(evento, avaliacao) for evento, avaliacao in linhas]
 
     def historico(
-        self, dojo_id: uuid.UUID, limite: int, antes: datetime | None, kendoca_id: uuid.UUID | None = None
+        self,
+        dojo_id: uuid.UUID,
+        limite: int,
+        antes: datetime | None,
+        kendoca_id: uuid.UUID | None = None,
+        *,
+        antes_id: uuid.UUID | None = None,
+        esquema: str | None = None,
+        desde: datetime | None = None,
+        ate: datetime | None = None,
     ) -> list[DetalheAnalise]:
-        """As análises do titular, da mais nova para a mais antiga."""
+        """As análises do titular, da mais nova para a mais antiga (F07-07a, #154; FF2).
+
+        `esquema` escolhe luta ou treino; `desde` (inclusive) e `ate` (exclusive) filtram o período. `antes` e
+        `antes_id` paginam pelo último item da página anterior: análises do mesmo instante são desempatadas pelo ID.
+        Só com `antes`, vale o corte antigo, que pode pular análises do mesmo instante.
+        """
         titular = self._titular(dojo_id, kendoca_id)
         consulta = (
             select(Analise, PerfilRegraVersao)
@@ -312,7 +326,15 @@ class Analises:
             .outerjoin(PerfilRegraVersao, PerfilRegraVersao.id == Analise.perfil_id)
             .where(Analise.dojo_id == dojo_id, SessaoAnalise.criada_por == titular)
         )
-        if antes is not None:
+        if esquema is not None:
+            consulta = consulta.where(Analise.esquema == esquema)
+        if desde is not None:
+            consulta = consulta.where(Analise.criada_em >= desde)
+        if ate is not None:
+            consulta = consulta.where(Analise.criada_em < ate)
+        if antes is not None and antes_id is not None:
+            consulta = consulta.where(tuple_(Analise.criada_em, Analise.id) < tuple_(antes, antes_id))
+        elif antes is not None:
             consulta = consulta.where(Analise.criada_em < antes)
-        consulta = consulta.order_by(Analise.criada_em.desc(), Analise.id).limit(limite)
+        consulta = consulta.order_by(Analise.criada_em.desc(), Analise.id.desc()).limit(limite)
         return [DetalheAnalise(analise, perfil) for analise, perfil in self._db.execute(consulta)]
