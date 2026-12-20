@@ -206,6 +206,17 @@ test.describe("análise de um vídeo", () => {
     await abrirResultado(pagina, dojoId);
     await expect(pagina.getByRole("radio", { name: "Só o esqueleto" })).toBeChecked();
     await expect(pagina.getByRole("radio", { name: "Vídeo enviado" })).toBeDisabled();
+
+    // Correção de Aka e Shiro (F07-06c): análise nova na fila, com a original preservada.
+    const original = pagina.url();
+    const correcao = pagina.getByRole("region", { name: "Aka e Shiro trocados?" });
+    await correcao.getByRole("button", { name: "Corrigir Aka e Shiro" }).click();
+    await correcao.getByRole("dialog").getByRole("button", { name: "Corrigir Aka e Shiro" }).click();
+    await correcao.getByRole("link", { name: "Ver a análise corrigida" }).click({ timeout: 120_000 });
+    await expect(pagina.getByText(/Aka e Shiro trocados em relação à análise original/)).toBeVisible();
+    await pagina.getByRole("link", { name: "Ver a análise original" }).click();
+    await expect(pagina).toHaveURL(original);
+
     await pagina.getByRole("link", { name: "Voltar para as análises" }).click();
     await expect(pagina.getByRole("heading", { name: "Análises" })).toBeVisible();
     await expect(pagina.getByRole("link", { name: /^Luta de/ }).first()).toBeVisible();
@@ -227,6 +238,20 @@ test.describe("análise de um vídeo", () => {
     const video = pagina.getByLabel("Vídeo analisado");
     await expect(video).toHaveAttribute("src", /^\/api\/v1\/objetos\//);
     await expect.poll(() => video.evaluate((elemento: HTMLVideoElement) => elemento.readyState)).toBeGreaterThan(0);
+
+    // Outro ângulo (F07-06c): medido no navegador e enviado para a mesma sessão; a grade mostra os dois.
+    const grade = pagina.getByRole("region", { name: "Vídeos da sessão" });
+    await expect(grade.getByLabel("Ângulo 1")).toBeVisible();
+    const angulo = grade.getByRole("group", { name: "Adicionar outro ângulo à sessão" });
+    await angulo.getByLabel("Vídeo (MP4 ou WebM)").setInputFiles({
+      name: "angulo.webm",
+      mimeType: "video/webm",
+      buffer: await videoSintetico(pagina),
+    });
+    await angulo.getByRole("checkbox", { name: /^Li e aceito a declaração/ }).check();
+    await angulo.getByRole("button", { name: "Medir e enviar o vídeo" }).click();
+    await expect(angulo.getByText("Vídeo enviado para a sessão.")).toBeVisible({ timeout: 60_000 });
+    await expect(grade.getByLabel("Ângulo 2")).toBeVisible();
   });
 
   test("treino: envia também o vídeo, com a declaração, e acompanha", async () => {

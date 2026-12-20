@@ -814,6 +814,53 @@
       "item_treino": "",
       "contagem": "",
       "ressalvas": ""
+    },
+    "revisoes": {
+      "titulo": "",
+      "nenhuma": "",
+      "indisponiveis": "",
+      "item": "",
+      "sem_graduacao": "",
+      "discordou": "",
+      "decisoes": {
+        "confirma": "",
+        "discorda": "",
+        "falso_positivo": ""
+      },
+      "nova": "",
+      "seu_veredito": "",
+      "notas": "",
+      "previa": {
+        "confirma": "",
+        "discorda": "",
+        "falso_positivo": ""
+      },
+      "sem_notas": "",
+      "com_notas": "",
+      "enviar": "",
+      "confirmar_titulo": "",
+      "enviada": "",
+      "aviso": ""
+    },
+    "correcao": {
+      "titulo": "",
+      "texto": "",
+      "texto_desfazer": "",
+      "botao": "",
+      "confirmar_titulo": "",
+      "confirmar_texto": "",
+      "ver_nova": ""
+    },
+    "grade": {
+      "titulo": "",
+      "nenhum": "",
+      "video": "",
+      "sem_sincronia": "",
+      "mais": "",
+      "adicionar": "",
+      "adicionar_texto": "",
+      "enviar": "",
+      "enviado": ""
     }
   }
 }

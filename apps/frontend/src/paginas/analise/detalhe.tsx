@@ -1,4 +1,5 @@
 import { cn } from "@senpai/ui";
+import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import {
@@ -57,7 +58,20 @@ function useMotivo() {
     t(`resultado.motivos.${codigo}`, { defaultValue: t("resultado.motivo_codigo", { codigo }) });
 }
 
-function GolpeAvaliado({ golpe, numero, irPara }: { golpe: Golpe; numero: number; irPara: IrPara }) {
+/** Conteúdo a mais de cada golpe, como as revisões (F07-06c). */
+type ExtraDoGolpe = (golpe: Golpe) => ReactNode;
+
+function GolpeAvaliado({
+  golpe,
+  numero,
+  irPara,
+  extra,
+}: {
+  golpe: Golpe;
+  numero: number;
+  irPara: IrPara;
+  extra?: ExtraDoGolpe | undefined;
+}) {
   const { t } = useTranslation();
   const motivo = useMotivo();
   const { evaluation: avaliacao, context: contexto } = golpe;
@@ -133,12 +147,21 @@ function GolpeAvaliado({ golpe, numero, irPara }: { golpe: Golpe; numero: number
           <li>{t("resultado.contexto.fumikomi", { ms: contexto.fumikomi_offset_ms.toFixed(0) })}</li>
         )}
       </ul>
+      {extra?.(golpe)}
     </li>
   );
 }
 
 /** Luta (decisão EE8): contagens por lado e veredito (V10: não é placar), golpes com os 6 pilares e o contexto. */
-export function DetalheLuta({ documento, irPara }: { documento: DocumentoLuta; irPara: IrPara }) {
+export function DetalheLuta({
+  documento,
+  irPara,
+  extra,
+}: {
+  documento: DocumentoLuta;
+  irPara: IrPara;
+  extra?: ExtraDoGolpe;
+}) {
   const { t } = useTranslation();
   const motivo = useMotivo();
   const contagem = contagemPorLado(documento);
@@ -187,7 +210,13 @@ export function DetalheLuta({ documento, irPara }: { documento: DocumentoLuta; i
         ) : (
           <ol className="flex flex-col gap-2">
             {documento.strikes.map((golpe, indice) => (
-              <GolpeAvaliado key={golpe.evaluation.evaluation_id} golpe={golpe} numero={indice + 1} irPara={irPara} />
+              <GolpeAvaliado
+                key={golpe.evaluation.evaluation_id}
+                golpe={golpe}
+                numero={indice + 1}
+                irPara={irPara}
+                extra={extra}
+              />
             ))}
           </ol>
         )}

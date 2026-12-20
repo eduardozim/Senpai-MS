@@ -6,7 +6,56 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { contagemPorLado, lerDocumento, marcadores, type DocumentoLuta } from "../src/analise/documento";
 import { baixarKeypoints, indiceMaisProximo, lerNdjson, pontosVisiveis } from "../src/analise/keypoints";
 import { criarCliente, ErroApi, SEM_CONEXAO } from "../src/api/cliente";
+import type { Tarefa } from "../src/analise/envio";
+import { medirVideo } from "../src/analise/medir-video";
+import { Cancelado, type FonteDeQuadros } from "../src/analise/processar";
+import type { SocketLike } from "../src/analise/tarefa";
 import { apiFalsa, montarSistema, PERFIL, problema } from "./apoio";
+
+/** Fonte de quadros falsa para medir o outro ângulo (o jsdom não decodifica vídeo). */
+const roteiro = vi.hoisted(() => ({ tempos: [0, 40, 80, 120] as number[] }));
+vi.mock("../src/analise/fonte-video", async (original) => ({
+  ...(await original<typeof import("../src/analise/fonte-video")>()),
+  fonteDoVideo: () => Promise.resolve(fonteFixa(roteiro.tempos)),
+}));
+
+function fonteFixa(tempos: number[], duracaoMs: number | null = 1000) {
+  const fila = [...tempos];
+  const fonte: FonteDeQuadros & { encerrada: boolean } = {
+    largura: 1280,
+    altura: 720,
+    duracaoMs,
+    encerrada: false,
+    proximo: () => {
+      const tempo = fila.shift();
+      return Promise.resolve(tempo === undefined ? null : { tempoMs: tempo, pixels: new ArrayBuffer(0) });
+    },
+    encerrar: () => {
+      fonte.encerrada = true;
+    },
+  };
+  return fonte;
+}
+
+class SocketFalso implements SocketLike {
+  static criados: SocketFalso[] = [];
+  onopen: (() => void) | null = null;
+  onmessage: ((evento: { data: unknown }) => void) | null = null;
+  onclose: (() => void) | null = null;
+  onerror: (() => void) | null = null;
+  constructor(readonly url = "") {
+    SocketFalso.criados.push(this);
+  }
+  send(): void {
+    // a assinatura não importa aqui
+  }
+  close(): void {
+    this.onclose?.();
+  }
+  receber(dados: unknown): void {
+    this.onmessage?.({ data: JSON.stringify(dados) });
+  }
+}
 
 // ---------------------------------------------------------------------------------------------------------------
 // Dados de apoio
@@ -251,7 +300,38 @@ const base = (papel = "kendoca") => ({
     status: 200,
     corpo: { id: A, nome: "Dojo Alfa", criado_em: "2026-11-01T10:00:00Z", meus_papeis: [papel] },
   },
+  // F07-06c: a tela do resultado também lê a sessão (grade), os eventos (revisões) e os termos (outro ângulo).
+  [`GET /api/v1/dojos/${A}/sessoes/${SESSAO}`]: { status: 200, corpo: sessao([]) },
+  [`GET /api/v1/dojos/${A}/analises/${ANALISE}/eventos`]: { status: 200, corpo: [] },
+  "GET /api/v1/termos": { status: 200, corpo: TERMOS },
 });
+
+const TERMOS = [
+  { chave: "terceiros", publico: "titular", versao: "1.0", titulo: "Terceiros", texto: "Texto", rascunho: false },
+];
+
+function videoSaida(n: number, situacao = "disponivel") {
+  return {
+    id: `70000000-0000-0000-0000-00000000000${String(n)}`,
+    sessao_id: SESSAO,
+    situacao,
+    tipo_midia: "video/webm",
+    tamanho_bytes: 10,
+    sha256: SHA,
+    largura: 640,
+    altura: 360,
+    fps: 30,
+    consentimento_id: null,
+    versao_declaracao_terceiros: "1.0",
+    criado_em: `2026-12-19T10:0${String(n)}:00Z`,
+    enviado_em: null,
+    descartado_em: null,
+  };
+}
+
+function sessao(videos: unknown[]) {
+  return { id: SESSAO, tipo: "luta", inicio: null, criado_em: "2026-12-19T10:00:00Z", videos, poses: [] };
+}
 
 const URL_POSE = {
   status: 200,
@@ -810,5 +890,476 @@ describe("lista das análises", () => {
     expect(await screen.findByRole("heading", { name: "Resultado da luta" })).toBeInTheDocument();
     expect(screen.queryByRole("link", { name: "Análises" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Voltar para as análises" })).toBeNull();
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// F07-06c: revisões, correção de Aka e Shiro, grade e outro ângulo
+// ---------------------------------------------------------------------------------------------------------------
+
+const EVENTO_1 = "80000000-0000-0000-0000-000000000001";
+const EVENTO_2 = "80000000-0000-0000-0000-000000000002";
+const TAREFA = "50000000-0000-0000-0000-000000000001";
+const NOVA = "60000000-0000-0000-0000-000000000009";
+
+const EVENTOS = [
+  {
+    id: EVENTO_1,
+    tipo: "golpe",
+    quadro: 2,
+    instante_ms: 1000,
+    dados: { evaluation_id: "video-teste:AKA:1000", attacker_id: "AKA", strike_type: "MEN" },
+    avaliacao: null,
+  },
+  {
+    id: EVENTO_2,
+    tipo: "golpe",
+    quadro: 3,
+    instante_ms: 1500,
+    dados: { evaluation_id: "video-teste:SHIRO:1500", attacker_id: "SHIRO", strike_type: "MEN" },
+    avaliacao: null,
+  },
+  {
+    id: "e3",
+    tipo: "golpe_indeterminado",
+    quadro: 1,
+    instante_ms: 500,
+    dados: { attacker_id: "SHIRO" },
+    avaliacao: null,
+  },
+];
+
+const revisao = (extra: Record<string, unknown> = {}) => ({
+  id: "r1",
+  evento_id: EVENTO_1,
+  analise_id: ANALISE,
+  avaliacao_id: "a1",
+  revisor_id: "p1",
+  revisor_nome: "Sensei Teste",
+  graduacao_revisor: "4º dan",
+  decisao: "confirma",
+  veredito: null,
+  notas: "Bom zanshin.",
+  criada_em: "2026-12-19T11:00:00Z",
+  ...extra,
+});
+
+const tarefa = (extra: Partial<Tarefa> = {}): Tarefa =>
+  ({
+    id: TAREFA,
+    situacao: "pendente",
+    sessao_id: SESSAO,
+    pose_id: POSE,
+    perfil: null,
+    modalidade: null,
+    progresso: 0,
+    total: null,
+    erro: null,
+    analise_id: null,
+    criada_em: "2026-12-19T10:00:00Z",
+    iniciada_em: null,
+    concluida_em: null,
+    ...extra,
+  }) as Tarefa;
+
+const golpeItem = (numero: number) =>
+  screen.getAllByRole("listitem").find((li) => li.textContent.startsWith(`Golpe ${String(numero)}:`)) as HTMLElement;
+
+describe("revisões dos golpes", () => {
+  it("o titular lê as revisões de cada golpe, sem o formulário", async () => {
+    const usuario = userEvent.setup();
+    const { chamadas } = await montarSistema(
+      {
+        ...rotasLuta(),
+        [`GET /api/v1/dojos/${A}/analises/${ANALISE}/eventos`]: { status: 200, corpo: EVENTOS },
+        [`GET /api/v1/dojos/${A}/eventos/${EVENTO_1}/revisoes`]: {
+          status: 200,
+          corpo: [
+            revisao(),
+            revisao({ id: "r2", decisao: "discorda", veredito: "INVALIDO", notas: null, graduacao_revisor: null }),
+          ],
+        },
+        [`GET /api/v1/dojos/${A}/eventos/${EVENTO_2}/revisoes`]: { status: 200, corpo: [] },
+      },
+      { historico: [RESULTADO] },
+    );
+    await screen.findByText("Golpe 1: Men");
+    expect(chamadas.some((c) => c.caminho.includes("/revisoes"))).toBe(false);
+
+    await usuario.click(await within(golpeItem(1)).findByText("Revisões do professor"));
+    expect(await within(golpeItem(1)).findByText(/Sensei Teste \(4º dan\)/)).toBeInTheDocument();
+    expect(within(golpeItem(1)).getByText("Confirma a avaliação")).toBeInTheDocument();
+    expect(within(golpeItem(1)).getByText("Bom zanshin.")).toBeInTheDocument();
+    expect(within(golpeItem(1)).getByText(/sem graduação informada/)).toBeInTheDocument();
+    expect(within(golpeItem(1)).getByText("Discorda: para o professor, o golpe é Inválido.")).toBeInTheDocument();
+    expect(screen.queryByRole("group", { name: "Sua revisão" })).toBeNull();
+
+    await usuario.click(await within(golpeItem(2)).findByText("Revisões do professor"));
+    expect(await within(golpeItem(2)).findByText("Nenhuma revisão deste golpe ainda.")).toBeInTheDocument();
+  });
+
+  it("o professor revisa com prévia e confirmação; a lista é recarregada", async () => {
+    const usuario = userEvent.setup();
+    const { chamadas } = await montarSistema(
+      {
+        ...rotasLuta(documentoLuta(), { pose_id: null }),
+        ...base("professor"),
+        [`GET /api/v1/dojos/${A}/analises/${ANALISE}/eventos`]: { status: 200, corpo: EVENTOS },
+        [`GET /api/v1/dojos/${A}/eventos/${EVENTO_1}/revisoes`]: [
+          { status: 200, corpo: [] },
+          { status: 200, corpo: [revisao({ decisao: "discorda", veredito: "INCONCLUSIVO", notas: "Sem fumikomi." })] },
+        ],
+        [`POST /api/v1/dojos/${A}/eventos/${EVENTO_1}/revisoes`]: [
+          problema(422, "revisao-invalida"),
+          { status: 201, corpo: revisao() },
+        ],
+      },
+      { historico: [RESULTADO] },
+    );
+    await screen.findByText("Golpe 1: Men");
+    expect(screen.queryByRole("heading", { name: "Aka e Shiro trocados?" })).toBeNull();
+    const golpe = golpeItem(1);
+    await usuario.click(await within(golpe).findByText("Revisões do professor"));
+    expect(await within(golpe).findByText("Nenhuma revisão deste golpe ainda.")).toBeInTheDocument();
+    // A prévia aparece no formulário e no texto do diálogo (fechado).
+    expect(within(golpe).getAllByText("Você confirma a avaliação: Válido. Sem notas.")).toHaveLength(2);
+
+    await usuario.click(within(golpe).getByRole("radio", { name: "Não houve golpe (falso positivo)" }));
+    expect(within(golpe).getAllByText(/Você marca que não houve golpe/)).toHaveLength(2);
+    await usuario.click(within(golpe).getByRole("radio", { name: "Discorda do veredito" }));
+    const seletor = within(golpe).getByLabelText("Seu veredito");
+    expect(
+      within(seletor)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(["Inválido", "Inconclusivo"]);
+    await usuario.selectOptions(seletor, "INCONCLUSIVO");
+    await usuario.type(within(golpe).getByLabelText("Notas (opcional)"), "  Sem fumikomi.  ");
+    const previa = "Você discorda: a avaliação diz Válido, e para você o golpe é Inconclusivo. Notas: Sem fumikomi.";
+    expect(within(golpe).getAllByText(previa)).toHaveLength(2);
+
+    await usuario.click(within(golpe).getByRole("button", { name: "Enviar a revisão" }));
+    const dialogo = within(golpe).getByRole("dialog", { name: "Enviar esta revisão?" });
+    expect(within(dialogo).getByText(previa)).toBeInTheDocument();
+    await usuario.click(within(dialogo).getByRole("button", { name: "Enviar a revisão" }));
+    expect(await within(dialogo).findByText(/Só a decisão "discorda" leva veredito/)).toBeInTheDocument();
+    await usuario.click(within(dialogo).getByRole("button", { name: "Enviar a revisão" }));
+    expect(await within(golpe).findByText("Revisão enviada.")).toBeInTheDocument();
+    expect(await within(golpe).findByText("Discorda: para o professor, o golpe é Inconclusivo.")).toBeInTheDocument();
+    expect(chamadas.filter((c) => c.metodo === "POST").map((c) => c.corpo)).toEqual([
+      { decisao: "discorda", veredito: "INCONCLUSIVO", notas: "Sem fumikomi." },
+      { decisao: "discorda", veredito: "INCONCLUSIVO", notas: "Sem fumikomi." },
+    ]);
+  });
+
+  it("revisão sem notas manda null; eventos indisponíveis viram aviso", async () => {
+    const usuario = userEvent.setup();
+    const { chamadas, unmount } = await montarSistema(
+      {
+        ...rotasLuta(documentoLuta(), { pose_id: null }),
+        ...base("professor"),
+        [`GET /api/v1/dojos/${A}/analises/${ANALISE}/eventos`]: { status: 200, corpo: EVENTOS },
+        [`GET /api/v1/dojos/${A}/eventos/${EVENTO_2}/revisoes`]: problema(403, "sem-permissao"),
+        [`POST /api/v1/dojos/${A}/eventos/${EVENTO_2}/revisoes`]: { status: 201, corpo: revisao() },
+      },
+      { historico: [RESULTADO] },
+    );
+    await screen.findByText("Golpe 2: Men");
+    const golpe = golpeItem(2);
+    await usuario.click(await within(golpe).findByText("Revisões do professor"));
+    expect(await within(golpe).findByText("Sem permissão para esta ação.")).toBeInTheDocument();
+    await usuario.click(within(golpe).getByRole("button", { name: "Enviar a revisão" }));
+    await usuario.click(within(within(golpe).getByRole("dialog")).getByRole("button", { name: "Enviar a revisão" }));
+    await waitFor(() => {
+      expect(chamadas.find((c) => c.metodo === "POST")?.corpo).toEqual({
+        decisao: "confirma",
+        veredito: null,
+        notas: null,
+      });
+    });
+    unmount();
+
+    await montarSistema(
+      { ...rotasLuta(), [`GET /api/v1/dojos/${A}/analises/${ANALISE}/eventos`]: problema(500, "erro-interno") },
+      { historico: [RESULTADO] },
+    );
+    expect(await screen.findByText(/As revisões não puderam ser carregadas/)).toBeInTheDocument();
+    expect(screen.queryByText("Revisões do professor")).toBeNull();
+  });
+});
+
+describe("correção de Aka e Shiro", () => {
+  beforeEach(() => {
+    SocketFalso.criados = [];
+    vi.stubGlobal("WebSocket", SocketFalso);
+  });
+
+  it("o titular pede a correção, acompanha a tarefa e abre a análise nova", async () => {
+    const usuario = userEvent.setup();
+    const { chamadas, roteador } = await montarSistema(
+      {
+        ...rotasLuta(),
+        [`POST /api/v1/dojos/${A}/analises/${ANALISE}/correcoes`]: { status: 202, corpo: tarefa() },
+        [`GET /api/v1/dojos/${A}/tarefas/${TAREFA}`]: { status: 200, corpo: tarefa() },
+      },
+      { historico: [RESULTADO] },
+    );
+    const secao = await screen.findByRole("region", { name: "Aka e Shiro trocados?" });
+    expect(within(secao).getByText(/A correção pede uma análise nova/)).toBeInTheDocument();
+    await usuario.click(within(secao).getByRole("button", { name: "Corrigir Aka e Shiro" }));
+    const dialogo = within(secao).getByRole("dialog", { name: "Pedir a análise com Aka e Shiro trocados?" });
+    await usuario.click(within(dialogo).getByRole("button", { name: "Corrigir Aka e Shiro" }));
+    expect(await within(secao).findByText("Análise na fila.")).toBeInTheDocument();
+    expect(chamadas.find((c) => c.metodo === "POST")?.corpo).toEqual({ tipo: "inverter_aka_shiro" });
+
+    await waitFor(() => {
+      expect(SocketFalso.criados).toHaveLength(1);
+    });
+    const ws = SocketFalso.criados[0];
+    ws.receber({ tipo: "tarefa", tarefa: tarefa({ situacao: "executando" }) });
+    expect(await within(secao).findByText("Analisando.")).toBeInTheDocument();
+    ws.receber({ tipo: "tarefa", tarefa: tarefa({ situacao: "concluida", analise_id: NOVA }) });
+    const link = await within(secao).findByRole("link", { name: "Ver a análise corrigida" });
+    expect(link).toHaveAttribute("href", `/dojo/${A}/analises/${NOVA}`);
+    await usuario.click(link);
+    await waitFor(() => {
+      expect(roteador.state.location.pathname).toBe(`/dojo/${A}/analises/${NOVA}`);
+    });
+  });
+
+  it("análise já corrigida explica que desfaz; tarefa que falha mostra o motivo", async () => {
+    const usuario = userEvent.setup();
+    await montarSistema(
+      {
+        ...rotasLuta(documentoLuta(), { lados_invertidos: true }),
+        [`POST /api/v1/dojos/${A}/analises/${ANALISE}/correcoes`]: { status: 202, corpo: tarefa() },
+        [`GET /api/v1/dojos/${A}/tarefas/${TAREFA}`]: [{ status: 200, corpo: tarefa() }, problema(500, "erro-interno")],
+      },
+      { historico: [RESULTADO] },
+    );
+    const secao = await screen.findByRole("region", { name: "Aka e Shiro trocados?" });
+    expect(within(secao).getByText(/já tem os lados trocados/)).toBeInTheDocument();
+    await usuario.click(within(secao).getByRole("button", { name: "Corrigir Aka e Shiro" }));
+    await usuario.click(
+      within(within(secao).getByRole("dialog")).getByRole("button", { name: "Corrigir Aka e Shiro" }),
+    );
+    await waitFor(() => {
+      expect(SocketFalso.criados).toHaveLength(1);
+    });
+    const ws = SocketFalso.criados[0];
+    ws.receber({ tipo: "tarefa", tarefa: tarefa({ situacao: "falhou", erro: null }) });
+    expect(await within(secao).findByText("A análise parou por um erro do sistema.")).toBeInTheDocument();
+  });
+
+  it("a consulta da tarefa que falha mostra o erro; treino e análise sem pose não têm a correção", async () => {
+    const usuario = userEvent.setup();
+    const { unmount } = await montarSistema(
+      {
+        ...rotasLuta(),
+        [`POST /api/v1/dojos/${A}/analises/${ANALISE}/correcoes`]: { status: 202, corpo: tarefa() },
+        [`GET /api/v1/dojos/${A}/tarefas/${TAREFA}`]: problema(403, "sem-permissao"),
+      },
+      { historico: [RESULTADO] },
+    );
+    const secao = await screen.findByRole("region", { name: "Aka e Shiro trocados?" });
+    await usuario.click(within(secao).getByRole("button", { name: "Corrigir Aka e Shiro" }));
+    await usuario.click(
+      within(within(secao).getByRole("dialog")).getByRole("button", { name: "Corrigir Aka e Shiro" }),
+    );
+    await waitFor(() => {
+      expect(SocketFalso.criados).toHaveLength(1);
+    });
+    SocketFalso.criados[0].close();
+    expect(await within(secao).findByText("Sem permissão para esta ação.")).toBeInTheDocument();
+    unmount();
+
+    const outra = await montarSistema(
+      { ...base(), [`GET /api/v1/dojos/${A}/analises/${ANALISE}`]: analise(documentoTreino(), { pose_id: null }) },
+      { historico: [RESULTADO] },
+    );
+    await screen.findByRole("heading", { name: "Resultado do treino" });
+    expect(screen.queryByText("Corrigir Aka e Shiro")).toBeNull();
+    outra.unmount();
+
+    await montarSistema(rotasLuta(documentoLuta(), { pose_id: null }), { historico: [RESULTADO] });
+    await screen.findByText("Golpe 1: Men");
+    expect(screen.queryByText("Corrigir Aka e Shiro")).toBeNull();
+  });
+});
+
+describe("vídeos da sessão", () => {
+  it("até 4 vídeos disponíveis, sem sincronia, cada um pela URL temporária, renovada uma vez", async () => {
+    const videos = [
+      videoSaida(5),
+      videoSaida(1),
+      videoSaida(2, "descartado"),
+      videoSaida(3),
+      videoSaida(4),
+      videoSaida(6),
+    ];
+    const rotas: Record<string, unknown> = {
+      ...rotasLuta(documentoLuta(), { pose_id: null }),
+      ...base("professor"),
+      [`GET /api/v1/dojos/${A}/sessoes/${SESSAO}`]: { status: 200, corpo: sessao(videos) },
+    };
+    for (const n of [1, 3, 4, 5]) {
+      rotas[`GET /api/v1/dojos/${A}/videos/${videoSaida(n).id}/url`] = [urlVideo(n * 10), urlVideo(n * 10 + 1)];
+    }
+    rotas[`GET /api/v1/dojos/${A}/videos/${videoSaida(4).id}/url`] = problema(409, "video-indisponivel");
+    await montarSistema(rotas as Parameters<typeof montarSistema>[0], { historico: [RESULTADO] });
+
+    const grade = await screen.findByRole("region", { name: "Vídeos da sessão" });
+    const primeiro = await within(grade).findByLabelText("Ângulo 1");
+    expect(primeiro).toHaveAttribute("src", "/api/v1/objetos/video-10");
+    expect(await within(grade).findByLabelText("Ângulo 2")).toHaveAttribute("src", "/api/v1/objetos/video-30");
+    expect(await within(grade).findByText("O vídeo não está na situação exigida.")).toBeInTheDocument();
+    expect(await within(grade).findByLabelText("Ângulo 4")).toHaveAttribute("src", "/api/v1/objetos/video-50");
+    expect(
+      within(grade).getByText("Mais 1 vídeos nesta sessão não cabem na grade, que mostra até 4."),
+    ).toBeInTheDocument();
+    expect(within(grade).getByText(/a sincronização entre ângulos ainda não existe/)).toBeInTheDocument();
+    expect(within(grade).queryByRole("group", { name: "Adicionar outro ângulo à sessão" })).toBeNull();
+
+    fireEvent.error(primeiro);
+    await waitFor(() => {
+      expect(within(grade).getByLabelText("Ângulo 1")).toHaveAttribute("src", "/api/v1/objetos/video-11");
+    });
+    fireEvent.error(within(grade).getByLabelText("Ângulo 1"));
+    expect(await within(grade).findByText(/O vídeo enviado não abriu/)).toBeInTheDocument();
+  });
+
+  it("sessão sem vídeo, e sessão que não carrega", async () => {
+    const { unmount } = await montarSistema(rotasLuta(), { historico: [RESULTADO] });
+    expect(await screen.findByText("Nenhum vídeo desta sessão foi enviado.")).toBeInTheDocument();
+    unmount();
+    await montarSistema(
+      { ...rotasLuta(), [`GET /api/v1/dojos/${A}/sessoes/${SESSAO}`]: problema(500, "erro-interno") },
+      { historico: [RESULTADO] },
+    );
+    const grade = await screen.findByRole("region", { name: "Vídeos da sessão" });
+    expect(await within(grade).findByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
+    expect(within(grade).queryByRole("group", { name: "Adicionar outro ângulo à sessão" })).toBeNull();
+  });
+});
+
+describe("outro ângulo da sessão", () => {
+  let envios: { metodo: string | undefined; url: string }[];
+  const revogarAngulo = vi.fn();
+
+  beforeEach(() => {
+    roteiro.tempos = [0, 40, 40, 80, 120];
+    envios = [];
+    URL.createObjectURL = vi.fn(() => "blob:angulo");
+    URL.revokeObjectURL = revogarAngulo;
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string, init?: RequestInit) => {
+        if (url === "/api/v1/objetos/pose") {
+          return Promise.resolve(new Response(NDJSON));
+        }
+        envios.push({ metodo: init?.method, url });
+        return Promise.resolve(new Response(null, { status: 200 }));
+      }),
+    );
+  });
+
+  const NOVO = videoSaida(7);
+  const rotasAngulo = (extra: Record<string, unknown> = {}) => ({
+    ...rotasLuta(),
+    [`GET /api/v1/dojos/${A}/sessoes/${SESSAO}`]: [
+      { status: 200, corpo: sessao([]) },
+      { status: 200, corpo: sessao([NOVO]) },
+    ],
+    [`POST /api/v1/dojos/${A}/sessoes/${SESSAO}/videos`]: {
+      status: 201,
+      corpo: {
+        video: NOVO,
+        envio: { url: "http://localhost/envio/x", metodo: "PUT", expira_em: "2026-12-19T11:00:00Z" },
+      },
+    },
+    [`POST /api/v1/dojos/${A}/videos/${NOVO.id}/concluir`]: { status: 200, corpo: NOVO },
+    [`GET /api/v1/dojos/${A}/videos/${NOVO.id}/url`]: urlVideo(7),
+    ...extra,
+  });
+
+  it("mede o vídeo no navegador, envia com a declaração e atualiza a grade", async () => {
+    const usuario = userEvent.setup();
+    const { chamadas } = await montarSistema(rotasAngulo(), { historico: [RESULTADO] });
+    const grupo = await screen.findByRole("group", { name: "Adicionar outro ângulo à sessão" });
+    const enviar = within(grupo).getByRole("button", { name: "Medir e enviar o vídeo" });
+    expect(enviar).toBeDisabled();
+    await usuario.upload(
+      within(grupo).getByLabelText("Vídeo (MP4 ou WebM)"),
+      new File([new Uint8Array([1, 2, 3])], "angulo.webm", { type: "video/webm" }),
+    );
+    expect(enviar).toBeDisabled();
+    await usuario.click(within(grupo).getByRole("checkbox", { name: "Li e aceito a declaração (versão 1.0)" }));
+    await usuario.click(enviar);
+    expect(await within(grupo).findByText("Vídeo enviado para a sessão.")).toBeInTheDocument();
+    expect(await screen.findByLabelText("Ângulo 1")).toHaveAttribute("src", "/api/v1/objetos/video-7");
+    expect(chamadas.find((c) => c.caminho.endsWith(`/sessoes/${SESSAO}/videos`))?.corpo).toMatchObject({
+      tamanho_bytes: 3,
+      tipo_midia: "video/webm",
+      largura: 1280,
+      altura: 720,
+      fps: 25,
+      declaracao_terceiros: "1.0",
+    });
+    expect(envios).toEqual([{ metodo: "PUT", url: "http://localhost/envio/x" }]);
+    expect(revogarAngulo).toHaveBeenCalledWith("blob:angulo");
+  });
+
+  it("sem fps medido não envia; tipo errado e erro da API aparecem", async () => {
+    roteiro.tempos = [0];
+    const usuario = userEvent.setup({ applyAccept: false });
+    await montarSistema(
+      rotasAngulo({ [`POST /api/v1/dojos/${A}/sessoes/${SESSAO}/videos`]: problema(403, "consentimento-ausente") }),
+      { historico: [RESULTADO] },
+    );
+    const grupo = await screen.findByRole("group", { name: "Adicionar outro ângulo à sessão" });
+    const campo = within(grupo).getByLabelText("Vídeo (MP4 ou WebM)");
+    await usuario.upload(campo, new File([new Uint8Array([1])], "a.mov", { type: "video/quicktime" }));
+    expect(within(grupo).getByText("Só vídeos MP4 ou WebM podem ser enviados.")).toBeInTheDocument();
+    await usuario.upload(campo, new File([new Uint8Array([1])], "a.mp4", { type: "video/mp4" }));
+    await usuario.click(within(grupo).getByRole("checkbox", { name: /^Li e aceito/ }));
+    await usuario.click(within(grupo).getByRole("button", { name: "Medir e enviar o vídeo" }));
+    expect(await within(grupo).findByText(/não deu para medir os quadros por segundo/)).toBeInTheDocument();
+
+    roteiro.tempos = [0, 40, 80];
+    await usuario.click(within(grupo).getByRole("button", { name: "Medir e enviar o vídeo" }));
+    expect(await within(grupo).findByText("Falta o consentimento de serviço vigente neste dojo.")).toBeInTheDocument();
+    expect(envios).toHaveLength(0);
+  });
+
+  it("termos indisponíveis pedem nova tentativa", async () => {
+    await montarSistema(rotasAngulo({ "GET /api/v1/termos": problema(500, "erro-interno") }), {
+      historico: [RESULTADO],
+    });
+    const grupo = await screen.findByRole("group", { name: "Adicionar outro ângulo à sessão" });
+    expect(await within(grupo).findByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
+  });
+});
+
+describe("medirVideo", () => {
+  it("mede largura, altura e fps, ignora quadros repetidos e encerra a fonte", async () => {
+    const fonte = fonteFixa([0, 40, 40, 80]);
+    const andamento: number[] = [];
+    expect(await medirVideo(fonte, { aoAndar: (tempo) => andamento.push(tempo) })).toEqual({
+      largura: 1280,
+      altura: 720,
+      fps: 25,
+      quadros: 3,
+    });
+    expect(andamento).toEqual([0, 40, 80]);
+    expect(fonte.encerrada).toBe(true);
+    expect((await medirVideo(fonteFixa([]))).fps).toBeNull();
+  });
+
+  it("para quando cancelado, encerrando a fonte", async () => {
+    const fonte = fonteFixa([0, 40]);
+    const controle = new AbortController();
+    controle.abort();
+    await expect(medirVideo(fonte, { sinal: controle.signal })).rejects.toBeInstanceOf(Cancelado);
+    expect(fonte.encerrada).toBe(true);
   });
 });
