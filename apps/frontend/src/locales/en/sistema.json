@@ -365,7 +365,8 @@
       "pareceres": "",
       "nova_luta": "",
       "novo_treino": "",
-      "analises": ""
+      "analises": "",
+      "desempenho": ""
     },
     "geral": {
       "titulo": "",
@@ -889,5 +890,34 @@
         "rodape": ""
       }
     }
+  },
+  "painel": {
+    "titulo": "",
+    "vazio": "",
+    "talvez_mais": "",
+    "indicadores": {
+      "lutas": "",
+      "treinos": "",
+      "golpes": ""
+    },
+    "lutas": {
+      "titulo": "",
+      "lados": "",
+      "descricao": ""
+    },
+    "treinos": {
+      "titulo": "",
+      "nota": "",
+      "fora_one": "",
+      "fora_other": "",
+      "nenhum": "",
+      "descricao": ""
+    },
+    "insuficiente_lutas": "",
+    "insuficiente_treino": "",
+    "legenda": "",
+    "tabela": "",
+    "data": "",
+    "sem_medida": ""
   }
 }

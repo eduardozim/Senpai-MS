@@ -103,7 +103,7 @@ Um link que só aparece numa subpágina reduz quem encontra o ambiente, mas não
 | F07-04 | Conta, dojo e ensino, em três partes (BB1) | incorporada (#141, PRs #142, #143 e #146) |
 | F07-05 | Fluxo de análise com pose no navegador, em duas partes (DD1) | Incorporada (#147, PRs #148 e #149) |
 | F07-06 | Player, resultado, revisão, grid, keypoints por URL e correção de Aka e Shiro; decisão do placar (V10), em três partes (EE1) | incorporada (#150, PRs #151, #152 e #153) |
-| F07-07 | Histórico, painel, exportação e administração, em quatro partes (FF1) | F07-07a incorporada (PR #155); F07-07b em revisão (#154) |
+| F07-07 | Histórico, painel, exportação e administração, em quatro partes (FF1) | F07-07a e F07-07b incorporadas (PRs #155 e #156); F07-07c em revisão (#154) |
 | F07-08 | E2E completos, `senpai_site` e `senpai_web` no Compose, manual de uso inicial, guia administrativo e relatório de aceite | proposta |
 
 ## F07-02: design system e site institucional (#136)
@@ -482,12 +482,24 @@ Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o paco
 - **Testes:** `test_historico_filtros_e_cursor` (tipo, período, cursor com duas lutas no mesmo instante, o corte antigo que pula uma delas, 422 e isolamento) e o `test_treino` confere as notas contra o documento.
 - **Sem migração e sem dependência nova.**
 
-**Feito na F07-07b (observado em 2026-12-20):**
+**Feito na F07-07b (observado em 2026-12-20; incorporada pelo PR #156, merge `a8f4c73`):**
 
 - **Histórico (FF5):** `/dojo/:dojoId/analises` ganhou os filtros de tipo (lutas e treinos, só lutas, só treinos) e de período (dias do calendário local, os dois inclusive), guardados na query string (`tipo`, `desde`, `ate` e `aluno`); valor fora do formato é ignorado, e período invertido avisa sem consultar a API. "Limpar os filtros" volta à lista inteira. As páginas seguem o cursor composto (`antes` e `antes_id`). O item de treino mostra a nota geral de cada praticante.
 - **Quem vê (FF5):** a aba "Análises" aparece também para professor e gestor. Eles escolhem o aluno entre os compartilhamentos vigentes recebidos; sem o papel de kendoca, a lista espera a escolha. Quem também é kendoca começa pelas próprias ("Minhas análises"). O resultado tem "Voltar para as análises" para os três papéis.
 - **Exportação (FF4):** na tela de resultado, "Exportar em JSON" (a análise como a API entregou, com o documento sem mudança) e "Exportar em Markdown" (o mesmo conteúdo da tela, nos textos do idioma escolhido: contagem por lado e veredito com a nota de arbitragem, golpes com os 6 pilares e os motivos do não medido, indeterminados; no treino, notas, pilares e o diagnóstico). Sem placar. O arquivo é gerado no navegador (`Blob`), sem chamada à API, sem o vídeo e sem os keypoints; o nome tem só o tipo, o dia e o começo do ID.
 - **Testes:** `tests/resultado.test.tsx` com 10 testes novos ou refeitos (filtros e query string, período invertido, professor, gestor sem alunos, kendoca e professor, `lerFiltros` e `inicioDoDia`, JSON, Markdown da luta e do treino, botões de download, esquema desconhecido). O `e2e/motor.spec.ts` ganhou o teste do histórico com filtros e da exportação, que confere o download dos dois arquivos e o conteúdo.
+- **Sem mudança no backend e sem dependência nova.**
+
+**Feito na F07-07c (observado em 2026-12-20):**
+
+- **Rota e aba (FF6):** `/dojo/:dojoId/desempenho`, carregada sob demanda, com a aba "Desempenho" para os mesmos papéis do histórico. Os filtros de período e de aluno são os do histórico (o de tipo não entra) e ficam na query string.
+- **Dados:** uma consulta ao histórico com `limite=100`; com a página cheia, o aviso de que pode haver análises mais antigas e de diminuir o período. A preparação (`src/analise/painel.ts`) ordena do mais antigo para o mais novo e não calcula média.
+- **Indicadores:** lutas analisadas, treinos analisados e golpes avaliados nas lutas (válidos, inválidos e inconclusivos, os dois lados somados).
+- **Lutas:** colunas empilhadas por veredito, uma por luta, com os avisos "os dois lados somados: o sistema não sabe qual lado é você" e "avaliação técnica, não decisão de arbitragem", sem placar. Com menos de 2 lutas, "dados insuficientes" no lugar do gráfico.
+- **Treinos:** quatro pequenos múltiplos (geral, movimentação, precisão e constância), de 0 a 100, só com os treinos de um praticante; os outros são contados no aviso. Um ponto sem medida interrompe a linha e nunca vira zero; com menos de 2 medidas, "dados insuficientes".
+- **Gráficos (FF7):** SVG escrito à mão, sem dependência. Legenda; descrição de cada luta ou ponto ao passar o mouse ou com o foco do teclado; tabela equivalente com link para cada análise. As cores (`--serie-1` a `--serie-4` em `src/estilos.css`) passaram no validador de paleta contra a superfície dos dois temas (separação para daltonismo e visão normal). No tema claro, três delas ficam abaixo de 3:1 contra a superfície, por isso a legenda e a tabela.
+- **Conferência visual:** capturas do painel nos temas claro e escuro, com dados sintéticos interceptados só no navegador durante uma execução do E2E. Esse trecho não foi versionado.
+- **Testes:** `tests/painel.test.tsx` (5 testes: preparação dos dados, trechos e eixo, tela completa, dados insuficientes e página cheia, período vazio, falha, período invertido e professor). O `e2e/motor.spec.ts` abre o painel com os dados reais da conta demo.
 - **Sem mudança no backend e sem dependência nova.**
 
 ## Teste da homepage no E2E (#144, em observação)

@@ -48,6 +48,20 @@ export function inicioDoDia(dia: string, fim = false): string {
   return new Date(ano, mes - 1, data + (fim ? 1 : 0)).toISOString();
 }
 
+/** Troca um filtro na query string, sem criar entrada nova no histórico do navegador. */
+export function useMudarFiltro() {
+  const [busca, setBusca] = useSearchParams();
+  return (nome: keyof Filtros, valor: string) => {
+    const nova = new URLSearchParams(busca);
+    if (valor === "") {
+      nova.delete(nome);
+    } else {
+      nova.set(nome, valor);
+    }
+    setBusca(nova, { replace: true });
+  };
+}
+
 interface Cursor {
   antes: string;
   antes_id: string;
@@ -100,15 +114,7 @@ export function ListaAnalises() {
     enabled: pronto,
   });
 
-  const mudar = (nome: keyof Filtros, valor: string) => {
-    const nova = new URLSearchParams(busca);
-    if (valor === "") {
-      nova.delete(nome);
-    } else {
-      nova.set(nome, valor);
-    }
-    setBusca(nova, { replace: true });
-  };
+  const mudar = useMudarFiltro();
   const semFiltro = filtros.tipo === null && filtros.desde === null && filtros.ate === null && filtros.aluno === null;
 
   let conteudo = null;
@@ -207,18 +213,21 @@ export function ListaAnalises() {
 
 const CAMPO = "h-10 rounded-md border border-borda bg-superficie px-3 text-texto";
 
-function FiltrosHistorico({
+/** Filtros do histórico, também usados pelo painel (F07-07c), que não filtra por tipo. */
+export function FiltrosHistorico({
   filtros,
   mudar,
   limpar,
   alunos,
   kendoca,
+  comTipo = true,
 }: {
   filtros: Filtros;
   mudar: (nome: keyof Filtros, valor: string) => void;
   limpar: () => void;
   alunos: boolean;
   kendoca: boolean;
+  comTipo?: boolean;
 }) {
   const { t } = useTranslation();
   const id = useId();
@@ -239,23 +248,25 @@ function FiltrosHistorico({
           kendoca={kendoca}
         />
       )}
-      <div className="flex flex-col gap-1">
-        <label htmlFor={`${id}-tipo`} className="text-sm font-medium">
-          {t("resultado.lista.tipo")}
-        </label>
-        <select
-          id={`${id}-tipo`}
-          value={filtros.tipo ?? ""}
-          onChange={(evento) => {
-            mudar("tipo", evento.target.value);
-          }}
-          className={CAMPO}
-        >
-          <option value="">{t("resultado.lista.tipos.todos")}</option>
-          <option value="luta">{t("resultado.lista.tipos.luta")}</option>
-          <option value="treino">{t("resultado.lista.tipos.treino")}</option>
-        </select>
-      </div>
+      {comTipo && (
+        <div className="flex flex-col gap-1">
+          <label htmlFor={`${id}-tipo`} className="text-sm font-medium">
+            {t("resultado.lista.tipo")}
+          </label>
+          <select
+            id={`${id}-tipo`}
+            value={filtros.tipo ?? ""}
+            onChange={(evento) => {
+              mudar("tipo", evento.target.value);
+            }}
+            className={CAMPO}
+          >
+            <option value="">{t("resultado.lista.tipos.todos")}</option>
+            <option value="luta">{t("resultado.lista.tipos.luta")}</option>
+            <option value="treino">{t("resultado.lista.tipos.treino")}</option>
+          </select>
+        </div>
+      )}
       <div className="flex flex-col gap-1">
         <label htmlFor={`${id}-desde`} className="text-sm font-medium">
           {t("resultado.lista.desde")}

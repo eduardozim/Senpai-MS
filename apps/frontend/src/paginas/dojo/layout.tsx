@@ -107,6 +107,13 @@ export function LayoutDojo() {
       fim: false,
       mostrar: papeis.includes("kendoca") || papeis.includes("professor") || papeis.includes("gestor"),
     },
+    // Painel (F07-07c, FF6): os mesmos papéis do histórico.
+    {
+      para: `${base}/desempenho`,
+      chave: "dojo.abas.desempenho",
+      fim: false,
+      mostrar: papeis.includes("kendoca") || papeis.includes("professor") || papeis.includes("gestor"),
+    },
   ].filter((aba) => aba.mostrar);
   const contexto: ContextoDojo = { dojo: dojo.data, gerencia, ensina, papeis };
 

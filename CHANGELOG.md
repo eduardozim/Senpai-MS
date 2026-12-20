@@ -42,6 +42,7 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Adicionado
 
+- **Painel de desempenho (F07-07c, #154; decisões FF6 e FF7):** `/dojo/:dojoId/desempenho`, com as até 100 análises mais recentes do período: indicadores, golpes por luta e por veredito (os dois lados somados, sem placar) e as notas dos treinos de um praticante, em gráficos SVG com legenda, descrição por mouse e teclado e tabela equivalente.
 - **Histórico com filtros e exportação do resultado (F07-07b, #154; decisões FF4 e FF5):**
   - `/dojo/:dojoId/analises` com filtros de tipo e período na query string e, para professor e gestor, a escolha do aluno que compartilhou;
   - "Exportar em JSON" e "Exportar em Markdown" no resultado, gerados no navegador, no idioma escolhido, sem placar, sem o vídeo e sem os keypoints.

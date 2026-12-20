@@ -365,7 +365,8 @@
       "pareceres": "Pareceres",
       "nova_luta": "Nova luta",
       "novo_treino": "Novo treino",
-      "analises": "Análises"
+      "analises": "Análises",
+      "desempenho": "Desempenho"
     },
     "geral": {
       "titulo": "Seus vínculos",
@@ -889,5 +890,34 @@
         "rodape": "Exportado do SenpAI em {{data}}. Avaliação técnica, não decisão de arbitragem nem dos shinpans."
       }
     }
+  },
+  "painel": {
+    "titulo": "Desempenho",
+    "vazio": "Nenhuma análise no período.",
+    "talvez_mais": "O painel mostra as {{n}} análises mais recentes do período; pode haver mais antigas. Diminua o período para ver o restante.",
+    "indicadores": {
+      "lutas": "Lutas analisadas",
+      "treinos": "Treinos analisados",
+      "golpes": "Golpes avaliados nas lutas"
+    },
+    "lutas": {
+      "titulo": "Golpes por luta, por veredito",
+      "lados": "Os dois lados somados: o sistema não sabe qual lado é você.",
+      "descricao": "Luta de {{data}}: {{validos}} válidos, {{invalidos}} inválidos, {{inconclusivos}} inconclusivos e {{indeterminados}} sem tipo determinado."
+    },
+    "treinos": {
+      "titulo": "Notas dos treinos",
+      "nota": "Notas de 0 a 100, como cada análise calculou, ainda sem calibração. Um ponto sem medida interrompe a linha.",
+      "fora_one": "{{count}} treino com mais de um praticante (ou nenhum) ficou fora dos gráficos.",
+      "fora_other": "{{count}} treinos com mais de um praticante (ou nenhum) ficaram fora dos gráficos.",
+      "nenhum": "Nenhum treino com um só praticante no período.",
+      "descricao": "{{medida}} no treino de {{data}}: {{valor}}"
+    },
+    "insuficiente_lutas": "Dados insuficientes para uma tendência: são precisas ao menos {{n}} lutas.",
+    "insuficiente_treino": "Dados insuficientes: são precisas ao menos {{n}} medidas.",
+    "legenda": "Legenda",
+    "tabela": "Ver os dados em tabela",
+    "data": "Data",
+    "sem_medida": "sem medida"
   }
 }
