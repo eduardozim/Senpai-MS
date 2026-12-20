@@ -103,7 +103,7 @@ Um link que só aparece numa subpágina reduz quem encontra o ambiente, mas não
 | F07-04 | Conta, dojo e ensino, em três partes (BB1) | incorporada (#141, PRs #142, #143 e #146) |
 | F07-05 | Fluxo de análise com pose no navegador, em duas partes (DD1) | Incorporada (#147, PRs #148 e #149) |
 | F07-06 | Player, resultado, revisão, grid, keypoints por URL e correção de Aka e Shiro; decisão do placar (V10), em três partes (EE1) | incorporada (#150, PRs #151, #152 e #153) |
-| F07-07 | Histórico, painel, exportação e administração, em quatro partes (FF1) | F07-07a em revisão (#154) |
+| F07-07 | Histórico, painel, exportação e administração, em quatro partes (FF1) | F07-07a incorporada (PR #155); F07-07b em revisão (#154) |
 | F07-08 | E2E completos, `senpai_site` e `senpai_web` no Compose, manual de uso inicial, guia administrativo e relatório de aceite | proposta |
 
 ## F07-02: design system e site institucional (#136)
@@ -474,13 +474,21 @@ Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o paco
 | FF11 | **Documentação** deste plano, do registro de progresso, do changelog, do SETUP, do backlog e da tabela de API da F06 |
 | FF12 | **Rollback:** reverter o merge de cada parte; os parâmetros novos são opcionais e não há migração |
 
-**Feito na F07-07a (observado em 2026-12-20):**
+**Feito na F07-07a (observado em 2026-12-20; incorporada pelo PR #155, merge `4296609`):**
 
 - **Filtros (FF2):** `GET /dojos/{id}/historico` aceita `esquema` (`match-analysis.v1` ou `training-analysis.v1`), `desde`, `ate` e `antes_id`. Com `antes` e `antes_id`, o corte é pelo par (`criada_em`, `id`), e a ordem passou a `criada_em desc, id desc`. Só com `antes`, vale o corte antigo, para não mudar quem já chama assim. Valor inválido responde 422 `entrada-invalida`.
 - **Notas do treino (FF3):** o item ganhou `treino` (nulo na luta): `kenshi_id`, `overall` e `pilares`, copiados do documento, sem texto.
 - **Contrato:** `apps/backend/openapi.json` e `apps/frontend/src/api/esquema.d.ts` regenerados. A matriz de autorização não muda: nenhuma operação nova.
 - **Testes:** `test_historico_filtros_e_cursor` (tipo, período, cursor com duas lutas no mesmo instante, o corte antigo que pula uma delas, 422 e isolamento) e o `test_treino` confere as notas contra o documento.
 - **Sem migração e sem dependência nova.**
+
+**Feito na F07-07b (observado em 2026-12-20):**
+
+- **Histórico (FF5):** `/dojo/:dojoId/analises` ganhou os filtros de tipo (lutas e treinos, só lutas, só treinos) e de período (dias do calendário local, os dois inclusive), guardados na query string (`tipo`, `desde`, `ate` e `aluno`); valor fora do formato é ignorado, e período invertido avisa sem consultar a API. "Limpar os filtros" volta à lista inteira. As páginas seguem o cursor composto (`antes` e `antes_id`). O item de treino mostra a nota geral de cada praticante.
+- **Quem vê (FF5):** a aba "Análises" aparece também para professor e gestor. Eles escolhem o aluno entre os compartilhamentos vigentes recebidos; sem o papel de kendoca, a lista espera a escolha. Quem também é kendoca começa pelas próprias ("Minhas análises"). O resultado tem "Voltar para as análises" para os três papéis.
+- **Exportação (FF4):** na tela de resultado, "Exportar em JSON" (a análise como a API entregou, com o documento sem mudança) e "Exportar em Markdown" (o mesmo conteúdo da tela, nos textos do idioma escolhido: contagem por lado e veredito com a nota de arbitragem, golpes com os 6 pilares e os motivos do não medido, indeterminados; no treino, notas, pilares e o diagnóstico). Sem placar. O arquivo é gerado no navegador (`Blob`), sem chamada à API, sem o vídeo e sem os keypoints; o nome tem só o tipo, o dia e o começo do ID.
+- **Testes:** `tests/resultado.test.tsx` com 10 testes novos ou refeitos (filtros e query string, período invertido, professor, gestor sem alunos, kendoca e professor, `lerFiltros` e `inicioDoDia`, JSON, Markdown da luta e do treino, botões de download, esquema desconhecido). O `e2e/motor.spec.ts` ganhou o teste do histórico com filtros e da exportação, que confere o download dos dois arquivos e o conteúdo.
+- **Sem mudança no backend e sem dependência nova.**
 
 ## Teste da homepage no E2E (#144, em observação)
 

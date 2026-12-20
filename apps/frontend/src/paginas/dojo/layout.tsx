@@ -100,8 +100,13 @@ export function LayoutDojo() {
     // Análise (F07-05b, decisão DD6): só o kendoca cria sessões e análises.
     { para: `${base}/lutas/nova`, chave: "dojo.abas.nova_luta", fim: false, mostrar: papeis.includes("kendoca") },
     { para: `${base}/treinos/novo`, chave: "dojo.abas.novo_treino", fim: false, mostrar: papeis.includes("kendoca") },
-    // Resultado (F07-06b, decisão EE4): a lista das próprias análises; o professor abre pelo link compartilhado.
-    { para: `${base}/analises`, chave: "dojo.abas.analises", fim: false, mostrar: papeis.includes("kendoca") },
+    // Histórico (F07-06b, EE4; F07-07b, FF5): o kendoca vê as próprias; professor e gestor, as de quem compartilhou.
+    {
+      para: `${base}/analises`,
+      chave: "dojo.abas.analises",
+      fim: false,
+      mostrar: papeis.includes("kendoca") || papeis.includes("professor") || papeis.includes("gestor"),
+    },
   ].filter((aba) => aba.mostrar);
   const contexto: ContextoDojo = { dojo: dojo.data, gerencia, ensina, papeis };
 

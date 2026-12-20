@@ -7,6 +7,8 @@ import { Link, useParams } from "react-router";
 import { exigir } from "../../api/cliente";
 import { useSistema } from "../../api/contexto";
 import { lerDocumento, marcadores, type Documento } from "../../analise/documento";
+import type { Analise } from "../../analise/envio";
+import { baixar, nomeArquivo, paraJson, paraMarkdown } from "../../analise/exportar";
 import { baixarKeypoints } from "../../analise/keypoints";
 import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
 import { useDatas } from "../../datas";
@@ -333,8 +335,8 @@ export function ResultadoAnalise() {
             </Link>
           </p>
         )}
-        {/* A lista é das próprias análises: só o kendoca tem (o professor abre pelo link compartilhado). */}
-        {papeis.includes("kendoca") && (
+        {/* A lista (F07-07b): o kendoca vê as próprias; professor e gestor, as de quem compartilhou. */}
+        {(papeis.includes("kendoca") || papeis.includes("professor") || papeis.includes("gestor")) && (
           <p className="text-sm">
             <Link to={`/dojo/${dojo.id}/analises`} className="underline">
               {t("resultado.voltar_lista")}
@@ -342,6 +344,7 @@ export function ResultadoAnalise() {
           </p>
         )}
       </div>
+      {documento !== null && <Exportar analise={analise} documento={documento} />}
       {ressalvas.length > 0 && (
         <div className="flex flex-col gap-1">
           <h3 className="font-medium">{t("analise.resumo.ressalvas")}</h3>
@@ -367,6 +370,42 @@ export function ResultadoAnalise() {
           documento={documento}
         />
       )}
+    </div>
+  );
+}
+
+/** Exportação em JSON e Markdown, feita no navegador (F07-07b, #154; decisão FF4). */
+function Exportar({ analise, documento }: { analise: Analise; documento: Documento }) {
+  const { t } = useTranslation();
+  const datas = useDatas();
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex flex-wrap gap-2">
+        <Botao
+          type="button"
+          variante="contorno"
+          onClick={() => {
+            baixar(nomeArquivo(analise, "json"), paraJson(analise), "application/json");
+          }}
+        >
+          {t("resultado.exportar.json")}
+        </Botao>
+        <Botao
+          type="button"
+          variante="contorno"
+          onClick={() => {
+            const texto = paraMarkdown(analise, documento, {
+              t,
+              instante: datas.instante,
+              agora: new Date().toISOString(),
+            });
+            baixar(nomeArquivo(analise, "md"), texto, "text/markdown");
+          }}
+        >
+          {t("resultado.exportar.markdown")}
+        </Botao>
+      </div>
+      <p className="text-xs text-texto-suave">{t("resultado.exportar.aviso")}</p>
     </div>
   );
 }
