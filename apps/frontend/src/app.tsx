@@ -88,6 +88,15 @@ export const ROTAS: RouteObject[] = [
                 path: "treinos/novo",
                 lazy: async () => ({ Component: (await import("./paginas/analise/nova")).NovoTreino }),
               },
+              // Resultado (F07-06b): a lista e a tela do resultado, também sob demanda.
+              {
+                path: "analises",
+                lazy: async () => ({ Component: (await import("./paginas/analise/lista")).ListaAnalises }),
+              },
+              {
+                path: "analises/:analiseId",
+                lazy: async () => ({ Component: (await import("./paginas/analise/resultado")).ResultadoAnalise }),
+              },
             ],
           },
           {

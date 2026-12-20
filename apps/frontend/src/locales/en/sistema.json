@@ -161,7 +161,9 @@
     "video-nao-enviado": "",
     "generico": "",
     "sem-conexao": "",
-    "correcao-indisponivel": ""
+    "correcao-indisponivel": "",
+    "keypoints-indisponiveis": "",
+    "keypoints-ilegiveis": ""
   },
   "cadastro": {
     "titulo": "",
@@ -362,7 +364,8 @@
       "metas": "",
       "pareceres": "",
       "nova_luta": "",
-      "novo_treino": ""
+      "novo_treino": "",
+      "analises": ""
     },
     "geral": {
       "titulo": "",
@@ -616,11 +619,201 @@
         "limites_parciais": "",
         "sem_imagem": "",
         "modalidade_nao_informada": ""
-      },
-      "proxima_etapa": ""
+      }
     },
     "outra": "",
     "voltar_envio": "",
     "recomecar": ""
+  },
+  "resultado": {
+    "titulo_luta": "",
+    "titulo_treino": "",
+    "criada_em": "",
+    "perfil": "",
+    "lados_invertidos": "",
+    "ver_original": "",
+    "voltar_lista": "",
+    "ver": "",
+    "esquema_desconhecido": "",
+    "carregando_keypoints": "",
+    "keypoints_falharam": "",
+    "ir_para": "",
+    "nao_medido": "",
+    "aproximado": "",
+    "motivo_codigo": "",
+    "fonte": {
+      "titulo": "",
+      "enviado": "",
+      "local": "",
+      "esqueleto": "",
+      "sem_video_enviado": "",
+      "arquivo": "",
+      "identidade": "",
+      "dimensoes_diferentes": "",
+      "duracao_diferente": "",
+      "video_falhou": ""
+    },
+    "player": {
+      "rotulo": "",
+      "video": "",
+      "sem_keypoints": "",
+      "linha_do_tempo": "",
+      "instante": "",
+      "quadro": "",
+      "anterior": "",
+      "seguinte": "",
+      "tocar": "",
+      "pausar": "",
+      "atalhos": ""
+    },
+    "lados": {
+      "AKA": "",
+      "SHIRO": ""
+    },
+    "tipos": {
+      "MEN": "",
+      "KOTE": "",
+      "DO": "",
+      "TSUKI": ""
+    },
+    "vereditos": {
+      "VALIDO": "",
+      "INVALIDO": "",
+      "INCONCLUSIVO": "",
+      "INDETERMINADO": ""
+    },
+    "pilares": {
+      "target_impact": "",
+      "fumikomi_sync": "",
+      "posture": "",
+      "zanshin": "",
+      "hasuji": "",
+      "seme": ""
+    },
+    "pilares_treino": {
+      "movimentacao": "",
+      "precisao": "",
+      "constancia": ""
+    },
+    "falhas": {
+      "KU_TOTSU_VAZIO": "",
+      "ALVO_FORA": "",
+      "SEM_FUMIKOMI": "",
+      "POSTURA_INCLINADA": "",
+      "SEM_ZANSHIN": "",
+      "HASUJI_INCORRETO": ""
+    },
+    "motivos": {
+      "nao_informado": "",
+      "sem_pose": "",
+      "sem_pose_atacante": "",
+      "sem_pose_no_impacto": "",
+      "sem_oponente": "",
+      "sem_pulso_observado": "",
+      "sem_referencia_cabeca": "",
+      "sem_cotovelo_ou_ombro": "",
+      "sem_quadril": "",
+      "sem_quadril_observado": "",
+      "sem_ombro": "",
+      "sem_ombro_ou_quadril": "",
+      "sem_ombros_observados": "",
+      "sem_ombros_e_quadris_observados": "",
+      "sem_coluna_observada": "",
+      "sem_quadris_oponente": "",
+      "quadris_insuficientes": "",
+      "pulso_oponente_insuficiente": "",
+      "sem_pe_observado": "",
+      "pes_parados": "",
+      "sem_postura_medida": "",
+      "fora_da_janela": "",
+      "coluna_degenerada": "",
+      "tronco_degenerado": "",
+      "historico_curto": "",
+      "sem_medida_do_fio": "",
+      "sem_cabeca_ou_pe": "",
+      "sem_referencia_em_pe": "",
+      "tipo_indeterminado": ""
+    },
+    "contexto": {
+      "simultaneo": "",
+      "contra_ataque": "",
+      "sem_nome": "",
+      "seme": "",
+      "camera": "",
+      "camera_sem_medida": "",
+      "fumikomi": ""
+    },
+    "seme": {
+      "SEME_FORTE": "",
+      "SEME_MODERADO": "",
+      "SEME_ESTATICO": "",
+      "SEM_SEME_RECUO": ""
+    },
+    "waza": {
+      "DEBANA_WAZA": "",
+      "KAESHI_OU_NUKI_WAZA": ""
+    },
+    "cameras": {
+      "FRONTAL": "",
+      "OBLIQUO": "",
+      "LATERAL": ""
+    },
+    "origens": {
+      "observed": "",
+      "persisted": "",
+      "interpolated": "",
+      "absent": ""
+    },
+    "limites": {
+      "DELIMITADA": "",
+      "PARCIAL": "",
+      "NAO_DETECTADO": ""
+    },
+    "luta": {
+      "contagem": "",
+      "lado": "",
+      "nao_arbitragem": "",
+      "golpes": "",
+      "sem_golpes": "",
+      "golpe": "",
+      "total": "",
+      "falhas": "",
+      "indeterminados": "",
+      "rastreio": "",
+      "quadros": ""
+    },
+    "treino": {
+      "praticante": "",
+      "resumo": "",
+      "geral": "",
+      "sem_nota": "",
+      "repeticoes": "",
+      "sem_diagnostico": "",
+      "diagnostico": "",
+      "severidades": {
+        "leve": "",
+        "moderada": "",
+        "prioritaria": ""
+      },
+      "valor": "",
+      "pontos_fortes": "",
+      "nao_medidos": "",
+      "exercicios": "",
+      "sem_exercicios": "",
+      "metas": "",
+      "catalogo": "",
+      "sem_praticantes": "",
+      "achado": "",
+      "item": "",
+      "exercicio": ""
+    },
+    "lista": {
+      "titulo": "",
+      "vazia": "",
+      "item_luta": "",
+      "item_treino": "",
+      "contagem": "",
+      "ressalvas": ""
+    }
   }
 }

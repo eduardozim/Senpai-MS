@@ -34,4 +34,10 @@ describe("pluginCsp", () => {
     expect(POLITICA_CSP).toContain("connect-src 'self'");
     expect(POLITICA_CSP).not.toMatch(/unsafe-inline|unsafe-eval|\*|https?:/);
   });
+
+  it("blob: só vale para o vídeo do player (F07-06b)", () => {
+    const diretivas = POLITICA_CSP.split("; ");
+    expect(diretivas).toContain("media-src 'self' blob:");
+    expect(diretivas.filter((diretiva) => diretiva.includes("blob:"))).toEqual(["media-src 'self' blob:"]);
+  });
 });

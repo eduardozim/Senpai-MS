@@ -1,0 +1,304 @@
+import { Botao } from "@senpai/ui";
+import { useQuery } from "@tanstack/react-query";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { useTranslation } from "react-i18next";
+import { Link, useParams } from "react-router";
+
+import { exigir } from "../../api/cliente";
+import { useSistema } from "../../api/contexto";
+import { lerDocumento, marcadores, type Documento } from "../../analise/documento";
+import { baixarKeypoints } from "../../analise/keypoints";
+import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
+import { useDatas } from "../../datas";
+import { mensagemErro } from "../../erros";
+import { useDojo } from "../dojo/layout";
+import { DetalheLuta, DetalheTreino } from "./detalhe";
+import { Player, type ControlePlayer, type Imagem } from "./player";
+
+type Fonte = "enviado" | "local" | "esqueleto";
+
+/** Diferença de duração acima da qual o arquivo local provavelmente não é o vídeo analisado. */
+const TOLERANCIA_DURACAO_MS = 1000;
+/** Renovações seguidas da URL do vídeo antes de desistir (a URL vale 5 minutos). */
+const MAX_RENOVACOES = 2;
+
+export const caminhoResultado = (dojoId: string, analiseId: string) => `/dojo/${dojoId}/analises/${analiseId}`;
+
+interface PropsTela {
+  dojoId: string;
+  videoId: string | null;
+  poseId: string | null;
+  documento: Documento;
+}
+
+/** Player e detalhes; a fonte da imagem é escolhida aqui (decisão EE5). */
+function Tela({ dojoId, videoId, poseId, documento }: PropsTela) {
+  const { t } = useTranslation();
+  const { cliente } = useSistema();
+  const idArquivo = useId();
+  const player = useRef<ControlePlayer>(null);
+  const [fonte, setFonte] = useState<Fonte>(videoId === null ? "esqueleto" : "enviado");
+  const [local, setLocal] = useState<{ url: string; avisos: string[] } | null>(null);
+  const [renovacao, setRenovacao] = useState({ vezes: 0, inicioMs: 0 });
+
+  const keypoints = useQuery({
+    queryKey: ["keypoints", dojoId, poseId],
+    queryFn: () => baixarKeypoints(cliente, dojoId, poseId ?? ""),
+    enabled: poseId !== null,
+    staleTime: Infinity,
+  });
+  const urlVideo = useQuery({
+    queryKey: ["video-url", dojoId, videoId],
+    queryFn: ({ signal }) =>
+      exigir(
+        cliente.GET("/api/v1/dojos/{dojo_id}/videos/{video_id}/url", {
+          params: { path: { dojo_id: dojoId, video_id: videoId ?? "" } },
+          signal,
+        }),
+      ),
+    enabled: fonte === "enviado" && videoId !== null,
+    staleTime: 0,
+    gcTime: 0,
+  });
+
+  // O endereço do arquivo local vale enquanto ele estiver escolhido.
+  useEffect(() => {
+    if (local === null) {
+      return;
+    }
+    return () => {
+      URL.revokeObjectURL(local.url);
+    };
+  }, [local]);
+
+  const lista = useMemo(() => marcadores(documento), [documento]);
+  const quadros = keypoints.data ?? null;
+  const duracaoMs = documento.read.last_timestamp_ms ?? quadros?.at(-1)?.timestamp_ms ?? 0;
+  const { width: largura, height: altura } = documento.video;
+  const irPara = (tempoMs: number) => player.current?.irPara(tempoMs);
+
+  let imagem: Imagem | null = { tipo: "esqueleto" };
+  let chave = "esqueleto";
+  if (fonte === "enviado") {
+    imagem = urlVideo.data === undefined ? null : { tipo: "video", url: urlVideo.data.url };
+    chave = urlVideo.data?.url ?? "enviado";
+  } else if (fonte === "local") {
+    imagem = local === null ? null : { tipo: "video", url: local.url };
+    chave = local?.url ?? "local";
+  }
+
+  const escolherArquivo = (arquivo: File | undefined) => {
+    setLocal(arquivo === undefined ? null : { url: URL.createObjectURL(arquivo), avisos: [] });
+  };
+
+  /** Confere o arquivo local com o documento: dimensões e duração. A identidade não é conferida (sem SHA-256). */
+  const conferirLocal = (video: { largura: number; altura: number; duracaoMs: number }) => {
+    if (fonte !== "local" || local === null) {
+      return;
+    }
+    const avisos: string[] = [];
+    if (video.largura !== largura || video.altura !== altura) {
+      avisos.push(
+        t("resultado.fonte.dimensoes_diferentes", {
+          video: `${String(video.largura)}×${String(video.altura)}`,
+          analise: `${String(largura)}×${String(altura)}`,
+        }),
+      );
+    }
+    if (Number.isFinite(video.duracaoMs) && Math.abs(video.duracaoMs - duracaoMs) > TOLERANCIA_DURACAO_MS) {
+      avisos.push(
+        t("resultado.fonte.duracao_diferente", {
+          video: (video.duracaoMs / 1000).toFixed(1),
+          analise: (duracaoMs / 1000).toFixed(1),
+        }),
+      );
+    }
+    setLocal({ ...local, avisos });
+  };
+
+  const falhouVideo = (tempoMs: number) => {
+    if (fonte === "enviado" && renovacao.vezes < MAX_RENOVACOES) {
+      setRenovacao({ vezes: renovacao.vezes + 1, inicioMs: tempoMs });
+      void urlVideo.refetch();
+    } else if (fonte === "enviado") {
+      setRenovacao({ vezes: MAX_RENOVACOES + 1, inicioMs: tempoMs });
+    }
+  };
+
+  return (
+    <div className="flex flex-col gap-4">
+      <fieldset className="flex flex-col gap-2">
+        <legend className="font-medium">{t("resultado.fonte.titulo")}</legend>
+        <div className="flex flex-wrap gap-4 text-sm">
+          {(["enviado", "local", "esqueleto"] as const).map((opcao) => (
+            <label key={opcao} className="flex items-center gap-1">
+              <input
+                type="radio"
+                name="fonte"
+                value={opcao}
+                checked={fonte === opcao}
+                disabled={opcao === "enviado" && videoId === null}
+                onChange={() => {
+                  setFonte(opcao);
+                  setRenovacao({ vezes: 0, inicioMs: 0 });
+                }}
+              />
+              {t(`resultado.fonte.${opcao}`)}
+            </label>
+          ))}
+        </div>
+        {videoId === null && <p className="text-sm text-texto-suave">{t("resultado.fonte.sem_video_enviado")}</p>}
+        {fonte === "local" && (
+          <div className="flex flex-col gap-1 text-sm">
+            <label htmlFor={idArquivo}>{t("resultado.fonte.arquivo")}</label>
+            <input
+              id={idArquivo}
+              type="file"
+              accept="video/*"
+              onChange={(evento) => {
+                escolherArquivo(evento.currentTarget.files?.[0]);
+              }}
+            />
+            <p role="note" className="text-texto-suave">
+              {t("resultado.fonte.identidade")}
+            </p>
+            {local?.avisos.map((aviso) => (
+              <p key={aviso} role="alert">
+                {aviso}
+              </p>
+            ))}
+          </div>
+        )}
+        {fonte === "enviado" && urlVideo.isError && (
+          <p role="alert" className="text-sm">
+            {mensagemErro(t, urlVideo.error)}
+          </p>
+        )}
+        {fonte === "enviado" && renovacao.vezes > MAX_RENOVACOES && (
+          <p role="alert" className="text-sm">
+            {t("resultado.fonte.video_falhou")}
+          </p>
+        )}
+      </fieldset>
+
+      {keypoints.isError && (
+        <p role="alert" className="text-sm">
+          {t("resultado.keypoints_falharam", { motivo: mensagemErro(t, keypoints.error) })}
+        </p>
+      )}
+      {poseId !== null && keypoints.isPending && (
+        <p role="status" className="text-sm">
+          {t("resultado.carregando_keypoints")}
+        </p>
+      )}
+
+      {imagem !== null && (
+        <Player
+          key={chave}
+          ref={player}
+          imagem={imagem}
+          quadros={quadros}
+          largura={largura}
+          altura={altura}
+          duracaoMs={duracaoMs}
+          marcadores={lista}
+          inicioMs={fonte === "enviado" ? renovacao.inicioMs : 0}
+          aoFalharVideo={falhouVideo}
+          aoCarregarVideo={conferirLocal}
+        />
+      )}
+
+      {documento.schema_version === "match-analysis.v1" ? (
+        <DetalheLuta documento={documento} irPara={irPara} />
+      ) : (
+        <DetalheTreino documento={documento} irPara={irPara} />
+      )}
+    </div>
+  );
+}
+
+/**
+ * Resultado da análise (F07-06b, #150; decisões EE4 a EE9): cabeçalho, player com o esqueleto e a linha do tempo,
+ * e o detalhe da luta ou do treino. Abre para o titular e para quem tem o compartilhamento (a API confere).
+ */
+export function ResultadoAnalise() {
+  const { t } = useTranslation();
+  const { cliente } = useSistema();
+  const { dojo, papeis } = useDojo();
+  const datas = useDatas();
+  const { analiseId = "" } = useParams();
+  const consulta = useQuery({
+    queryKey: ["analise", dojo.id, analiseId],
+    queryFn: ({ signal }) =>
+      exigir(
+        cliente.GET("/api/v1/dojos/{dojo_id}/analises/{analise_id}", {
+          params: { path: { dojo_id: dojo.id, analise_id: analiseId } },
+          signal,
+        }),
+      ),
+  });
+  if (consulta.isPending) {
+    return <Carregando />;
+  }
+  if (consulta.isError) {
+    return <FalhaAoCarregar erro={consulta.error} tentar={() => void consulta.refetch()} />;
+  }
+  const analise = consulta.data;
+  const documento = lerDocumento(analise.documento);
+  const tipo = analise.esquema === "match-analysis.v1" ? "luta" : "treino";
+  const ressalvas = documento?.flags ?? [];
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-lg font-bold">{t(`resultado.titulo_${tipo}`)}</h2>
+        <p className="text-sm text-texto-suave">
+          {t("resultado.criada_em", { data: datas.instante(analise.criada_em) })}
+          {analise.perfil !== null &&
+            ` · ${t("resultado.perfil", { nome: analise.perfil.nome, versao: analise.perfil.versao })}`}
+        </p>
+        {analise.lados_invertidos && <p className="text-sm">{t("resultado.lados_invertidos")}</p>}
+        {analise.substitui_id !== null && (
+          <p className="text-sm">
+            <Link to={caminhoResultado(dojo.id, analise.substitui_id)} className="underline">
+              {t("resultado.ver_original")}
+            </Link>
+          </p>
+        )}
+        {/* A lista é das próprias análises: só o kendoca tem (o professor abre pelo link compartilhado). */}
+        {papeis.includes("kendoca") && (
+          <p className="text-sm">
+            <Link to={`/dojo/${dojo.id}/analises`} className="underline">
+              {t("resultado.voltar_lista")}
+            </Link>
+          </p>
+        )}
+      </div>
+      {ressalvas.length > 0 && (
+        <div className="flex flex-col gap-1">
+          <h3 className="font-medium">{t("analise.resumo.ressalvas")}</h3>
+          <ul className="list-disc pl-5 text-sm">
+            {ressalvas.map((flag) => (
+              <li key={flag}>{t(`analise.resumo.flags.${flag}`, { defaultValue: flag })}</li>
+            ))}
+          </ul>
+        </div>
+      )}
+      {documento === null ? (
+        <p role="alert">{t("resultado.esquema_desconhecido", { esquema: analise.esquema })}</p>
+      ) : (
+        <Tela dojoId={dojo.id} videoId={analise.video_id} poseId={analise.pose_id} documento={documento} />
+      )}
+    </div>
+  );
+}
+
+/** Botão "Ver o resultado", no fim da nova análise. */
+export function VerResultado({ dojoId, analiseId }: { dojoId: string; analiseId: string }) {
+  const { t } = useTranslation();
+  return (
+    <Botao asChild>
+      <Link to={caminhoResultado(dojoId, analiseId)}>{t("resultado.ver")}</Link>
+    </Botao>
+  );
+}

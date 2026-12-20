@@ -102,7 +102,7 @@ Um link que só aparece numa subpágina reduz quem encontra o ambiente, mas não
 | F07-03 | Base do sistema (configuração por ambiente, faixa, menu, cliente tipado da API) e tela de acesso, em duas partes (AA1) | incorporada (#138, PRs #139 e #140) |
 | F07-04 | Conta, dojo e ensino, em três partes (BB1) | incorporada (#141, PRs #142, #143 e #146) |
 | F07-05 | Fluxo de análise com pose no navegador, em duas partes (DD1) | Incorporada (#147, PRs #148 e #149) |
-| F07-06 | Player, resultado, revisão, grid, keypoints por URL e correção de Aka e Shiro; decisão do placar (V10), em três partes (EE1) | F07-06a em revisão (#150) |
+| F07-06 | Player, resultado, revisão, grid, keypoints por URL e correção de Aka e Shiro; decisão do placar (V10), em três partes (EE1) | F07-06a incorporada (PR #151); F07-06b em revisão (#150) |
 | F07-07 | Histórico, dashboard, administração e exportação | proposta |
 | F07-08 | E2E completos, `senpai_site` e `senpai_web` no Compose, manual de uso inicial, guia administrativo e relatório de aceite | proposta |
 
@@ -414,7 +414,7 @@ Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o paco
 - **Placar (V10):** nenhum placar. A tela mostra os golpes por lado e por veredito, com o aviso "avaliação técnica, não decisão de arbitragem".
 - **Keypoints para o professor:** só com o escopo `videos` do compartilhamento, a mesma regra do vídeo.
 
-**Feito na F07-06a (observado em 2026-12-19):**
+**Feito na F07-06a (observado em 2026-12-19; incorporada pelo PR #151, merge `d3ac1a1`):**
 
 - **Keypoints por URL (EE2):** `GET /dojos/{id}/poses/{pose_id}/url` devolve a URL de leitura (GET, 5 minutos). A rota de objetos entrega os keypoints inteiros, sem `Range`, no gzip em que foram guardados, com `Content-Encoding: gzip`; o navegador descomprime sozinho. O titular e quem tem o compartilhamento com o escopo `videos` recebem a URL; o resto é recusado, com a auditoria.
 - **Correção de Aka e Shiro (EE3):** `POST /dojos/{id}/analises/{analise_id}/correcoes`, com `{"tipo": "inverter_aka_shiro"}` e `Idempotency-Key`, pede uma análise nova da mesma luta, com os mesmos keypoints e a mesma versão do perfil.
@@ -425,6 +425,17 @@ Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o paco
 - **Matriz de autorização:** as duas operações novas entraram em `tests/matriz_autorizacao.py`, e `docs/F06-matriz-autorizacao.md` foi regenerado.
 - **Contrato:** `apps/backend/openapi.json` e `apps/frontend/src/api/esquema.d.ts` regenerados.
 - **Testes:** `tests/test_api_resultado.py`, com 5 testes. Na luta sintética, a correção deu os mesmos golpes, nos mesmos quadros, com os mesmos tipos e vereditos e o atacante trocado; o rastreamento de cada lado trocou junto; corrigir de novo voltou aos golpes da original.
+- **Sem dependência nova.**
+
+**Feito na F07-06b (observado em 2026-12-19 e 2026-12-20):**
+
+- **Rotas (EE4):** `/dojo/:dojoId/analises` (lista das próprias análises, pela API de histórico, com "Carregar mais") e `/dojo/:dojoId/analises/:analiseId` (resultado), carregadas sob demanda. A aba "Análises" aparece só para o kendoca; o professor abre o resultado pelo link compartilhado. O fim da nova análise ganhou o botão "Ver o resultado", e o resumo perdeu o aviso de que o resultado viria depois.
+- **Player (EE5 a EE7):** três fontes de imagem: o vídeo enviado, pela URL temporária, renovada até 2 vezes seguidas quando o vídeo falha (a URL vale 5 minutos), voltando ao mesmo instante; o arquivo do computador, com largura, altura e duração conferidas com a análise (tolerância de 1 s na duração) e o aviso de que a identidade do arquivo não é conferida; ou só o esqueleto, sobre fundo neutro. O esqueleto COCO 17 sai do quadro de `timestamp_ms` mais próximo, em cor neutra com contorno escuro, e esconde o ponto com confiança abaixo de 0,20 ou no canto, o mesmo critério do adaptador do `ai-engine`, para mostrar o que a análise usou. A linha do tempo é um controle deslizante com os marcadores (vermelho Aka, branco Shiro, azul repetição; indeterminado esmaecido); "Quadro anterior" e "Quadro seguinte" andam pelos tempos dos keypoints, com as setas do teclado; espaço toca e pausa. Sem os keypoints (falha ou sem permissão), o vídeo toca sem o desenho, com o aviso.
+- **Luta (EE8, V10):** tabela de golpes por lado e veredito, com o aviso "avaliação técnica, não decisão de arbitragem" e sem placar; cada golpe com tipo, lado, veredito, o instante clicável e os 6 pilares. Pilar não medido mostra o motivo traduzido (um motivo desconhecido aparece pelo código, nunca como nota); "aproximação" nos pilares aproximados; nota total com o mínimo, falhas, golpe simultâneo, contra-ataque, seme, câmera (estimativa) e o atraso do fumikomi. Também os golpes sem tipo determinado, com o motivo, o acompanhamento de Aka e Shiro por origem dos quadros e os limites da luta.
+- **Treino (EE9):** por praticante, presença, cadência, repetições clicáveis, nota geral e pilares de 0 a 100 (ou o motivo, como veio do documento) e o diagnóstico estruturado: achados com o que, onde e por que, a severidade e os momentos clicáveis; pontos fortes; não medidos; exercícios (ou o motivo de não haver); metas. Os textos do catálogo continuam em PT-BR.
+- **Cabeçalho:** data, perfil, ressalvas traduzidas, o aviso de Aka e Shiro trocados e o link para a análise original, quando a análise é uma correção.
+- **CSP:** `media-src 'self' blob:`, para o player reabrir o arquivo local (decisão do responsável em 2026-12-19); o teste da página confere que `blob:` só aparece nessa diretiva.
+- **Testes:** `tests/resultado.test.tsx` (22 testes: documento, keypoints, tela da luta e do treino, fontes do player, renovação da URL, arquivo local, lista); o E2E da luta abre o resultado e a lista, e um E2E novo envia o vídeo da luta e confere que o player o abre pela URL temporária.
 - **Sem dependência nova.**
 
 ## Teste da homepage no E2E (#144, em observação)
