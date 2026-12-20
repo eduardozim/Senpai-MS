@@ -42,6 +42,9 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Adicionado
 
+- **Histórico com filtros e exportação do resultado (F07-07b, #154; decisões FF4 e FF5):**
+  - `/dojo/:dojoId/analises` com filtros de tipo e período na query string e, para professor e gestor, a escolha do aluno que compartilhou;
+  - "Exportar em JSON" e "Exportar em Markdown" no resultado, gerados no navegador, no idioma escolhido, sem placar, sem o vídeo e sem os keypoints.
 - **Filtros do histórico e notas do treino na API (F07-07a, #154; decisões FF2 e FF3):**
   - `GET /dojos/{id}/historico` aceita `esquema`, `desde`, `ate` e `antes_id`, todos opcionais;
   - o item de treino traz `treino`, com a nota geral e a de cada pilar de cada kenshi, sem texto.

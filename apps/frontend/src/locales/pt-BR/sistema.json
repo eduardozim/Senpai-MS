@@ -813,7 +813,22 @@
       "item_luta": "Luta de {{data}}",
       "item_treino": "Treino de {{data}}",
       "contagem": "{{validos}} válidos, {{invalidos}} inválidos, {{inconclusivos}} inconclusivos",
-      "ressalvas": "Ressalvas: {{lista}}"
+      "ressalvas": "Ressalvas: {{lista}}",
+      "vazia_filtro": "Nenhuma análise com esses filtros.",
+      "periodo_invalido": "A data inicial é depois da data final.",
+      "nota_treino": "Praticante {{n}}: {{nota}}",
+      "filtros": "Filtros do histórico",
+      "tipo": "Tipo",
+      "tipos": {
+        "todos": "Lutas e treinos",
+        "luta": "Só lutas",
+        "treino": "Só treinos"
+      },
+      "desde": "De",
+      "ate": "Até",
+      "limpar": "Limpar os filtros",
+      "de_quem": "Análises de",
+      "minhas": "Minhas análises"
     },
     "revisoes": {
       "titulo": "Revisões do professor",
@@ -861,6 +876,18 @@
       "adicionar_texto": "O vídeo é lido neste navegador para medir os quadros por segundo e depois enviado. Ele não é analisado: a análise continua sendo a dos pontos da pose já enviados.",
       "enviar": "Medir e enviar o vídeo",
       "enviado": "Vídeo enviado para a sessão."
+    },
+    "exportar": {
+      "json": "Exportar em JSON",
+      "markdown": "Exportar em Markdown",
+      "aviso": "O arquivo é gerado no seu computador, sem o vídeo e sem os keypoints.",
+      "md": {
+        "golpe": "{{golpe}} · {{lado}} · {{veredito}} · {{tempo}} s",
+        "com_aproximacao": "{{valor}} ({{aproximado}})",
+        "indeterminado": "{{lado}} em {{tempo}} s: {{motivo}}",
+        "identificador": "Identificador da análise: {{id}}",
+        "rodape": "Exportado do SenpAI em {{data}}. Avaliação técnica, não decisão de arbitragem nem dos shinpans."
+      }
     }
   }
 }

@@ -3,14 +3,23 @@ import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { contagemPorLado, lerDocumento, marcadores, type DocumentoLuta } from "../src/analise/documento";
+import {
+  contagemPorLado,
+  lerDocumento,
+  marcadores,
+  type Documento,
+  type DocumentoLuta,
+} from "../src/analise/documento";
+import { nomeArquivo, paraJson, paraMarkdown } from "../src/analise/exportar";
 import { baixarKeypoints, indiceMaisProximo, lerNdjson, pontosVisiveis } from "../src/analise/keypoints";
 import { criarCliente, ErroApi, SEM_CONEXAO } from "../src/api/cliente";
-import type { Tarefa } from "../src/analise/envio";
+import type { Analise, Tarefa } from "../src/analise/envio";
 import { medirVideo } from "../src/analise/medir-video";
 import { Cancelado, type FonteDeQuadros } from "../src/analise/processar";
 import type { SocketLike } from "../src/analise/tarefa";
-import { apiFalsa, montarSistema, PERFIL, problema } from "./apoio";
+import { iniciarI18nSistema } from "../src/i18n";
+import { inicioDoDia, lerFiltros } from "../src/paginas/analise/lista";
+import { apiFalsa, montarSistema, PERFIL, problema, type Chamada } from "./apoio";
 
 /** Fonte de quadros falsa para medir o outro ângulo (o jsdom não decodifica vídeo). */
 const roteiro = vi.hoisted(() => ({ tempos: [0, 40, 80, 120] as number[] }));
@@ -829,10 +838,38 @@ const item = (n: number, esquema = "match-analysis.v1") => ({
   criada_em: `2026-12-${String(19 - (n % 10)).padStart(2, "0")}T10:00:00Z`,
   avisos: esquema === "match-analysis.v1" ? ["sem_imagem", "aviso_novo"] : [],
   contagem: esquema === "match-analysis.v1" ? { VALIDO: 2, INVALIDO: 1, INCONCLUSIVO: 0, INDETERMINADO: 0 } : null,
+  treino:
+    esquema === "match-analysis.v1"
+      ? null
+      : [
+          { kenshi_id: "k1", overall: 72.4, pilares: { movimentacao: 80, precisao: 64, constancia: null } },
+          { kenshi_id: "k2", overall: null, pilares: { movimentacao: null, precisao: 10, constancia: 20 } },
+        ],
 });
 
-describe("lista das análises", () => {
-  it("o kendoca vê a aba e a lista, com mais páginas", async () => {
+const LISTA = `/dojo/${A}/analises`;
+const ALUNO = "90000000-0000-0000-0000-000000000001";
+const RECEBIDOS = [
+  {
+    id: "c1",
+    pessoa: { id: ALUNO, nome: "Aluno Um" },
+    videos: false,
+    concedido_em: "2026-12-01T10:00:00Z",
+    revogado_em: null,
+  },
+];
+/** Dojo em que a pessoa tem os papéis dados. */
+const dojoCom = (papeis: string[]) => ({
+  [`GET /api/v1/dojos/${A}`]: {
+    status: 200,
+    corpo: { id: A, nome: "Dojo Alfa", criado_em: "2026-11-01T10:00:00Z", meus_papeis: papeis },
+  },
+});
+const consultasHistorico = (chamadas: Chamada[]) =>
+  chamadas.filter((c) => c.caminho.endsWith("/historico")).map((c) => c.consulta ?? "");
+
+describe("histórico das análises", () => {
+  it("o kendoca vê a aba e a lista, com mais páginas pelo cursor composto", async () => {
     const usuario = userEvent.setup();
     const primeira = Array.from({ length: 20 }, (_, i) => item(i + 1, i === 1 ? "training-analysis.v1" : undefined));
     const { chamadas } = await montarSistema(
@@ -843,39 +880,117 @@ describe("lista das análises", () => {
           { status: 200, corpo: [item(30)] },
         ],
       },
-      { historico: [`/dojo/${A}/analises`] },
+      { historico: [LISTA] },
     );
     expect(await screen.findByRole("heading", { name: "Análises" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Análises" })).toHaveAttribute("href", `/dojo/${A}/analises`);
-    const links = screen.getAllByRole("link", { name: /^(Luta|Treino) de/ });
+    expect(screen.getByRole("link", { name: "Análises" })).toHaveAttribute("href", LISTA);
+    const links = await screen.findAllByRole("link", { name: /^(Luta|Treino) de/ });
     expect(links).toHaveLength(20);
     expect(links[0]).toHaveAttribute("href", `/dojo/${A}/analises/${item(1).analise_id}`);
     expect(screen.getAllByText("2 válidos, 1 inválidos, 0 inconclusivos")).toHaveLength(19);
+    expect(screen.getByText("Praticante 1: 72/100; Praticante 2: sem nota (falta medida)")).toBeInTheDocument();
     expect(
       screen.getAllByText(/Ressalvas: A análise usou só os pontos da pose, sem a imagem do vídeo\. aviso_novo/),
     ).toHaveLength(19);
+    // O kendoca sem outro papel não escolhe aluno.
+    expect(screen.queryByLabelText("Análises de")).toBeNull();
     await usuario.click(screen.getByRole("button", { name: "Carregar mais" }));
     await waitFor(() => {
       expect(screen.getAllByRole("link", { name: /^(Luta|Treino) de/ })).toHaveLength(21);
     });
-    expect(chamadas.filter((c) => c.caminho.endsWith("/historico")).map((c) => c.consulta)).toEqual([
+    const ultimo = primeira[19] ?? item(0);
+    expect(consultasHistorico(chamadas)).toEqual([
       "limite=20",
-      `limite=20&antes=${encodeURIComponent(primeira[19]?.criada_em ?? "")}`,
+      `limite=20&antes=${encodeURIComponent(ultimo.criada_em)}&antes_id=${ultimo.analise_id}`,
     ]);
     expect(screen.queryByRole("button", { name: "Carregar mais" })).toBeNull();
   });
 
-  it("lista vazia, falha, e professor sem a aba", async () => {
-    const { unmount } = await montarSistema(
-      { ...base(), [`GET /api/v1/dojos/${A}/historico`]: { status: 200, corpo: [] } },
-      { historico: [`/dojo/${A}/analises`] },
+  it("filtros de tipo e período vão para a query string e para a API", async () => {
+    const usuario = userEvent.setup();
+    const { chamadas, roteador } = await montarSistema(
+      {
+        ...base(),
+        [`GET /api/v1/dojos/${A}/historico`]: [
+          { status: 200, corpo: [item(1)] },
+          { status: 200, corpo: [] },
+          { status: 200, corpo: [item(1), item(2, "training-analysis.v1")] },
+        ],
+      },
+      { historico: [`${LISTA}?tipo=luta&desde=2026-12-01&ate=2026-12-10&aluno=x&tipo=outro`] },
     );
+    expect(await screen.findByRole("link", { name: /^Luta de/ })).toBeInTheDocument();
+    expect(screen.getByLabelText("Tipo")).toHaveValue("luta");
+    expect(screen.getByLabelText("De")).toHaveValue("2026-12-01");
+    expect(screen.getByLabelText("Até")).toHaveValue("2026-12-10");
+    const desde = encodeURIComponent(new Date(2026, 11, 1).toISOString());
+    const ate = encodeURIComponent(new Date(2026, 11, 11).toISOString());
+    expect(consultasHistorico(chamadas)[0]).toBe(`limite=20&esquema=match-analysis.v1&desde=${desde}&ate=${ate}`);
+
+    await usuario.selectOptions(screen.getByLabelText("Tipo"), "treino");
+    expect(await screen.findByText("Nenhuma análise com esses filtros.")).toBeInTheDocument();
+    expect(roteador.state.location.search).toContain("tipo=treino");
+    expect(consultasHistorico(chamadas)[1]).toBe(`limite=20&esquema=training-analysis.v1&desde=${desde}&ate=${ate}`);
+
+    await usuario.click(screen.getByRole("button", { name: "Limpar os filtros" }));
+    expect(await screen.findByRole("link", { name: /^Treino de/ })).toBeInTheDocument();
+    expect(roteador.state.location.search).toBe("");
+    expect(consultasHistorico(chamadas)[2]).toBe("limite=20");
+  });
+
+  it("período invertido não consulta a API; dia vazio tira o filtro", async () => {
+    const usuario = userEvent.setup();
+    const { chamadas } = await montarSistema(
+      { ...base(), [`GET /api/v1/dojos/${A}/historico`]: { status: 200, corpo: [] } },
+      { historico: [`${LISTA}?desde=2026-12-10&ate=2026-12-01`] },
+    );
+    expect(await screen.findByRole("alert")).toHaveTextContent("A data inicial é depois da data final.");
+    expect(consultasHistorico(chamadas)).toEqual([]);
+    fireEvent.change(screen.getByLabelText("Até"), { target: { value: "" } });
+    expect(await screen.findByText("Nenhuma análise com esses filtros.")).toBeInTheDocument();
+    expect(consultasHistorico(chamadas)).toEqual([
+      `limite=20&desde=${encodeURIComponent(new Date(2026, 11, 10).toISOString())}`,
+    ]);
+    expect(screen.queryByRole("alert")).toBeNull();
+    await usuario.click(screen.getByRole("button", { name: "Limpar os filtros" }));
     expect(await screen.findByText(/Nenhuma análise ainda/)).toBeInTheDocument();
+  });
+
+  it("o professor escolhe o aluno antes de ver; o resultado tem o link de volta", async () => {
+    const usuario = userEvent.setup();
+    const { chamadas, unmount } = await montarSistema(
+      {
+        ...base("professor"),
+        [`GET /api/v1/dojos/${A}/compartilhamentos/recebidos`]: { status: 200, corpo: RECEBIDOS },
+        [`GET /api/v1/dojos/${A}/historico`]: { status: 200, corpo: [item(3)] },
+      },
+      { historico: [LISTA] },
+    );
+    const escolha = await screen.findByLabelText("Análises de");
+    expect(within(escolha).getByRole("option", { name: "Escolha um aluno" })).toBeInTheDocument();
+    expect(consultasHistorico(chamadas)).toEqual([]);
+    await usuario.selectOptions(escolha, ALUNO);
+    expect(await screen.findByRole("link", { name: /^Luta de/ })).toBeInTheDocument();
+    expect(consultasHistorico(chamadas)).toEqual([`limite=20&kendoca_id=${ALUNO}`]);
     unmount();
 
+    const sem = await montarSistema(
+      {
+        ...base("gestor"),
+        [`GET /api/v1/dojos/${A}/compartilhamentos/recebidos`]: { status: 200, corpo: [] },
+      },
+      { historico: [LISTA] },
+    );
+    expect(await screen.findByText(/Nenhum aluno compartilhou dados com você/)).toBeInTheDocument();
+    expect(consultasHistorico(sem.chamadas)).toEqual([]);
+    sem.unmount();
+
     const falha = await montarSistema(
-      { ...base(), [`GET /api/v1/dojos/${A}/historico`]: problema(500, "erro-interno") },
-      { historico: [`/dojo/${A}/analises`] },
+      {
+        ...base("professor"),
+        [`GET /api/v1/dojos/${A}/compartilhamentos/recebidos`]: problema(500, "erro-interno"),
+      },
+      { historico: [LISTA] },
     );
     expect(await screen.findByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
     falha.unmount();
@@ -888,8 +1003,196 @@ describe("lista das análises", () => {
       { historico: [RESULTADO] },
     );
     expect(await screen.findByRole("heading", { name: "Resultado da luta" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Análises" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Voltar para as análises" })).toBeNull();
+    expect(screen.getByRole("link", { name: "Análises" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Voltar para as análises" })).toHaveAttribute("href", LISTA);
+  });
+
+  it("quem é kendoca e professor vê as próprias ou as de um aluno", async () => {
+    const usuario = userEvent.setup();
+    const { chamadas } = await montarSistema(
+      {
+        ...base(),
+        ...dojoCom(["kendoca", "professor"]),
+        [`GET /api/v1/dojos/${A}/compartilhamentos/recebidos`]: { status: 200, corpo: RECEBIDOS },
+        [`GET /api/v1/dojos/${A}/historico`]: { status: 200, corpo: [item(1)] },
+      },
+      { historico: [LISTA] },
+    );
+    const escolha = await screen.findByLabelText("Análises de");
+    expect(within(escolha).getByRole("option", { name: "Minhas análises" })).toBeInTheDocument();
+    await screen.findByRole("link", { name: /^Luta de/ });
+    await usuario.selectOptions(escolha, ALUNO);
+    await waitFor(() => {
+      expect(consultasHistorico(chamadas)).toEqual(["limite=20", `limite=20&kendoca_id=${ALUNO}`]);
+    });
+  });
+
+  it("lista vazia e falha", async () => {
+    const { unmount } = await montarSistema(
+      { ...base(), [`GET /api/v1/dojos/${A}/historico`]: { status: 200, corpo: [] } },
+      { historico: [LISTA] },
+    );
+    expect(await screen.findByText(/Nenhuma análise ainda/)).toBeInTheDocument();
+    unmount();
+
+    await montarSistema(
+      { ...base(), [`GET /api/v1/dojos/${A}/historico`]: problema(500, "erro-interno") },
+      { historico: [LISTA] },
+    );
+    expect(await screen.findByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
+  });
+
+  it("lerFiltros ignora valores fora do formato; inicioDoDia usa o dia local", () => {
+    expect(lerFiltros(new URLSearchParams("tipo=x&desde=1/12/2026&ate=2026-12-31&aluno=abc"))).toEqual({
+      tipo: null,
+      desde: null,
+      ate: "2026-12-31",
+      aluno: null,
+    });
+    expect(lerFiltros(new URLSearchParams(`tipo=treino&aluno=${ALUNO}`))).toEqual({
+      tipo: "treino",
+      desde: null,
+      ate: null,
+      aluno: ALUNO,
+    });
+    expect(inicioDoDia("2026-12-31")).toBe(new Date(2026, 11, 31).toISOString());
+    expect(inicioDoDia("2026-12-31", true)).toBe(new Date(2027, 0, 1).toISOString());
+  });
+});
+
+// ---------------------------------------------------------------------------------------------------------------
+// Exportação (F07-07b, FF4)
+// ---------------------------------------------------------------------------------------------------------------
+
+describe("exportação do resultado", () => {
+  const corpo = (documento: Record<string, unknown>, extra: Record<string, unknown> = {}) =>
+    analise(documento, extra).corpo as unknown as Analise;
+  const contexto = async () => {
+    const i18n = await iniciarI18nSistema("pt-BR");
+    return { t: i18n.t, instante: (iso: string) => `[${iso}]`, agora: "2026-12-20T12:00:00Z" };
+  };
+
+  it("nome do arquivo e JSON com o documento sem mudança", () => {
+    const luta = corpo(documentoLuta());
+    expect(nomeArquivo(luta, "json")).toBe("senpai-luta-2026-12-19-60000000.json");
+    expect(nomeArquivo(corpo(documentoTreino()), "md")).toBe("senpai-treino-2026-12-19-60000000.md");
+    const lido = JSON.parse(paraJson(luta)) as Record<string, unknown>;
+    expect(lido.documento).toEqual(documentoLuta());
+    expect(Object.keys(lido)).toEqual([
+      "id",
+      "sessao_id",
+      "esquema",
+      "perfil",
+      "criada_em",
+      "substitui_id",
+      "lados_invertidos",
+      "modelo_sha256",
+      "documento",
+    ]);
+    expect(paraJson(luta).endsWith("}\n")).toBe(true);
+  });
+
+  it("Markdown da luta: contagem por lado, aviso de arbitragem, pilares e indeterminados", async () => {
+    const documento = documentoLuta() as unknown as DocumentoLuta;
+    const texto = paraMarkdown(corpo(documentoLuta(), { lados_invertidos: true }), documento, await contexto());
+    const linhas = texto.split("\n");
+    expect(linhas[0]).toBe("# Resultado da luta");
+    expect(texto).toContain("- Análise de [2026-12-19T10:05:00Z]");
+    expect(texto).toContain("- perfil padrao, versão 1");
+    expect(texto).toContain("Aka e Shiro trocados");
+    expect(texto).toContain(`- Identificador da análise: ${ANALISE}`);
+    expect(texto).toContain("## Ressalvas");
+    expect(linhas).toContain("| Lado | Válido | Inválido | Inconclusivo | Sem tipo determinado |");
+    expect(linhas).toContain("| Aka | 1 | 0 | 0 | 0 |");
+    expect(linhas).toContain("| Shiro | 0 | 1 | 0 | 1 |");
+    expect(texto).toContain("*É uma avaliação técnica, não uma decisão de arbitragem: não há placar.*");
+    expect(texto).toContain("### Golpe 1: Men · Aka · Válido · 1.00 s");
+    expect(texto).toContain("### Golpe 2: Men · Shiro · Inválido · 1.50 s");
+    expect(texto).toMatch(/- .+: 80%\n/);
+    expect(texto).toContain("motivo técnico: motivo_novo");
+    expect(texto).toContain("(aproximação)");
+    expect(texto).toContain("Nota total 0.81 (mínimo para válido: 0.70)");
+    expect(texto).toContain("FALHA_NOVA");
+    expect(texto).toContain("- Shiro em 0.50 s:");
+    expect(texto).not.toMatch(/placar:|\d+ x \d+/i);
+    expect(linhas.at(-2)).toBe(
+      "Exportado do SenpAI em [2026-12-20T12:00:00Z]. Avaliação técnica, não decisão de arbitragem nem dos shinpans.",
+    );
+  });
+
+  it("Markdown da luta sem golpes e do treino com diagnóstico", async () => {
+    const vazio = documentoLuta({ strikes: [], undetermined: [], flags: [] });
+    const semGolpes = paraMarkdown(corpo(vazio), vazio as unknown as DocumentoLuta, await contexto());
+    expect(semGolpes).toContain("Nenhum golpe foi encontrado nesta luta.");
+    expect(semGolpes).not.toContain("## Ressalvas");
+    expect(semGolpes).not.toContain("sem tipo determinado");
+
+    const documento = documentoTreino() as unknown as Documento;
+    const texto = paraMarkdown(corpo(documentoTreino(), { perfil: null }), documento, await contexto());
+    expect(texto.split("\n")[0]).toBe("# Resultado do treino");
+    expect(texto).not.toContain("perfil");
+    expect(texto).toContain("## Praticante 1");
+    expect(texto).toContain("- Geral: 72/100");
+    expect(texto).toContain("não medido (submétrica obrigatória sem medida: ritmo)");
+    expect(texto).toContain("### Diagnóstico");
+    expect(texto).toContain("- **Verticalidade da coluna · prioritária**: Valor 55/100; referência 70/100.");
+    expect(texto).toContain("#### Pontos fortes");
+    expect(texto).toContain("- Ritmo: poucas repetições");
+    expect(texto).toContain("modalidade não informada");
+    expect(texto).toContain("- Coluna: Chegar a 70.");
+    expect(texto).toContain("## Praticante 2");
+    expect(texto).toContain("- Geral: sem nota (falta medida)");
+    expect(texto).toContain("Sem diagnóstico para este praticante.");
+
+    const comExercicio = documentoTreino();
+    const [k1] = comExercicio.kenshis as { diagnosis: Record<string, unknown> }[];
+    k1.diagnosis = {
+      ...k1.diagnosis,
+      findings: [],
+      strengths: [],
+      unmeasured: [],
+      goals: [],
+      exercises: [{ id: "e1", kind: "kihon", reason: "Linha\nquebrada.", dose: "3x10", target: "Men" }],
+    };
+    const exercicio = paraMarkdown(corpo(comExercicio), comExercicio as unknown as Documento, await contexto());
+    expect(exercicio).toContain("- Men · 3x10. Linha quebrada.");
+    const sem = documentoTreino([]);
+    expect(paraMarkdown(corpo(sem), sem as unknown as Documento, await contexto())).toContain(
+      "Nenhum praticante foi acompanhado neste treino.",
+    );
+  });
+
+  it("os botões baixam o JSON e o Markdown pelo navegador, sem chamar a API", async () => {
+    const usuario = userEvent.setup();
+    const blobs: Blob[] = [];
+    URL.createObjectURL = vi.fn((blob: Blob) => {
+      blobs.push(blob);
+      return "blob:exportar";
+    });
+    const revogar = vi.fn();
+    URL.revokeObjectURL = revogar;
+    const clique = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => undefined);
+    const { chamadas } = await montarSistema(rotasLuta(documentoLuta(), { pose_id: null }), { historico: [RESULTADO] });
+    await usuario.click(await screen.findByRole("button", { name: "Exportar em JSON" }));
+    await usuario.click(screen.getByRole("button", { name: "Exportar em Markdown" }));
+    expect(clique).toHaveBeenCalledTimes(2);
+    expect(revogar).toHaveBeenCalledWith("blob:exportar");
+    expect(blobs.map((b) => b.type)).toEqual(["application/json;charset=utf-8", "text/markdown;charset=utf-8"]);
+    const [json, md] = await Promise.all(blobs.map((b) => b.text()));
+    expect((JSON.parse(json) as { documento: unknown }).documento).toEqual(documentoLuta());
+    expect(md).toContain("# Resultado da luta");
+    expect(document.querySelector("a[download]")).toBeNull();
+    expect(screen.getByText(/sem o vídeo e sem os keypoints/)).toBeInTheDocument();
+    expect(chamadas.some((c) => c.caminho.includes("export"))).toBe(false);
+  });
+
+  it("esquema desconhecido não oferece exportação", async () => {
+    await montarSistema(
+      { ...base(), [`GET /api/v1/dojos/${A}/analises/${ANALISE}`]: analise({ schema_version: "outro.v9" }) },
+      { historico: [RESULTADO] },
+    );
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Exportar em JSON" })).toBeNull();
   });
 });
 

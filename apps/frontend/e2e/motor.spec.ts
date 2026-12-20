@@ -268,4 +268,68 @@ test.describe("análise de um vídeo", () => {
     await enviar.click();
     await esperarFim(pagina, "treino");
   });
+
+  test("histórico com filtros e exportação do resultado (F07-07b)", async () => {
+    await pagina.goto(`/dojo/${dojoId}/analises`);
+    const lutas = pagina.getByRole("link", { name: /^Luta de/ });
+    // Duas lutas e a correção da primeira (o treino sem ninguém em cena não gera análise).
+    await expect(lutas).toHaveCount(3);
+
+    await pagina.getByLabel("Tipo").selectOption("treino");
+    await expect(pagina).toHaveURL(/[?&]tipo=treino/);
+    await expect(
+      pagina.getByRole("link", { name: /^Treino de/ }).or(pagina.getByText("Nenhuma análise com esses filtros.")),
+    ).toBeVisible();
+    await expect(lutas).toHaveCount(0);
+    await pagina.getByLabel("Tipo").selectOption("luta");
+    await expect(lutas).toHaveCount(3);
+
+    const hoje = new Date();
+    const dia = (d: Date) =>
+      `${String(d.getFullYear())}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const ontem = new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate() - 1);
+    await pagina.getByLabel("De", { exact: true }).fill(dia(hoje));
+    await expect(lutas).toHaveCount(3);
+    await pagina.getByLabel("Até").fill(dia(ontem));
+    await expect(pagina.getByRole("alert")).toHaveText("A data inicial é depois da data final.");
+    await pagina.getByLabel("De", { exact: true }).fill(dia(ontem));
+    await expect(pagina.getByText("Nenhuma análise com esses filtros.")).toBeVisible();
+    await pagina.getByRole("button", { name: "Limpar os filtros" }).click();
+    await expect(pagina).toHaveURL(new RegExp(`/dojo/${dojoId}/analises$`));
+    await expect(lutas).toHaveCount(3);
+
+    // Exportação no navegador: o download acontece, e o conteúdo é lido do Blob que a página gerou.
+    await lutas.first().click();
+    await expect(pagina.getByRole("heading", { name: "Resultado da luta" })).toBeVisible();
+    await pagina.evaluate(() => {
+      const janela = window as unknown as { blobsExportados: Blob[] };
+      janela.blobsExportados = [];
+      const original = URL.createObjectURL.bind(URL);
+      URL.createObjectURL = (objeto: Blob | MediaSource) => {
+        if (objeto instanceof Blob) {
+          janela.blobsExportados.push(objeto);
+        }
+        return original(objeto);
+      };
+    });
+    const [json] = await Promise.all([
+      pagina.waitForEvent("download"),
+      pagina.getByRole("button", { name: "Exportar em JSON" }).click(),
+    ]);
+    expect(json.suggestedFilename()).toMatch(/^senpai-luta-\d{4}-\d{2}-\d{2}-[0-9a-f]{8}\.json$/);
+    const [md] = await Promise.all([
+      pagina.waitForEvent("download"),
+      pagina.getByRole("button", { name: "Exportar em Markdown" }).click(),
+    ]);
+    expect(md.suggestedFilename()).toMatch(/^senpai-luta-.+\.md$/);
+    const [textoJson, textoMd] = await pagina.evaluate(() =>
+      Promise.all((window as unknown as { blobsExportados: Blob[] }).blobsExportados.map((blob) => blob.text())),
+    );
+    const exportado = JSON.parse(textoJson) as { id: string; documento: { schema_version: string } };
+    expect(pagina.url()).toContain(exportado.id);
+    expect(exportado.documento.schema_version).toBe("match-analysis.v1");
+    expect(textoMd).toContain("# Resultado da luta");
+    expect(textoMd).toContain("| Aka |");
+    expect(textoMd).toContain("não uma decisão de arbitragem");
+  });
 });

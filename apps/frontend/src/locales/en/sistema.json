@@ -813,7 +813,22 @@
       "item_luta": "",
       "item_treino": "",
       "contagem": "",
-      "ressalvas": ""
+      "ressalvas": "",
+      "vazia_filtro": "",
+      "periodo_invalido": "",
+      "nota_treino": "",
+      "filtros": "",
+      "tipo": "",
+      "tipos": {
+        "todos": "",
+        "luta": "",
+        "treino": ""
+      },
+      "desde": "",
+      "ate": "",
+      "limpar": "",
+      "de_quem": "",
+      "minhas": ""
     },
     "revisoes": {
       "titulo": "",
@@ -861,6 +876,18 @@
       "adicionar_texto": "",
       "enviar": "",
       "enviado": ""
+    },
+    "exportar": {
+      "json": "",
+      "markdown": "",
+      "aviso": "",
+      "md": {
+        "golpe": "",
+        "com_aproximacao": "",
+        "indeterminado": "",
+        "identificador": "",
+        "rodape": ""
+      }
     }
   }
 }
