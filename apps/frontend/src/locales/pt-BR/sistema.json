@@ -161,7 +161,9 @@
     "video-nao-enviado": "O arquivo do vídeo ainda não foi enviado.",
     "generico": "Não foi possível concluir. Tente de novo.",
     "sem-conexao": "Sem conexão com o servidor. Confira a internet e tente de novo.",
-    "correcao-indisponivel": "Só análises de luta com os pontos da pose podem ter Aka e Shiro corrigidos."
+    "correcao-indisponivel": "Só análises de luta com os pontos da pose podem ter Aka e Shiro corrigidos.",
+    "keypoints-indisponiveis": "Os pontos da pose não estão disponíveis.",
+    "keypoints-ilegiveis": "Os pontos da pose guardados não puderam ser lidos."
   },
   "cadastro": {
     "titulo": "Criar conta",
@@ -362,7 +364,8 @@
       "metas": "Metas",
       "pareceres": "Pareceres",
       "nova_luta": "Nova luta",
-      "novo_treino": "Novo treino"
+      "novo_treino": "Novo treino",
+      "analises": "Análises"
     },
     "geral": {
       "titulo": "Seus vínculos",
@@ -616,11 +619,201 @@
         "limites_parciais": "Só uma das pontas da luta (sonkyo) foi encontrada.",
         "sem_imagem": "A análise usou só os pontos da pose, sem a imagem do vídeo.",
         "modalidade_nao_informada": "A modalidade do treino não foi informada; não há exercícios recomendados."
-      },
-      "proxima_etapa": "O resultado completo, com o vídeo, a linha do tempo e cada golpe, chega com a tela de resultado."
+      }
     },
     "outra": "Analisar outro vídeo",
     "voltar_envio": "Tentar enviar de novo",
     "recomecar": "Recomeçar"
+  },
+  "resultado": {
+    "titulo_luta": "Resultado da luta",
+    "titulo_treino": "Resultado do treino",
+    "criada_em": "Análise de {{data}}",
+    "perfil": "perfil {{nome}}, versão {{versao}}",
+    "lados_invertidos": "Esta análise tem Aka e Shiro trocados em relação à análise original, a pedido do titular.",
+    "ver_original": "Ver a análise original",
+    "voltar_lista": "Voltar para as análises",
+    "ver": "Ver o resultado",
+    "esquema_desconhecido": "Este resultado está num formato que esta tela não lê ({{esquema}}).",
+    "carregando_keypoints": "Carregando os pontos da pose…",
+    "keypoints_falharam": "Os pontos da pose não puderam ser carregados: {{motivo}} O resultado continua abaixo, sem o desenho.",
+    "ir_para": "Ir para {{tempo}} s no vídeo",
+    "nao_medido": "não medido ({{motivo}})",
+    "aproximado": "aproximação",
+    "motivo_codigo": "motivo técnico: {{codigo}}",
+    "fonte": {
+      "titulo": "Imagem do player",
+      "enviado": "Vídeo enviado",
+      "local": "Arquivo deste computador",
+      "esqueleto": "Só o esqueleto",
+      "sem_video_enviado": "O vídeo desta análise não foi enviado. Você pode reabrir o arquivo do seu computador ou ver só o esqueleto.",
+      "arquivo": "Arquivo do vídeo analisado",
+      "identidade": "O sistema não confere se o arquivo é o mesmo vídeo analisado: só compara as dimensões e a duração.",
+      "dimensoes_diferentes": "As dimensões não batem: o arquivo tem {{video}} e a análise, {{analise}}.",
+      "duracao_diferente": "A duração não bate: o arquivo tem {{video}} s e a análise, {{analise}} s.",
+      "video_falhou": "O vídeo enviado não abriu, mesmo com um endereço novo. Tente de novo mais tarde ou veja só o esqueleto."
+    },
+    "player": {
+      "rotulo": "Player do resultado",
+      "video": "Vídeo analisado",
+      "sem_keypoints": "Sem os pontos da pose",
+      "linha_do_tempo": "Linha do tempo",
+      "instante": "{{tempo}} s de {{duracao}} s",
+      "quadro": "quadro {{n}} de {{total}}",
+      "anterior": "Quadro anterior",
+      "seguinte": "Quadro seguinte",
+      "tocar": "Tocar",
+      "pausar": "Pausar",
+      "atalhos": "Com o player em foco: setas passam quadro a quadro; espaço toca e pausa. Nos marcadores, vermelho é Aka, branco é Shiro e azul é repetição."
+    },
+    "lados": {
+      "AKA": "Aka",
+      "SHIRO": "Shiro"
+    },
+    "tipos": {
+      "MEN": "Men",
+      "KOTE": "Kote",
+      "DO": "Dō",
+      "TSUKI": "Tsuki"
+    },
+    "vereditos": {
+      "VALIDO": "Válido",
+      "INVALIDO": "Inválido",
+      "INCONCLUSIVO": "Inconclusivo",
+      "INDETERMINADO": "Sem tipo determinado"
+    },
+    "pilares": {
+      "target_impact": "Impacto no alvo",
+      "fumikomi_sync": "Sincronia do fumikomi",
+      "posture": "Postura",
+      "zanshin": "Zanshin",
+      "hasuji": "Hasuji",
+      "seme": "Seme"
+    },
+    "pilares_treino": {
+      "movimentacao": "Movimentação",
+      "precisao": "Precisão",
+      "constancia": "Constância"
+    },
+    "falhas": {
+      "KU_TOTSU_VAZIO": "golpe no vazio (ku-totsu)",
+      "ALVO_FORA": "fora do alvo",
+      "SEM_FUMIKOMI": "sem fumikomi",
+      "POSTURA_INCLINADA": "postura inclinada",
+      "SEM_ZANSHIN": "sem zanshin",
+      "HASUJI_INCORRETO": "hasuji incorreto"
+    },
+    "motivos": {
+      "nao_informado": "motivo não informado",
+      "sem_pose": "sem a pose do lutador neste momento",
+      "sem_pose_atacante": "sem a pose de quem golpeou",
+      "sem_pose_no_impacto": "sem a pose no impacto",
+      "sem_oponente": "sem a pose do oponente",
+      "sem_pulso_observado": "pulso não observado",
+      "sem_referencia_cabeca": "cabeça do oponente não observada",
+      "sem_cotovelo_ou_ombro": "cotovelo ou ombro não observado",
+      "sem_quadril": "quadril não observado",
+      "sem_quadril_observado": "quadril não observado",
+      "sem_ombro": "ombro não observado",
+      "sem_ombro_ou_quadril": "ombro ou quadril não observado",
+      "sem_ombros_observados": "ombros não observados",
+      "sem_ombros_e_quadris_observados": "ombros e quadris não observados",
+      "sem_coluna_observada": "coluna não observada",
+      "sem_quadris_oponente": "quadris do oponente não observados",
+      "quadris_insuficientes": "quadris observados em poucos quadros",
+      "pulso_oponente_insuficiente": "pulso do oponente observado em poucos quadros",
+      "sem_pe_observado": "pés não observados",
+      "pes_parados": "os pés não se moveram o bastante",
+      "sem_postura_medida": "postura não medida depois do impacto",
+      "fora_da_janela": "o golpe está perto demais do começo ou do fim do vídeo",
+      "coluna_degenerada": "ombro e quadril no mesmo ponto",
+      "tronco_degenerado": "tronco sem medida possível",
+      "historico_curto": "poucos quadros antes do golpe",
+      "sem_medida_do_fio": "sem medida do fio do shinai",
+      "sem_cabeca_ou_pe": "cabeça ou pé não observado",
+      "sem_referencia_em_pe": "sem referência da pessoa em pé",
+      "tipo_indeterminado": "não deu para determinar o tipo do golpe"
+    },
+    "contexto": {
+      "simultaneo": "Golpes simultâneos: o outro lutador golpeou quase ao mesmo tempo.",
+      "contra_ataque": "Contra-ataque ({{waza}}).",
+      "sem_nome": "tipo não identificado",
+      "seme": "Seme: {{status}}.",
+      "camera": "Câmera {{categoria}}, cerca de {{angulo}}° (estimativa, sem calibração).",
+      "camera_sem_medida": "Ângulo da câmera não medido.",
+      "fumikomi": "O pé chegou {{ms}} ms em relação à mão (negativo: antes)."
+    },
+    "seme": {
+      "SEME_FORTE": "forte",
+      "SEME_MODERADO": "moderado",
+      "SEME_ESTATICO": "estático",
+      "SEM_SEME_RECUO": "sem seme, com recuo"
+    },
+    "waza": {
+      "DEBANA_WAZA": "debana-waza",
+      "KAESHI_OU_NUKI_WAZA": "kaeshi-waza ou nuki-waza"
+    },
+    "cameras": {
+      "FRONTAL": "frontal",
+      "OBLIQUO": "oblíqua",
+      "LATERAL": "lateral"
+    },
+    "origens": {
+      "observed": "Observados",
+      "persisted": "Mantidos",
+      "interpolated": "Interpolados",
+      "absent": "Ausentes"
+    },
+    "limites": {
+      "DELIMITADA": "O começo e o fim da luta (sonkyo) foram encontrados.",
+      "PARCIAL": "Só uma das pontas da luta (sonkyo) foi encontrada.",
+      "NAO_DETECTADO": "O começo e o fim da luta (sonkyo) não foram encontrados: a análise cobre o vídeo inteiro."
+    },
+    "luta": {
+      "contagem": "Golpes por lado e veredito",
+      "lado": "Lado",
+      "nao_arbitragem": "É uma avaliação técnica, não uma decisão de arbitragem: não há placar.",
+      "golpes": "Golpes avaliados",
+      "sem_golpes": "Nenhum golpe foi encontrado nesta luta.",
+      "golpe": "Golpe {{n}}: {{tipo}}",
+      "total": "Nota total {{total}} (mínimo para válido: {{minimo}})",
+      "falhas": "Falhas:",
+      "indeterminados": "Golpes sem tipo determinado (não avaliados)",
+      "rastreio": "Acompanhamento dos lutadores",
+      "quadros": "{{n}} quadros na análise. Só os quadros observados entram na avaliação."
+    },
+    "treino": {
+      "praticante": "Praticante {{n}}",
+      "resumo": "Em cena por {{presenca}} s; cadência de {{cadencia}} golpes por minuto; {{repeticoes}} repetições contadas.",
+      "geral": "Geral",
+      "sem_nota": "sem nota (falta medida)",
+      "repeticoes": "Repetições",
+      "sem_diagnostico": "Sem diagnóstico para este praticante.",
+      "diagnostico": "Diagnóstico",
+      "severidades": {
+        "leve": "leve",
+        "moderada": "moderada",
+        "prioritaria": "prioritária"
+      },
+      "valor": "Valor {{valor}}; referência {{referencia}}",
+      "pontos_fortes": "Pontos fortes",
+      "nao_medidos": "Não medidos",
+      "exercicios": "Exercícios",
+      "sem_exercicios": "Sem exercícios indicados.",
+      "metas": "Metas",
+      "catalogo": "Os textos do diagnóstico vêm do catálogo em português, ainda sem calibração.",
+      "sem_praticantes": "Nenhum praticante foi acompanhado neste treino.",
+      "achado": "{{rotulo}} · {{severidade}}",
+      "item": "{{rotulo}}: {{texto}}",
+      "exercicio": "{{alvo}} · {{dose}}. {{motivo}}"
+    },
+    "lista": {
+      "titulo": "Análises",
+      "vazia": "Nenhuma análise ainda. Elas aparecem aqui depois de uma nova luta ou de um novo treino.",
+      "item_luta": "Luta de {{data}}",
+      "item_treino": "Treino de {{data}}",
+      "contagem": "{{validos}} válidos, {{invalidos}} inválidos, {{inconclusivos}} inconclusivos",
+      "ressalvas": "Ressalvas: {{lista}}"
+    }
   }
 }

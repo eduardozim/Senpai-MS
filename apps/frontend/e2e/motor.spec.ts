@@ -120,6 +120,20 @@ async function esperarFim(page: Page, rotulo: string) {
   test.info().annotations.push({ type: rotulo, description: desfecho });
 }
 
+/** Resultado da luta concluída (F07-06b): abre pelo botão do fim e confere a contagem, a nota e o player. */
+async function abrirResultado(page: Page, dojo: string) {
+  await expect(page.getByRole("heading", { name: "Análise concluída" })).toBeVisible();
+  await page.getByRole("link", { name: "Ver o resultado" }).click();
+  await expect(page).toHaveURL(new RegExp(`/dojo/${dojo}/analises/[0-9a-f-]{36}$`));
+  await expect(page.getByRole("heading", { name: "Resultado da luta" })).toBeVisible();
+  await expect(page.getByRole("table", { name: "Golpes por lado e veredito" })).toBeVisible();
+  await expect(page.getByText(/não uma decisão de arbitragem/)).toBeVisible();
+  // Os keypoints vêm pela URL temporária: o player mostra o primeiro quadro e passa ao seguinte.
+  await expect(page.getByText(/quadro 1 de \d+/)).toBeVisible({ timeout: 30_000 });
+  await page.getByRole("button", { name: "Quadro seguinte" }).click();
+  await expect(page.getByText(/quadro 2 de \d+/)).toBeVisible();
+}
+
 test("o motor abre o modelo real e mostra o modo e o motivo", async () => {
   await pagina.goto("/entrar");
   await primeiroAcesso(pagina, conta);
@@ -187,6 +201,32 @@ test.describe("análise de um vídeo", () => {
 
     await pagina.getByRole("button", { name: "Enviar e analisar" }).click();
     await esperarFim(pagina, "luta");
+
+    // Resultado (F07-06b): sem vídeo enviado, só o esqueleto; depois a lista das análises.
+    await abrirResultado(pagina, dojoId);
+    await expect(pagina.getByRole("radio", { name: "Só o esqueleto" })).toBeChecked();
+    await expect(pagina.getByRole("radio", { name: "Vídeo enviado" })).toBeDisabled();
+    await pagina.getByRole("link", { name: "Voltar para as análises" }).click();
+    await expect(pagina.getByRole("heading", { name: "Análises" })).toBeVisible();
+    await expect(pagina.getByRole("link", { name: /^Luta de/ }).first()).toBeVisible();
+  });
+
+  test("luta com o vídeo enviado: o player abre o vídeo pela URL temporária", async () => {
+    await pagina.goto(`/dojo/${dojoId}/lutas/nova`);
+    await prepararMotor(pagina);
+    await escolherVideo(pagina);
+    await pagina.getByRole("button", { name: "Processar o vídeo" }).click();
+    await expect(pagina.getByRole("button", { name: "Enviar e analisar" })).toBeVisible({ timeout: 120_000 });
+    await pagina.getByRole("checkbox", { name: "Enviar também o vídeo" }).check();
+    await pagina.getByRole("checkbox", { name: /^Li e aceito a declaração/ }).check();
+    await pagina.getByRole("button", { name: "Enviar e analisar" }).click();
+    await esperarFim(pagina, "luta com vídeo");
+
+    await abrirResultado(pagina, dojoId);
+    await expect(pagina.getByRole("radio", { name: "Vídeo enviado" })).toBeChecked();
+    const video = pagina.getByLabel("Vídeo analisado");
+    await expect(video).toHaveAttribute("src", /^\/api\/v1\/objetos\//);
+    await expect.poll(() => video.evaluate((elemento: HTMLVideoElement) => elemento.readyState)).toBeGreaterThan(0);
   });
 
   test("treino: envia também o vídeo, com a declaração, e acompanha", async () => {

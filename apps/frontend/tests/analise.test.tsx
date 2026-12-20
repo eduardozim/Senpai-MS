@@ -664,6 +664,10 @@ describe("tela de nova análise", () => {
     expect(screen.getByText(/não um placar/)).toBeInTheDocument();
     expect(screen.getByText("O início e o fim da luta (sonkyo) não foram encontrados.")).toBeInTheDocument();
     expect(screen.getByText("ressalva_nova")).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: "Ver o resultado" })).toHaveAttribute(
+      "href",
+      `/dojo/${A}/analises/${ANALISE}`,
+    );
 
     const sessao = chamadas.find((c) => c.caminho.endsWith("/sessoes"));
     expect(sessao?.corpo).toEqual({ tipo: "luta", inicio: null });

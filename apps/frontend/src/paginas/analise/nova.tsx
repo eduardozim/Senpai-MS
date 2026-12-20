@@ -27,6 +27,7 @@ import { SituacaoMotor } from "../../motor/situacao";
 import { useMotor } from "../../motor/use-motor";
 import { useDojo } from "../dojo/layout";
 import { ResumoAnalise } from "./resumo";
+import { VerResultado } from "./resultado";
 
 type Passo = "sessao" | "video" | "poses" | "analise";
 
@@ -447,8 +448,9 @@ function Fluxo({ tipo, modelo }: { tipo: Tipo; modelo: ModeloConfig }) {
       {etapa.fase === "concluida" && (
         <section className="flex flex-col gap-3">
           <ResumoAnalise analise={etapa.analise} tipo={tipo} resultado={etapa.resultado} />
-          <div>
-            <Botao type="button" onClick={recomecar}>
+          <div className="flex flex-wrap gap-2">
+            <VerResultado dojoId={dojo.id} analiseId={etapa.analise.id} />
+            <Botao type="button" variante="contorno" onClick={recomecar}>
               {t("analise.outra")}
             </Botao>
           </div>

@@ -41,6 +41,11 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Adicionado
 
+- **Resultado da análise no sistema (F07-06b, #150; decisões EE4 a EE9):**
+  - `/dojo/:dojoId/analises`: lista das próprias análises; `/dojo/:dojoId/analises/:analiseId`: o resultado, aberto pelo botão "Ver o resultado" no fim da nova análise;
+  - player com o vídeo enviado (URL temporária renovada), o arquivo do computador (dimensões e duração conferidas) ou só o esqueleto; esqueleto COCO 17 pelo quadro mais próximo, linha do tempo com os golpes e quadro a quadro pelo teclado;
+  - luta: golpes por lado e veredito, sem placar, e cada golpe com os 6 pilares (não medido com o motivo), falhas e contexto; treino: pilares, repetições e o diagnóstico com os momentos clicáveis;
+  - CSP do build com `media-src 'self' blob:`, só para o vídeo do player.
 - **Keypoints por URL e correção de Aka e Shiro na API (F07-06a, #150; decisões EE2 e EE3):**
   - `GET /dojos/{id}/poses/{pose_id}/url`: URL temporária de leitura dos keypoints guardados, para os overlays; compartilhado, só com o escopo `videos`;
   - `POST /dojos/{id}/analises/{analise_id}/correcoes`: o titular pede a análise da mesma luta com Aka e Shiro trocados depois do rastreamento; a original fica como está, e a nova aponta para ela (`substitui_id`, `lados_invertidos`). As regras dos golpes não mudam; sem migração;

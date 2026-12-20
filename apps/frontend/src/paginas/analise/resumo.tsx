@@ -35,7 +35,7 @@ function contagem(documento: Record<string, unknown>): Partial<Record<(typeof VE
 /**
  * Resumo da análise concluída (F07-05b, #147; decisão DD11): só o que o documento traz. Na luta, golpes por veredito
  * (não é placar: V10 sem decisão); no treino, quantos praticantes foram encontrados. As ressalvas vêm traduzidas; uma
- * desconhecida aparece pelo código. O resultado completo (vídeo, linha do tempo e golpes) fica para a F07-06.
+ * desconhecida aparece pelo código. O resultado completo (vídeo, linha do tempo e golpes) abre pelo botão "Ver o resultado" (F07-06b).
  */
 export function ResumoAnalise({ analise, tipo, resultado }: { analise: Analise; tipo: Tipo; resultado: Processado }) {
   const { t } = useTranslation();
@@ -75,7 +75,6 @@ export function ResumoAnalise({ analise, tipo, resultado }: { analise: Analise; 
           </ul>
         </div>
       )}
-      <p className="text-sm text-texto-suave">{t("analise.resumo.proxima_etapa")}</p>
     </div>
   );
 }
