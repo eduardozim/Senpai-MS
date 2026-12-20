@@ -102,7 +102,7 @@ Um link que só aparece numa subpágina reduz quem encontra o ambiente, mas não
 | F07-03 | Base do sistema (configuração por ambiente, faixa, menu, cliente tipado da API) e tela de acesso, em duas partes (AA1) | incorporada (#138, PRs #139 e #140) |
 | F07-04 | Conta, dojo e ensino, em três partes (BB1) | incorporada (#141, PRs #142, #143 e #146) |
 | F07-05 | Fluxo de análise com pose no navegador, em duas partes (DD1) | Incorporada (#147, PRs #148 e #149) |
-| F07-06 | Player, resultado, revisão, grid, keypoints por URL e correção de Aka e Shiro; decisão do placar (V10), em três partes (EE1) | F07-06a incorporada (PR #151); F07-06b em revisão (#150) |
+| F07-06 | Player, resultado, revisão, grid, keypoints por URL e correção de Aka e Shiro; decisão do placar (V10), em três partes (EE1) | F07-06a e F07-06b incorporadas (PRs #151 e #152); F07-06c em revisão (#150) |
 | F07-07 | Histórico, dashboard, administração e exportação | proposta |
 | F07-08 | E2E completos, `senpai_site` e `senpai_web` no Compose, manual de uso inicial, guia administrativo e relatório de aceite | proposta |
 
@@ -427,7 +427,7 @@ Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o paco
 - **Testes:** `tests/test_api_resultado.py`, com 5 testes. Na luta sintética, a correção deu os mesmos golpes, nos mesmos quadros, com os mesmos tipos e vereditos e o atacante trocado; o rastreamento de cada lado trocou junto; corrigir de novo voltou aos golpes da original.
 - **Sem dependência nova.**
 
-**Feito na F07-06b (observado em 2026-12-19 e 2026-12-20):**
+**Feito na F07-06b (observado em 2026-12-19 e 2026-12-20; incorporada pelo PR #152, merge `4b29197`):**
 
 - **Rotas (EE4):** `/dojo/:dojoId/analises` (lista das próprias análises, pela API de histórico, com "Carregar mais") e `/dojo/:dojoId/analises/:analiseId` (resultado), carregadas sob demanda. A aba "Análises" aparece só para o kendoca; o professor abre o resultado pelo link compartilhado. O fim da nova análise ganhou o botão "Ver o resultado", e o resumo perdeu o aviso de que o resultado viria depois.
 - **Player (EE5 a EE7):** três fontes de imagem: o vídeo enviado, pela URL temporária, renovada até 2 vezes seguidas quando o vídeo falha (a URL vale 5 minutos), voltando ao mesmo instante; o arquivo do computador, com largura, altura e duração conferidas com a análise (tolerância de 1 s na duração) e o aviso de que a identidade do arquivo não é conferida; ou só o esqueleto, sobre fundo neutro. O esqueleto COCO 17 sai do quadro de `timestamp_ms` mais próximo, em cor neutra com contorno escuro, e esconde o ponto com confiança abaixo de 0,20 ou no canto, o mesmo critério do adaptador do `ai-engine`, para mostrar o que a análise usou. A linha do tempo é um controle deslizante com os marcadores (vermelho Aka, branco Shiro, azul repetição; indeterminado esmaecido); "Quadro anterior" e "Quadro seguinte" andam pelos tempos dos keypoints, com as setas do teclado; espaço toca e pausa. Sem os keypoints (falha ou sem permissão), o vídeo toca sem o desenho, com o aviso.
@@ -437,6 +437,15 @@ Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o paco
 - **CSP:** `media-src 'self' blob:`, para o player reabrir o arquivo local (decisão do responsável em 2026-12-19); o teste da página confere que `blob:` só aparece nessa diretiva.
 - **Testes:** `tests/resultado.test.tsx` (22 testes: documento, keypoints, tela da luta e do treino, fontes do player, renovação da URL, arquivo local, lista); o E2E da luta abre o resultado e a lista, e um E2E novo envia o vídeo da luta e confere que o player o abre pela URL temporária.
 - **Sem dependência nova.**
+
+**Feito na F07-06c (observado em 2026-12-20):**
+
+- **Revisões (EE10):** cada golpe da luta tem "Revisões do professor", aberto sob demanda: a lista (nome, graduação da época, data, decisão ou o veredito de quem discordou e as notas) para o titular e para quem tem o compartilhamento. O professor do dojo vê também o formulário: confirma, discorda (escolhendo um dos outros dois vereditos) ou marca falso positivo, com notas opcionais (até 2000 caracteres), a prévia do que será registrado e a confirmação no `<dialog>`; o erro da API aparece dentro do diálogo. A avaliação original fica acima, como está. O golpe do documento se liga ao evento pelo `evaluation_id` (`GET /analises/{id}/eventos`).
+- **Correção de Aka e Shiro na tela (EE3):** para o kendoca, numa luta com keypoints: "Corrigir Aka e Shiro", com confirmação; a chave de idempotência vale para a tela aberta. A tarefa é acompanhada pelo WebSocket, com consulta de reserva, até o link "Ver a análise corrigida". Numa análise que já é correção, o texto avisa que a nova volta os lados ao da original.
+- **Grade (EE11):** "Vídeos da sessão", com até 4 vídeos disponíveis (do mais antigo ao mais novo), cada um pela URL temporária, renovada uma vez quando falha, sem sincronizar (F08); o que passar de 4 é contado. "Adicionar outro ângulo à sessão", só para o kendoca: o vídeo é lido no navegador para medir largura, altura e o fps pelos tempos dos quadros (ADR 0001), sem o motor, e é enviado com a declaração sobre terceiros. Ele não é analisado.
+- **Quem vê o quê:** a tela não sabe quem é o titular (a API não devolve o dono da análise). O kendoca só abre as próprias análises, então o papel de kendoca liga a correção e o outro ângulo; o papel de professor liga o formulário de revisão. Quem tem os dois papéis no mesmo dojo vê os dois, e a API recusa o que não cabe (o professor não revisa o próprio golpe; só o titular corrige). Um campo de dono na API pediria proposta própria (U10).
+- **Testes:** 13 testes novos em `tests/resultado.test.tsx` (revisões do titular e do professor, prévia, erro no diálogo, correção com a tarefa, grade, outro ângulo, `medirVideo`). O E2E da primeira luta pede a correção, abre a análise corrigida e volta à original; o da luta com vídeo adiciona outro ângulo e confere os dois na grade. A revisão não entra no E2E: o vídeo sintético não gera golpes (#24).
+- **Sem mudança no backend e sem dependência nova.**
 
 ## Teste da homepage no E2E (#144, em observação)
 

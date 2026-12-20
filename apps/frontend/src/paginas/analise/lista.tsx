@@ -8,7 +8,7 @@ import { useSistema } from "../../api/contexto";
 import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
 import { useDatas } from "../../datas";
 import { useDojo } from "../dojo/layout";
-import { caminhoResultado } from "./resultado";
+import { caminhoResultado } from "./caminhos";
 
 const TAMANHO = 20;
 

@@ -41,6 +41,10 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Adicionado
 
+- **Revisões, correção e grade no resultado (F07-06c, #150; decisões EE3, EE10 e EE11):**
+  - revisões de cada golpe: o titular e quem tem o compartilhamento leem; o professor confirma, discorda ou marca falso positivo, com notas, prévia e confirmação; a avaliação original fica como está;
+  - "Corrigir Aka e Shiro" para o titular, com o acompanhamento da tarefa até a análise corrigida;
+  - vídeos da sessão em grade (até 4, sem sincronizar) e "adicionar outro ângulo", com o fps medido no navegador e a declaração sobre terceiros.
 - **Resultado da análise no sistema (F07-06b, #150; decisões EE4 a EE9):**
   - `/dojo/:dojoId/analises`: lista das próprias análises; `/dojo/:dojoId/analises/:analiseId`: o resultado, aberto pelo botão "Ver o resultado" no fim da nova análise;
   - player com o vídeo enviado (URL temporária renovada), o arquivo do computador (dimensões e duração conferidas) ou só o esqueleto; esqueleto COCO 17 pelo quadro mais próximo, linha do tempo com os golpes e quadro a quadro pelo teclado;

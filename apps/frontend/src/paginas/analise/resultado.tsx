@@ -12,8 +12,12 @@ import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
 import { useDatas } from "../../datas";
 import { mensagemErro } from "../../erros";
 import { useDojo } from "../dojo/layout";
+import { caminhoResultado } from "./caminhos";
+import { CorrigirLados } from "./correcao";
 import { DetalheLuta, DetalheTreino } from "./detalhe";
+import { VideosDaSessao } from "./grade";
 import { Player, type ControlePlayer, type Imagem } from "./player";
+import { RevisoesDoGolpe } from "./revisoes";
 
 type Fonte = "enviado" | "local" | "esqueleto";
 
@@ -22,17 +26,32 @@ const TOLERANCIA_DURACAO_MS = 1000;
 /** Renovações seguidas da URL do vídeo antes de desistir (a URL vale 5 minutos). */
 const MAX_RENOVACOES = 2;
 
-export const caminhoResultado = (dojoId: string, analiseId: string) => `/dojo/${dojoId}/analises/${analiseId}`;
-
 interface PropsTela {
   dojoId: string;
+  analiseId: string;
+  sessaoId: string;
+  ladosInvertidos: boolean;
+  /** Kendoca do dojo: dono da análise que abriu (o kendoca só abre as próprias). */
+  titular: boolean;
+  /** Professor do dojo: revisa os golpes de quem compartilhou. */
+  professor: boolean;
   videoId: string | null;
   poseId: string | null;
   documento: Documento;
 }
 
 /** Player e detalhes; a fonte da imagem é escolhida aqui (decisão EE5). */
-function Tela({ dojoId, videoId, poseId, documento }: PropsTela) {
+function Tela({
+  dojoId,
+  analiseId,
+  sessaoId,
+  ladosInvertidos,
+  titular,
+  professor,
+  videoId,
+  poseId,
+  documento,
+}: PropsTela) {
   const { t } = useTranslation();
   const { cliente } = useSistema();
   const idArquivo = useId();
@@ -60,6 +79,30 @@ function Tela({ dojoId, videoId, poseId, documento }: PropsTela) {
     staleTime: 0,
     gcTime: 0,
   });
+
+  // Golpes guardados como eventos, para as revisões (F07-06c): ligados ao documento pelo `evaluation_id`.
+  const luta = documento.schema_version === "match-analysis.v1";
+  const eventos = useQuery({
+    queryKey: ["eventos", dojoId, analiseId],
+    queryFn: ({ signal }) =>
+      exigir(
+        cliente.GET("/api/v1/dojos/{dojo_id}/analises/{analise_id}/eventos", {
+          params: { path: { dojo_id: dojoId, analise_id: analiseId } },
+          signal,
+        }),
+      ),
+    enabled: luta,
+  });
+  const eventoDoGolpe = useMemo(() => {
+    const mapa = new Map<string, string>();
+    for (const evento of eventos.data ?? []) {
+      const id = evento.dados.evaluation_id;
+      if (evento.tipo === "golpe" && typeof id === "string") {
+        mapa.set(id, evento.id);
+      }
+    }
+    return mapa;
+  }, [eventos.data]);
 
   // O endereço do arquivo local vale enquanto ele estiver escolhido.
   useEffect(() => {
@@ -209,10 +252,35 @@ function Tela({ dojoId, videoId, poseId, documento }: PropsTela) {
       )}
 
       {documento.schema_version === "match-analysis.v1" ? (
-        <DetalheLuta documento={documento} irPara={irPara} />
+        <>
+          {eventos.isError && (
+            <p role="alert" className="text-sm">
+              {t("resultado.revisoes.indisponiveis", { motivo: mensagemErro(t, eventos.error) })}
+            </p>
+          )}
+          <DetalheLuta
+            documento={documento}
+            irPara={irPara}
+            extra={(golpe) => {
+              const eventoId = eventoDoGolpe.get(golpe.evaluation.evaluation_id);
+              return eventoId === undefined ? null : (
+                <RevisoesDoGolpe
+                  dojoId={dojoId}
+                  eventoId={eventoId}
+                  original={golpe.evaluation.decision.status}
+                  podeRevisar={professor}
+                />
+              );
+            }}
+          />
+          {titular && poseId !== null && (
+            <CorrigirLados dojoId={dojoId} analiseId={analiseId} invertida={ladosInvertidos} />
+          )}
+        </>
       ) : (
         <DetalheTreino documento={documento} irPara={irPara} />
       )}
+      <VideosDaSessao dojoId={dojoId} sessaoId={sessaoId} titular={titular} />
     </div>
   );
 }
@@ -287,7 +355,17 @@ export function ResultadoAnalise() {
       {documento === null ? (
         <p role="alert">{t("resultado.esquema_desconhecido", { esquema: analise.esquema })}</p>
       ) : (
-        <Tela dojoId={dojo.id} videoId={analise.video_id} poseId={analise.pose_id} documento={documento} />
+        <Tela
+          dojoId={dojo.id}
+          analiseId={analise.id}
+          sessaoId={analise.sessao_id}
+          ladosInvertidos={analise.lados_invertidos}
+          titular={papeis.includes("kendoca")}
+          professor={papeis.includes("professor")}
+          videoId={analise.video_id}
+          poseId={analise.pose_id}
+          documento={documento}
+        />
       )}
     </div>
   );
