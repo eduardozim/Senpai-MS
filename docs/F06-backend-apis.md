@@ -447,7 +447,7 @@ Todas as linhas valem só dentro do dojo do vínculo ativo, exceto identidade e 
 | Editar dados do dojo | S | S | N | N | N | N |
 | Convidar e gerir vínculos e papéis | S | S | convidar kendocas | N | N | N |
 | Aceitar convite para o próprio e-mail | S | S | S | S | S | S |
-| Listar membros do dojo | S (metadados) | S (metadados) | S (nomes e graduações) | N | N | N |
+| Listar membros do dojo | S (metadados e situação da conta, desde a F07-07d) | S (metadados) | S (nomes e graduações) | N | N | N |
 | Criar sessão e enviar vídeo e pose | N | N | N | próprio | N | N |
 | Ver sessões, análises e eventos | N | autorizado | autorizado | próprio | menor | N |
 | Revisar evento | N | N | autorizado | N | N | N |

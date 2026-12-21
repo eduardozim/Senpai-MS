@@ -9562,6 +9562,27 @@
               }
             ],
             "title": "Desde"
+          },
+          "conta_situacao": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "pendente_email",
+                  "pendente_responsavel",
+                  "ativa",
+                  "suspensa",
+                  "suspensa_responsavel",
+                  "exclusao_pendente",
+                  "excluida"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conta Situacao",
+            "description": "Situação da conta; só para o administrador da plataforma"
           }
         },
         "type": "object",
@@ -9571,7 +9592,7 @@
           "papel"
         ],
         "title": "MembroSaida",
-        "description": "O professor vê só nome, graduação e papel; o gestor e o administrador, também o vínculo (Q7)."
+        "description": "O professor vê só nome, graduação e papel; o gestor e o administrador, também o vínculo (Q7).\n\nSó o administrador da plataforma vê a situação da conta, para suspender ou reativar (F07-07d, #154; GG1)."
       },
       "MenorDetalhe": {
         "properties": {

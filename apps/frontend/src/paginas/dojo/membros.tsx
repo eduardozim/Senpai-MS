@@ -3,7 +3,7 @@ import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { exigir } from "../../api/cliente";
-import { CHAVE_PERFIL } from "../../api/consultas";
+import { CHAVE_PERFIL, usePerfil } from "../../api/consultas";
 import { useSistema } from "../../api/contexto";
 import type { components } from "../../api/esquema";
 import { Confirmar } from "../../componentes/confirmar";
@@ -13,6 +13,80 @@ import { PAPEIS } from "../../dojos";
 import { useDojo } from "./layout";
 
 type Membro = components["schemas"]["MembroSaida"];
+
+/** Motivos da suspensão: a lista fechada da API, sem texto livre (V2). */
+export const MOTIVOS_SUSPENSAO = ["seguranca", "uso_indevido", "pedido_do_titular"] as const;
+type Motivo = (typeof MOTIVOS_SUSPENSAO)[number];
+
+/**
+ * Suspender e reativar a conta (F07-07d, decisões FF8 e GG5), só para o administrador da plataforma. A suspensão vale
+ * para a plataforma toda e encerra as sessões; a API recusa a própria conta e a de outro administrador.
+ */
+function AcoesDaConta({
+  nome,
+  usuarioId,
+  situacao,
+  recarregar,
+}: {
+  nome: string;
+  usuarioId: string;
+  situacao: NonNullable<Membro["conta_situacao"]>;
+  recarregar: () => Promise<void>;
+}) {
+  const { t } = useTranslation();
+  const { cliente } = useSistema();
+  const id = useId();
+  const [motivo, setMotivo] = useState<Motivo>("seguranca");
+  const caminho = { params: { path: { usuario_id: usuarioId } } };
+  if (situacao === "suspensa") {
+    return (
+      <div className="flex flex-wrap items-center gap-2">
+        <Confirmar
+          rotulo={t("dojo.membros.reativar")}
+          titulo={t("dojo.membros.reativar_titulo", { nome })}
+          texto={t("dojo.membros.reativar_texto")}
+          acao={async () => {
+            await exigir(cliente.POST("/api/v1/admin/usuarios/{usuario_id}/reativar", caminho));
+            await recarregar();
+          }}
+        />
+      </div>
+    );
+  }
+  if (situacao !== "ativa") {
+    return null;
+  }
+  return (
+    <div className="flex flex-wrap items-center gap-2">
+      <label htmlFor={id} className="sr-only">
+        {t("dojo.membros.motivo", { nome })}
+      </label>
+      <select
+        id={id}
+        value={motivo}
+        onChange={(evento) => {
+          setMotivo(evento.target.value as Motivo);
+        }}
+        className="h-9 rounded-md border border-borda bg-superficie px-2 text-sm text-texto"
+      >
+        {MOTIVOS_SUSPENSAO.map((opcao) => (
+          <option key={opcao} value={opcao}>
+            {t(`dojo.membros.motivos.${opcao}`)}
+          </option>
+        ))}
+      </select>
+      <Confirmar
+        rotulo={t("dojo.membros.suspender")}
+        titulo={t("dojo.membros.suspender_titulo", { nome, motivo: t(`dojo.membros.motivos.${motivo}`) })}
+        texto={t("dojo.membros.suspender_texto")}
+        acao={async () => {
+          await exigir(cliente.POST("/api/v1/admin/usuarios/{usuario_id}/suspender", { ...caminho, body: { motivo } }));
+          await recarregar();
+        }}
+      />
+    </div>
+  );
+}
 
 function AcoesDoMembro({
   membro,
@@ -84,6 +158,7 @@ export function MembrosDojo() {
   const consultas = useQueryClient();
   const datas = useDatas();
   const { dojo, gerencia } = useDojo();
+  const { data: perfil } = usePerfil();
   const chave = ["membros", dojo.id];
   const membros = useQuery({
     queryKey: chave,
@@ -104,6 +179,15 @@ export function MembrosDojo() {
   if (membros.data.length === 0) {
     return <p className="text-texto-suave">{t("dojo.membros.vazio")}</p>;
   }
+  // A mesma pessoa pode ter vários papéis: as ações da conta aparecem só no primeiro item dela.
+  const primeiros = new Set<number>();
+  const vistos = new Set<string>();
+  membros.data.forEach((membro, indice) => {
+    if (typeof membro.usuario_id === "string" && !vistos.has(membro.usuario_id)) {
+      vistos.add(membro.usuario_id);
+      primeiros.add(indice);
+    }
+  });
   return (
     <ul className="flex flex-col gap-2">
       {membros.data.map((membro, indice) => (
@@ -121,9 +205,26 @@ export function MembrosDojo() {
               ? t(`papeis.${membro.papel}`)
               : t("inicio.vinculos.item", { papel: t(`papeis.${membro.papel}`), data: datas.dia(membro.desde) })}
           </p>
+          {membro.conta_situacao != null && membro.conta_situacao !== "ativa" && (
+            <p className="font-medium">
+              {t("dojo.membros.conta", { situacao: t(`dojo.membros.situacoes.${membro.conta_situacao}`) })}
+            </p>
+          )}
           {gerencia && typeof membro.vinculo_id === "string" && (
             <AcoesDoMembro membro={{ ...membro, vinculo_id: membro.vinculo_id }} recarregar={recarregar} />
           )}
+          {perfil?.administrador === true &&
+            membro.conta_situacao != null &&
+            typeof membro.usuario_id === "string" &&
+            membro.usuario_id !== perfil.id &&
+            primeiros.has(indice) && (
+              <AcoesDaConta
+                nome={membro.nome}
+                usuarioId={membro.usuario_id}
+                situacao={membro.conta_situacao}
+                recarregar={recarregar}
+              />
+            )}
         </li>
       ))}
     </ul>

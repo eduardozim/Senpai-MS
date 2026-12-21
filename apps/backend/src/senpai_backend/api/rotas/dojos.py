@@ -24,6 +24,15 @@ LIMITE_AUDITORIA_MAXIMO = 200
 Acao = Annotated[str, StringConstraints(pattern=r"^[a-z_]{1,40}(\.[a-z_]{1,40})?$")]
 NomeDojo = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 Papel = Literal["gestor", "professor", "kendoca"]
+SituacaoConta = Literal[
+    "pendente_email",
+    "pendente_responsavel",
+    "ativa",
+    "suspensa",
+    "suspensa_responsavel",
+    "exclusao_pendente",
+    "excluida",
+]
 
 router = APIRouter(prefix=f"{PREFIXO}/dojos", tags=["dojos"], dependencies=[Depends(conferir_origem)])
 
@@ -77,7 +86,10 @@ class ConviteSaida(BaseModel):
 
 
 class MembroSaida(BaseModel):
-    """O professor vê só nome, graduação e papel; o gestor e o administrador, também o vínculo (Q7)."""
+    """O professor vê só nome, graduação e papel; o gestor e o administrador, também o vínculo (Q7).
+
+    Só o administrador da plataforma vê a situação da conta, para suspender ou reativar (F07-07d, #154; GG1).
+    """
 
     nome: str
     graduacao: str | None
@@ -85,6 +97,9 @@ class MembroSaida(BaseModel):
     vinculo_id: uuid.UUID | None = None
     usuario_id: uuid.UUID | None = None
     desde: datetime | None = None
+    conta_situacao: SituacaoConta | None = Field(
+        default=None, description="Situação da conta; só para o administrador da plataforma"
+    )
 
 
 class AlteracaoVinculo(BaseModel):
@@ -193,6 +208,8 @@ def membros(dojo_id: uuid.UUID, servico: ServicoDojos) -> list[MembroSaida]:
         item = MembroSaida(nome=m.usuario.nome, graduacao=m.usuario.graduacao, papel=m.vinculo.papel)  # type: ignore[arg-type]
         if acesso.gestao:
             item.vinculo_id, item.usuario_id, item.desde = m.vinculo.id, m.usuario.id, m.vinculo.criado_em
+        if acesso.administrador:
+            item.conta_situacao = m.usuario.situacao  # type: ignore[assignment]
         saida.append(item)
     return saida
 

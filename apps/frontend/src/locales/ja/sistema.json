@@ -25,7 +25,8 @@
     "inicio": "",
     "conta": "",
     "dojo": "",
-    "motor": ""
+    "motor": "",
+    "admin": ""
   },
   "cabecalho": {
     "sair": "",
@@ -390,7 +391,29 @@
       "trocar_texto": "",
       "encerrar": "",
       "encerrar_titulo": "",
-      "encerrar_texto": ""
+      "encerrar_texto": "",
+      "conta": "",
+      "situacoes": {
+        "pendente_email": "",
+        "pendente_responsavel": "",
+        "ativa": "",
+        "suspensa": "",
+        "suspensa_responsavel": "",
+        "exclusao_pendente": "",
+        "excluida": ""
+      },
+      "motivo": "",
+      "motivos": {
+        "seguranca": "",
+        "uso_indevido": "",
+        "pedido_do_titular": ""
+      },
+      "suspender": "",
+      "suspender_titulo": "",
+      "suspender_texto": "",
+      "reativar": "",
+      "reativar_titulo": "",
+      "reativar_texto": ""
     },
     "convites": {
       "titulo": "",
@@ -923,5 +946,35 @@
     "tabela": "",
     "data": "",
     "sem_medida": ""
+  },
+  "admin": {
+    "titulo": "",
+    "sem_acesso": {
+      "titulo": "",
+      "texto": ""
+    },
+    "criar": {
+      "titulo": "",
+      "texto": "",
+      "nome": "",
+      "email": "",
+      "botao": "",
+      "confirmar_titulo": "",
+      "confirmar_texto": "",
+      "criado": "",
+      "abrir": ""
+    },
+    "dojos": {
+      "titulo": "",
+      "texto": "",
+      "vazio": "",
+      "nome": "",
+      "criado_em": "",
+      "gestores": "",
+      "professores": "",
+      "kendocas": "",
+      "convites": "",
+      "mais": ""
+    }
   }
 }

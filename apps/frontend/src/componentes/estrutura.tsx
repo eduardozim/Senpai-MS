@@ -1,6 +1,6 @@
 import { Botao, Marca, SeletorIdioma, SeletorTema, cn } from "@senpai/ui";
 import { useQueryClient } from "@tanstack/react-query";
-import { Building2, Cpu, House, LogOut, PanelLeftClose, PanelLeftOpen, UserRound } from "lucide-react";
+import { Building2, Cpu, House, LogOut, PanelLeftClose, PanelLeftOpen, ShieldCheck, UserRound } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, NavLink, Outlet, useNavigate } from "react-router";
@@ -18,6 +18,7 @@ const ITENS = [
   { para: "/dojo", chave: "menu.dojo", Icone: Building2, fim: false },
   { para: "/conta", chave: "menu.conta", Icone: UserRound, fim: false },
   { para: "/motor", chave: "menu.motor", Icone: Cpu, fim: false },
+  { para: "/admin/dojos", chave: "menu.admin", Icone: ShieldCheck, fim: false },
 ] as const;
 
 function lerRecolhido(): boolean {
@@ -49,7 +50,11 @@ export function Estrutura({ perfil }: { perfil: components["schemas"]["Perfil"] 
   const idMenu = useId();
   const [recolhido, setRecolhido] = useState(lerRecolhido);
   // "Dojo" só para quem tem vínculo (decisão BB3); o administrador sem vínculo entra pelo endereço.
-  const itens = ITENS.filter((item) => item.para !== "/dojo" || perfil.vinculos.length > 0);
+  // "Administração" só para o administrador da plataforma (decisão GG2).
+  const itens = ITENS.filter(
+    (item) =>
+      (item.para !== "/dojo" || perfil.vinculos.length > 0) && (item.para !== "/admin/dojos" || perfil.administrador),
+  );
 
   const alternar = () => {
     gravarRecolhido(!recolhido);

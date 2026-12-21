@@ -25,7 +25,8 @@
     "inicio": "Início",
     "conta": "Conta",
     "dojo": "Dojo",
-    "motor": "Motor de análise"
+    "motor": "Motor de análise",
+    "admin": "Administração"
   },
   "cabecalho": {
     "sair": "Sair",
@@ -390,7 +391,29 @@
       "trocar_texto": "O vínculo atual é encerrado e outro é criado com o novo papel. O histórico fica guardado.",
       "encerrar": "Encerrar o vínculo",
       "encerrar_titulo": "Encerrar o vínculo de {{nome}}?",
-      "encerrar_texto": "A pessoa deixa o dojo na hora. O vínculo é encerrado, não apagado."
+      "encerrar_texto": "A pessoa deixa o dojo na hora. O vínculo é encerrado, não apagado.",
+      "conta": "Conta: {{situacao}}",
+      "situacoes": {
+        "pendente_email": "e-mail não confirmado",
+        "pendente_responsavel": "aguardando o responsável",
+        "ativa": "ativa",
+        "suspensa": "suspensa pela administração",
+        "suspensa_responsavel": "suspensa pelo responsável",
+        "exclusao_pendente": "exclusão agendada",
+        "excluida": "excluída"
+      },
+      "motivo": "Motivo da suspensão de {{nome}}",
+      "motivos": {
+        "seguranca": "Segurança",
+        "uso_indevido": "Uso indevido",
+        "pedido_do_titular": "Pedido do titular"
+      },
+      "suspender": "Suspender a conta",
+      "suspender_titulo": "Suspender a conta de {{nome}} (motivo: {{motivo}})?",
+      "suspender_texto": "Todas as sessões da pessoa terminam na hora, e ela não entra até ser reativada. A suspensão vale para a plataforma toda, não só para este dojo. Dados, vínculos e compartilhamentos ficam como estão.",
+      "reativar": "Reativar a conta",
+      "reativar_titulo": "Reativar a conta de {{nome}}?",
+      "reativar_texto": "A pessoa volta a entrar normalmente. A suspensão e a reativação ficam registradas."
     },
     "convites": {
       "titulo": "Convidar",
@@ -923,5 +946,35 @@
     "tabela": "Ver os dados em tabela",
     "data": "Data",
     "sem_medida": "sem medida"
+  },
+  "admin": {
+    "titulo": "Administração da plataforma",
+    "sem_acesso": {
+      "titulo": "Sem acesso à administração",
+      "texto": "Só o administrador da plataforma abre esta área."
+    },
+    "criar": {
+      "titulo": "Criar dojo",
+      "texto": "O primeiro gestor recebe um convite por e-mail. A resposta não diz se o e-mail já tem conta.",
+      "nome": "Nome do dojo",
+      "email": "E-mail do primeiro gestor",
+      "botao": "Criar dojo",
+      "confirmar_titulo": "Criar o dojo {{nome}} e convidar {{email}} como gestor?",
+      "confirmar_texto": "O dojo é criado na hora, e o convite vale por tempo limitado.",
+      "criado": "Dojo {{nome}} criado; convite enviado a {{email}}.",
+      "abrir": "Abrir o dojo"
+    },
+    "dojos": {
+      "titulo": "Dojos da plataforma",
+      "texto": "Só metadados e contagens, do mais novo para o mais antigo. Para ver membros e convites, abra o dojo.",
+      "vazio": "Nenhum dojo cadastrado.",
+      "nome": "Dojo",
+      "criado_em": "Criado em",
+      "gestores": "Gestores",
+      "professores": "Professores",
+      "kendocas": "Kendocas",
+      "convites": "Convites pendentes",
+      "mais": "Mais antigos"
+    }
   }
 }

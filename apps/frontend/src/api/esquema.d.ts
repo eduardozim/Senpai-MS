@@ -1841,6 +1841,8 @@ export interface components {
         /**
          * MembroSaida
          * @description O professor vê só nome, graduação e papel; o gestor e o administrador, também o vínculo (Q7).
+         *
+         *     Só o administrador da plataforma vê a situação da conta, para suspender ou reativar (F07-07d, #154; GG1).
          */
         MembroSaida: {
             /** Nome */
@@ -1858,6 +1860,11 @@ export interface components {
             usuario_id?: string | null;
             /** Desde */
             desde?: string | null;
+            /**
+             * Conta Situacao
+             * @description Situação da conta; só para o administrador da plataforma
+             */
+            conta_situacao?: ("pendente_email" | "pendente_responsavel" | "ativa" | "suspensa" | "suspensa_responsavel" | "exclusao_pendente" | "excluida") | null;
         };
         /** MenorDetalhe */
         MenorDetalhe: {
