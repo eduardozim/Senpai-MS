@@ -656,3 +656,25 @@ O sistema fica em `apps/frontend` (seção 15 para os comandos de qualidade e bu
   - O Playwright sobe o sistema (5173) e o site (5175), se ainda não estiverem no ar. O preparo (`e2e/preparo.mjs`) cria a cada execução uma conta `demo-f07-e2e-*@example.invalid` e confirma o e-mail pelo `.eml`; o `e2e/publicas.spec.ts` cria outra pela tela de cadastro e pede uma recuperação de senha; o `e2e/conta.spec.ts` cria um adulto e um menor com ele de responsável, pede uma exportação (precisa do trabalhador no ar) e agenda e cancela a exclusão do adulto. As contas ficam no banco local (decisão Y11). O `e2e/dojo.spec.ts` e o `e2e/ensino.spec.ts` criam, cada um, mais duas contas e um dojo e tornam uma das contas administradora pelo comando da seção 11, item 2. O `e2e/motor.spec.ts` cria mais uma conta, abre o modelo real e, com a mesma conta, que vira administradora, cria um dojo, se convida como kendoca e analisa duas lutas (a segunda com o vídeo enviado) e um treino com um vídeo sintético gerado no navegador, abrindo o resultado das lutas, pedindo a correção de Aka e Shiro da primeira e adicionando outro ângulo à sessão da segunda, e por fim filtra o histórico, exporta o resultado em JSON e Markdown e abre o painel (F07-05b, F07-06b, F07-06c, F07-07b e F07-07c); sem o `.onnx` local, ele é pulado sem criar conta. A análise precisa do trabalhador no ar e da `SENPAI_POSE_PESOS_SHA256` com o SHA-256 do `.onnx` (seção 14). Cada execução completa faz dez pedidos, o limite inteiro de 10 cadastros ou recuperações por IP a cada 15 minutos: espere 15 minutos entre duas execuções completas.
   - Para o `e2e/dojo.spec.ts`, o `e2e/ensino.spec.ts` e a análise do `e2e/motor.spec.ts`, defina no terminal `SENPAI_E2E_PYTHON` (o `python.exe` do `.venv-baseline`) e `SENPAI_DATABASE_URL` (a URL do dono do banco local, seção 13, item 3). Sem elas, esses testes são pulados com o motivo. Não grave a URL em arquivo.
   - Relatório em `apps/frontend/playwright-report/` e rastros das falhas em `test-results/`, fora do Git.
+
+## 17. Site e sistema no Compose (F07-08a)
+
+O perfil `web` serve o site (`senpai_site`) e o sistema (`senpai_web`) pelo nginx, a partir do mesmo build de produção (decisões HH2 a HH5). O sistema encaminha `/api` e o WebSocket para o serviço `api`, na mesma origem. Por isso, suba junto o perfil `core`.
+
+1. **Construir as imagens** (no Ubuntu, na raiz do repositório). O build roda o `npm ci` pelo `package-lock.json` da raiz e o `npm run build` dos dois apps, com as conferências do `dist`. Atrás de um antivírus que inspeciona o HTTPS, a CA da seção 7 (`SENPAI_BUILD_CA_FILE`) vale também para o npm:
+   ```bash
+   docker compose -f infrastructure/docker/compose.yaml --env-file .env --profile web build site web
+   ```
+2. **Subir tudo.** A API precisa aceitar a origem do sistema (`http://localhost:8091`). Os links dos e-mails abrem onde a `SENPAI_APP_URL` mandar. Sem mudar o `.env`:
+   ```bash
+   export SENPAI_API_PORT=8080 SENPAI_API_ORIGENS=http://localhost:5173,http://127.0.0.1:8080,http://localhost:8091 SENPAI_APP_URL=http://localhost:8091
+   docker compose -f infrastructure/docker/compose.yaml --env-file .env --profile core --profile web up -d --wait
+   ```
+   Para continuar usando o servidor de desenvolvimento nos links (E2E da seção 16), mantenha `SENPAI_APP_URL=http://localhost:5173`.
+3. **Endereços:** site em `http://localhost:8090` (subpágina em `/ambientes/`) e sistema em `http://localhost:8091`. As portas mudam com `SENPAI_SITE_PORT` e `SENPAI_WEB_PORT`.
+4. **Configuração por ambiente (Y7):** o `config.json` do sistema, o `config.json` do site e o `ambientes.json` vêm de `infrastructure/docker/web/config/`, montados só para leitura. Outro ambiente aponta `SENPAI_WEB_CONFIG`, `SENPAI_SITE_CONFIG` e `SENPAI_SITE_AMBIENTES` para os próprios arquivos, sem reconstruir a imagem.
+5. **Cabeçalhos:** o nginx manda a mesma CSP do build, com `frame-ancestors 'none'`, além de `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options` e `Permissions-Policy`. No sistema, também `X-Robots-Tag: noindex` e o isolamento entre origens (COOP e COEP). No site, o `noindex` vale só para `/ambientes/`. Os arquivos com hash em `/assets/` têm cache de um ano; as páginas e os `.json`, `no-cache`.
+6. **Limitações:**
+   - **Análise:** fica indisponível no sistema servido aqui. O build não leva o modelo de pose nem libera o WebAssembly na CSP, até a decisão da #5. A análise continua só no servidor de desenvolvimento (seção 16).
+   - **Limites por IP:** a API vê o IP do nginx, e não o do navegador. Os limites por IP (cadastro, recuperação) valem para todos os acessos pelo `senpai_web` juntos.
+   - **Cookie `Secure`:** em `http://localhost`, o Chromium aceita o cookie de sessão; Firefox e Safari não foram testados.

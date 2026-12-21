@@ -4,7 +4,8 @@
 #   core: banco (PostgreSQL 17, F05-02, #88), API (F06-02, #106) e trabalhador da fila de análises (F06-06, #114).
 #         O armazenamento entra na etapa que o usa, sem serviços sem necessidade comprovada.
 #   ai:   motor de IA, sem GPU e sem modelo (a pose roda no navegador, ADR 0006; #83).
-#   full: core + ai.
+#   web:  site institucional e sistema servidos pelo nginx (F07-08a, #162; HH2 a HH5). Use junto do core.
+#   full: core + ai + web.
 #   test: suíte dos pacotes no contêiner.
 #
 # Healthcheck: o banco responde ao pg_isready; a API, ao /api/v1/health. O motor não é um serviço contínuo
@@ -111,6 +112,53 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+    restart: "no"
+
+  # Site institucional (F07-08a, #162; decisões Y4, Y5 e HH2 a HH4): estático, sem API. O config.json (endereço do
+  # sistema) e o ambientes.json (subpágina /ambientes/) vêm de arquivos montados, um par por ambiente (Y7).
+  site:
+    profiles: [web, full]
+    container_name: senpai_site
+    image: senpai/site:dev
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/web/Dockerfile
+      target: site
+      secrets: [ca_local]
+    volumes:
+      - ${SENPAI_SITE_CONFIG:-./web/config/site.json}:/usr/share/nginx/html/config.json:ro
+      - ${SENPAI_SITE_AMBIENTES:-./web/config/ambientes.json}:/usr/share/nginx/html/ambientes.json:ro
+    ports:
+      - "127.0.0.1:${SENPAI_SITE_PORT:-8090}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
+    restart: "no"
+
+  # Sistema (F07-08a, #162; decisões Y1, Y7 e HH2 a HH5): a aplicação e, na mesma origem, /api e o WebSocket
+  # encaminhados ao serviço `api` (suba com o perfil core). A API precisa aceitar esta origem e mandar os links dos
+  # e-mails para ela: SENPAI_API_ORIGENS e SENPAI_APP_URL (docs/SETUP.md, seção 17). Sem modelo de pose (#5): a
+  # análise fica indisponível aqui.
+  web:
+    profiles: [web, full]
+    container_name: senpai_web
+    image: senpai/web:dev
+    build:
+      context: ../..
+      dockerfile: infrastructure/docker/web/Dockerfile
+      target: sistema
+      secrets: [ca_local]
+    volumes:
+      - ${SENPAI_WEB_CONFIG:-./web/config/sistema.json}:/usr/share/nginx/html/config.json:ro
+    ports:
+      - "127.0.0.1:${SENPAI_WEB_PORT:-8091}:80"
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1/config.json"]
+      interval: 10s
+      timeout: 3s
+      retries: 6
     restart: "no"
 
   ai-engine-smoke:

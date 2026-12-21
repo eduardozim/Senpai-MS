@@ -12,6 +12,14 @@
 !infrastructure/docker/
 !legacy/streamlit/config/calibration_profiles.json
 !legacy/streamlit/config/exercise_catalog.json
+# Site e sistema (F07-08a, #162): workspaces npm e o lockfile da raiz.
+!package.json
+!package-lock.json
+!tsconfig.base.json
+!packages/ui/
+!packages/browser-engine/
+!apps/site/
+!apps/frontend/
 
 # Nunca enviar ao build, mesmo dentro das pastas acima.
 **/__pycache__/
@@ -25,3 +33,10 @@
 **/*.pt
 **/.env
 **/.env.*
+**/node_modules/
+**/dist/
+**/coverage/
+**/test-results/
+**/playwright-report/
+**/*.tsbuildinfo
+**/*.onnx
