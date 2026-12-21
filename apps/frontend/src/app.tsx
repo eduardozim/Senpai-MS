@@ -93,6 +93,11 @@ export const ROTAS: RouteObject[] = [
                 path: "analises",
                 lazy: async () => ({ Component: (await import("./paginas/analise/lista")).ListaAnalises }),
               },
+              // Painel (F07-07c): também sob demanda.
+              {
+                path: "desempenho",
+                lazy: async () => ({ Component: (await import("./paginas/analise/painel")).PainelDesempenho }),
+              },
               {
                 path: "analises/:analiseId",
                 lazy: async () => ({ Component: (await import("./paginas/analise/resultado")).ResultadoAnalise }),
