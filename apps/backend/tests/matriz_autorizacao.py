@@ -208,6 +208,13 @@ MATRIZ: dict[str, dict[str, str]] = {
     "DELETE /api/v1/dojos/{dojo_id}/consentimentos/{consentimento_id}": _linha(
         OCULTO, anonimo=ANONIMO, kendoca=SIM, professor=NEGADO, gestor=NEGADO
     ),
+    # Preparação física do app SenpAI Mobile (A2, #159): só os próprios dados, fora de dojo.
+    "GET /api/v1/me/consentimentos": _linha(SIM, anonimo=ANONIMO),
+    "POST /api/v1/me/consentimentos": _linha(SIM, anonimo=ANONIMO),
+    "DELETE /api/v1/me/consentimentos/{consentimento_id}": _linha(OCULTO, anonimo=ANONIMO, kendoca=SIM),
+    "GET /api/v1/me/preparacao/backup/versao": _linha(SIM, anonimo=ANONIMO),
+    "GET /api/v1/me/preparacao/backup": _linha(SIM, anonimo=ANONIMO),
+    "PUT /api/v1/me/preparacao/backup": _linha(SIM, anonimo=ANONIMO),
     "POST /api/v1/responsaveis/confirmar": _linha(SIM, anonimo=ANONIMO),
     "GET /api/v1/responsaveis/menores": _linha(SIM, anonimo=ANONIMO),
     "GET /api/v1/responsaveis/menores/{menor_id}": _linha(OCULTO, anonimo=ANONIMO, responsavel=SIM),
@@ -244,6 +251,8 @@ NOTAS = {
     "GET /api/v1/dojos/{dojo_id}/sessoes": "As listas do dojo respondem a todo membro, filtradas pelo que cada um pode ver; o filtro é conferido nos testes de cada etapa, não aqui.",
     "POST /api/v1/responsaveis/confirmar": "Com um token fictício: a recusa vem do token, não da autorização.",
     "POST /api/v1/me/exclusao": "Por último, com a senha e um código de recuperação: a conta de cada persona entra em exclusão pendente.",
+    "DELETE /api/v1/me/consentimentos/{consentimento_id}": "O consentimento pessoal do kendoca: para as outras personas ele não existe.",
+    "GET /api/v1/me/preparacao/backup": "Cada persona grava antes o próprio backup; quem ainda não tem recebe 404, que não é recusa.",
 }
 NOTAS["POST /api/v1/auth/email/confirmar"] = NOTAS["POST /api/v1/auth/login"] = NOTAS["POST /api/v1/auth/cadastro"]
 NOTAS["POST /api/v1/auth/recuperacao"] = NOTAS["POST /api/v1/auth/recuperacao/concluir"] = NOTAS[
@@ -252,6 +261,7 @@ NOTAS["POST /api/v1/auth/recuperacao"] = NOTAS["POST /api/v1/auth/recuperacao/co
 NOTAS["POST /api/v1/auth/exclusao/cancelar"] = NOTAS["POST /api/v1/auth/cadastro"]
 NOTAS["POST /api/v1/auth/mfa/ativar"] = NOTAS["POST /api/v1/auth/mfa/configurar"]
 NOTAS["GET /api/v1/objetos/{token}"] = NOTAS["PUT /api/v1/objetos/{token}"]
+NOTAS["GET /api/v1/me/preparacao/backup/versao"] = NOTAS["GET /api/v1/me/preparacao/backup"]
 
 DIVERGENCIAS = (
     (

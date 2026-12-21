@@ -105,3 +105,47 @@ def test_suspension_downgrade_guard(temp_engine: Engine, alembic_config: Config)
     assert _version(temp_engine) == ["7c2e4a9b1d60"]
     command.upgrade(alembic_config, "head")
     command.downgrade(alembic_config, "base")
+
+
+def test_preparacao_downgrade_guard(temp_engine: Engine, alembic_config: Config) -> None:
+    """Com backup ou consentimento pessoal, o downgrade da A2 recusa; sem eles, sai e volta (A2, #159)."""
+    command.upgrade(alembic_config, "head")
+    with temp_engine.begin() as conn:
+        usuario = conn.execute(
+            text(
+                "INSERT INTO app.usuario (email, nome, data_nascimento) "
+                "VALUES ('x@example.invalid', 'x', '1990-01-01') RETURNING id"
+            )
+        ).scalar_one()
+        conn.execute(
+            text(
+                "INSERT INTO app.consentimento (titular_id, finalidade, versao_termo, concedido_em) "
+                "VALUES (:u, 'preparacao-ia', 'v1', now())"
+            ),
+            {"u": usuario},
+        )
+    with pytest.raises(Exception, match="há backups ou consentimentos pessoais"):
+        command.downgrade(alembic_config, "9d4b2f7a6c18")
+    temp_engine.dispose()
+    assert _version(temp_engine) == ["4e8a1c7d2b95"]
+
+    with temp_engine.begin() as conn:
+        conn.execute(text("DELETE FROM app.consentimento"))
+        conn.execute(
+            text(
+                "INSERT INTO app.preparacao_backup (usuario_id, versao, documento, tamanho_bytes, sha256, "
+                "atualizado_em) VALUES (:u, 1, '{}', 2, :h, now())"
+            ),
+            {"u": usuario, "h": "0" * 64},
+        )
+    with pytest.raises(Exception, match="há backups ou consentimentos pessoais"):
+        command.downgrade(alembic_config, "9d4b2f7a6c18")
+    temp_engine.dispose()
+
+    with temp_engine.begin() as conn:
+        conn.execute(text("DELETE FROM app.preparacao_backup"))
+    command.downgrade(alembic_config, "9d4b2f7a6c18")
+    temp_engine.dispose()
+    assert _version(temp_engine) == ["9d4b2f7a6c18"]
+    command.upgrade(alembic_config, "head")
+    command.downgrade(alembic_config, "base")

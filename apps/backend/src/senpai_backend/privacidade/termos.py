@@ -6,6 +6,9 @@ versão a pessoa aceitou; a versão muda sempre que o texto mudar, e quem aceito
 - `titular`: a própria pessoa, adulta, aceita.
 - `responsavel`: o responsável legal aceita pelo menor. O menor não concede nem revoga consentimentos (T7).
 - `menor`: texto informativo, em linguagem para a idade; o menor não o aceita.
+
+`preparacao-ia` (SenpAI Mobile A2, #159; ADR 0012) é pessoal, fora de dojo, e tem versão própria: mudar este texto
+não obriga quem aceitou os outros a aceitar de novo. Só o titular adulto o aceita, por enquanto.
 """
 
 from __future__ import annotations
@@ -14,9 +17,10 @@ from dataclasses import dataclass
 from typing import Literal
 
 Publico = Literal["titular", "responsavel", "menor"]
-Chave = Literal["servico", "treino", "terceiros", "menor"]
+Chave = Literal["servico", "treino", "terceiros", "menor", "preparacao-ia"]
 
 VERSAO = "2026-12-16-rascunho"
+VERSAO_PREPARACAO = "2026-12-21-rascunho"
 
 
 @dataclass(frozen=True)
@@ -83,6 +87,18 @@ TERMOS: tuple[Termo, ...] = (
         _AVISO + "O SenpAI guarda os vídeos que você envia para mostrar como foram os seus golpes. Quem decide se "
         "você pode enviar vídeos é o seu responsável. Ele pode ver o seu perfil e as autorizações, e pode mudar de "
         "ideia quando quiser. Ninguém usa os seus vídeos para treinar computadores.",
+    ),
+    Termo(
+        "preparacao-ia",
+        "titular",
+        VERSAO_PREPARACAO,
+        "Preparação física com IA no app SenpAI Mobile",
+        _AVISO + "Autorizo o SenpAI a receber, para montar ou ler fichas de treino com IA: o meu pedido em texto; o "
+        "perfil de treino (graduação, dias de keiko e de treino, duração da sessão, equipamentos, regiões sensíveis e "
+        "restrições, que podem ser dados de saúde); a lista de exercícios; e, na leitura, a foto da ficha. Não são "
+        "enviados o meu nome, o histórico de sessões, as dores registradas nem os testes. O SenpAI usa um modelo de "
+        "IA de um fornecedor para responder, apaga a foto depois da leitura e não guarda o pedido. Posso revogar "
+        "quando quiser; a revogação vale para os pedidos seguintes.",
     ),
 )
 

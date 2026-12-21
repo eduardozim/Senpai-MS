@@ -82,6 +82,7 @@ class MenorDetalhe(MenorSaida):
 
 
 def _consentimento(c: Consentimento) -> ConsentimentoSaida:
+    assert c.dojo_id is not None  # os pessoais (A2, #159) têm rota própria, em /me/consentimentos
     return ConsentimentoSaida(
         id=c.id,
         dojo_id=c.dojo_id,

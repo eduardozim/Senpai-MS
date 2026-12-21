@@ -24,7 +24,7 @@ from test_api_midia import Midia, _sessao, consentir
 from senpai_backend import cli
 from senpai_backend.dojos import plataforma
 from senpai_backend.privacidade import servico as servico_privacidade
-from senpai_backend.privacidade.termos import VERSAO
+from senpai_backend.privacidade.termos import VERSAO, VERSAO_PREPARACAO
 
 pytestmark = pytest.mark.postgres
 
@@ -133,8 +133,10 @@ def test_termos(mundo: Mundo) -> None:
         ("treino", "responsavel"),
         ("terceiros", "titular"),
         ("menor", "menor"),
+        ("preparacao-ia", "titular"),  # pessoal, com versão própria (A2, #159)
     }
-    assert all(t["rascunho"] and t["versao"] == VERSAO and t["texto"].startswith("RASCUNHO") for t in termos)
+    assert all(t["rascunho"] and t["texto"].startswith("RASCUNHO") for t in termos)
+    assert all(t["versao"] == (VERSAO_PREPARACAO if t["chave"] == "preparacao-ia" else VERSAO) for t in termos)
 
 
 # --- Consentimentos do titular -----------------------------------------------------------------------------------
