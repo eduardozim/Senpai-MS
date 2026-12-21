@@ -1,6 +1,6 @@
 # Registro de progresso
 
-**Atualizado em:** 2026-12-16.
+**Atualizado em:** 2026-12-21.
 
 Este registro resume onde o projeto está e o que vem a seguir. Ele não substitui o aceite formal de fase ([ROADMAP.md](ROADMAP.md)) nem as evidências detalhadas de cada fase. Deve ser atualizado em todo PR que mude a situação de uma fase.
 
@@ -15,8 +15,53 @@ Este registro resume onde o projeto está e o que vem a seguir. Ele não substit
 | F04 POC no navegador | **Aceita em 2026-12-14.** WebGPU com fallback para CPU, sem servidor (ADR 0006). ONNX exportado e validado (PR #70); motor do navegador (PR #72); página da POC (PR #75); benchmark em Chrome, Edge e Firefox, com a pose dentro das tolerâncias (PR #77); ADR 0008 e CI do motor do navegador (PR #79). Pendências transferidas para #24, #74, #5, o frontend e a F08 | [F04-relatorio-aceite.md](F04-relatorio-aceite.md), [F04-poc-navegador.md](F04-poc-navegador.md), [ADR 0008](adr/0008-roteamento-fallback-e-tolerancias-da-pose.md) |
 | F05 Banco e migração | **Aceita em 2026-12-14** (#85). Etapas F05-01 a F05-05 incorporadas (PRs #87, #89, #91, #95 e #97), com o banco e o contêiner `senpai_db` (PRs #93 e #99). Legado importado (6.255 registros, sem duplicatas), rollback, restauração e exportações demonstrados. Pendências transferidas para F06 (object storage, RLS e L8), F10/F12 (criptografia do backup) e o ADR de retenção | [F05-relatorio-aceite.md](F05-relatorio-aceite.md), [ADR 0009](adr/0009-banco-e-migracao-do-legado.md), [F05-banco-migracao.md](F05-banco-migracao.md), [F05-erd.md](F05-erd.md) |
 | F06 Backend e APIs | **Aceita** em 2026-12-16 (#103), com pendências transferidas ([relatório de aceite](F06-relatorio-aceite.md), seção 12). F06-01 incorporada (PR #105): decisões N1 a N10, mapa de endpoints e matriz de permissões. F06-02 incorporada (PR #107): esqueleto da API e serviço `senpai_api`. F06-03 incorporada (PR #109): identidade. F06-04 incorporada (PR #111): dojos, convites, vínculos e RLS. F06-05 incorporada (PR #113): armazenamento de objetos cifrado, vídeos e keypoints. F06-06 incorporada (PR #115): fila, tarefas, WebSocket e análises. F06-07 aprovada em 3 partes; F06-07a incorporada (PR #119): compartilhamento, revisão de eventos e auditoria do dojo. F06-07b incorporada (PR #120): atividades, metas e pareceres. F06-07c1 incorporada (PR #121): consentimentos, declaração sobre terceiros e responsável pelo menor. F06-07c2 incorporada (PR #122): exportação e exclusão da conta. F06-08 aprovada em 3 partes; F06-08a incorporada (PR #125): segurança. F06-08b incorporada (PR #127): administração e autorização em massa. F06-08c incorporada (PR #129): carga básica e relatório de aceite | [F06-backend-apis.md](F06-backend-apis.md) |
-| F07 Frontend e experiência | **Em andamento** (#133). Recomendações Y1 a Y12 aprovadas em 2026-12-16: site institucional com homepage e subpágina de ambientes, sistema com tela de acesso e configuração por ambiente, design system compartilhado. F07-01 incorporada (#134, PR #135): plano. F07-02 incorporada (#136, PR #137): design system, site institucional e CI do frontend. F07-03 incorporada (#138, PRs #139 e #140): base do sistema, acesso, cadastro, recuperação e links dos e-mails, recomendações AA1 a AA12. F07-04 incorporada (#141, PRs #142, #143 e #146): conta, dojo e ensino, recomendações BB1 a BB12. F07-05 incorporada (#147, PRs #148 e #149): motor no sistema, nova luta e novo treino, recomendações DD1 a DD12. F07-06 incorporada (#150, PRs #151, #152 e #153): resultado da análise, player, revisões, correção de Aka e Shiro e grade, recomendações EE1 a EE12. F07-07 (#154): recomendações FF1 a FF12 aprovadas em 2026-12-20; F07-07a e F07-07b incorporadas (PRs #155 e #156): filtros do histórico, notas do treino, histórico com filtros e exportação; F07-07c em revisão (painel) | [F07-frontend.md](F07-frontend.md) |
+| F07 Frontend e experiência | **Em andamento** (#133). Recomendações Y1 a Y12 aprovadas em 2026-12-16: site institucional com homepage e subpágina de ambientes, sistema com tela de acesso e configuração por ambiente, design system compartilhado. F07-01 incorporada (#134, PR #135): plano. F07-02 incorporada (#136, PR #137): design system, site institucional e CI do frontend. F07-03 incorporada (#138, PRs #139 e #140): base do sistema, acesso, cadastro, recuperação e links dos e-mails, recomendações AA1 a AA12. F07-04 incorporada (#141, PRs #142, #143 e #146): conta, dojo e ensino, recomendações BB1 a BB12. F07-05 incorporada (#147, PRs #148 e #149): motor no sistema, nova luta e novo treino, recomendações DD1 a DD12. F07-06 incorporada (#150, PRs #151, #152 e #153): resultado da análise, player, revisões, correção de Aka e Shiro e grade, recomendações EE1 a EE12. F07-07 (#154): recomendações FF1 a FF12 aprovadas em 2026-12-20; F07-07a e F07-07b incorporadas (PRs #155 e #156): filtros do histórico, notas do treino, histórico com filtros e exportação; F07-07c incorporada (PR #157): painel de desempenho; F07-07d em proposta (administração) | [F07-frontend.md](F07-frontend.md) |
 | F08–F12 | Não iniciadas | [ROADMAP.md](ROADMAP.md) |
+
+## Checklist das etapas
+
+Uma caixa marcada quer dizer que o PR da parte foi incorporado na `main`; o aceite da fase é um item à parte. As fases
+F08 a F12 só ganham partes quando a proposta de cada uma for aprovada.
+
+### F07 Frontend e experiência (#133): 15 de 22 itens
+
+- [x] F07-01 Plano, decisões Y1 a Y12 (PR #135)
+- [x] F07-02 Design system, site institucional e CI do frontend (PR #137)
+- F07-03 Base do sistema e acesso
+  - [x] F07-03a Base, `/entrar` com MFA e Playwright (PR #139)
+  - [x] F07-03b Cadastro, recuperação e links dos e-mails (PR #140)
+- F07-04 Conta, dojo e ensino
+  - [x] F07-04a Conta (PR #142)
+  - [x] F07-04b Dojo e `/convite` (PR #143)
+  - [x] F07-04c Ensino (PR #146)
+- F07-05 Análise com pose no navegador
+  - [x] F07-05a Motor no sistema (PR #148)
+  - [x] F07-05b Nova luta e novo treino (PR #149)
+- F07-06 Resultado da análise
+  - [x] F07-06a Backend: keypoints por URL e correção (PR #151)
+  - [x] F07-06b Tela de resultado e player (PR #152)
+  - [x] F07-06c Revisões, correção na tela e grade (PR #153)
+- F07-07 Histórico, painel, exportação e administração (#154)
+  - [x] F07-07a Backend: filtros do histórico e notas do treino (PR #155)
+  - [x] F07-07b Histórico com filtros e exportação (PR #156)
+  - [x] F07-07c Painel de desempenho (PR #157)
+  - [ ] F07-07d Administração: `/admin/dojos`, criar dojo, suspender e reativar conta
+- F07-08 Fechamento da fase
+  - [ ] E2E completos
+  - [ ] `senpai_site` e `senpai_web` no Compose
+  - [ ] Manual de uso inicial
+  - [ ] Guia administrativo
+  - [ ] Relatório de aceite
+  - [ ] Aceite da F07 pelo responsável
+
+### Outras fases
+
+- [ ] F01 Baseline com YOLO26 em vídeo de Kendo autorizado (#24, aguarda os vídeos)
+- [ ] F08 Fontes de vídeo, tracking e fusão multicâmera
+- [ ] F09 Laboratório, datasets e publicação controlada
+- [ ] F10 SaaS, quotas, privacidade e auditoria
+- [ ] F11 Homologação, carga, regressão e restauração
+- [ ] F12 AWS/Terraform, portabilidade e runbooks
 
 **Aceite de fase:**
 
