@@ -12,7 +12,7 @@ import json
 import os
 import re
 from collections.abc import Iterator
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from datetime import UTC, date, datetime, timedelta
 from pathlib import Path
 
@@ -549,6 +549,187 @@ def test_origem(amb: Ambiente) -> None:
     assert _codigo(amb.client.post("/api/v1/auth/mfa/configurar")) == "origem-recusada"
     # GET não precisa de Origin.
     assert _codigo(amb.client.get("/api/v1/me")) == "nao-autenticado"
+
+
+# --- Cliente móvel (ADR 0011) -------------------------------------------------------------------------------------
+
+MOVEL = {"X-Senpai-Cliente": "senpai-mobile"}
+
+
+def _bearer(token: str) -> dict[str, str]:
+    return {**MOVEL, "Authorization": f"Bearer {token}"}
+
+
+@pytest.fixture
+def movel(legado_engine: Engine, tmp_path: Path, papel_app: tuple[str, str]) -> Iterator[Ambiente]:
+    relogio = Relogio()
+    config = replace(_config(tmp_path, legado_engine, papel_app), cliente_mobile=True)
+    with _client(config, relogio) as client:
+        yield Ambiente(client, relogio, tmp_path / "emails", legado_engine)
+
+
+def _como_app(amb: Ambiente) -> None:
+    """Daqui em diante o cliente é o app: sem cookie e sem Origin."""
+    amb.client.cookies.clear()
+    del amb.client.headers["Origin"]
+
+
+def _login_movel(amb: Ambiente, segredo: str) -> str:
+    """Login pelo app numa conta com MFA ativo. Devolve o token da sessão completa."""
+    amb.relogio.avancar(seconds=30)
+    r = amb.client.post("/api/v1/auth/login", json={"email": EMAIL, "senha": SENHA}, headers=MOVEL)
+    assert r.status_code == 200, r.text
+    pre: str = r.json()["token"]
+    r = amb.client.post("/api/v1/auth/mfa/verificar", json={"codigo": amb.codigo(segredo)}, headers=_bearer(pre))
+    assert r.status_code == 200, r.text
+    token: str = r.json()["token"]
+    return token
+
+
+def test_cliente_movel_fluxo_completo(movel: Ambiente, capsys: pytest.CaptureFixture[str]) -> None:
+    segredo, _ = movel.conta_completa()
+    _como_app(movel)
+    movel.relogio.avancar(seconds=30)
+
+    r = movel.client.post("/api/v1/auth/login", json={"email": EMAIL, "senha": SENHA}, headers=MOVEL)
+    assert r.status_code == 200, r.text
+    assert "set-cookie" not in r.headers
+    assert r.headers["cache-control"] == "no-store"
+    assert r.json()["etapa"] == "verificar_mfa"
+    pre = r.json()["token"]
+
+    # A pré-sessão não abre o perfil, como com o cookie.
+    assert _codigo(movel.client.get("/api/v1/me", headers=_bearer(pre))) == "nao-autenticado"
+
+    r = movel.client.post("/api/v1/auth/mfa/verificar", json={"codigo": movel.codigo(segredo)}, headers=_bearer(pre))
+    assert r.status_code == 200, r.text
+    assert "set-cookie" not in r.headers
+    assert r.json()["status"] == "autenticado"
+    token = r.json()["token"]
+    assert token != pre  # o token muda com o privilégio
+    assert _codigo(movel.client.get("/api/v1/me", headers=_bearer(pre))) == "nao-autenticado"
+
+    assert movel.client.get("/api/v1/me", headers=_bearer(token)).json()["email"] == EMAIL
+    sessoes = movel.client.get("/api/v1/auth/sessoes", headers=_bearer(token)).json()
+    assert len(sessoes) == 2 and [s["atual"] for s in sessoes].count(True) == 1  # navegador e app
+
+    # Mutação com Bearer e sem Origin: aceita; o logout encerra o token.
+    assert movel.client.post("/api/v1/auth/logout", headers=_bearer(token)).status_code == 204
+    assert _codigo(movel.client.get("/api/v1/me", headers=_bearer(token))) == "nao-autenticado"
+
+    saida = capsys.readouterr()
+    for segredo_ in (pre, token):
+        assert segredo_ not in saida.out and segredo_ not in saida.err
+    [(hashes,)] = movel.sql("SELECT count(*) FROM app.sessao_usuario WHERE token_sha256 IN (:a, :b)", a=pre, b=token)
+    assert hashes == 0  # o banco guarda só o resumo
+
+
+def test_cliente_movel_ativa_o_mfa(movel: Ambiente) -> None:
+    movel.cadastrar()
+    movel.confirmar()
+    _como_app(movel)
+    r = movel.client.post("/api/v1/auth/login", json={"email": EMAIL, "senha": SENHA}, headers=MOVEL)
+    assert r.json()["etapa"] == "configurar_mfa"
+    pre = r.json()["token"]
+    segredo = movel.client.post("/api/v1/auth/mfa/configurar", headers=_bearer(pre)).json()["segredo"]
+    r = movel.client.post("/api/v1/auth/mfa/ativar", json={"codigo": movel.codigo(segredo)}, headers=_bearer(pre))
+    assert r.status_code == 200, r.text
+    assert "set-cookie" not in r.headers
+    assert len(r.json()["codigos"]) == 10
+    assert movel.client.get("/api/v1/me", headers=_bearer(r.json()["token"])).json()["mfa_ativo"] is True
+
+
+def test_cliente_movel_sem_cabecalho(movel: Ambiente) -> None:
+    # Modo ligado, mas sem o cabeçalho do cliente: igual ao navegador (cookie, sem token no corpo).
+    movel.conta_completa()
+    movel.relogio.avancar(seconds=30)
+    r = movel.client.post("/api/v1/auth/login", json={"email": EMAIL, "senha": SENHA})
+    assert r.json() == {"etapa": "verificar_mfa"}
+    assert COOKIE in r.headers["set-cookie"]
+    pre = movel.client.cookies.get(COOKIE)
+    assert pre
+    movel.client.cookies.clear()
+    r = movel.client.post(
+        "/api/v1/auth/mfa/verificar", json={"codigo": "000000"}, headers={"Authorization": f"Bearer {pre}"}
+    )
+    assert _codigo(r) == "nao-autenticado"
+
+
+def test_cliente_movel_modo_desligado(amb: Ambiente) -> None:
+    # Modo desligado: o cabeçalho do cliente não muda nada e o Bearer não vale.
+    amb.conta_completa()
+    amb.relogio.avancar(seconds=30)
+    r = amb.client.post("/api/v1/auth/login", json={"email": EMAIL, "senha": SENHA}, headers=MOVEL)
+    assert r.json() == {"etapa": "verificar_mfa"}
+    pre = amb.client.cookies.get(COOKIE)
+    assert pre
+    amb.client.cookies.clear()
+    assert _codigo(amb.client.post("/api/v1/auth/mfa/verificar", json={"codigo": "000000"}, headers=_bearer(pre))) == (
+        "nao-autenticado"
+    )
+
+
+def test_cliente_movel_tokens_recusados(movel: Ambiente) -> None:
+    segredo, _ = movel.conta_completa()
+    navegador = movel.client.cookies.get(COOKIE)
+    assert navegador
+    _como_app(movel)
+    token = _login_movel(movel, segredo)
+
+    for cabecalhos in (
+        _bearer("nao-existe"),
+        {**MOVEL, "Authorization": "Basic eHl6"},
+        {**MOVEL, "Authorization": "Bearer "},
+    ):
+        assert _codigo(movel.client.get("/api/v1/me", headers=cabecalhos)) == "nao-autenticado"
+
+    # Cookie e Bearer juntos: recusado, mesmo com os dois válidos.
+    r = movel.client.get("/api/v1/me", headers={**_bearer(token), "Cookie": f"{COOKIE}={navegador}"})
+    assert r.status_code == 400 and _codigo(r) == "credencial-ambigua"
+
+    # Origin presente e fora da lista: conferido também com Bearer.
+    r = movel.client.post("/api/v1/auth/logout", headers={**_bearer(token), "Origin": "https://malicioso.test"})
+    assert _codigo(r) == "origem-recusada"
+
+    # Inatividade (60 min) e duração máxima (12 h): as mesmas regras do navegador.
+    movel.relogio.avancar(minutes=61)
+    assert _codigo(movel.client.get("/api/v1/me", headers=_bearer(token))) == "sessao-expirada"
+    token = _login_movel(movel, segredo)
+    for _ in range(12):
+        movel.relogio.avancar(minutes=59)
+        assert movel.client.get("/api/v1/me", headers=_bearer(token)).status_code == 200
+    movel.relogio.avancar(minutes=12)
+    assert _codigo(movel.client.get("/api/v1/me", headers=_bearer(token))) == "sessao-expirada"
+
+
+def test_cliente_movel_sessao_revogada_pelo_site(movel: Ambiente) -> None:
+    segredo, _ = movel.conta_completa()
+    navegador = movel.client.cookies.get(COOKIE)
+    assert navegador
+    movel.client.cookies.clear()
+    token = _login_movel(movel, segredo)
+    [app] = [s for s in movel.client.get("/api/v1/auth/sessoes", headers=_bearer(token)).json() if s["atual"]]
+
+    # O site (cookie e Origin) revoga a sessão do app.
+    r = movel.client.delete(f"/api/v1/auth/sessoes/{app['id']}", headers={"Cookie": f"{COOKIE}={navegador}"})
+    assert r.status_code == 204, r.text
+    assert _codigo(movel.client.get("/api/v1/me", headers=_bearer(token))) == "nao-autenticado"
+
+
+def test_cliente_movel_cinco_erros_revogam_a_pre_sessao(movel: Ambiente) -> None:
+    segredo, _ = movel.conta_completa()
+    _como_app(movel)
+    movel.relogio.avancar(seconds=30)
+    pre = movel.client.post("/api/v1/auth/login", json={"email": EMAIL, "senha": SENHA}, headers=MOVEL).json()["token"]
+    for _ in range(4):
+        r = movel.client.post("/api/v1/auth/mfa/verificar", json={"codigo": "000000"}, headers=_bearer(pre))
+        assert _codigo(r) == "codigo-mfa-invalido"
+    r = movel.client.post("/api/v1/auth/mfa/verificar", json={"codigo": "000000"}, headers=_bearer(pre))
+    assert _codigo(r) == "muitas-tentativas"
+    r = movel.client.post("/api/v1/auth/mfa/verificar", json={"codigo": movel.codigo(segredo)}, headers=_bearer(pre))
+    assert _codigo(r) == "nao-autenticado"
+    r = movel.client.post("/api/v1/auth/login", json={"email": EMAIL, "senha": SENHA}, headers=MOVEL)
+    assert _codigo(r) == "muitas-tentativas"
 
 
 def test_identidade_ou_banco_nao_configurados(legado_engine: Engine, papel_app: tuple[str, str]) -> None:

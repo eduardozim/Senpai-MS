@@ -319,6 +319,16 @@
               }
             }
           },
+          "400": {
+            "description": "Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
             "content": {
@@ -382,6 +392,16 @@
           },
           "503": {
             "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -473,6 +493,16 @@
           },
           "503": {
             "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -778,6 +808,16 @@
               }
             }
           },
+          "400": {
+            "description": "Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
           "401": {
             "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
             "content": {
@@ -825,6 +865,16 @@
           },
           "503": {
             "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -881,6 +931,16 @@
           },
           "503": {
             "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8109,6 +8169,18 @@
             },
             "type": "array",
             "title": "Codigos"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token",
+            "description": "Só para o app SenpAI Mobile (ADR 0011): o token da sessão vai aqui em vez do cookie"
           }
         },
         "type": "object",
@@ -8456,6 +8528,18 @@
               "verificar_mfa"
             ],
             "title": "Etapa"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token",
+            "description": "Só para o app SenpAI Mobile (ADR 0011): o token da sessão vai aqui em vez do cookie"
           }
         },
         "type": "object",
@@ -10019,6 +10103,18 @@
             "type": "string",
             "const": "autenticado",
             "title": "Status"
+          },
+          "token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Token",
+            "description": "Só para o app SenpAI Mobile (ADR 0011): o token da sessão vai aqui em vez do cookie"
           }
         },
         "type": "object",
