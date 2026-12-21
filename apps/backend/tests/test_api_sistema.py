@@ -58,6 +58,15 @@ def test_cliente_mobile_so_com_a_variavel() -> None:
         carregar({"SENPAI_API_CLIENTE_MOBILE": "sim"})
 
 
+def test_tamanho_do_backup_da_preparacao() -> None:
+    """ADR 0012: 5 MB por padrão, de 1 a 20."""
+    assert carregar({}).backup_max_mb == 5
+    assert carregar({"SENPAI_PREPARACAO_BACKUP_MAX_MB": " 20 "}).backup_max_mb == 20
+    for valor in ("0", "21", "5MB", "-1"):
+        with pytest.raises(ValueError, match="SENPAI_PREPARACAO_BACKUP_MAX_MB"):
+            carregar({"SENPAI_PREPARACAO_BACKUP_MAX_MB": valor})
+
+
 def _requisicao(cabecalhos: dict[str, str], mobile: bool = True) -> Request:
     app = SimpleNamespace(state=SimpleNamespace(config=Configuracao(database_url=None, cliente_mobile=mobile)))
     lista = [(k.lower().encode(), v.encode()) for k, v in cabecalhos.items()]

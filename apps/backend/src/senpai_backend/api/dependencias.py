@@ -38,7 +38,9 @@ from senpai_backend.dojos.servico import Dojos
 from senpai_backend.ensino.servico import Ensino
 from senpai_backend.identidade.servico import Autenticacao, Identidade, SessaoEmitida
 from senpai_backend.midia.servico import Midia
+from senpai_backend.preparacao.servico import Backups
 from senpai_backend.privacidade.conta import Exportacoes
+from senpai_backend.privacidade.pessoal import ConsentimentosPessoais
 from senpai_backend.privacidade.servico import Privacidade
 
 COOKIE = "senpai_sessao"
@@ -193,6 +195,27 @@ def administracao(request: Request, auth: Autenticado, db: SessaoDb) -> Administ
 
 
 ServicoAdministracao = Annotated[Administracao, Depends(administracao)]
+
+
+def _idade_minima(request: Request) -> int:
+    config = request.app.state.config.identidade
+    assert config is not None  # `autenticado` já exigiu a identidade
+    idade: int = config.idade_minima
+    return idade
+
+
+def consentimentos_pessoais(request: Request, auth: Autenticado, db: SessaoDb) -> ConsentimentosPessoais:
+    return ConsentimentosPessoais(db, auth.usuario.id, _idade_minima(request), request.app.state.relogio)
+
+
+ServicoConsentimentosPessoais = Annotated[ConsentimentosPessoais, Depends(consentimentos_pessoais)]
+
+
+def backups(request: Request, auth: Autenticado, db: SessaoDb) -> Backups:
+    return Backups(db, auth.usuario.id, _idade_minima(request), request.app.state.relogio)
+
+
+ServicoBackups = Annotated[Backups, Depends(backups)]
 
 
 def corpo_em_trechos(request: Request) -> Iterator[bytes]:

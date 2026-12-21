@@ -36,9 +36,12 @@ ORIGENS_ENV = "SENPAI_API_ORIGENS"
 DOCS_ENV = "SENPAI_API_DOCS"
 CONEXOES_ENV = "SENPAI_API_CONEXOES_DB"
 MOBILE_ENV = "SENPAI_API_CLIENTE_MOBILE"
+BACKUP_ENV = "SENPAI_PREPARACAO_BACKUP_MAX_MB"
 CONEXOES_PADRAO = 20
 CONEXOES_MIN = 2
 CONEXOES_MAX = 80
+BACKUP_MB_PADRAO = 5
+BACKUP_MB_MAX = 20
 
 
 @dataclass(frozen=True)
@@ -50,6 +53,7 @@ class Configuracao:
     docs: bool = False
     conexoes_db: int = CONEXOES_PADRAO
     cliente_mobile: bool = False  # ADR 0011: aceita Authorization: Bearer do app SenpAI Mobile
+    backup_max_mb: int = BACKUP_MB_PADRAO  # ADR 0012: tamanho máximo do backup da preparação física
 
 
 def carregar(env: Mapping[str, str] | None = None) -> Configuracao:
@@ -71,7 +75,16 @@ def carregar(env: Mapping[str, str] | None = None) -> Configuracao:
         midia=config_midia.carregar(source),
         docs=docs == "1",
         cliente_mobile=mobile == "1",
+        backup_max_mb=_backup(source.get(BACKUP_ENV, "").strip()),
     )
+
+
+def _backup(valor: str) -> int:
+    if not valor:
+        return BACKUP_MB_PADRAO
+    if not valor.isdigit() or not 1 <= int(valor) <= BACKUP_MB_MAX:
+        raise ValueError(f"{BACKUP_ENV} precisa ser um inteiro de 1 a {BACKUP_MB_MAX}")
+    return int(valor)
 
 
 def _conexoes(valor: str) -> int:

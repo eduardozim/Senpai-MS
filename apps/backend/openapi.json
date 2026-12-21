@@ -7403,6 +7403,557 @@
         }
       }
     },
+    "/api/v1/me/consentimentos": {
+      "get": {
+        "tags": [
+          "privacidade"
+        ],
+        "summary": "Os próprios consentimentos pessoais (fora de dojo), vigentes e revogados",
+        "operationId": "consentimentos_api_v1_me_consentimentos_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ConsentimentoPessoalSaida"
+                  },
+                  "type": "array",
+                  "title": "Response Consentimentos Api V1 Me Consentimentos Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "privacidade"
+        ],
+        "summary": "Concede um consentimento pessoal; 200 se já havia um vigente na mesma versão",
+        "operationId": "conceder_api_v1_me_consentimentos_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovoConsentimentoPessoal"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConsentimentoPessoalSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Consentimentos do menor só pelo responsável (`consentimento-do-responsavel`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A versão do termo não é a vigente (`termo-desatualizado`); Outro pedido concedeu a mesma finalidade ao mesmo tempo; tente de novo (`consentimento-conflito`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/consentimentos/{consentimento_id}": {
+      "delete": {
+        "tags": [
+          "privacidade"
+        ],
+        "summary": "Revoga um consentimento pessoal; vale para os pedidos seguintes",
+        "operationId": "revogar_api_v1_me_consentimentos__consentimento_id__delete",
+        "parameters": [
+          {
+            "name": "consentimento_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Consentimento Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Consentimentos do menor só pelo responsável (`consentimento-do-responsavel`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O consentimento já foi revogado (`consentimento-encerrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/preparacao/backup/versao": {
+      "get": {
+        "tags": [
+          "preparacao"
+        ],
+        "summary": "A versão do backup na nuvem, sem o documento; 404 se ainda não há backup",
+        "operationId": "versao_do_backup_api_v1_me_preparacao_backup_versao_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersaoBackup"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/preparacao/backup": {
+      "get": {
+        "tags": [
+          "preparacao"
+        ],
+        "summary": "O backup na nuvem, com o documento; 404 se ainda não há backup",
+        "operationId": "baixar_backup_api_v1_me_preparacao_backup_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BackupSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "preparacao"
+        ],
+        "summary": "Grava o backup inteiro: If-None-Match: * no primeiro envio, If-Match com a versão nos seguintes",
+        "operationId": "gravar_backup_api_v1_me_preparacao_backup_put",
+        "parameters": [
+          {
+            "name": "if-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "\"<versao>\" do último backup que o aparelho conhece",
+              "title": "If-Match"
+            },
+            "description": "\"<versao>\" do último backup que o aparelho conhece"
+          },
+          {
+            "name": "if-none-match",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "* no primeiro envio",
+              "title": "If-None-Match"
+            },
+            "description": "* no primeiro envio"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VersaoBackup"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Consentimentos do menor só pelo responsável (`consentimento-do-responsavel`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`); O documento não é um backup senpai.treino aceito (`documento-invalido`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "412": {
+            "description": "O backup na nuvem mudou desde a versão informada (`versao-divergente`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Arquivo maior que o permitido (`objeto-grande`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Cabeçalho If-Match ou If-None-Match: * obrigatório (`versao-ausente`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "properties": {
+                  "documento": {
+                    "additionalProperties": true,
+                    "description": "O backup `senpai.treino` (schemaVersion 1) do app",
+                    "title": "Documento",
+                    "type": "object"
+                  }
+                },
+                "required": [
+                  "documento"
+                ],
+                "title": "BackupEntrada",
+                "type": "object"
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/dojos": {
       "get": {
         "tags": [
@@ -8100,6 +8651,38 @@
         ],
         "title": "AvaliacaoSaida"
       },
+      "BackupSaida": {
+        "properties": {
+          "versao": {
+            "type": "string",
+            "title": "Versao",
+            "description": "Opaca; volta no ETag e vai no If-Match do próximo envio"
+          },
+          "atualizado_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Atualizado Em"
+          },
+          "tamanho_bytes": {
+            "type": "integer",
+            "title": "Tamanho Bytes"
+          },
+          "documento": {
+            "additionalProperties": true,
+            "type": "object",
+            "title": "Documento",
+            "description": "O backup `senpai.treino` do app, como foi enviado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "versao",
+          "atualizado_em",
+          "tamanho_bytes",
+          "documento"
+        ],
+        "title": "BackupSaida"
+      },
       "Cadastro": {
         "properties": {
           "email": {
@@ -8284,6 +8867,50 @@
           "status"
         ],
         "title": "Confirmado"
+      },
+      "ConsentimentoPessoalSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "finalidade": {
+            "type": "string",
+            "const": "preparacao-ia",
+            "title": "Finalidade"
+          },
+          "versao_termo": {
+            "type": "string",
+            "title": "Versao Termo"
+          },
+          "concedido_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Concedido Em"
+          },
+          "revogado_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Revogado Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "finalidade",
+          "versao_termo",
+          "concedido_em",
+          "revogado_em"
+        ],
+        "title": "ConsentimentoPessoalSaida"
       },
       "ConsentimentoSaida": {
         "properties": {
@@ -9458,6 +10085,28 @@
         ],
         "title": "NovoConsentimento"
       },
+      "NovoConsentimentoPessoal": {
+        "properties": {
+          "finalidade": {
+            "type": "string",
+            "const": "preparacao-ia",
+            "title": "Finalidade"
+          },
+          "versao_termo": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Versao Termo",
+            "description": "A versão vigente do termo, como em GET /api/v1/termos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "finalidade",
+          "versao_termo"
+        ],
+        "title": "NovoConsentimentoPessoal"
+      },
       "NovoConvite": {
         "properties": {
           "email": {
@@ -10388,7 +11037,8 @@
               "servico",
               "treino",
               "terceiros",
-              "menor"
+              "menor",
+              "preparacao-ia"
             ],
             "title": "Chave"
           },
@@ -10554,6 +11204,31 @@
           "type"
         ],
         "title": "ValidationError"
+      },
+      "VersaoBackup": {
+        "properties": {
+          "versao": {
+            "type": "string",
+            "title": "Versao",
+            "description": "Opaca; volta no ETag e vai no If-Match do próximo envio"
+          },
+          "atualizado_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Atualizado Em"
+          },
+          "tamanho_bytes": {
+            "type": "integer",
+            "title": "Tamanho Bytes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "versao",
+          "atualizado_em",
+          "tamanho_bytes"
+        ],
+        "title": "VersaoBackup"
       },
       "VideoEnvio": {
         "properties": {

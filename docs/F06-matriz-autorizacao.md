@@ -92,6 +92,12 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 | `POST /dojos/{dojo_id}/consentimentos` | 401 | 404 | sim | sim | 403 | 403 | 404 | 404 | 404 |
 | `GET /dojos/{dojo_id}/consentimentos` | 401 | 404 | sim | sim | 403 | 403 | 404 | 404 | 404 |
 | `DELETE /dojos/{dojo_id}/consentimentos/{consentimento_id}` | 401 | 404 | sim | 404 | 403 | 403 | 404 | 404 | 404 |
+| `GET /me/consentimentos` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
+| `POST /me/consentimentos` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
+| `DELETE /me/consentimentos/{consentimento_id}` | 401 | 404 | sim | 404 | 404 | 404 | 404 | 404 | 404 |
+| `GET /me/preparacao/backup/versao` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
+| `GET /me/preparacao/backup` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
+| `PUT /me/preparacao/backup` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
 | `POST /responsaveis/confirmar` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
 | `GET /responsaveis/menores` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
 | `GET /responsaveis/menores/{menor_id}` | 401 | 404 | 404 | 404 | 404 | 404 | 404 | 404 | sim |
@@ -127,6 +133,9 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 - `PUT /objetos/{token}`: A URL temporária é a credencial (F06-05): quem a tem envia ou baixa, com ou sem sessão.
 - `GET /objetos/{token}`: A URL temporária é a credencial (F06-05): quem a tem envia ou baixa, com ou sem sessão.
 - `GET /dojos/{dojo_id}/tarefas/{tarefa_id}`: A tarefa é de quem pediu a análise: o professor com compartilhamento vê a análise e os eventos, não a tarefa.
+- `DELETE /me/consentimentos/{consentimento_id}`: O consentimento pessoal do kendoca: para as outras personas ele não existe.
+- `GET /me/preparacao/backup/versao`: Cada persona grava antes o próprio backup; quem ainda não tem recebe 404, que não é recusa.
+- `GET /me/preparacao/backup`: Cada persona grava antes o próprio backup; quem ainda não tem recebe 404, que não é recusa.
 - `POST /responsaveis/confirmar`: Com um token fictício: a recusa vem do token, não da autorização.
 - `POST /me/exclusao`: Por último, com a senha e um código de recuperação: a conta de cada persona entra em exclusão pendente.
 

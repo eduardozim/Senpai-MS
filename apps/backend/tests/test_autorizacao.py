@@ -42,7 +42,7 @@ from test_api_privacidade import _menor_com_responsavel, _nova_janela
 
 from senpai_backend.api import contrato
 from senpai_backend.identidade import tokens
-from senpai_backend.privacidade.termos import VERSAO
+from senpai_backend.privacidade.termos import VERSAO, VERSAO_PREPARACAO
 
 # As mesmas fixtures das análises.
 mundo = test_api_analises.mundo
@@ -555,6 +555,33 @@ def _revogar_consentimento_do_menor(ctx: Ctx, _: Pessoa) -> Chamada:
     return Chamada(
         {"menor_id": str(ctx.menor.id), "dojo_id": ctx.dojo, "consentimento_id": consentimento}, depois=revogar
     )
+
+
+# Preparação física do app (A2, Senpai_Mobile_Android#2).
+_PESSOAL = {"finalidade": "preparacao-ia", "versao_termo": VERSAO_PREPARACAO}
+_BACKUP = {"documento": {"formato": "senpai.treino", "schemaVersion": 1}}
+preparo("GET /api/v1/me/consentimentos")(_simples())
+preparo("POST /api/v1/me/consentimentos")(_com_corpo(lambda _: _PESSOAL))
+
+
+@preparo("DELETE /api/v1/me/consentimentos/{consentimento_id}")
+def _revogar_pessoal(ctx: Ctx, _: Pessoa) -> Chamada:
+    """O consentimento pessoal vigente do kendoca (novo, se a chamada anterior o revogou)."""
+    r = ctx.k.post("/me/consentimentos", _PESSOAL)
+    assert r.status_code in (200, 201), r.text
+    return Chamada({"consentimento_id": r.json()["id"]})
+
+
+@preparo("GET /api/v1/me/preparacao/backup/versao", "GET /api/v1/me/preparacao/backup")
+def _com_backup(ctx: Ctx, pessoa: Pessoa) -> Chamada:
+    """A persona grava o próprio backup antes; a anônima não tem sessão para isso."""
+    if pessoa is not ctx.pessoas["anonimo"]:
+        r = pessoa.client.put(f"{V1}/me/preparacao/backup", json=_BACKUP, headers={"If-None-Match": "*"})
+        assert r.status_code in (201, 412), r.text
+    return Chamada()
+
+
+preparo("PUT /api/v1/me/preparacao/backup")(lambda ctx, _: Chamada(json=_BACKUP, headers={"If-None-Match": "*"}))
 
 
 @preparo("POST /api/v1/me/exclusao")

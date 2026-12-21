@@ -15,7 +15,7 @@ from dataclasses import dataclass
 import pytest
 from conftest import como_app
 from sqlalchemy import Connection, Engine, create_engine, text
-from sqlalchemy.exc import DBAPIError, ProgrammingError
+from sqlalchemy.exc import DBAPIError, IntegrityError, ProgrammingError
 
 from senpai_backend.models.dominio import LEGACY_DOJO_ID
 
@@ -325,6 +325,55 @@ def test_exclusao_do_responsavel_suspende_o_menor(base: Base) -> None:
         assert conn.execute(encerrado, {"u": menor}).scalar_one() is True
 
 
+_PESSOAL = (
+    "INSERT INTO app.consentimento (dojo_id, titular_id, finalidade, versao_termo, concedido_em) "
+    "VALUES (:d, :u, :f, 'v1', now()) RETURNING id"
+)
+_BACKUP = (
+    "INSERT INTO app.preparacao_backup (usuario_id, versao, documento, tamanho_bytes, sha256, atualizado_em) "
+    "VALUES (:u, 1, '{}', 10, :h, now())"
+)
+
+
+def test_preparacao_pessoal(base: Base) -> None:
+    """Consentimento pessoal e backup: só o próprio usuário, sem dojo; a exclusão do titular apaga (A2, Senpai_Mobile_Android#2)."""
+    rls = "row-level security"
+    contar = "SELECT (SELECT count(*) FROM app.consentimento), (SELECT count(*) FROM app.preparacao_backup)"
+    with base.como(usuario=base.u1) as conn:
+        _um(conn, _PESSOAL, d=None, u=base.u1, f="preparacao-ia")
+        conn.execute(text(_BACKUP), {"u": base.u1, "h": _resumo("u1")})
+        assert tuple(conn.execute(text(contar)).one()) == (1, 1)
+        # Para outra pessoa, não grava.
+        _recusa(conn, _PESSOAL, rls, d=None, u=base.u2, f="preparacao-ia")
+        _recusa(conn, _BACKUP, rls, u=base.u2, h=_resumo("u2"))
+        # As regras do banco: os de dojo exigem o dojo; um pessoal vigente por finalidade.
+        _recusa(conn, _PESSOAL, "ck_consentimento_dojo", IntegrityError, d=None, u=base.u1, f="servico")
+        _recusa(
+            conn, _PESSOAL, "uq_consentimento_pessoal_vigente", IntegrityError, d=None, u=base.u1, f="preparacao-ia"
+        )
+    with base.como(usuario=base.u1, dojo=base.a) as conn:
+        # O pessoal não leva dojo.
+        _recusa(conn, _PESSOAL, "ck_consentimento_dojo", IntegrityError, d=base.a, u=base.u1, f="preparacao-ia")
+
+    with base.dono.begin() as conn:
+        _um(conn, _PESSOAL, d=None, u=base.u1, f="preparacao-ia")
+        conn.execute(text(_BACKUP), {"u": base.u1, "h": _resumo("u1")})
+    # Outra pessoa, ou ninguém declarado, não vê nem altera; nem com o dojo declarado.
+    for usuario, dojo in ((base.u2, None), (None, None), (base.u2, base.a)):
+        with base.como(usuario=usuario, dojo=dojo) as conn:
+            assert tuple(conn.execute(text(contar)).one()) == (0, 0)
+            assert conn.execute(text("UPDATE app.preparacao_backup SET versao = 9")).rowcount == 0
+
+    # A exclusão do titular apaga o backup e o consentimento pessoal.
+    with base.dono.begin() as conn:
+        conn.execute(text("UPDATE app.usuario SET situacao = 'exclusao_pendente' WHERE id = :u"), {"u": base.u1})
+    _tarefa_da_conta(base, "exclusao", "executando")
+    with base.como(usuario=base.u1) as conn:
+        assert tuple(conn.execute(text(contar)).one()) == (1, 1)
+        conn.execute(text("SELECT app.excluir_titular(:u, now())"), {"u": base.u1})
+        assert tuple(conn.execute(text(contar)).one()) == (0, 0)
+
+
 def test_criar_dojo_so_com_o_id_declarado(base: Base) -> None:
     novo = uuid.uuid4()
     sql = "INSERT INTO app.dojo (id, nome, tipo, privado, somente_leitura) VALUES (:i, 'N', :t, true, :s)"
@@ -368,6 +417,8 @@ def test_criar_dojo_so_com_o_id_declarado(base: Base) -> None:
         "DELETE FROM app.exportacao",
         # F06-08b (#126): a suspensão se encerra; só a exclusão do titular (SECURITY DEFINER) a apaga.
         "DELETE FROM app.suspensao",
+        # A2 (Senpai_Mobile_Android#2): o backup da preparação física só some com a exclusão do titular.
+        "DELETE FROM app.preparacao_backup",
     ],
 )
 def test_senpai_app_nao_tem_essas_permissoes(base: Base, sql: str) -> None:

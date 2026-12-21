@@ -50,6 +50,7 @@ from senpai_backend.models.dominio import (
     Meta,
     Parecer,
     PoseRef,
+    PreparacaoBackup,
     Revisao,
     SessaoAnalise,
     Tarefa,
@@ -81,6 +82,7 @@ TABELAS = (
     "revisoes",
     "metas",
     "pareceres",
+    "preparacao_backup",
 )
 
 
@@ -182,6 +184,11 @@ def coletar(db: Session, titular_id: uuid.UUID, incluir_midia: bool) -> Conteudo
                 Midia(f"midia/poses/{p.id}.ndjson.gz", p.storage_ref, contexto_pose(p.id)) for p in poses
             ]
     contexto.declarar_dojo(db, None)
+    # Fora de dojo (A2, Senpai_Mobile_Android#2): os consentimentos pessoais e o backup da preparação física do app.
+    pessoais = select(Consentimento).where(Consentimento.dojo_id.is_(None), Consentimento.titular_id == titular_id)
+    t["consentimentos"] += map(_linha, _todas(db, pessoais))
+    backup = select(PreparacaoBackup).where(PreparacaoBackup.usuario_id == titular_id)
+    t["preparacao_backup"] += map(_linha, _todas(db, backup))
     return conteudo
 
 

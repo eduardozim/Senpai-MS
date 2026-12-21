@@ -27,6 +27,7 @@ from senpai_backend.dojos.erros import ErroDojo
 from senpai_backend.ensino.erros import ErroEnsino
 from senpai_backend.identidade.erros import ErroIdentidade
 from senpai_backend.midia.erros import ErroMidia
+from senpai_backend.preparacao.erros import ErroPreparacao
 from senpai_backend.privacidade.erros import ErroPrivacidade
 
 MEDIA_TYPE = "application/problem+json"
@@ -120,6 +121,10 @@ TITULOS: dict[str, str] = {
     "exclusao-pendente": "A conta tem exclusão agendada; use o link do e-mail para cancelar",
     "exclusao-em-andamento": "A conta já tem exclusão agendada",
     "exclusao-em-execucao": "A exclusão já começou ou terminou e não pode mais ser cancelada",
+    # Preparação física do app (SenpAI Mobile A2, Senpai_Mobile_Android#2): os status estão em senpai_backend.preparacao.erros.
+    "versao-divergente": "O backup na nuvem mudou desde a versão informada",
+    "versao-ausente": "Cabeçalho If-Match ou If-None-Match: * obrigatório",
+    "documento-invalido": "O documento não é um backup senpai.treino aceito",
 }
 
 _POR_STATUS = {404: "nao-encontrado", 405: "metodo-nao-permitido"}
@@ -228,6 +233,11 @@ async def _privacidade(request: Request, exc: Exception) -> JSONResponse:
     return resposta(exc.status, exc.codigo, _request_id(request))
 
 
+async def _preparacao(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, ErroPreparacao)
+    return resposta(exc.status, exc.codigo, _request_id(request))
+
+
 async def _administracao(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, ErroAdministracao)
     return resposta(exc.status, exc.codigo, _request_id(request))
@@ -261,6 +271,7 @@ def registrar(app: FastAPI) -> None:
     app.add_exception_handler(ErroEnsino, _ensino)
     app.add_exception_handler(ErroPrivacidade, _privacidade)
     app.add_exception_handler(ErroAdministracao, _administracao)
+    app.add_exception_handler(ErroPreparacao, _preparacao)
     app.add_exception_handler(StarletteHTTPException, _http)
     app.add_exception_handler(RequestValidationError, _validacao)
     app.add_exception_handler(PoolEsgotado, _ocupado)

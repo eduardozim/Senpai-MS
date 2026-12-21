@@ -63,7 +63,10 @@ ANALYSIS_SCHEMAS = ("match-analysis.v1", "training-analysis.v1")
 EVALUATION_SCHEMAS = ("strike-evaluation.v2",)
 FEATURE_ENVELOPES = ("feature-envelope.v1",)
 VERDICTS = ("VALIDO", "INVALIDO", "INCONCLUSIVO")
-CONSENT_PURPOSES = ("servico", "treino")
+CONSENT_PURPOSES = ("servico", "treino", "preparacao-ia")
+# Finalidades da própria pessoa, fora de dojo (SenpAI Mobile A2, Senpai_Mobile_Android#2; ADR 0012): ficam com `dojo_id` nulo.
+PERSONAL_PURPOSES = ("preparacao-ia",)
+DOJO_PURPOSES = tuple(f for f in CONSENT_PURPOSES if f not in PERSONAL_PURPOSES)
 # pendente_email: cadastrada, sem confirmar o e-mail. suspensa: bloqueada pela administração (F06-04).
 # pendente_responsavel: menor de idade esperando o responsável confirmar. suspensa_responsavel: o responsável revogou o
 # consentimento de serviço (F06-07c1, #118; T7).
@@ -220,6 +223,8 @@ class Consentimento(Base):
         CheckConstraint("revogado_em IS NULL OR revogado_em >= concedido_em", name="periodo"),
         CheckConstraint(f"length(versao_termo) BETWEEN 1 AND {TERM_VERSION_MAX}", name="versao_termo"),
         CheckConstraint("responsavel_id IS NULL OR responsavel_id <> titular_id", name="responsavel"),
+        # As finalidades de dojo exigem o dojo; as pessoais ficam sem (A2, Senpai_Mobile_Android#2; ADR 0012).
+        CheckConstraint("(finalidade IN ('servico', 'treino')) = (dojo_id IS NOT NULL)", name="dojo"),
         # No máximo um vigente por titular, dojo e finalidade (F06-07c1, #118; T6).
         Index(
             "uq_consentimento_vigente",
@@ -229,11 +234,20 @@ class Consentimento(Base):
             unique=True,
             postgresql_where=text("revogado_em IS NULL"),
         ),
+        # E um pessoal vigente por titular e finalidade: no índice acima, dois `dojo_id` nulos não colidem.
+        Index(
+            "uq_consentimento_pessoal_vigente",
+            "titular_id",
+            "finalidade",
+            unique=True,
+            postgresql_where=text("dojo_id IS NULL AND revogado_em IS NULL"),
+        ),
         _APP,
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
-    dojo_id: Mapped[uuid.UUID] = _dojo_fk()
+    # Nulo só nos consentimentos pessoais (A2, Senpai_Mobile_Android#2).
+    dojo_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.dojo.id"), index=True)
     titular_id: Mapped[uuid.UUID] = mapped_column(
         Uuid, ForeignKey(f"{SCHEMA_APP}.usuario.id"), nullable=False, index=True
     )
@@ -245,6 +259,29 @@ class Consentimento(Base):
     versao_termo: Mapped[str] = mapped_column(Text, nullable=False)
     concedido_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     revogado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class PreparacaoBackup(Base):
+    """O documento `senpai.treino` do app SenpAI Mobile, um por usuário (A2, Senpai_Mobile_Android#2; ADR 0012).
+
+    O servidor não interpreta o conteúdo (o app valida ao importar). `versao` sobe a cada gravação e é o `ETag` do
+    controle de concorrência. Só o dono lê e grava (RLS); só a exclusão do titular apaga.
+    """
+
+    __tablename__ = "preparacao_backup"
+    __table_args__ = (
+        CheckConstraint("versao >= 1", name="versao"),
+        CheckConstraint("tamanho_bytes > 0", name="tamanho"),
+        sha256_check(),
+        _APP,
+    )
+
+    usuario_id: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.usuario.id"), primary_key=True)
+    versao: Mapped[int] = mapped_column(Integer, nullable=False)
+    documento: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
+    tamanho_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    sha256: Mapped[str] = mapped_column(Text, nullable=False)
+    atualizado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
 
 
 class Video(Base):
