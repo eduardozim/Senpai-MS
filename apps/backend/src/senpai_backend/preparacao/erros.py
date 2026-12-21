@@ -1,4 +1,4 @@
-"""Falhas do backup da preparação física, com `codigo` estável (A2, #159). Nunca com o conteúdo do documento."""
+"""Falhas do backup da preparação física, com `codigo` estável (A2, Senpai_Mobile_Android#2). Nunca com o conteúdo do documento."""
 
 from __future__ import annotations
 

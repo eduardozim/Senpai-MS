@@ -208,7 +208,7 @@ MATRIZ: dict[str, dict[str, str]] = {
     "DELETE /api/v1/dojos/{dojo_id}/consentimentos/{consentimento_id}": _linha(
         OCULTO, anonimo=ANONIMO, kendoca=SIM, professor=NEGADO, gestor=NEGADO
     ),
-    # Preparação física do app SenpAI Mobile (A2, #159): só os próprios dados, fora de dojo.
+    # Preparação física do app SenpAI Mobile (A2, Senpai_Mobile_Android#2): só os próprios dados, fora de dojo.
     "GET /api/v1/me/consentimentos": _linha(SIM, anonimo=ANONIMO),
     "POST /api/v1/me/consentimentos": _linha(SIM, anonimo=ANONIMO),
     "DELETE /api/v1/me/consentimentos/{consentimento_id}": _linha(OCULTO, anonimo=ANONIMO, kendoca=SIM),

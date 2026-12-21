@@ -60,7 +60,7 @@ IDENTITY_TABLES = {
     "responsavel",  # F06-07c1, #118: responsável pelo menor, da conta
     "exportacao",  # F06-07c2, #118: exportação dos dados, da conta
     "suspensao",  # F06-08b, #126: suspensão pela plataforma, da conta
-    "preparacao_backup",  # A2, #159: backup da preparação física do app, da conta (RLS pelo dono)
+    "preparacao_backup",  # A2, Senpai_Mobile_Android#2: backup da preparação física do app, da conta (RLS pelo dono)
 }
 APP_TABLES |= IDENTITY_TABLES
 LEGADO_TABLES = {
@@ -238,7 +238,7 @@ def test_tenant_column_is_required(engine: Engine) -> None:
         assert "dojo_id" in columns, table
         # Só a auditoria, a tarefa e o consentimento aceitam dojo nulo: operações administrativas fora de um dojo, as
         # tarefas da conta (exportação e exclusão, F06-07c2), que o check `ck_tarefa_dojo` amarra ao tipo, e os
-        # consentimentos pessoais (A2, #159), que o check `ck_consentimento_dojo` amarra à finalidade.
+        # consentimentos pessoais (A2, Senpai_Mobile_Android#2), que o check `ck_consentimento_dojo` amarra à finalidade.
         assert columns["dojo_id"]["nullable"] is (table in {"auditoria", "tarefa", "consentimento"}), table
 
 
@@ -465,7 +465,7 @@ def test_references_and_consent_checks(conn: Connection) -> None:
         "VALUES (:d, :u, :f, 'v1', '2026-12-14T10:00:00-03:00', :r)"
     )
     _rejects(conn, sql, "ck_consentimento_finalidade|ck_consentimento_dojo", d=dojo, u=user, f="marketing", r=None)
-    # A2 (#159): as finalidades de dojo exigem o dojo; as pessoais, não o aceitam.
+    # A2 (Senpai_Mobile_Android#2): as finalidades de dojo exigem o dojo; as pessoais, não o aceitam.
     _rejects(conn, sql, "ck_consentimento_dojo", d=None, u=user, f="servico", r=None)
     _rejects(conn, sql, "ck_consentimento_dojo", d=dojo, u=user, f="preparacao-ia", r=None)
     _rejects(conn, sql, "ck_consentimento_periodo", d=dojo, u=user, f="treino", r="2026-12-13T10:00:00-03:00")

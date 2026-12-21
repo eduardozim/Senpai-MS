@@ -121,7 +121,7 @@ TITULOS: dict[str, str] = {
     "exclusao-pendente": "A conta tem exclusão agendada; use o link do e-mail para cancelar",
     "exclusao-em-andamento": "A conta já tem exclusão agendada",
     "exclusao-em-execucao": "A exclusão já começou ou terminou e não pode mais ser cancelada",
-    # Preparação física do app (SenpAI Mobile A2, #159): os status estão em senpai_backend.preparacao.erros.
+    # Preparação física do app (SenpAI Mobile A2, Senpai_Mobile_Android#2): os status estão em senpai_backend.preparacao.erros.
     "versao-divergente": "O backup na nuvem mudou desde a versão informada",
     "versao-ausente": "Cabeçalho If-Match ou If-None-Match: * obrigatório",
     "documento-invalido": "O documento não é um backup senpai.treino aceito",

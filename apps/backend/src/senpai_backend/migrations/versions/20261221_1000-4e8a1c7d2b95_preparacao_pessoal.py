@@ -1,4 +1,4 @@
-"""Preparação física do usuário: consentimento pessoal e backup na nuvem (SenpAI Mobile A2, #159; ADR 0012).
+"""Preparação física do usuário: consentimento pessoal e backup na nuvem (SenpAI Mobile A2, Senpai_Mobile_Android#2; ADR 0012).
 
 - **Consentimento pessoal:** `consentimento.dojo_id` passa a aceitar nulo, só para as finalidades pessoais
   (`preparacao-ia`); `servico` e `treino` continuam exigindo o dojo (regra `ck_consentimento_dojo`). Um vigente por
@@ -106,7 +106,7 @@ def downgrade() -> None:
     op.execute(
         "DO $$ BEGIN IF EXISTS (SELECT 1 FROM app.preparacao_backup) "
         "OR EXISTS (SELECT 1 FROM app.consentimento WHERE dojo_id IS NULL) THEN RAISE EXCEPTION "
-        "'há backups ou consentimentos pessoais da preparação física: apague-os antes, com aprovação (A2, #159)'; "
+        "'há backups ou consentimentos pessoais da preparação física: apague-os antes, com aprovação (A2, Senpai_Mobile_Android#2)'; "
         "END IF; END $$"
     )
     op.execute(_excluir(novo=False))

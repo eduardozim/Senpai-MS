@@ -64,7 +64,7 @@ EVALUATION_SCHEMAS = ("strike-evaluation.v2",)
 FEATURE_ENVELOPES = ("feature-envelope.v1",)
 VERDICTS = ("VALIDO", "INVALIDO", "INCONCLUSIVO")
 CONSENT_PURPOSES = ("servico", "treino", "preparacao-ia")
-# Finalidades da própria pessoa, fora de dojo (SenpAI Mobile A2, #159; ADR 0012): ficam com `dojo_id` nulo.
+# Finalidades da própria pessoa, fora de dojo (SenpAI Mobile A2, Senpai_Mobile_Android#2; ADR 0012): ficam com `dojo_id` nulo.
 PERSONAL_PURPOSES = ("preparacao-ia",)
 DOJO_PURPOSES = tuple(f for f in CONSENT_PURPOSES if f not in PERSONAL_PURPOSES)
 # pendente_email: cadastrada, sem confirmar o e-mail. suspensa: bloqueada pela administração (F06-04).
@@ -223,7 +223,7 @@ class Consentimento(Base):
         CheckConstraint("revogado_em IS NULL OR revogado_em >= concedido_em", name="periodo"),
         CheckConstraint(f"length(versao_termo) BETWEEN 1 AND {TERM_VERSION_MAX}", name="versao_termo"),
         CheckConstraint("responsavel_id IS NULL OR responsavel_id <> titular_id", name="responsavel"),
-        # As finalidades de dojo exigem o dojo; as pessoais ficam sem (A2, #159; ADR 0012).
+        # As finalidades de dojo exigem o dojo; as pessoais ficam sem (A2, Senpai_Mobile_Android#2; ADR 0012).
         CheckConstraint("(finalidade IN ('servico', 'treino')) = (dojo_id IS NOT NULL)", name="dojo"),
         # No máximo um vigente por titular, dojo e finalidade (F06-07c1, #118; T6).
         Index(
@@ -246,7 +246,7 @@ class Consentimento(Base):
     )
 
     id: Mapped[uuid.UUID] = uuid_pk()
-    # Nulo só nos consentimentos pessoais (A2, #159).
+    # Nulo só nos consentimentos pessoais (A2, Senpai_Mobile_Android#2).
     dojo_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.dojo.id"), index=True)
     titular_id: Mapped[uuid.UUID] = mapped_column(
         Uuid, ForeignKey(f"{SCHEMA_APP}.usuario.id"), nullable=False, index=True
@@ -262,7 +262,7 @@ class Consentimento(Base):
 
 
 class PreparacaoBackup(Base):
-    """O documento `senpai.treino` do app SenpAI Mobile, um por usuário (A2, #159; ADR 0012).
+    """O documento `senpai.treino` do app SenpAI Mobile, um por usuário (A2, Senpai_Mobile_Android#2; ADR 0012).
 
     O servidor não interpreta o conteúdo (o app valida ao importar). `versao` sobe a cada gravação e é o `ETag` do
     controle de concorrência. Só o dono lê e grava (RLS); só a exclusão do titular apaga.

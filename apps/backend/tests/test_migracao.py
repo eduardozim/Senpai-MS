@@ -108,7 +108,7 @@ def test_suspension_downgrade_guard(temp_engine: Engine, alembic_config: Config)
 
 
 def test_preparacao_downgrade_guard(temp_engine: Engine, alembic_config: Config) -> None:
-    """Com backup ou consentimento pessoal, o downgrade da A2 recusa; sem eles, sai e volta (A2, #159)."""
+    """Com backup ou consentimento pessoal, o downgrade da A2 recusa; sem eles, sai e volta (A2, Senpai_Mobile_Android#2)."""
     command.upgrade(alembic_config, "head")
     with temp_engine.begin() as conn:
         usuario = conn.execute(

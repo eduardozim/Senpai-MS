@@ -1,4 +1,4 @@
-"""Preparação física do app SenpAI Mobile: consentimento pessoal e backup na nuvem (A2, #159; ADR 0012).
+"""Preparação física do app SenpAI Mobile: consentimento pessoal e backup na nuvem (A2, Senpai_Mobile_Android#2; ADR 0012).
 
 Usa o cenário das análises (dois dojos, kendocas, professor e gestor). Contas e documentos são sintéticos.
 """

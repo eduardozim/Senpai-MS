@@ -3,7 +3,7 @@
 - **Situação:** aceita (aprovada pelo responsável em 2026-12-21, com as recomendações D1 a D4)
 - **Data:** 2026-12-21
 - **Decisão de:** responsável pelo produto.
-- **Issue:** #159 (trilha "SenpAI Mobile", item A2). Depende da [ADR 0011](0011-autenticacao-cliente-movel.md) (#158).
+- **Issue:** [Senpai_Mobile_Android#2](https://github.com/eduardozim/Senpai_Mobile_Android/issues/2) (trilha "SenpAI Mobile", item A2). Depende da [ADR 0011](0011-autenticacao-cliente-movel.md) (Senpai_Mobile_Android#1).
 - **Proposta de origem:** `docs/preparacao-fisica/propostas/A2-preparacao-consentimento-backup.md`, no repositório do app SenpAI Mobile.
 
 ## Contexto

@@ -1,4 +1,4 @@
-"""Backup na nuvem do documento `senpai.treino` do app SenpAI Mobile (A2, #159; ADR 0012).
+"""Backup na nuvem do documento `senpai.treino` do app SenpAI Mobile (A2, Senpai_Mobile_Android#2; ADR 0012).
 
 Um documento por usuário, inteiro. `versao` sobe a cada gravação e serve de `ETag`: o primeiro envio vai com
 `If-None-Match: *` e os seguintes com `If-Match: "<versao>"`. A troca é um `UPDATE ... WHERE versao = :v`, então dois

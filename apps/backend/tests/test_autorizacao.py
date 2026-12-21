@@ -557,7 +557,7 @@ def _revogar_consentimento_do_menor(ctx: Ctx, _: Pessoa) -> Chamada:
     )
 
 
-# Preparação física do app (A2, #159).
+# Preparação física do app (A2, Senpai_Mobile_Android#2).
 _PESSOAL = {"finalidade": "preparacao-ia", "versao_termo": VERSAO_PREPARACAO}
 _BACKUP = {"documento": {"formato": "senpai.treino", "schemaVersion": 1}}
 preparo("GET /api/v1/me/consentimentos")(_simples())

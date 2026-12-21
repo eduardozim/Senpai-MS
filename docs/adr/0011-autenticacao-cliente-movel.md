@@ -3,7 +3,7 @@
 - **Situação:** aceita (aprovada pelo responsável em 2026-12-21)
 - **Data:** 2026-12-21
 - **Decisão de:** responsável pelo produto.
-- **Issue:** #158 (trilha "SenpAI Mobile", item A1).
+- **Issue:** [Senpai_Mobile_Android#1](https://github.com/eduardozim/Senpai_Mobile_Android/issues/1) (trilha "SenpAI Mobile", item A1).
 - **Proposta de origem:** `docs/preparacao-fisica/propostas/A1-autenticacao-movel.md`, no repositório do app SenpAI Mobile.
 
 ## Contexto

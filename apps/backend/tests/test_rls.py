@@ -336,7 +336,7 @@ _BACKUP = (
 
 
 def test_preparacao_pessoal(base: Base) -> None:
-    """Consentimento pessoal e backup: só o próprio usuário, sem dojo; a exclusão do titular apaga (A2, #159)."""
+    """Consentimento pessoal e backup: só o próprio usuário, sem dojo; a exclusão do titular apaga (A2, Senpai_Mobile_Android#2)."""
     rls = "row-level security"
     contar = "SELECT (SELECT count(*) FROM app.consentimento), (SELECT count(*) FROM app.preparacao_backup)"
     with base.como(usuario=base.u1) as conn:
@@ -417,7 +417,7 @@ def test_criar_dojo_so_com_o_id_declarado(base: Base) -> None:
         "DELETE FROM app.exportacao",
         # F06-08b (#126): a suspensão se encerra; só a exclusão do titular (SECURITY DEFINER) a apaga.
         "DELETE FROM app.suspensao",
-        # A2 (#159): o backup da preparação física só some com a exclusão do titular.
+        # A2 (Senpai_Mobile_Android#2): o backup da preparação física só some com a exclusão do titular.
         "DELETE FROM app.preparacao_backup",
     ],
 )

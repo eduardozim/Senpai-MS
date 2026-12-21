@@ -1,4 +1,4 @@
-"""Consentimentos pessoais, fora de dojo (SenpAI Mobile A2, #159; ADR 0012).
+"""Consentimentos pessoais, fora de dojo (SenpAI Mobile A2, Senpai_Mobile_Android#2; ADR 0012).
 
 Mesmas regras dos consentimentos por dojo (T6): conceder de novo na mesma versão devolve o vigente; numa versão nova,
 revoga o vigente e cria outro; revogar vale para os pedidos seguintes. O menor não concede nem revoga (T7): o fluxo do

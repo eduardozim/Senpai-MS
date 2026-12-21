@@ -1,4 +1,4 @@
-"""Rotas da preparação física do usuário (SenpAI Mobile A2, #159; ADR 0012).
+"""Rotas da preparação física do usuário (SenpAI Mobile A2, Senpai_Mobile_Android#2; ADR 0012).
 
 - `/me/consentimentos`: consentimentos pessoais, fora de dojo (`preparacao-ia`). O termo vem de `GET /termos`.
 - `/me/preparacao/backup`: o documento `senpai.treino` do app, com controle de versão. A versão é opaca (texto) e volta

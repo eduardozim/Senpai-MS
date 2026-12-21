@@ -7,7 +7,7 @@ versão a pessoa aceitou; a versão muda sempre que o texto mudar, e quem aceito
 - `responsavel`: o responsável legal aceita pelo menor. O menor não concede nem revoga consentimentos (T7).
 - `menor`: texto informativo, em linguagem para a idade; o menor não o aceita.
 
-`preparacao-ia` (SenpAI Mobile A2, #159; ADR 0012) é pessoal, fora de dojo, e tem versão própria: mudar este texto
+`preparacao-ia` (SenpAI Mobile A2, Senpai_Mobile_Android#2; ADR 0012) é pessoal, fora de dojo, e tem versão própria: mudar este texto
 não obriga quem aceitou os outros a aceitar de novo. Só o titular adulto o aceita, por enquanto.
 """
 
