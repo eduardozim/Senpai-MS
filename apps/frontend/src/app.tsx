@@ -68,6 +68,11 @@ export const ROTAS: RouteObject[] = [
           { path: "dojo", element: <EscolherDojo /> },
           // O motor puxa o ONNX Runtime: a tela vem num pedaço à parte, carregado só quando aberta (F07-05a).
           { path: "motor", lazy: async () => ({ Component: (await import("./paginas/motor")).Motor }) },
+          // Administração da plataforma (F07-07d, GG2): pedaço à parte, só o administrador usa.
+          {
+            path: "admin/dojos",
+            lazy: async () => ({ Component: (await import("./paginas/admin/dojos")).AdminDojos }),
+          },
           {
             path: "dojo/:dojoId",
             element: <LayoutDojo />,

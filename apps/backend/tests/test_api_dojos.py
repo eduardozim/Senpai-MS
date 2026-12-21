@@ -344,6 +344,7 @@ def test_professor(cen: Cenario) -> None:
         ("Kendocaa", "kendoca"),
     }
     assert all(m["vinculo_id"] is None and m["usuario_id"] is None and m["desde"] is None for m in membros)
+    assert all(m["conta_situacao"] is None for m in membros)
 
 
 def test_gestor_e_administrador(cen: Cenario) -> None:
@@ -353,6 +354,9 @@ def test_gestor_e_administrador(cen: Cenario) -> None:
         membros = pessoa.get(f"/dojos/{d}/membros").json()
         assert len(membros) == 3 and all(m["vinculo_id"] and m["usuario_id"] and m["desde"] for m in membros)
         assert "email" not in membros[0]
+        # A situação da conta só para o administrador da plataforma (F07-07d, GG1).
+        situacao = "ativa" if pessoa is cen.admin else None
+        assert all(m["conta_situacao"] == situacao for m in membros)
         convites = pessoa.get(f"/dojos/{d}/convites").json()
         assert {c["situacao"] for c in convites} == {"aceito"}
     r = cen.admin.post(f"/dojos/{d}/convites", {"email": "Novo@Example.org", "papel": "gestor"})

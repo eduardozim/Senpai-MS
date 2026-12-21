@@ -105,6 +105,12 @@ def test_lista_de_dojos(cen: Cenario) -> None:
 # --- Suspensão e reativação pela API (V2 a V5) ------------------------------------------------------------------
 
 
+def _situacao_membro(quem: Pessoa, dojo_id: str, usuario_id: uuid.UUID) -> str | None:
+    [membro] = [m for m in quem.get(f"/dojos/{dojo_id}/membros").json() if m["usuario_id"] == str(usuario_id)]
+    situacao: str | None = membro["conta_situacao"]
+    return situacao
+
+
 def test_suspender_e_reativar(cen: Cenario) -> None:
     m, admin, a = cen.mundo, cen.admin, cen.a
     k = a.kendoca
@@ -120,6 +126,9 @@ def test_suspender_e_reativar(cen: Cenario) -> None:
     assert _codigo(_login(k)) == "conta-suspensa"
     assert m.sql("SELECT situacao FROM app.vinculo_dojo WHERE id = :v", v=a.vinculos["kendoca"]) == [("ativo",)]
     assert _codigo(_suspender(admin, k.id, "uso_indevido")) == "situacao-incompativel"
+    # A lista de membros mostra a conta suspensa só ao administrador (F07-07d, GG1).
+    assert _situacao_membro(admin, a.id, k.id) == "suspensa"
+    assert _situacao_membro(a.gestor, a.id, k.id) is None
     [(motivo, por, reativada)] = m.sql(
         "SELECT motivo, suspensa_por, reativada_em FROM app.suspensao WHERE usuario_id = :u", u=k.id
     )
@@ -129,6 +138,7 @@ def test_suspender_e_reativar(cen: Cenario) -> None:
     assert r.status_code == 200, r.text
     assert r.json() == {"id": str(k.id), "situacao": "ativa"}
     assert _codigo(_reativar(admin, k.id)) == "situacao-incompativel"
+    assert _situacao_membro(admin, a.id, k.id) == "ativa"
     [(por, reativada)] = m.sql("SELECT reativada_por, reativada_em FROM app.suspensao WHERE usuario_id = :u", u=k.id)
     assert por == admin.id and reativada is not None
     assert _login(k).status_code == 200

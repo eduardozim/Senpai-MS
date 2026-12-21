@@ -3,12 +3,15 @@
  * e-mail; renomeia o dojo e convida um kendoca; o kendoca abre o link sem sessão (o token não vai para o endereço),
  * faz o primeiro acesso, aceita e concede o consentimento de serviço; o gestor troca o papel dele, encerra o vínculo
  * e vê a auditoria. Cria duas contas demo e torna uma delas administradora no banco local.
+ *
+ * F07-07d (#154): o dojo é criado pela tela de administração, e o administrador suspende e reativa a conta do
+ * kendoca na página de membros antes de trocar o papel.
  */
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import { semAdministrador, tornarAdministrador } from "./administrador.mjs";
-import { criarConta, criarDojoComoGestor, novaConta, primeiroAcesso, SISTEMA, sufixo } from "./demo";
-import { pastaDosEmails, tokenDoEmail } from "./emails.mjs";
+import { criarConta, novaConta, primeiroAcesso, SISTEMA, sufixo } from "./demo";
+import { emailsAtuais, pastaDosEmails, tokenDoEmail } from "./emails.mjs";
 
 const gestor = novaConta("adm", "Demo F07 Gestor");
 const aluno = novaConta("aluno", "Demo F07 Aluno");
@@ -35,8 +38,26 @@ test("o administrador cria o dojo e aceita o convite de gestor pelo link", async
   await expect(paginaGestor.getByRole("heading", { name: `Olá, ${gestor.nome}` })).toBeVisible();
   await expect(paginaGestor.getByRole("link", { name: "Dojo" })).toHaveCount(0);
 
-  // Criar dojo é tela da F07-07: aqui vai pela API (ver `criarDojoComoGestor`).
-  dojoId = await criarDojoComoGestor(paginaGestor, nomeDojo, gestor.email);
+  // Criar dojo pela tela de administração (F07-07d), com o próprio administrador de primeiro gestor.
+  const pasta = pastaDosEmails();
+  const antes = await emailsAtuais(pasta);
+  await paginaGestor.getByRole("link", { name: "Administração" }).click();
+  await paginaGestor.getByLabel("Nome do dojo").fill(nomeDojo);
+  await paginaGestor.getByLabel("E-mail do primeiro gestor").fill(gestor.email);
+  await paginaGestor.getByRole("button", { name: "Criar dojo" }).click();
+  await paginaGestor.getByRole("dialog").getByRole("button", { name: "Criar dojo" }).click();
+  await expect(paginaGestor.getByText(`Dojo ${nomeDojo} criado; convite enviado a ${gestor.email}.`)).toBeVisible();
+  // Na lista: ainda sem gestor, com o convite pendente.
+  const linha = paginaGestor.getByRole("row").filter({ hasText: nomeDojo });
+  await expect(linha.getByRole("cell")).toHaveText([/\d/, "0", "0", "0", "1"]);
+  dojoId = ((await linha.getByRole("link", { name: nomeDojo }).getAttribute("href")) ?? "").split("/").at(-1) ?? "";
+  expect(dojoId).not.toBe("");
+
+  const token = await tokenDoEmail(pasta, gestor.email, antes, "/convite");
+  await paginaGestor.goto(`/convite?token=${token}`);
+  await expect(paginaGestor).toHaveURL("/convite/aceitar");
+  await paginaGestor.getByRole("button", { name: "Aceitar o convite" }).click();
+  await expect(paginaGestor).toHaveURL(`/dojo/${dojoId}`);
   await expect(paginaGestor.getByRole("heading", { name: nomeDojo })).toBeVisible();
   await expect(paginaGestor.getByRole("link", { name: "Auditoria" })).toBeVisible();
 });
@@ -74,6 +95,17 @@ test("o kendoca aceita pelo link sem sessão e concede o consentimento de servi�
 test("o gestor troca o papel do kendoca, encerra o vínculo e vê a auditoria", async () => {
   await paginaGestor.goto(`/dojo/${dojoId}/membros`);
   const item = paginaGestor.getByRole("listitem").filter({ hasText: aluno.nome });
+
+  // O administrador suspende e reativa a conta (F07-07d, GG5).
+  await item.getByLabel(`Motivo da suspensão de ${aluno.nome}`).selectOption("seguranca");
+  await item.getByRole("button", { name: "Suspender a conta" }).click();
+  await paginaGestor.getByRole("dialog").getByRole("button", { name: "Suspender a conta" }).click();
+  await expect(item.getByText("Conta: suspensa pela administração")).toBeVisible();
+  await item.getByRole("button", { name: "Reativar a conta" }).click();
+  await paginaGestor.getByRole("dialog").getByRole("button", { name: "Reativar a conta" }).click();
+  await expect(item.getByRole("button", { name: "Suspender a conta" })).toBeVisible();
+  await expect(item.getByText("Conta: suspensa pela administração")).toHaveCount(0);
+
   await item.getByLabel(`Novo papel de ${aluno.nome}`).selectOption("professor");
   await item.getByRole("button", { name: "Trocar o papel" }).click();
   await paginaGestor.getByRole("dialog").getByRole("button", { name: "Trocar o papel" }).click();

@@ -103,7 +103,7 @@ Um link que só aparece numa subpágina reduz quem encontra o ambiente, mas não
 | F07-04 | Conta, dojo e ensino, em três partes (BB1) | incorporada (#141, PRs #142, #143 e #146) |
 | F07-05 | Fluxo de análise com pose no navegador, em duas partes (DD1) | Incorporada (#147, PRs #148 e #149) |
 | F07-06 | Player, resultado, revisão, grid, keypoints por URL e correção de Aka e Shiro; decisão do placar (V10), em três partes (EE1) | incorporada (#150, PRs #151, #152 e #153) |
-| F07-07 | Histórico, painel, exportação e administração, em quatro partes (FF1) | F07-07a e F07-07b incorporadas (PRs #155 e #156); F07-07c em revisão (#154) |
+| F07-07 | Histórico, painel, exportação e administração, em quatro partes (FF1) | F07-07a a F07-07c incorporadas (PRs #155, #156 e #157); F07-07d em revisão (#154) |
 | F07-08 | E2E completos, `senpai_site` e `senpai_web` no Compose, manual de uso inicial, guia administrativo e relatório de aceite | proposta |
 
 ## F07-02: design system e site institucional (#136)
@@ -490,7 +490,7 @@ Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o paco
 - **Testes:** `tests/resultado.test.tsx` com 10 testes novos ou refeitos (filtros e query string, período invertido, professor, gestor sem alunos, kendoca e professor, `lerFiltros` e `inicioDoDia`, JSON, Markdown da luta e do treino, botões de download, esquema desconhecido). O `e2e/motor.spec.ts` ganhou o teste do histórico com filtros e da exportação, que confere o download dos dois arquivos e o conteúdo.
 - **Sem mudança no backend e sem dependência nova.**
 
-**Feito na F07-07c (observado em 2026-12-20):**
+**Feito na F07-07c (observado em 2026-12-20; incorporada pelo PR #157, merge `1e7e385`):**
 
 - **Rota e aba (FF6):** `/dojo/:dojoId/desempenho`, carregada sob demanda, com a aba "Desempenho" para os mesmos papéis do histórico. Os filtros de período e de aluno são os do histórico (o de tipo não entra) e ficam na query string.
 - **Dados:** uma consulta ao histórico com `limite=100`; com a página cheia, o aviso de que pode haver análises mais antigas e de diminuir o período. A preparação (`src/analise/painel.ts`) ordena do mais antigo para o mais novo e não calcula média.
@@ -501,6 +501,28 @@ Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o paco
 - **Conferência visual:** capturas do painel nos temas claro e escuro, com dados sintéticos interceptados só no navegador durante uma execução do E2E. Esse trecho não foi versionado.
 - **Testes:** `tests/painel.test.tsx` (5 testes: preparação dos dados, trechos e eixo, tela completa, dados insuficientes e página cheia, período vazio, falha, período invertido e professor). O `e2e/motor.spec.ts` abre o painel com os dados reais da conta demo.
 - **Sem mudança no backend e sem dependência nova.**
+
+**Decisões da F07-07d aprovadas pelo responsável em 2026-12-21:**
+
+| # | Decisão |
+| --- | --- |
+| GG1 | **Situação da conta na lista de membros (U10):** campo opcional `conta_situacao`, preenchido só para o administrador da plataforma; gestor e professor continuam sem ele. Sem migração |
+| GG2 | **Acesso:** item "Administração" no menu só para o administrador; `/admin/dojos` carregada sob demanda; quem não é administrador vê "sem acesso" sem chamar a API |
+| GG3 | **Lista de dojos:** tabela com nome (link para o dojo), data e as quatro contagens, páginas de 50 pelo cursor `antes` e `antes_id`, sem busca |
+| GG4 | **Criar dojo:** nome e e-mail do primeiro gestor, com confirmação; depois, o aviso do convite enviado e o link para o dojo |
+| GG5 | **Suspender e reativar:** na página de membros, só para o administrador e nunca na própria conta; motivo da lista fechada e confirmação dizendo que as sessões terminam; reativar só na conta suspensa; a recusa da API (outro administrador) aparece no diálogo |
+| GG6 | **Textos** em PT-BR, com as chaves em EN e JA em branco; conta sem vínculo com dojo fica fora da interface |
+| GG7 | **Testes:** pytest do campo novo, Vitest com mínimo de 80% e E2E do dojo criando pela tela e suspendendo e reativando o kendoca |
+| GG8 | **Documentação** deste plano, do registro de progresso, do changelog e da tabela de permissões da F06; "Fixes #154" |
+
+**Feito na F07-07d (observado em 2026-12-21):**
+
+- **Backend (GG1):** `MembroSaida` ganhou `conta_situacao`, preenchido só quando quem pede é o administrador da plataforma. Contrato (`openapi.json` e `esquema.d.ts`) regenerado. A matriz de autorização não muda: nenhuma operação nova.
+- **Administração (GG2 a GG4):** item "Administração" no menu, só para o administrador; `/admin/dojos`, carregada sob demanda, com "Criar dojo" (nome e e-mail do primeiro gestor, confirmação, aviso do convite e link para o dojo) e a tabela dos dojos da plataforma, com "Mais antigos".
+- **Membros (GG5):** para o administrador, a situação da conta que não está ativa ("Conta: suspensa pela administração", "exclusão agendada" etc.); "Suspender a conta" com o motivo (segurança, uso indevido ou pedido do titular) e confirmação; "Reativar a conta" só na suspensa. As ações não aparecem na própria conta e aparecem uma vez por pessoa, mesmo com vários papéis.
+- **Limitação (FF8):** conta sem vínculo com nenhum dojo não aparece na interface; a suspensão dela continua pela linha de comando.
+- **Testes:** pytest de `test_api_dojos.py` e `test_api_admin.py` (o campo só para o administrador, `suspensa` depois da suspensão e `ativa` depois da reativação); `tests/admin.test.tsx` com 7 testes (menu, sem acesso, lista e cursor, falha, criar dojo com recusa no diálogo, suspender e reativar, gestor sem as ações); o `e2e/dojo.spec.ts` cria o dojo pela tela e suspende e reativa o kendoca.
+- **Sem dependência nova.**
 
 ## Teste da homepage no E2E (#144, em observação)
 
