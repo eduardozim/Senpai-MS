@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 import pytest
 from alembic import command
 from alembic.config import Config
@@ -9,9 +11,12 @@ from alembic.script import ScriptDirectory
 from conftest import como_app
 from fastapi.testclient import TestClient
 from sqlalchemy.engine import make_url
+from starlette.requests import Request
 
 from senpai_backend.api.app import create_app, revisoes_esperadas
 from senpai_backend.api.config import Configuracao, carregar
+from senpai_backend.api.dependencias import COOKIE, cliente_mobile, token_sessao
+from senpai_backend.api.erros import ProblemaHTTP
 from senpai_backend.db import DATABASE_URL_ENV, DatabaseConfigError, database_url
 
 SECRET = "S3nha-Que-Nao-Vaza"
@@ -42,6 +47,46 @@ def test_create_app_le_o_ambiente(monkeypatch: pytest.MonkeyPatch) -> None:
     app = create_app()
     assert app.state.engine is not None
     app.state.engine.dispose()
+
+
+def test_cliente_mobile_so_com_a_variavel() -> None:
+    """ADR 0011: o Bearer do app SenpAI Mobile fica desligado por padrão."""
+    assert carregar({}).cliente_mobile is False
+    assert carregar({"SENPAI_API_CLIENTE_MOBILE": "0"}).cliente_mobile is False
+    assert carregar({"SENPAI_API_CLIENTE_MOBILE": " 1 "}).cliente_mobile is True
+    with pytest.raises(ValueError, match="SENPAI_API_CLIENTE_MOBILE"):
+        carregar({"SENPAI_API_CLIENTE_MOBILE": "sim"})
+
+
+def _requisicao(cabecalhos: dict[str, str], mobile: bool = True) -> Request:
+    app = SimpleNamespace(state=SimpleNamespace(config=Configuracao(database_url=None, cliente_mobile=mobile)))
+    lista = [(k.lower().encode(), v.encode()) for k, v in cabecalhos.items()]
+    return Request({"type": "http", "method": "GET", "headers": lista, "app": app})
+
+
+def test_token_da_sessao_por_cookie_ou_bearer() -> None:
+    """ADR 0011: cookie (navegador) ou Bearer (app, só no modo móvel); os dois juntos são recusados."""
+    movel = {"X-Senpai-Cliente": "senpai-mobile"}
+    assert token_sessao(_requisicao({})) is None
+    assert token_sessao(_requisicao({"Cookie": f"{COOKIE}=abc"})) == "abc"
+    assert token_sessao(_requisicao({**movel, "Authorization": "Bearer  xyz "})) == "xyz"
+    assert token_sessao(_requisicao({**movel, "Authorization": "bearer xyz"})) == "xyz"
+    recusas = [
+        ({**movel, "Authorization": "Bearer xyz", "Cookie": f"{COOKIE}=abc"}, True, 400, "credencial-ambigua"),
+        ({**movel, "Authorization": "Bearer xyz"}, False, 401, "nao-autenticado"),
+        ({"Authorization": "Bearer xyz"}, True, 401, "nao-autenticado"),
+        ({"X-Senpai-Cliente": "outro", "Authorization": "Bearer xyz"}, True, 401, "nao-autenticado"),
+        ({**movel, "Authorization": "Basic eHl6"}, True, 401, "nao-autenticado"),
+        ({**movel, "Authorization": "Bearer "}, True, 401, "nao-autenticado"),
+        ({**movel, "Authorization": "Bearer"}, True, 401, "nao-autenticado"),
+    ]
+    for cabecalhos, mobile, status, codigo in recusas:
+        with pytest.raises(ProblemaHTTP) as erro:
+            token_sessao(_requisicao(cabecalhos, mobile))
+        assert (erro.value.status, erro.value.codigo) == (status, codigo), cabecalhos
+    assert cliente_mobile(_requisicao(movel)) is True
+    assert cliente_mobile(_requisicao(movel, mobile=False)) is False
+    assert cliente_mobile(_requisicao({})) is False
 
 
 def test_swagger_so_com_a_variavel() -> None:

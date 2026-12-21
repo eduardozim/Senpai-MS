@@ -9,6 +9,9 @@ link do e-mail cancela (`POST /api/v1/auth/exclusao/cancelar`).
 Menor de idade (F06-07c1, #118; T7): o cadastro exige `responsavel_email`. Depois da confirmação do e-mail, o
 responsável recebe o link (`POST /api/v1/responsaveis/confirmar`); até ele confirmar, o login responde
 `aguardando-responsavel`.
+
+Cliente móvel (ADR 0011): com `X-Senpai-Cliente: senpai-mobile` e o modo ligado, `login`, `mfa/ativar` e
+`mfa/verificar` devolvem o token no campo `token`, sem cookie; o app o envia por `Authorization: Bearer`.
 """
 
 from __future__ import annotations
@@ -28,7 +31,7 @@ from senpai_backend.api.dependencias import (
     Servico,
     apagar_cookie,
     conferir_origem,
-    gravar_cookie,
+    entregar_sessao,
     ip,
 )
 from senpai_backend.api.erros import documentar
@@ -38,6 +41,8 @@ Nome = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max
 router = APIRouter(prefix=f"{PREFIXO}/auth", tags=["identidade"], dependencies=[Depends(conferir_origem)])
 
 _ORIGEM = documentar(403, "origem-recusada")
+_AMBIGUA = documentar(400, "credencial-ambigua")
+_TOKEN_MOBILE = "Só para o app SenpAI Mobile (ADR 0011): o token da sessão vai aqui em vez do cookie"
 _SEM_IDENTIDADE = documentar(503, "identidade-nao-configurada", "banco-nao-configurado")
 
 
@@ -77,6 +82,7 @@ class Login(BaseModel):
 
 class EtapaLogin(BaseModel):
     etapa: Literal["configurar_mfa", "verificar_mfa"]
+    token: str | None = Field(default=None, description=_TOKEN_MOBILE)
 
 
 class ConfiguracaoMfa(BaseModel):
@@ -90,10 +96,12 @@ class CodigoMfa(BaseModel):
 
 class CodigosRecuperacao(BaseModel):
     codigos: list[str]
+    token: str | None = Field(default=None, description=_TOKEN_MOBILE)
 
 
 class SessaoAberta(BaseModel):
     status: Literal["autenticado"]
+    token: str | None = Field(default=None, description=_TOKEN_MOBILE)
 
 
 class Recuperacao(BaseModel):
@@ -157,6 +165,7 @@ def confirmar_email(dados: TokenEntrada, identidade: Servico) -> Confirmado:
 
 @router.post(
     "/login",
+    response_model_exclude_none=True,
     summary="Confere e-mail e senha e abre a pré-sessão do MFA",
     responses=_erros(
         documentar(401, "credenciais-invalidas"),
@@ -173,14 +182,14 @@ def confirmar_email(dados: TokenEntrada, identidade: Servico) -> Confirmado:
 )
 def login(dados: Login, request: Request, response: Response, identidade: Servico) -> EtapaLogin:
     resultado = identidade.login(dados.email, dados.senha, ip(request))
-    gravar_cookie(response, resultado.sessao, _agora(request))
-    return EtapaLogin(etapa=resultado.etapa)
+    token = entregar_sessao(request, response, resultado.sessao, _agora(request))
+    return EtapaLogin(etapa=resultado.etapa, token=token)
 
 
 @router.post(
     "/mfa/configurar",
     summary="Gera o segredo TOTP (primeiro login)",
-    responses=_erros(documentar(401, "nao-autenticado", "sessao-expirada"), documentar(409, "mfa-ja-ativo")),
+    responses=_erros(_AMBIGUA, documentar(401, "nao-autenticado", "sessao-expirada"), documentar(409, "mfa-ja-ativo")),
 )
 def mfa_configurar(auth: PreSessao, identidade: Servico) -> ConfiguracaoMfa:
     uri, segredo = identidade.configurar_mfa(auth)
@@ -189,8 +198,10 @@ def mfa_configurar(auth: PreSessao, identidade: Servico) -> ConfiguracaoMfa:
 
 @router.post(
     "/mfa/ativar",
+    response_model_exclude_none=True,
     summary="Ativa o MFA com o primeiro código e entrega os códigos de recuperação",
     responses=_erros(
+        _AMBIGUA,
         documentar(401, "nao-autenticado", "sessao-expirada", "codigo-mfa-invalido"),
         documentar(409, "mfa-ja-ativo", "mfa-nao-configurado"),
         documentar(429, "muitas-tentativas"),
@@ -200,14 +211,16 @@ def mfa_ativar(
     dados: CodigoMfa, auth: PreSessao, request: Request, response: Response, identidade: Servico
 ) -> CodigosRecuperacao:
     sessao, codigos = identidade.ativar_mfa(auth, dados.codigo)
-    gravar_cookie(response, sessao, _agora(request))
-    return CodigosRecuperacao(codigos=codigos)
+    token = entregar_sessao(request, response, sessao, _agora(request))
+    return CodigosRecuperacao(codigos=codigos, token=token)
 
 
 @router.post(
     "/mfa/verificar",
+    response_model_exclude_none=True,
     summary="Confere o código TOTP ou um código de recuperação e abre a sessão",
     responses=_erros(
+        _AMBIGUA,
         documentar(401, "nao-autenticado", "sessao-expirada", "codigo-mfa-invalido"),
         documentar(409, "mfa-nao-configurado"),
         documentar(429, "muitas-tentativas"),
@@ -216,8 +229,8 @@ def mfa_ativar(
 def mfa_verificar(
     dados: CodigoMfa, auth: PreSessao, request: Request, response: Response, identidade: Servico
 ) -> SessaoAberta:
-    gravar_cookie(response, identidade.verificar_mfa(auth, dados.codigo), _agora(request))
-    return SessaoAberta(status="autenticado")
+    token = entregar_sessao(request, response, identidade.verificar_mfa(auth, dados.codigo), _agora(request))
+    return SessaoAberta(status="autenticado", token=token)
 
 
 @router.post(
@@ -255,7 +268,7 @@ def exclusao_cancelar(dados: TokenEntrada, identidade: Servico) -> ExclusaoCance
     "/logout",
     status_code=204,
     summary="Encerra a sessão atual",
-    responses=_erros(documentar(401, "nao-autenticado", "sessao-expirada")),
+    responses=_erros(_AMBIGUA, documentar(401, "nao-autenticado", "sessao-expirada")),
 )
 def logout(auth: QualquerSessao, response: Response, identidade: Servico) -> None:
     identidade.logout(auth)
@@ -265,7 +278,7 @@ def logout(auth: QualquerSessao, response: Response, identidade: Servico) -> Non
 @router.get(
     "/sessoes",
     summary="Lista as sessões ativas da conta",
-    responses=_erros(documentar(401, "nao-autenticado", "sessao-expirada")),
+    responses=_erros(_AMBIGUA, documentar(401, "nao-autenticado", "sessao-expirada")),
 )
 def sessoes(auth: Autenticado, identidade: Servico) -> list[Sessao]:
     return [
@@ -284,7 +297,9 @@ def sessoes(auth: Autenticado, identidade: Servico) -> list[Sessao]:
     "/sessoes/{sessao_id}",
     status_code=204,
     summary="Revoga uma sessão da própria conta",
-    responses=_erros(documentar(401, "nao-autenticado", "sessao-expirada"), documentar(404, "sessao-nao-encontrada")),
+    responses=_erros(
+        _AMBIGUA, documentar(401, "nao-autenticado", "sessao-expirada"), documentar(404, "sessao-nao-encontrada")
+    ),
 )
 def revogar_sessao(sessao_id: uuid.UUID, auth: Autenticado, identidade: Servico) -> None:
     identidade.revogar(auth, sessao_id)

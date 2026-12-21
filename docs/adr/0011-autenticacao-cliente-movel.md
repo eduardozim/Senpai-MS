@@ -1,0 +1,44 @@
+# ADR 0011: autenticação do cliente móvel (SenpAI Mobile)
+
+- **Situação:** aceita (aprovada pelo responsável em 2026-12-21)
+- **Data:** 2026-12-21
+- **Decisão de:** responsável pelo produto.
+- **Issue:** [Senpai_Mobile_Android#1](https://github.com/eduardozim/Senpai_Mobile_Android/issues/1) (trilha "SenpAI Mobile", item A1).
+- **Proposta de origem:** `docs/preparacao-fisica/propostas/A1-autenticacao-movel.md`, no repositório do app SenpAI Mobile.
+
+## Contexto
+
+O app Flutter SenpAI Mobile (preparação física do kendoca) usa o Senpai-MS como servidor para a IA e o backup na nuvem. O F07 já registra a intenção de um "aplicativo SenpAI Mobile".
+
+A identidade da F06 ([ADR 0010](0010-backend-e-apis.md), decisões P3 e P5) entrega a sessão só no cookie `senpai_sessao` (HttpOnly, Secure, SameSite=Strict) e confere o `Origin` nas alterações feitas com o cookie. Um app nativo não tem `Origin` confiável nem um cookie jar seguro.
+
+## Decisões
+
+1. **Mesma sessão, outro transporte.**
+   - O app usa a sessão opaca que já existe, levada em `Authorization: Bearer <token>`.
+   - O token, os estados (`pendente_mfa`, `ativa`), a inatividade, a duração máxima, a revogação e `/auth/sessoes` são os mesmos do navegador.
+   - Não há token novo nem migração.
+2. **Modo desligado por padrão.**
+   - `SENPAI_API_CLIENTE_MOBILE=1` liga o modo, por ambiente ([ADR 0007](0007-ambientes-e-segredos.md)).
+   - Desligado, o Bearer é recusado (401 `nao-autenticado`) e tudo funciona como antes.
+3. **Identificação do cliente.**
+   - Com o modo ligado e `X-Senpai-Cliente: senpai-mobile`, `login`, `mfa/ativar` e `mfa/verificar` não gravam o cookie e devolvem o token no campo `token`.
+   - O campo só aparece nesse caso.
+4. **Credencial ambígua.**
+   - Cookie e Bearer no mesmo pedido: 400 `credencial-ambigua`, em qualquer rota autenticada.
+   - O código está documentado nas rotas de sessão de `/auth`.
+5. **Origem.**
+   - A conferência de `Origin` (P5) continua como está.
+   - O Bearer não é enviado sozinho pelo navegador, então não há CSRF a evitar com ele. Se um pedido com Bearer trouxer `Origin`, o `Origin` é conferido.
+6. **MFA continua obrigatório.** O app verifica o código; a configuração do MFA também funciona com o Bearer, mas o app orienta fazê-la pelo site.
+7. **Duração da sessão.**
+   - Fica igual à do navegador (60 min sem uso, 12 h no máximo).
+   - Uma duração própria para o app exige uma coluna nova em `sessao_usuario` e fica para uma decisão futura (A1b).
+
+## Consequências
+
+- O token do app fica no Keystore do Android (`flutter_secure_storage`); o banco continua guardando só o SHA-256.
+- Os logs já não registram cabeçalhos, então o `Authorization` não aparece.
+- O `openapi.json` ganha o campo opcional `token` em `EtapaLogin`, `CodigosRecuperacao` e `SessaoAberta`. O site não usa o campo.
+- O kendoca entra de novo, com senha e código, sempre que a sessão expira (A1b pode mudar isso).
+- **Rollback:** `SENPAI_API_CLIENTE_MOBILE=0` desliga na hora; o código pode ser revertido sem migração.

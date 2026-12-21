@@ -55,6 +55,7 @@ TITULOS: dict[str, str] = {
     "email-nao-confirmado": "E-mail ainda não confirmado",
     "conta-suspensa": "Conta suspensa",
     "nao-autenticado": "Autenticação necessária",
+    "credencial-ambigua": "Envie a sessão pelo cookie ou pelo Authorization, não pelos dois",
     "sessao-expirada": "Sessão expirada",
     "codigo-mfa-invalido": "Código de verificação incorreto",
     "mfa-ja-ativo": "MFA já ativado",

@@ -14,6 +14,9 @@
 - **Origem** (decisão P5): métodos que alteram estado recusam um `Origin` fora de `SENPAI_API_ORIGENS`. Com o
   cookie de sessão, o `Origin` passa a ser obrigatório; sem cookie (cadastro e login por outro cliente), só se
   confere quando vem.
+- **Cliente móvel** (ADR 0011): com `SENPAI_API_CLIENTE_MOBILE=1` e `X-Senpai-Cliente: senpai-mobile`, a sessão
+  vai no corpo (sem cookie) e volta por `Authorization: Bearer`. Cookie e Bearer juntos: 400 `credencial-ambigua`.
+  O Bearer não é enviado sozinho pelo navegador, então a conferência de origem continua só para o cookie.
 """
 
 from __future__ import annotations
@@ -39,6 +42,8 @@ from senpai_backend.privacidade.conta import Exportacoes
 from senpai_backend.privacidade.servico import Privacidade
 
 COOKIE = "senpai_sessao"
+CLIENTE = "x-senpai-cliente"
+CLIENTE_MOBILE = "senpai-mobile"
 _METODOS_SEGUROS = frozenset({"GET", "HEAD", "OPTIONS"})
 
 
@@ -80,18 +85,40 @@ def ip(request: Request) -> str:
     return request.client.host if request.client is not None else "desconhecido"
 
 
+def cliente_mobile(request: Request) -> bool:
+    """O app SenpAI Mobile (ADR 0011): só com `SENPAI_API_CLIENTE_MOBILE=1` e o cabeçalho do cliente."""
+    return bool(request.app.state.config.cliente_mobile) and request.headers.get(CLIENTE) == CLIENTE_MOBILE
+
+
+def token_sessao(request: Request) -> str | None:
+    """O token da sessão: cookie (navegador) ou `Authorization: Bearer` (app; ADR 0011).
+
+    Os dois juntos: 400 `credencial-ambigua`. Bearer fora do modo móvel ou mal formado: 401 `nao-autenticado`.
+    """
+    cookie = request.cookies.get(COOKIE)
+    autorizacao = request.headers.get("authorization")
+    if autorizacao is None:
+        return cookie
+    if cookie is not None:
+        raise ProblemaHTTP(400, "credencial-ambigua")
+    esquema, _, token = autorizacao.partition(" ")
+    if esquema.lower() != "bearer" or not token.strip() or not cliente_mobile(request):
+        raise ProblemaHTTP(401, "nao-autenticado")
+    return token.strip()
+
+
 def autenticado(request: Request, identidade: Servico, db: SessaoDb) -> Autenticacao:
-    auth = identidade.autenticar(request.cookies.get(COOKIE))
+    auth = identidade.autenticar(token_sessao(request))
     contexto.declarar_usuario(db, auth.usuario.id)
     return auth
 
 
 def pre_sessao(request: Request, identidade: Servico) -> Autenticacao:
-    return identidade.autenticar(request.cookies.get(COOKIE), ("pendente_mfa",))
+    return identidade.autenticar(token_sessao(request), ("pendente_mfa",))
 
 
 def qualquer_sessao(request: Request, identidade: Servico) -> Autenticacao:
-    return identidade.autenticar(request.cookies.get(COOKIE), ("ativa", "pendente_mfa"))
+    return identidade.autenticar(token_sessao(request), ("ativa", "pendente_mfa"))
 
 
 Autenticado = Annotated[Autenticacao, Depends(autenticado)]
@@ -193,6 +220,14 @@ def gravar_cookie(response: Response, sessao: SessaoEmitida, agora: datetime) ->
         httponly=True,
         samesite="strict",
     )
+
+
+def entregar_sessao(request: Request, response: Response, sessao: SessaoEmitida, agora: datetime) -> str | None:
+    """Navegador: grava o cookie e devolve None. App (ADR 0011): devolve o token para ir no corpo, sem cookie."""
+    if cliente_mobile(request):
+        return sessao.token
+    gravar_cookie(response, sessao, agora)
+    return None
 
 
 def apagar_cookie(response: Response) -> None:

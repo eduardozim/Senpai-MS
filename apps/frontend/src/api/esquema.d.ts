@@ -1396,6 +1396,11 @@ export interface components {
         CodigosRecuperacao: {
             /** Codigos */
             codigos: string[];
+            /**
+             * Token
+             * @description Só para o app SenpAI Mobile (ADR 0011): o token da sessão vai aqui em vez do cookie
+             */
+            token?: string | null;
         };
         /** CompartilhamentoSaida */
         CompartilhamentoSaida: {
@@ -1573,6 +1578,11 @@ export interface components {
              * @enum {string}
              */
             etapa: "configurar_mfa" | "verificar_mfa";
+            /**
+             * Token
+             * @description Só para o app SenpAI Mobile (ADR 0011): o token da sessão vai aqui em vez do cookie
+             */
+            token?: string | null;
         };
         /**
          * EventoSaida
@@ -2237,6 +2247,11 @@ export interface components {
              * @constant
              */
             status: "autenticado";
+            /**
+             * Token
+             * @description Só para o app SenpAI Mobile (ADR 0011): o token da sessão vai aqui em vez do cookie
+             */
+            token?: string | null;
         };
         /** SessaoDetalhe */
         SessaoDetalhe: {
@@ -2818,6 +2833,15 @@ export interface operations {
                     "application/json": components["schemas"]["ConfiguracaoMfa"];
                 };
             };
+            /** @description Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
             /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
             401: {
                 headers: {
@@ -2876,6 +2900,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CodigosRecuperacao"];
+                };
+            };
+            /** @description Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
                 };
             };
             /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`); Código de verificação incorreto (`codigo-mfa-invalido`) */
@@ -2954,6 +2987,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessaoAberta"];
+                };
+            };
+            /** @description Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
                 };
             };
             /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`); Código de verificação incorreto (`codigo-mfa-invalido`) */
@@ -3217,6 +3259,15 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
             /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
             401: {
                 headers: {
@@ -3262,6 +3313,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Sessao"][];
+                };
+            };
+            /** @description Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
                 };
             };
             /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
@@ -3310,6 +3370,15 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
             };
             /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
             401: {

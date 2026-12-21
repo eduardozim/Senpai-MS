@@ -9,6 +9,7 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Segurança
 
+- **Autenticação do cliente móvel (ADR 0011, trilha SenpAI Mobile A1):** com `SENPAI_API_CLIENTE_MOBILE=1` e `X-Senpai-Cliente: senpai-mobile`, o login e o MFA devolvem o token da sessão no corpo, sem cookie, e o app o envia por `Authorization: Bearer`. Mesma sessão, MFA e regras de expiração do navegador; desligado por padrão. Cookie e Bearer juntos: 400 `credencial-ambigua`. Sem migração.
 - **Revisão de segurança do backend (F06-08a, #124):** [docs/F06-seguranca.md](docs/F06-seguranca.md), com ferramentas, dependências, análise estática, revisão manual e os achados pendentes S1 a S7.
 - **Dependências com vulnerabilidades conhecidas:** `starlette` 0.52.1 → 1.10.0 (D1) e `setuptools` 78.1.0 → 84.1.0 (D2), nos lockfiles de referência e do CI. O `pillow`, o `filelock` e o `protobuf`, só no ambiente de referência, ficaram como risco aceito (D3).
 - **Job de segurança no CI (D4):** `pip-audit` no lockfile da imagem, `bandit` e `npm audit`, com as ferramentas no lockfile próprio `requirements/seguranca-py311-linux.txt`.

@@ -102,6 +102,7 @@
     "convite-invalido": "Convite inválido, usado ou expirado.",
     "convite-outro-email": "O convite é para outro e-mail.",
     "credenciais-invalidas": "E-mail ou senha incorretos.",
+    "credencial-ambigua": "Sessão enviada de duas formas. Entre de novo.",
     "data-nascimento-invalida": "Data de nascimento inválida.",
     "destinatario-invalido": "A pessoa não é professor nem gestor ativo deste dojo.",
     "email-invalido": "E-mail inválido.",
