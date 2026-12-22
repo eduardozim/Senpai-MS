@@ -51,7 +51,10 @@ export function Entrar() {
         body: { email: campo(dados, "email").trim(), senha: campo(dados, "senha") },
       }),
     ).then(async ({ etapa: proxima }) => {
-      if (proxima === "configurar_mfa") {
+      if (proxima === "concluido") {
+        // MFA-1 (ADR 0010): só em teste local, com SENPAI_MFA_OBRIGATORIO=0; a sessão já está completa.
+        concluir();
+      } else if (proxima === "configurar_mfa") {
         const { uri, segredo } = await exigir(cliente.POST("/api/v1/auth/mfa/configurar"));
         setEtapa({ tipo: "configurar", uri, segredo });
       } else {

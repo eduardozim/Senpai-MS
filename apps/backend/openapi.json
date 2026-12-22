@@ -9806,9 +9806,11 @@
             "type": "string",
             "enum": [
               "configurar_mfa",
-              "verificar_mfa"
+              "verificar_mfa",
+              "concluido"
             ],
-            "title": "Etapa"
+            "title": "Etapa",
+            "description": "`concluido` só com `SENPAI_MFA_OBRIGATORIO=0` (testes locais, MFA-1): a sessão já está ativa."
           },
           "token": {
             "anyOf": [

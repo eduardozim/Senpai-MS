@@ -9,6 +9,7 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Segurança
 
+- **MFA opcional em ambiente local (MFA-1, ADR 0010):** com `SENPAI_MFA_OBRIGATORIO=0`, a conta sem MFA ativado entra sem configurá-lo (etapa `concluido`, auditoria `identidade.login_sem_mfa`); a conta com MFA ativo continua verificando. A API recusa subir com 0 se `SENPAI_APP_URL` ou alguma origem não for local. Padrão 1, sem mudança fora dos testes locais. Sem migração.
 - **Autenticação do cliente móvel (ADR 0011, trilha SenpAI Mobile A1):** com `SENPAI_API_CLIENTE_MOBILE=1` e `X-Senpai-Cliente: senpai-mobile`, o login e o MFA devolvem o token da sessão no corpo, sem cookie, e o app o envia por `Authorization: Bearer`. Mesma sessão, MFA e regras de expiração do navegador; desligado por padrão. Cookie e Bearer juntos: 400 `credencial-ambigua`. Sem migração.
 - **Revisão de segurança do backend (F06-08a, #124):** [docs/F06-seguranca.md](docs/F06-seguranca.md), com ferramentas, dependências, análise estática, revisão manual e os achados pendentes S1 a S7.
 - **Dependências com vulnerabilidades conhecidas:** `starlette` 0.52.1 → 1.10.0 (D1) e `setuptools` 78.1.0 → 84.1.0 (D2), nos lockfiles de referência e do CI. O `pillow`, o `filelock` e o `protobuf`, só no ambiente de referência, ficaram como risco aceito (D3).

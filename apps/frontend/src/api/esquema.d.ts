@@ -1791,9 +1791,10 @@ export interface components {
         EtapaLogin: {
             /**
              * Etapa
+             * @description `concluido` só com `SENPAI_MFA_OBRIGATORIO=0` (testes locais, MFA-1): a sessão já está ativa.
              * @enum {string}
              */
-            etapa: "configurar_mfa" | "verificar_mfa";
+            etapa: "configurar_mfa" | "verificar_mfa" | "concluido";
             /**
              * Token
              * @description Só para o app SenpAI Mobile (ADR 0011): o token da sessão vai aqui em vez do cookie
