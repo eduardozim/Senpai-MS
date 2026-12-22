@@ -67,7 +67,7 @@ Fora da F07, no mesmo período: a correção do achado C1 da F06 (#131, PR #132)
 | `apps/site` | 42 | 100% | 96,66% |
 | `packages/ui` | 53 | 100% | 96,2% |
 | `packages/browser-engine` | 185 (1 pulado: o modelo real no Vitest) | 100% | 97,97% |
-| `apps/backend` | 495: no CI, todos aprovados; no local, 493 aprovados e 2 falhas (ver abaixo) | mínimo de 80% atingido no CI | mínimo de 80% atingido no CI |
+| `apps/backend` | 495: no CI e no local, todos aprovados | mínimo de 80% atingido no CI | mínimo de 80% atingido no CI |
 
 - **Verificações do frontend:** `tsc`, ESLint, Prettier e Vitest com mínimo de 80% em cada pacote (`npm run check`). Testes dos dicionários: as três línguas com as mesmas chaves, o PT-BR sem valor em branco e nenhum texto literal nos componentes. Todo código de erro do contrato tem texto.
 - **Contrato:** os tipos do cliente são gerados do `openapi.json`, e o CI falha se divergirem.
@@ -76,6 +76,7 @@ Fora da F07, no mesmo período: a correção do achado C1 da F06 (#131, PR #132)
 - **Backend no local (2026-12-22): 2 falhas que o CI não tem.** `test_autorizacao.py::test_autorizacao_em_massa` e `test_api_preparacao.py::test_backup_concorrente` falharam duas vezes seguidas no `.venv-baseline`, com o mesmo código que passou no CI.
   - **Observado:** entre 16:57 e 17:10 desse dia, o pacote `anthropic` 2.25.0 foi instalado no `.venv-baseline` com as dependências dele (`httpx2` 2.18.1, `httpcore2`, `jiter`, `docstring_parser` e `sniffio`), fora do lockfile e fora das etapas da F07. O traceback termina no `httpx2` (`'str' object has no attribute 'name'`, nos cookies do cliente de testes do Starlette). A suíte completa rodada antes desse horário, no MFA-1, teve 474 aprovados e nenhuma falha.
   - **Inferido:** com o `httpx2` instalado, o cliente de testes do Starlette passa a usá-lo, e a diferença no tratamento dos cookies quebra os dois testes. O CI instala só o lockfile e não tem o pacote.
+  - **Resolvido (2026-12-22):** a sessão mobile removeu os 6 pacotes do `.venv-baseline`. Na nova execução local, 495 aprovados e nenhuma falha (10 min 53 s). O Starlette avisa que o cliente de testes vai preferir o `httpx2`: a separação do SDK `anthropic` (plano B da A4b) resolve agora, mas os testes vão precisar migrar no futuro.
   - **Pendente:** decisão do responsável sobre o `.venv-baseline`; o ambiente não foi alterado nesta etapa.
 
 ### 3.3 E2E (Playwright, contra o Compose com API, trabalhador e banco reais)
@@ -112,7 +113,7 @@ A matriz fluxo × teste (AC-03) está em [F07-frontend.md](F07-frontend.md), se�
 | `apps/site` | 100% das linhas, 96,66% dos ramos | |
 | `packages/ui` | 100% das linhas, 96,2% dos ramos | |
 | `packages/browser-engine` | 100% das linhas, 97,97% dos ramos | O teste com o modelo real roda só localmente |
-| `apps/backend` | mínimo de 80% no CI; os 100% do `pyproject.toml` não foram medidos no local nesta etapa, por causa das 2 falhas (seção 3.2) | As rotas novas da F07 (keypoints por URL, correção de Aka e Shiro, filtros do histórico, situação da conta para o administrador e MFA-1) têm testes positivos e negativos |
+| `apps/backend` | mínimo de 80% no CI; os 100% do `pyproject.toml` não foram medidos no local nesta etapa | As rotas novas da F07 (keypoints por URL, correção de Aka e Shiro, filtros do histórico, situação da conta para o administrador e MFA-1) têm testes positivos e negativos |
 
 Regras críticas da fase cobertas por testes positivos e negativos:
 - pilar não medido sempre com o motivo, nunca com nota (ADR 0001); veredito VALIDO, INVALIDO ou INCONCLUSIVO; nenhum placar (V10);
@@ -212,7 +213,7 @@ Aceite da F07, com as pendências da seção 8 e as da lista abaixo transferidas
 - **PDF e Excel do resultado** (PR-06).
 - **CI:** tornar o job de E2E obrigatório depois de 5 execuções verdes seguidas.
 - **Observação:** a #144, o tamanho do JavaScript principal e o carregamento das fontes japonesas só com o japonês.
-- **Ambiente local:** o pacote `anthropic` e as dependências dele no `.venv-baseline`, fora do lockfile (seção 3.2).
+- **Ambiente local:** resolvido; fica o aviso do Starlette sobre o `httpx2` (seção 3.2).
 
 ## 11. Próxima fase proposta
 
