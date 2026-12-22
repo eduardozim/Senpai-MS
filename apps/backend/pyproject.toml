@@ -34,6 +34,9 @@ dependencies = [
 [project.optional-dependencies]
 # httpx: cliente do TestClient do FastAPI.
 test = ["pytest>=8", "pytest-cov>=5", "ruff>=0.17", "mypy>=2.4", "httpx>=0.28"]
+# IA da preparação física com o provedor `anthropic` (SenpAI Mobile A4b, Senpai_Mobile_Android#4; ADR 0013): o SDK
+# oficial, Apache-2.0. Sem o extra, o servidor recusa subir com SENPAI_LLM_PROVEDOR=anthropic.
+ia = ["anthropic>=2.25"]
 
 [tool.setuptools.packages.find]
 where = ["src"]

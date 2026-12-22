@@ -347,6 +347,7 @@ Revisão `1dbbb6926ea1` (#114; decisões S1, S3, S4 e S8 em [F06-backend-apis.md
 
 - **Tarefa:** a fila de análises, com RLS por dojo. CHECKs de situação, tentativas, progresso, reserva (só em execução), resultado (só concluída tem análise), erro (só falhou tem código) e encerramento (só as finais têm `concluida_em`). Índice parcial `ix_tarefa_fila` nas pendentes. A chave de idempotência é única por solicitante.
 - **Reserva:** a função `app.reservar_tarefa(agora, segundos)`, `SECURITY DEFINER`, devolve as reservas vencidas à fila (ou as encerra) e reserva a próxima pendente com `FOR UPDATE SKIP LOCKED`. O `senpai_app` só a executa; não lê a fila de outros dojos.
+- **Teto global da IA (A4b, Senpai_Mobile_Android#4; revisão `8c2e5a1f9d34`):** a função `app.contar_tarefas_ia(desde)`, `SECURITY DEFINER`, devolve só quantas tarefas `ia-ficha` e `ia-leitura` foram criadas desde o instante dado, de todas as pessoas. O `senpai_app` só a executa, para aplicar `SENPAI_LLM_LIMITE_GLOBAL_DIA`.
 - **Análise e keypoints:** `analise.pose_id` aponta os keypoints analisados; `pose_ref.analise_id` saiu, porque os mesmos keypoints podem ter várias análises (reprocessamento).
 - **Resultado:** na luta, cada golpe vira um `evento` com uma `avaliacao` imutável; o golpe indeterminado, um `evento` sem avaliação. O treino fica só no `documento`.
 

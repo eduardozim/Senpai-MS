@@ -13,8 +13,10 @@
   desenvolvimento: ele baixa o Swagger UI de um CDN. O `openapi.json` continua servido.
 - **Cliente móvel** (ADR 0011): `SENPAI_API_CLIENTE_MOBILE`, 0 ou 1, padrão 0. Com 1, o app SenpAI Mobile
   (`X-Senpai-Cliente: senpai-mobile`) recebe o token da sessão no corpo e o envia por `Authorization: Bearer`.
-- **IA da preparação física** (ADR 0013): `SENPAI_LLM_PROVEDOR`, vazio (padrão: IA desligada, `503 ia-indisponivel`)
-  ou `falso`; `SENPAI_PREPARACAO_FOTO_MAX_MB`, de 1 a 20, padrão 8: tamanho máximo da foto de ficha.
+- **IA da preparação física** (ADR 0013): `SENPAI_LLM_PROVEDOR`, vazio (padrão: IA desligada, `503 ia-indisponivel`),
+  `falso` ou `anthropic` (A4b), com `SENPAI_LLM_MODELO`, `SENPAI_LLM_ESFORCO`, `SENPAI_LLM_LIMITE_GLOBAL_DIA` e
+  `SENPAI_AMBIENTE` (`senpai_backend.preparacao.ia.provedor`); `SENPAI_PREPARACAO_FOTO_MAX_MB`, de 1 a 20, padrão 8:
+  tamanho máximo da foto de ficha.
 - **Conexões** (#131, decisão X4): `SENPAI_API_CONEXOES_DB`, de 2 a 80, padrão 20: o tamanho do pool do banco e o
   número de requisições que usam o banco ao mesmo tempo (`senpai_backend.api.admissao`).
 - **MFA-1** (ADR 0010): com `SENPAI_MFA_OBRIGATORIO=0`, todas as origens precisam ser locais (localhost, 127.0.0.1
@@ -64,6 +66,7 @@ class Configuracao:
     backup_max_mb: int = BACKUP_MB_PADRAO  # ADR 0012: tamanho máximo do backup da preparação física
     llm_provedor: str | None = None  # ADR 0013: provedor da IA; nulo = IA desligada
     foto_max_mb: int = FOTO_MB_PADRAO  # ADR 0013: tamanho máximo da foto de ficha
+    ia: provedor_ia.ConfigIa = field(default_factory=provedor_ia.ConfigIa)  # A4b: modelo, esforço e teto global
 
 
 def carregar(env: Mapping[str, str] | None = None) -> Configuracao:
@@ -89,7 +92,10 @@ def carregar(env: Mapping[str, str] | None = None) -> Configuracao:
         docs=docs == "1",
         cliente_mobile=mobile == "1",
         backup_max_mb=_megas(source.get(BACKUP_ENV, "").strip(), BACKUP_ENV, BACKUP_MB_PADRAO, BACKUP_MB_MAX),
-        llm_provedor=provedor_ia.nome(source.get(provedor_ia.PROVEDOR_ENV, "")),
+        llm_provedor=provedor_ia.nome(
+            source.get(provedor_ia.PROVEDOR_ENV, ""), source.get(provedor_ia.AMBIENTE_ENV, "")
+        ),
+        ia=provedor_ia.carregar(source),
         foto_max_mb=_megas(source.get(FOTO_ENV, "").strip(), FOTO_ENV, FOTO_MB_PADRAO, FOTO_MB_MAX),
     )
 

@@ -240,8 +240,15 @@ ServicoFotos = Annotated[Fotos, Depends(fotos)]
 
 
 def tarefas_ia(request: Request, auth: Autenticado, db: SessaoDb) -> TarefasIa:
-    provedor = request.app.state.config.llm_provedor
-    return TarefasIa(db, auth.usuario.id, _idade_minima(request), provedor, request.app.state.relogio)
+    config = request.app.state.config
+    return TarefasIa(
+        db,
+        auth.usuario.id,
+        _idade_minima(request),
+        config.llm_provedor,
+        request.app.state.relogio,
+        config.ia.limite_global_dia,
+    )
 
 
 ServicoTarefasIa = Annotated[TarefasIa, Depends(tarefas_ia)]

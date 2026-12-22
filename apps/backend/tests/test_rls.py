@@ -407,6 +407,9 @@ def test_preparacao_ia(base: Base) -> None:
         with base.como(usuario=usuario, dojo=dojo) as conn:
             assert tuple(conn.execute(text(contar)).one()) == (0, 0)
             assert conn.execute(text("UPDATE app.preparacao_foto SET situacao = 'expirada'")).rowcount == 0
+            # O teto global (A4b, #4) conta as tarefas de todos, mas a função só devolve o número.
+            assert conn.execute(text("SELECT app.contar_tarefas_ia('-infinity')")).scalar_one() == 1
+            assert conn.execute(text("SELECT app.contar_tarefas_ia('infinity')")).scalar_one() == 0
 
     # A exclusão do titular apaga as fotos e as tarefas de IA.
     with base.dono.begin() as conn:

@@ -6,6 +6,9 @@
   usada em outra tarefa), `idempotencia-conflito`. O pedido é resumido em SHA-256 sobre o JSON canônico.
 - **Antes de enfileirar:** IA ligada no servidor (`ia-indisponivel`), conta adulta e consentimento `preparacao-ia`
   vigente na versão atual do termo. A leitura exige uma foto própria `enviada` e ainda não usada.
+- **Teto global** (A4b, Senpai_Mobile_Android#4): no máximo `SENPAI_LLM_LIMITE_GLOBAL_DIA` tarefas de IA criadas no dia
+  (UTC), somando todas as pessoas (`app.contar_tarefas_ia`, que atravessa o RLS e devolve só o número). Acima dele,
+  `ia-indisponivel`, até a A5 trazer os limites por pessoa. Um pedido repetido (mesma chave) não conta de novo.
 - **Resultado:** só o próprio usuário vê a tarefa, o resultado (24 h) e o código da falha. Cancelar uma pendente
   encerra na hora; em execução, o trabalhador para antes de chamar o provedor ou antes de gravar.
 """
@@ -16,10 +19,10 @@ import hashlib
 import json
 import uuid
 from collections.abc import Callable
-from datetime import datetime
+from datetime import UTC, datetime, time
 from typing import Any
 
-from sqlalchemy import exists, func, select
+from sqlalchemy import exists, func, select, text
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
@@ -32,6 +35,7 @@ from senpai_backend.privacidade.pessoal import menor_de_idade
 
 MAX_ABERTAS = 3
 MAX_TENTATIVAS = 3
+_CONTAR_HOJE = text("SELECT app.contar_tarefas_ia(:desde)")
 
 
 def resumo(tipo: str, pedido: dict[str, Any]) -> str:
@@ -47,12 +51,14 @@ class TarefasIa:
         idade_minima: int,
         provedor: str | None,
         agora: Callable[[], datetime],
+        limite_global_dia: int,
     ) -> None:
         self._db = db
         self._eu = usuario_id
         self._idade_minima = idade_minima
         self._provedor = provedor
         self._agora = agora
+        self._limite = limite_global_dia
 
     def _auditar(self, acao: str, tarefa_id: uuid.UUID) -> None:
         auditoria.registrar(self._db, acao, ator_id=self._eu, alvo_tipo="tarefa", alvo_id=tarefa_id)
@@ -105,6 +111,9 @@ class TarefasIa:
         if (abertas or 0) >= MAX_ABERTAS:
             raise ErroAnalise("fila-cheia")
         agora = self._agora()
+        hoje = datetime.combine(agora.astimezone(UTC).date(), time.min, tzinfo=UTC)
+        if self._db.scalar(_CONTAR_HOJE, {"desde": hoje}) >= self._limite:
+            raise ErroPreparacao("ia-indisponivel")
         tarefa = Tarefa(
             id=uuid.uuid4(),
             dojo_id=None,

@@ -27,3 +27,6 @@ httpx>=0.28
 argon2-cffi>=25.1
 pyotp>=2.12
 cryptography>=51
+# IA da preparação física (SenpAI Mobile A4b, Senpai_Mobile_Android#4; ADR 0013): SDK oficial da Anthropic,
+# extra opcional [ia] do backend. Apache-2.0; dependências novas MIT, BSD-3-Clause ou MIT/Apache-2.0.
+anthropic>=2.25
