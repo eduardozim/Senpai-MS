@@ -19,6 +19,8 @@ Funcionalidade planejada nunca aparece como pronta.
 | 4 | [Instalação, execução e testes](04-instalacao-e-testes.md) | Ambiente, modelo de pose, testes e qualidade |
 | 5 | [Versionamento e mudanças](05-versionamento.md) | Versão do sistema, versões dos componentes, branches, commits, tags, releases e aprovação |
 | 6 | [Governança e decisões](06-governanca.md) | Regras do kit, ADRs, issues, dados e privacidade, licença |
+| 7 | [Uso do sistema](07-uso-do-sistema.md) | Manual de uso inicial, por papel: acesso, conta, dojo, ensino, análise, resultado, histórico e desempenho |
+| 8 | [Guia administrativo](08-guia-administrativo.md) | Administrador da plataforma e ambiente local: subir, conferir, banco, e-mails, backup e problemas conhecidos |
 
 ## Documentos relacionados
 
