@@ -104,7 +104,7 @@ Um link que só aparece numa subpágina reduz quem encontra o ambiente, mas não
 | F07-05 | Fluxo de análise com pose no navegador, em duas partes (DD1) | Incorporada (#147, PRs #148 e #149) |
 | F07-06 | Player, resultado, revisão, grid, keypoints por URL e correção de Aka e Shiro; decisão do placar (V10), em três partes (EE1) | incorporada (#150, PRs #151, #152 e #153) |
 | F07-07 | Histórico, painel, exportação e administração, em quatro partes (FF1) | incorporada (#154, PRs #155, #156, #157 e #161) |
-| F07-08 | E2E completos, `senpai_site` e `senpai_web` no Compose, manual de uso inicial, guia administrativo e relatório de aceite, em três partes (HH1) | F07-08a incorporada (PR #163); F07-08b em revisão (#162) |
+| F07-08 | E2E completos, `senpai_site` e `senpai_web` no Compose, manual de uso inicial, guia administrativo e relatório de aceite, em três partes (HH1) | F07-08a e F07-08b incorporadas (PRs #163 e #167); F07-08c em revisão (#162) |
 
 ## F07-02: design system e site institucional (#136)
 
@@ -588,6 +588,10 @@ Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o paco
 - **MFA (MFA-1):** o E2E segue o MFA obrigatório. Com `SENPAI_MFA_OBRIGATORIO=0` na API, o preparo para com o motivo.
 
 **F07-08b: E2E no CI (HH7).** Job `E2E (Compose e Playwright)` no `ci.yml`: sobe banco, API, trabalhador, site e sistema no runner, com senhas e chave geradas no job e mascaradas no log; aplica as migrações e liga o `senpai_app` pela linha de comando; roda a suíte com o administrador demo concedido pela linha de comando. O motor é pulado sem o modelo. O relatório e os rastros vão como artefato por 7 dias; em falha, o job mostra os últimos logs da API, do trabalhador e do sistema. O job não é obrigatório no merge até 5 execuções verdes seguidas; depois, tornar o job obrigatório tem proposta própria.
+
+**F07-08b incorporada** (PR #167, merge `fed0080`). Na terceira execução do PR, o job de E2E do CI passou com 25 testes aprovados e os 7 do motor pulados.
+
+**F07-08c (HH8 a HH10):** [manual de uso](manual/07-uso-do-sistema.md) por papel, sem capturas de tela; [guia administrativo](manual/08-guia-administrativo.md), remetendo ao SETUP; e o [relatório de aceite da F07](F07-relatorio-aceite.md), no formato da F06, com as pendências explícitas. A #133 fecha só depois do aceite.
 
 ## Teste da homepage no E2E (#144, em observação)
 
