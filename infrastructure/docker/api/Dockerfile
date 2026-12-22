@@ -27,7 +27,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 # ca_local: segredo opcional do BuildKit com a CA de um antivírus que inspeciona o HTTPS da máquina (#106).
 # Quando presente, é somada às CAs do pip só neste RUN; a verificação continua ligada e a CA não fica na imagem.
 # Sem ele (CI e demais máquinas), o pip usa só as CAs dele. Ver docs/SETUP.md, seção 7.
-COPY requirements/ci-py311-linux.txt /tmp/requirements.txt
+# O lockfile da imagem é o do CI mais o extra [ia] do backend (SDK da Anthropic, A4b; fora do ambiente de testes).
+COPY requirements/imagem-py311-linux.txt /tmp/requirements.txt
 RUN --mount=type=secret,id=ca_local,required=false \
     set -eu; \
     if [ -s /run/secrets/ca_local ]; then \

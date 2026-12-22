@@ -31,7 +31,7 @@ from senpai_backend.midia import limpeza
 from senpai_backend.preparacao.ia.esquemas import ItemCatalogo, PedidoFicha
 from senpai_backend.preparacao.ia.falso import ProvedorFalso
 from senpai_backend.preparacao.ia.provedor import ConfigIa, ProvedorIndisponivel, ProvedorLlm
-from senpai_backend.preparacao.ia.provedor_anthropic import ProvedorAnthropic
+from senpai_backend.preparacao.ia.provedor_anthropic import ErrosSdk, ProvedorAnthropic
 from senpai_backend.privacidade import termos
 
 pytestmark = pytest.mark.postgres
@@ -549,6 +549,10 @@ def test_leitura_pelo_app(cen: Midia) -> None:
 # --- Provedor anthropic e teto global (A4b, Senpai_Mobile_Android#4) ----------------------------------------------
 
 
+# O SDK (extra [ia]) fica fora do ambiente de testes; as classes de erro não entram em jogo aqui.
+_ERROS_SDK = ErrosSdk(conexao=ConnectionError, status=LookupError)
+
+
 class _ClienteClaude:
     """Substituto do cliente da Anthropic: anota a reserva da tarefa durante a chamada e responde o que o teste mandar."""
 
@@ -593,7 +597,7 @@ def test_provedor_anthropic_pela_fila(cen: Midia) -> None:
     }
     cliente = _ClienteClaude(m, json.dumps(ficha))
     pronta = _fichas(k, chave="a1").json()["id"]
-    assert _trabalhador(m, ProvedorAnthropic(cliente, ConfigIa())).executar_uma()
+    assert _trabalhador(m, ProvedorAnthropic(cliente, _ERROS_SDK, ConfigIa())).executar_uma()
     tarefa = _tarefa(k, pronta)
     assert (tarefa["situacao"], [i["exercicio_id"] for i in tarefa["resultado"]["itens"]]) == ("concluida", ["cat-salto"])
     # A chamada acontece com a reserva de IA (6 min), maior que o tempo limite da chamada (240 s).
@@ -601,7 +605,7 @@ def test_provedor_anthropic_pela_fila(cen: Midia) -> None:
 
     # Recusa do modelo, mesmo depois do fallback: falha definitiva.
     recusada = _fichas(k, chave="a2").json()["id"]
-    assert _trabalhador(m, ProvedorAnthropic(_ClienteClaude(m, "", "refusal"), ConfigIa())).executar_uma()
+    assert _trabalhador(m, ProvedorAnthropic(_ClienteClaude(m, "", "refusal"), _ERROS_SDK, ConfigIa())).executar_uma()
     assert (_tarefa(k, recusada)["situacao"], _tarefa(k, recusada)["erro"]) == ("falhou", "ia-resposta-invalida")
 
 

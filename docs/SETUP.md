@@ -16,7 +16,14 @@ py -3.11 -m venv .venv-baseline
 .venv-baseline\Scripts\python.exe -m pip install -e packages\kendo-rules -e packages\schemas -e services\ai-engine -e services\video-engine -e apps\backend
 ```
 
-- O arquivo `requirements/baseline-py311-win-cu126.txt` fixa versão e hash SHA-256 de todos os pacotes. São 129 pacotes, idênticos ao ambiente que passou nos testes. Na F05-02 (#88) entraram SQLAlchemy, Alembic, Mako, psycopg e psycopg-binary; na F06-02 (#106), FastAPI, Pydantic, pydantic-core, annotated-types, typing-inspection, annotated-doc e opentelemetry-api; na F06-03 (#108), argon2-cffi, argon2-cffi-bindings e pyotp. Nenhum pacote existente mudou de versão até a F06-08a (#124). Nela entraram as ferramentas de segurança: pip-audit, bandit e mais 20 dependências delas, além do pip 26.3, que o pip-api exige. Também subiram o starlette (0.52.1 → 1.10.0, D1) e o setuptools (78.1.0 → 84.1.0, D2), por vulnerabilidades conhecidas ([F06-seguranca.md](F06-seguranca.md)). Na A4b (Senpai_Mobile_Android#4) entraram o SDK `anthropic` 2.25.0 (Apache-2.0) e as dependências dele `httpx2`, `httpcore2` (BSD-3-Clause), `jiter`, `docstring-parser` (MIT) e `sniffio` (MIT ou Apache-2.0), também no lockfile do CI; nenhum pacote existente mudou de versão. Com o `httpx2` instalado, o `TestClient` do Starlette passa a usá-lo no lugar do `httpx`.
+- O arquivo `requirements/baseline-py311-win-cu126.txt` fixa versão e hash SHA-256 de todos os pacotes. São 129 pacotes, idênticos ao ambiente que passou nos testes. Na F05-02 (#88) entraram SQLAlchemy, Alembic, Mako, psycopg e psycopg-binary; na F06-02 (#106), FastAPI, Pydantic, pydantic-core, annotated-types, typing-inspection, annotated-doc e opentelemetry-api; na F06-03 (#108), argon2-cffi, argon2-cffi-bindings e pyotp. Nenhum pacote existente mudou de versão até a F06-08a (#124). Nela entraram as ferramentas de segurança: pip-audit, bandit e mais 20 dependências delas, além do pip 26.3, que o pip-api exige. Também subiram o starlette (0.52.1 → 1.10.0, D1) e o setuptools (78.1.0 → 84.1.0, D2), por vulnerabilidades conhecidas ([F06-seguranca.md](F06-seguranca.md)). O SDK da Anthropic (A4b, Senpai_Mobile_Android#4) **não** entra neste ambiente nem no lockfile do CI: ele traz o `httpx2`, que o `TestClient` do Starlette passaria a usar no lugar do `httpx`. Ele fica no extra `[ia]` do backend e no lockfile da imagem da API (`requirements/imagem-py311-linux.txt`). Para rodar o provedor real fora do contêiner (por exemplo, na medição de custo), use um ambiente separado, `.venv-ia`, ignorado pelo Git:
+  ```
+  py -3.11 -m venv .venv-ia
+  .venv-ia\Scripts\python.exe -m pip install --upgrade pip
+  .venv-ia\Scripts\python.exe -m pip install --require-hashes --no-deps -r requirements\imagem-py311-linux.txt
+  .venv-ia\Scripts\python.exe -m pip install --no-deps -e packages\kendo-rules -e packages\schemas -e services\ai-engine -e services\video-engine -e apps\backend
+  ```
+  O lockfile é o de Linux; no Windows, troque-o por um gerado com `--python-platform x86_64-pc-windows-msvc` a partir do mesmo `imagem.in`, fora do repositório.
 - Para regenerar o lockfile depois de uma mudança aprovada de dependência:
   ```
   uv pip freeze --python .venv-baseline\Scripts\python.exe | findstr /v /b "-e pip== senpai-" > freeze.txt
@@ -204,7 +211,7 @@ O workflow é `.github/workflows/ci.yml`. Roda em cada PR e em cada push no `mai
 - **Ferramentas do modelo (F04-06):** job `ferramentas-modelo`, com o mesmo lockfile: pytest de `tools/model/tests`. Os testes que precisam do PyTorch ou do Ultralytics se pulam; sem limite de cobertura, porque `export_onnx.py` e `compare_onnx.py` precisam do modelo.
 - **Checks obrigatórios no `main`** (desde 2026-12-14, #81): os três jobs acima, pelo nome e pelo app do GitHub Actions (`app_id` 15368). Ao renomear um job no `ci.yml`, ajuste a regra no mesmo PR, ou os PRs ficam esperando um check que não existe mais. Rollback: `PATCH .../protection/required_status_checks` só com os checks desejados; nunca `DELETE` na proteção, que apagaria também o PR obrigatório.
 - **Segurança (F06-08a, #124):** job `seguranca`, com o lockfile próprio `requirements/seguranca-py311-linux.txt`, que fica fora da imagem da API. Roda:
-  - `pip-audit` sobre `requirements/ci-py311-linux.txt`, o que vai para a imagem;
+  - `pip-audit` sobre `requirements/imagem-py311-linux.txt`, o que vai para a imagem da API (o do CI mais o SDK da IA, A4b);
   - `bandit -ll` sobre os cinco pacotes, sem as migrações;
   - `npm audit` no motor do navegador, nos workspaces da raiz (F07-02) e no gerador dos tipos da API (F07-03).
 
@@ -222,7 +229,7 @@ O workflow é `.github/workflows/ci.yml`. Roda em cada PR e em cada push no `mai
       --python-version 3.11 --python-platform x86_64-manylinux_2_28 --native-tls ^
       --index-url https://pypi.org/simple --generate-hashes --no-header -o requirements\ci-py311-linux.txt
   ```
-  O de segurança sai do mesmo jeito, trocando `ci.in` por `seguranca.in` e a saída por `requirements\seguranca-py311-linux.txt`.
+  O de segurança sai do mesmo jeito, trocando `ci.in` por `seguranca.in` e a saída por `requirements\seguranca-py311-linux.txt`; o da imagem da API, trocando por `imagem.in` (que inclui o `ci.in`) e `requirements\imagem-py311-linux.txt`. Gere o do CI e o da imagem juntos, para as versões em comum serem as mesmas.
 
 ## 10. Variáveis de ambiente
 
@@ -236,7 +243,7 @@ O modelo é o `.env.example`, na raiz, e as regras estão no ADR 0007.
   - `SENPAI_API_PORT` (F06-02, #106): porta da API no `127.0.0.1`, lida pelo Compose; padrão 8000;
   - identidade (F06-03, #108): `SENPAI_CHAVE_SEGREDOS`, `SENPAI_EMAIL_DIR`, `SENPAI_API_ORIGENS`, `SENPAI_APP_URL`, `SENPAI_IDADE_MINIMA`, `SENPAI_SESSAO_INATIVIDADE_MIN` e `SENPAI_SESSAO_MAXIMA_H` (seção 14); desde a F06-08a (#124), `SENPAI_SENHAS_VAZADAS`, `SENPAI_CONVITES_PENDENTES_MAX`, `SENPAI_CONVITES_POR_HORA` e `SENPAI_API_DOCS`; desde a #131, `SENPAI_API_CONEXOES_DB`;
   - vídeos e keypoints (F06-05, #112): `SENPAI_OBJETOS_DIR`, `SENPAI_POSE_PESOS_SHA256`, `SENPAI_VIDEO_MAX_BYTES` e `SENPAI_POSE_MAX_BYTES` (seção 14);
-  - app SenpAI Mobile: `SENPAI_API_CLIENTE_MOBILE` (ADR 0011), `SENPAI_PREPARACAO_BACKUP_MAX_MB` (ADR 0012), `SENPAI_LLM_PROVEDOR` e `SENPAI_PREPARACAO_FOTO_MAX_MB` (ADR 0013); desde a A4b, `SENPAI_LLM_MODELO`, `SENPAI_LLM_ESFORCO`, `SENPAI_LLM_LIMITE_GLOBAL_DIA` e `SENPAI_AMBIENTE`. `SENPAI_LLM_PROVEDOR` vazio deixa a IA desligada (503 `ia-indisponivel`); `falso` liga o provedor de teste, sem rede e sem custo; `anthropic` chama a API do Claude, **com custo**, e precisa do extra `[ia]` (`pip install -e apps\backend[ia]`; o SDK já está nos lockfiles) e de credencial: no PC de desenvolvimento, `ant auth login` (conta do Claude Console, separada do claude.ai; a cobrança vai para essa organização), ou `ANTHROPIC_API_KEY` no `.env`. `SENPAI_AMBIENTE=producao` recusa o `falso`. A API e o trabalhador leem as variáveis na partida;
+  - app SenpAI Mobile: `SENPAI_API_CLIENTE_MOBILE` (ADR 0011), `SENPAI_PREPARACAO_BACKUP_MAX_MB` (ADR 0012), `SENPAI_LLM_PROVEDOR` e `SENPAI_PREPARACAO_FOTO_MAX_MB` (ADR 0013); desde a A4b, `SENPAI_LLM_MODELO`, `SENPAI_LLM_ESFORCO`, `SENPAI_LLM_LIMITE_GLOBAL_DIA` e `SENPAI_AMBIENTE`. `SENPAI_LLM_PROVEDOR` vazio deixa a IA desligada (503 `ia-indisponivel`); `falso` liga o provedor de teste, sem rede e sem custo; `anthropic` chama a API do Claude, **com custo**, e precisa do extra `[ia]` (na imagem da API ele já vem; fora do contêiner, use o `.venv-ia` da seção 1) e de credencial: no PC de desenvolvimento, `ant auth login` (conta do Claude Console, separada do claude.ai; a cobrança vai para essa organização), ou `ANTHROPIC_API_KEY` no `.env`. `SENPAI_AMBIENTE=producao` recusa o `falso`. A API e o trabalhador leem as variáveis na partida;
   - `SENPAI_BUILD_CA_FILE` (#106): opcional, só no build das imagens; caminho no Ubuntu de um PEM com a CA do antivírus (seção 7);
   - `SENPAI_REQUIRE_POSTGRES=1`: só no CI, faz os testes `postgres` falharem em vez de se pular.
 - **Variáveis removidas:** as do modelo (`SENPAI_MODEL_MANIFEST`, `YOLO_CONFIG_DIR` e `YOLO_OFFLINE`) saíram da imagem com a inferência (#83).
@@ -372,6 +379,7 @@ FastAPI no uvicorn (F06-02, #106; decisões O1 a O4 em [F06-backend-apis.md](F06
    - O contêiner se chama `senpai_api` e escuta em `127.0.0.1:${SENPAI_API_PORT:-8000}`. Se a porta estiver ocupada, mude `SENPAI_API_PORT` no `.env`.
    - A URL do banco é montada no `compose.yaml` com o usuário `senpai_app` e a `SENPAI_APP_DB_PASSWORD` (F06-04). O contêiner não recebe a senha do dono. Antes do primeiro uso, ligue o login do `senpai_app` ("Dojos e RLS", abaixo).
    - Nesta máquina o build precisa da CA do antivírus (seção 7, "Antivírus no build").
+   - A imagem instala `requirements/imagem-py311-linux.txt`: o lockfile do CI mais o extra `[ia]` do backend (SDK da Anthropic, A4b; seção 9).
 2. **Sem contêiner** (no Windows, com a `SENPAI_DATABASE_URL` do banco desejado; seção 13, item 3):
    ```
    .venv-baseline\Scripts\python.exe -m uvicorn senpai_backend.api.app:create_app --factory --host 127.0.0.1 --port 8000 --no-access-log

@@ -3,6 +3,8 @@
 **
 
 !requirements/ci-py311-linux.txt
+# Imagem da API: o lockfile do CI mais o extra [ia] do backend (SDK da Anthropic, A4b).
+!requirements/imagem-py311-linux.txt
 !packages/kendo-rules/
 !packages/schemas/
 !services/video-engine/
