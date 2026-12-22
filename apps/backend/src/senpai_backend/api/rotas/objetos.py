@@ -1,6 +1,6 @@
 """URLs temporárias do armazenamento em `/api/v1/objetos/{token}` (F06-05, #112; decisões R3 e R5).
 
-- `PUT`: recebe o arquivo do vídeo (passo 2 do envio). Grava um temporário cifrado e confere tamanho, tipo e
+- `PUT`: recebe o arquivo do vídeo ou, desde a A3 (Senpai_Mobile_Android#3), a foto da ficha (passo 2 do envio). Grava um temporário cifrado e confere tamanho, tipo e
   SHA-256 enquanto lê; não toca no banco. Uma origem fora de `SENPAI_API_ORIGENS` é recusada, como nas outras rotas.
 - `GET`: entrega o vídeo decifrado, com `Range` (a tag `<video>` pede trechos). A exportação dos dados (ZIP, F06-07c2)
   vem como anexo (`Content-Disposition: attachment`). Os keypoints (F07-06a, #150) vêm inteiros, sem `Range`, no
@@ -79,8 +79,11 @@ def _permissao(urls: Urls, token: str, operacao: Operacao, request: Request) -> 
 _CORPO_VIDEO: dict[str, Any] = {
     "requestBody": {
         "required": True,
-        "description": "O arquivo do vídeo, exatamente como declarado (tamanho, tipo e SHA-256).",
-        "content": {t: {"schema": {"type": "string", "format": "binary"}} for t in ("video/mp4", "video/webm")},
+        "description": "O arquivo do vídeo ou da foto, exatamente como declarado (tamanho, tipo e SHA-256).",
+        "content": {
+            t: {"schema": {"type": "string", "format": "binary"}}
+            for t in ("video/mp4", "video/webm", "image/jpeg", "image/png", "image/webp")
+        },
     }
 }
 _ERROS = {
@@ -92,7 +95,7 @@ _ERROS = {
 @router.put(
     "/{token}",
     status_code=204,
-    summary="Recebe o arquivo do vídeo pela URL de envio",
+    summary="Recebe o arquivo do vídeo ou da foto da ficha pela URL de envio",
     openapi_extra=_CORPO_VIDEO,
     responses={
         **_ERROS,

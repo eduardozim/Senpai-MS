@@ -236,6 +236,7 @@ O modelo é o `.env.example`, na raiz, e as regras estão no ADR 0007.
   - `SENPAI_API_PORT` (F06-02, #106): porta da API no `127.0.0.1`, lida pelo Compose; padrão 8000;
   - identidade (F06-03, #108): `SENPAI_CHAVE_SEGREDOS`, `SENPAI_EMAIL_DIR`, `SENPAI_API_ORIGENS`, `SENPAI_APP_URL`, `SENPAI_IDADE_MINIMA`, `SENPAI_SESSAO_INATIVIDADE_MIN` e `SENPAI_SESSAO_MAXIMA_H` (seção 14); desde a F06-08a (#124), `SENPAI_SENHAS_VAZADAS`, `SENPAI_CONVITES_PENDENTES_MAX`, `SENPAI_CONVITES_POR_HORA` e `SENPAI_API_DOCS`; desde a #131, `SENPAI_API_CONEXOES_DB`;
   - vídeos e keypoints (F06-05, #112): `SENPAI_OBJETOS_DIR`, `SENPAI_POSE_PESOS_SHA256`, `SENPAI_VIDEO_MAX_BYTES` e `SENPAI_POSE_MAX_BYTES` (seção 14);
+  - app SenpAI Mobile: `SENPAI_API_CLIENTE_MOBILE` (ADR 0011), `SENPAI_PREPARACAO_BACKUP_MAX_MB` (ADR 0012), `SENPAI_LLM_PROVEDOR` e `SENPAI_PREPARACAO_FOTO_MAX_MB` (ADR 0013). `SENPAI_LLM_PROVEDOR` vazio deixa a IA desligada (503 `ia-indisponivel`); `falso` liga o provedor de teste, sem rede e sem custo. A API e o trabalhador leem a variável na partida;
   - `SENPAI_BUILD_CA_FILE` (#106): opcional, só no build das imagens; caminho no Ubuntu de um PEM com a CA do antivírus (seção 7);
   - `SENPAI_REQUIRE_POSTGRES=1`: só no CI, faz os testes `postgres` falharem em vez de se pular.
 - **Variáveis removidas:** as do modelo (`SENPAI_MODEL_MANIFEST`, `YOLO_CONFIG_DIR` e `YOLO_OFFLINE`) saíram da imagem com a inferência (#83).
@@ -476,7 +477,7 @@ Decisões R1 a R9 em [F06-backend-apis.md](F06-backend-apis.md). Rotas em `/api/
    ```
    .venv-baseline\Scripts\python.exe -m senpai_backend objetos limpar
    ```
-   Expira os vídeos pendentes há mais de 24 h e apaga os temporários com mais de 1 h que não sejam de um vídeo pendente (`--horas-pendentes` e `--horas-temporarios` mudam os prazos).
+   Expira os vídeos pendentes há mais de 24 h e apaga os temporários com mais de 1 h que não sejam de um vídeo pendente (`--horas-pendentes` e `--horas-temporarios` mudam os prazos). Desde a ADR 0013, apaga também as fotos de ficha do app pendentes ou não lidas há mais de 24 h, e o pedido e o resultado das tarefas de IA encerradas há mais de 24 h: agende o comando pelo menos uma vez por dia.
 5. **Cuidados:**
    - **Cifra:** todo arquivo da pasta é cifrado com a `SENPAI_CHAVE_SEGREDOS`. Sem a chave, os vídeos e keypoints ficam ilegíveis; trocá-la tem o mesmo efeito. Guarde a chave com o backup, separada do backup da pasta.
    - **URLs:** valem sem cookie até vencer. Não as registre em logs nem as compartilhe.

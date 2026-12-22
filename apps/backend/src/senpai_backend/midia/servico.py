@@ -60,7 +60,8 @@ CAMINHO_OBJETOS = "/api/v1/objetos"
 # Os keypoints ficam guardados em NDJSON com gzip (`poses.receber`); a URL de leitura os entrega assim.
 TIPO_POSE = "application/x-ndjson"
 
-# Bytes iniciais de cada tipo aceito (R4): MP4 tem `ftyp` nos bytes 4 a 8; WebM começa com o cabeçalho EBML.
+# Bytes iniciais de cada tipo aceito (R4): MP4 tem `ftyp` nos bytes 4 a 8; WebM começa com o cabeçalho EBML. As fotos
+# de ficha da preparação física (ADR 0013): JPEG começa com SOI, PNG com a assinatura de 8 bytes e WebP é RIFF/WEBP.
 ASSINATURA_MINIMA = 12
 
 
@@ -69,6 +70,12 @@ def assinatura_confere(tipo_midia: str, inicio: bytes) -> bool:
         return inicio[4:8] == b"ftyp"
     if tipo_midia == "video/webm":
         return inicio[:4] == b"\x1a\x45\xdf\xa3"
+    if tipo_midia == "image/jpeg":
+        return inicio[:3] == b"\xff\xd8\xff"
+    if tipo_midia == "image/png":
+        return inicio[:8] == b"\x89PNG\r\n\x1a\n"
+    if tipo_midia == "image/webp":
+        return inicio[:4] == b"RIFF" and inicio[8:12] == b"WEBP"
     return False
 
 

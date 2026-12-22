@@ -545,7 +545,7 @@ export interface paths {
         };
         /** Entrega o vídeo pela URL de leitura; aceita Range */
         get: operations["ler_api_v1_objetos__token__get"];
-        /** Recebe o arquivo do vídeo pela URL de envio */
+        /** Recebe o arquivo do vídeo ou da foto da ficha pela URL de envio */
         put: operations["enviar_api_v1_objetos__token__put"];
         post?: never;
         delete?: never;
@@ -1223,6 +1223,108 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/preparacao/fotos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Declara a foto da ficha (SHA-256, tamanho, tipo) e devolve a URL de envio (PUT, 15 minutos) */
+        post: operations["declarar_foto_api_v1_me_preparacao_fotos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/preparacao/fotos/{foto_id}/concluir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confere o arquivo enviado (tamanho e SHA-256) e deixa a foto pronta para uma leitura */
+        post: operations["concluir_foto_api_v1_me_preparacao_fotos__foto_id__concluir_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/preparacao/ia/fichas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pede uma ficha de treino à IA (exige Idempotency-Key); o resultado sai em GET /me/tarefas/{id} */
+        post: operations["gerar_ficha_api_v1_me_preparacao_ia_fichas_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/preparacao/ia/leituras": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pede a leitura da foto de uma ficha à IA (exige Idempotency-Key); a foto é apagada depois */
+        post: operations["ler_ficha_api_v1_me_preparacao_ia_leituras_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/tarefas/{tarefa_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Situação e resultado da própria tarefa de IA */
+        get: operations["ver_tarefa_api_v1_me_tarefas__tarefa_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/tarefas/{tarefa_id}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancela a própria tarefa de IA: pendente, na hora; em execução, antes de chamar a IA ou de gravar */
+        post: operations["cancelar_tarefa_api_v1_me_tarefas__tarefa_id__cancelar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/dojos": {
         parameters: {
             query?: never;
@@ -1786,6 +1888,24 @@ export interface components {
              */
             disponivel: boolean;
         };
+        /** FotoDeclarada */
+        FotoDeclarada: {
+            foto: components["schemas"]["FotoSaida"];
+            envio: components["schemas"]["UrlSaida"];
+        };
+        /** FotoSaida */
+        FotoSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Situacao
+             * @enum {string}
+             */
+            situacao: "pendente" | "enviada" | "apagada" | "expirada";
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1831,6 +1951,27 @@ export interface components {
              * @description Notas de 0 a 100 de cada kenshi (só treino; F07-07a, FF3)
              */
             treino: components["schemas"]["NotaTreino"][] | null;
+        };
+        /** ItemCatalogo */
+        ItemCatalogo: {
+            /** Id */
+            id: string;
+            /** Nome */
+            nome: string;
+            /**
+             * Sinonimos
+             * @default []
+             */
+            sinonimos: string[];
+            /** Categoria */
+            categoria: string;
+            /** Medida */
+            medida: string;
+            /**
+             * Unilateral
+             * @default false
+             */
+            unilateral: boolean;
         };
         /** Login */
         Login: {
@@ -1996,6 +2137,18 @@ export interface components {
              * @constant
              */
             tipo: "inverter_aka_shiro";
+        };
+        /** NovaFoto */
+        NovaFoto: {
+            /** Sha256 */
+            sha256: string;
+            /** Tamanho Bytes */
+            tamanho_bytes: number;
+            /**
+             * Tipo Midia
+             * @enum {string}
+             */
+            tipo_midia: "image/jpeg" | "image/png" | "image/webp";
         };
         /** NovaMeta */
         NovaMeta: {
@@ -2179,6 +2332,36 @@ export interface components {
              */
             incluir_midia: boolean;
         };
+        /** PedidoFicha */
+        PedidoFicha: {
+            /**
+             * Versao
+             * @constant
+             */
+            versao: 1;
+            /** Pedido */
+            pedido: string;
+            /** Foco */
+            foco?: string | null;
+            perfil: components["schemas"]["PerfilIa"];
+            /** Catalogo */
+            catalogo: components["schemas"]["ItemCatalogo"][];
+        };
+        /** PedidoLeitura */
+        PedidoLeitura: {
+            /**
+             * Versao
+             * @constant
+             */
+            versao: 1;
+            /**
+             * Foto Id
+             * Format: uuid
+             */
+            foto_id: string;
+            /** Catalogo */
+            catalogo: components["schemas"]["ItemCatalogo"][];
+        };
         /** Perfil */
         Perfil: {
             /**
@@ -2208,6 +2391,48 @@ export interface components {
             administrador: boolean;
             /** Vinculos */
             vinculos: components["schemas"]["VinculoSaida"][];
+        };
+        /**
+         * PerfilIa
+         * @description Perfil de treino sem identificação (D-029 do app).
+         */
+        PerfilIa: {
+            /** Graduacao */
+            graduacao?: string | null;
+            /**
+             * Dias Keiko
+             * @default []
+             */
+            dias_keiko: number[];
+            /**
+             * Dias Keiko Forte
+             * @default []
+             */
+            dias_keiko_forte: number[];
+            /**
+             * Dias Treino
+             * @default []
+             */
+            dias_treino: number[];
+            /**
+             * Duracao Sessao Min
+             * @default 45
+             */
+            duracao_sessao_min: number;
+            /**
+             * Equipamentos
+             * @default []
+             */
+            equipamentos: string[];
+            /**
+             * Regioes Sensiveis
+             * @default []
+             */
+            regioes_sensiveis: string[];
+            /** Restricoes */
+            restricoes?: string | null;
+            /** Dias Ate Shiai */
+            dias_ate_shiai?: number | null;
         };
         /**
          * PerfilSaida
@@ -2432,6 +2657,43 @@ export interface components {
              */
             criado_em: string;
         };
+        /** TarefaIaSaida */
+        TarefaIaSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tipo
+             * @enum {string}
+             */
+            tipo: "ia-ficha" | "ia-leitura";
+            /**
+             * Situacao
+             * @enum {string}
+             */
+            situacao: "pendente" | "executando" | "concluida" | "falhou" | "cancelada";
+            /**
+             * Erro
+             * @description Código da falha, quando `falhou`: `consentimento-ausente`, `termo-desatualizado`, `ia-resposta-invalida`, `foto-indisponivel` ou `tentativas-esgotadas`
+             */
+            erro: string | null;
+            /**
+             * Resultado
+             * @description A resposta validada da IA, quando `concluida`; apagada 24 h depois
+             */
+            resultado: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Criada Em
+             * Format: date-time
+             */
+            criada_em: string;
+            /** Concluida Em */
+            concluida_em: string | null;
+        };
         /** TarefaSaida */
         TarefaSaida: {
             /**
@@ -2472,7 +2734,7 @@ export interface components {
             tentativas: number;
             /**
              * Erro
-             * @description Código da falha, quando `falhou`: `keypoints-indisponiveis` (o arquivo dos keypoints sumiu ou não confere), `keypoints-ilegiveis` (os keypoints não são pose.v1), `sem-quadros` (não há quadros para analisar), `fps-indisponivel` (um só quadro: não há como medir o fps), `sem-praticantes` (nenhum praticante foi rastreado), `trechos-invalidos` (os trechos do treino não cobrem quadros), `perfil-invalido` (o perfil aprovado não passou na conferência das regras), `tempo-esgotado` (a análise passou do tempo máximo), `midia-ilegivel` (um vídeo ou keypoints da exportação deixou de decifrar no meio da leitura (F06-07c2)), `tentativas-esgotadas` (falhas passageiras em todas as tentativas), `erro-interno` (falha inesperada; o log guarda só o tipo)
+             * @description Código da falha, quando `falhou`: `keypoints-indisponiveis` (o arquivo dos keypoints sumiu ou não confere), `keypoints-ilegiveis` (os keypoints não são pose.v1), `sem-quadros` (não há quadros para analisar), `fps-indisponivel` (um só quadro: não há como medir o fps), `sem-praticantes` (nenhum praticante foi rastreado), `trechos-invalidos` (os trechos do treino não cobrem quadros), `perfil-invalido` (o perfil aprovado não passou na conferência das regras), `tempo-esgotado` (a análise passou do tempo máximo), `midia-ilegivel` (um vídeo ou keypoints da exportação deixou de decifrar no meio da leitura (F06-07c2)), `tentativas-esgotadas` (falhas passageiras em todas as tentativas), `consentimento-ausente` (o consentimento da IA foi revogado antes da execução), `termo-desatualizado` (o termo da IA mudou depois do pedido; é preciso autorizar de novo), `ia-resposta-invalida` (a IA recusou o pedido ou respondeu fora do esquema ou do catálogo), `foto-indisponivel` (a foto da ficha já foi apagada ou usada), `erro-interno` (falha inesperada; o log guarda só o tipo)
              */
             erro: string | null;
             /** Analise Id */
@@ -4739,7 +5001,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problema"];
                 };
             };
-            /** @description Sem permissão para esta ação (`sem-permissao`); Falta o consentimento de serviço vigente neste dojo (`consentimento-ausente`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            /** @description Sem permissão para esta ação (`sem-permissao`); Falta o consentimento vigente para esta finalidade (`consentimento-ausente`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -4833,7 +5095,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problema"];
                 };
             };
-            /** @description Sem permissão para esta ação (`sem-permissao`); Falta o consentimento de serviço vigente neste dojo (`consentimento-ausente`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            /** @description Sem permissão para esta ação (`sem-permissao`); Falta o consentimento vigente para esta finalidade (`consentimento-ausente`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -5281,11 +5543,14 @@ export interface operations {
             };
             cookie?: never;
         };
-        /** @description O arquivo do vídeo, exatamente como declarado (tamanho, tipo e SHA-256). */
+        /** @description O arquivo do vídeo ou da foto, exatamente como declarado (tamanho, tipo e SHA-256). */
         requestBody: {
             content: {
                 "video/mp4": string;
                 "video/webm": string;
+                "image/jpeg": string;
+                "image/png": string;
+                "image/webp": string;
             };
         };
         responses: {
@@ -8681,6 +8946,522 @@ export interface operations {
             };
             /** @description Cabeçalho If-Match ou If-None-Match: * obrigatório (`versao-ausente`) */
             428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    declarar_foto_api_v1_me_preparacao_fotos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NovaFoto"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FotoDeclarada"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Consentimentos do menor só pelo responsável (`consentimento-do-responsavel`); Falta o consentimento vigente para esta finalidade (`consentimento-ausente`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description A versão do termo não é a vigente (`termo-desatualizado`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Arquivo maior que o permitido (`objeto-grande`) */
+            413: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Armazenamento de objetos não configurado (`armazenamento-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    concluir_foto_api_v1_me_preparacao_fotos__foto_id__concluir_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                foto_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FotoSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description O arquivo da foto ainda não foi enviado (`foto-nao-enviada`); A foto não está pronta, já foi usada ou foi apagada (`foto-indisponivel`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Arquivo diferente do declarado (`objeto-divergente`); Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Armazenamento de objetos não configurado (`armazenamento-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    gerar_ficha_api_v1_me_preparacao_ia_fichas_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoFicha"];
+            };
+        };
+        responses: {
+            /** @description Pedido repetido: a mesma tarefa de antes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TarefaIaSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Consentimentos do menor só pelo responsável (`consentimento-do-responsavel`); Falta o consentimento vigente para esta finalidade (`consentimento-ausente`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Idempotency-Key já usada com outro pedido (`idempotencia-conflito`); A versão do termo não é a vigente (`termo-desatualizado`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Cabeçalho Idempotency-Key obrigatório (`chave-idempotencia-ausente`) */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Muitas tarefas abertas; aguarde uma terminar (`fila-cheia`) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description A IA não está disponível neste servidor agora (`ia-indisponivel`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    ler_ficha_api_v1_me_preparacao_ia_leituras_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoLeitura"];
+            };
+        };
+        responses: {
+            /** @description Pedido repetido: a mesma tarefa de antes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TarefaIaSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Consentimentos do menor só pelo responsável (`consentimento-do-responsavel`); Falta o consentimento vigente para esta finalidade (`consentimento-ausente`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Idempotency-Key já usada com outro pedido (`idempotencia-conflito`); A versão do termo não é a vigente (`termo-desatualizado`); A foto não está pronta, já foi usada ou foi apagada (`foto-indisponivel`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Cabeçalho Idempotency-Key obrigatório (`chave-idempotencia-ausente`) */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Muitas tarefas abertas; aguarde uma terminar (`fila-cheia`) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description A IA não está disponível neste servidor agora (`ia-indisponivel`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    ver_tarefa_api_v1_me_tarefas__tarefa_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tarefa_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TarefaIaSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    cancelar_tarefa_api_v1_me_tarefas__tarefa_id__cancelar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tarefa_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TarefaIaSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description A tarefa já terminou (`tarefa-encerrada`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
                 headers: {
                     [name: string]: unknown;
                 };

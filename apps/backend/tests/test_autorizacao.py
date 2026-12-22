@@ -26,7 +26,7 @@ import json
 import os
 import uuid
 from collections.abc import Callable
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from typing import Any
 
 import httpx
@@ -582,6 +582,71 @@ def _com_backup(ctx: Ctx, pessoa: Pessoa) -> Chamada:
 
 
 preparo("PUT /api/v1/me/preparacao/backup")(lambda ctx, _: Chamada(json=_BACKUP, headers={"If-None-Match": "*"}))
+
+
+# IA da preparação física (A3 + A4, Senpai_Mobile_Android#3), com o provedor `falso`.
+_JPEG = b"\xff\xd8\xff\xe0" + bytes(64)
+_CATALOGO = [{"id": "a", "nome": "Agachamento", "categoria": "membrosInferiores", "medida": "repeticoes"}]
+_PEDIDO_FICHA = {"versao": 1, "pedido": "Força", "perfil": {}, "catalogo": _CATALOGO}
+
+
+def _autorizar_ia(ctx: Ctx, pessoa: Pessoa) -> None:
+    """IA ligada, fila de IA livre (as tarefas abertas são canceladas) e o consentimento da persona."""
+    ctx.m.app.state.config = replace(ctx.m.app.state.config, llm_provedor="falso")
+    ctx.m.sql(
+        "UPDATE app.tarefa SET situacao = 'cancelada', concluida_em = now() "
+        "WHERE tipo IN ('ia-ficha', 'ia-leitura') AND situacao = 'pendente'"
+    )
+    if pessoa is not ctx.pessoas["anonimo"]:
+        r = pessoa.post("/me/consentimentos", _PESSOAL)
+        assert r.status_code in (200, 201), r.text
+
+
+def _foto_do_kendoca(ctx: Ctx, enviar: bool) -> str:
+    _autorizar_ia(ctx, ctx.k)
+    dados = _JPEG + ctx.novo().to_bytes(8, "big")
+    corpo = {"sha256": hashlib.sha256(dados).hexdigest(), "tamanho_bytes": len(dados), "tipo_midia": "image/jpeg"}
+    r = ctx.k.post("/me/preparacao/fotos", corpo)
+    assert r.status_code == 201, r.text
+    foto: str = r.json()["foto"]["id"]
+    if enviar:
+        envio = r.json()["envio"]["url"]
+        assert ctx.k.client.put(envio, content=dados, headers={"Content-Type": "image/jpeg"}).status_code == 204
+        assert ctx.k.post(f"/me/preparacao/fotos/{foto}/concluir").status_code == 200
+    return foto
+
+
+@preparo("POST /api/v1/me/preparacao/fotos")
+def _declarar_foto(ctx: Ctx, pessoa: Pessoa) -> Chamada:
+    _autorizar_ia(ctx, pessoa)
+    corpo = {"sha256": hashlib.sha256(_JPEG).hexdigest(), "tamanho_bytes": len(_JPEG), "tipo_midia": "image/jpeg"}
+    return Chamada(json=corpo)
+
+
+preparo("POST /api/v1/me/preparacao/fotos/{foto_id}/concluir")(
+    lambda ctx, _: Chamada({"foto_id": _foto_do_kendoca(ctx, enviar=False)})
+)
+
+
+@preparo("POST /api/v1/me/preparacao/ia/fichas")
+def _pedir_ficha(ctx: Ctx, pessoa: Pessoa) -> Chamada:
+    _autorizar_ia(ctx, pessoa)
+    return Chamada(json=_PEDIDO_FICHA, headers={"Idempotency-Key": f"ia-{ctx.novo()}"})
+
+
+@preparo("POST /api/v1/me/preparacao/ia/leituras")
+def _pedir_leitura(ctx: Ctx, _: Pessoa) -> Chamada:
+    corpo = {"versao": 1, "foto_id": _foto_do_kendoca(ctx, enviar=True), "catalogo": _CATALOGO}
+    return Chamada(json=corpo, headers={"Idempotency-Key": f"ia-{ctx.novo()}"})
+
+
+@preparo("GET /api/v1/me/tarefas/{tarefa_id}", "POST /api/v1/me/tarefas/{tarefa_id}/cancelar")
+def _tarefa_ia(ctx: Ctx, _: Pessoa) -> Chamada:
+    _autorizar_ia(ctx, ctx.k)
+    headers = {"Idempotency-Key": f"ia-{ctx.novo()}"}
+    r = ctx.k.client.post(f"{V1}/me/preparacao/ia/fichas", json=_PEDIDO_FICHA, headers=headers)
+    assert r.status_code == 202, r.text
+    return Chamada({"tarefa_id": r.json()["id"]})
 
 
 @preparo("POST /api/v1/me/exclusao")

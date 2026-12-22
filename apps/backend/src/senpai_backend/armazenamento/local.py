@@ -28,7 +28,7 @@ TEMPORARIOS = "tmp"
 _PARCIAL = ".parcial-"
 _UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
 _CHAVE = re.compile(
-    rf"^(dojos/{_UUID}/(videos|poses)/{_UUID}|contas/{_UUID}/exportacoes/{_UUID}|tmp/(\.parcial-)?[0-9a-f]{{32}})$"
+    rf"^(dojos/{_UUID}/(videos|poses)/{_UUID}|contas/{_UUID}/(exportacoes|fotos)/{_UUID}|tmp/(\.parcial-)?[0-9a-f]{{32}})$"
 )
 
 
@@ -44,6 +44,11 @@ def chave_exportacao(titular_id: uuid.UUID, exportacao_id: uuid.UUID) -> str:
     return f"contas/{titular_id}/exportacoes/{exportacao_id}"
 
 
+def chave_foto(usuario_id: uuid.UUID, foto_id: uuid.UUID) -> str:
+    """Foto de ficha da preparação física (ADR 0013): fica só até o fim da leitura."""
+    return f"contas/{usuario_id}/fotos/{foto_id}"
+
+
 def chave_temporaria(objeto_id: uuid.UUID) -> str:
     return f"{TEMPORARIOS}/{objeto_id.hex}"
 
@@ -54,6 +59,10 @@ def contexto_video(video_id: uuid.UUID) -> bytes:
 
 def contexto_pose(pose_id: uuid.UUID) -> bytes:
     return f"pose:{pose_id}".encode()
+
+
+def contexto_foto(foto_id: uuid.UUID) -> bytes:
+    return f"foto:{foto_id}".encode()
 
 
 def contexto_exportacao(exportacao_id: uuid.UUID) -> bytes:

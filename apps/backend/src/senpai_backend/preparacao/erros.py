@@ -1,4 +1,8 @@
-"""Falhas do backup da preparação física, com `codigo` estável (A2, Senpai_Mobile_Android#2). Nunca com o conteúdo do documento."""
+"""Recusas da preparação física, com `codigo` estável: backup (A2, Senpai_Mobile_Android#2), fotos e IA (A3 + A4,
+Senpai_Mobile_Android#3). Nunca com o conteúdo do documento, do pedido ou da foto.
+
+As falhas das tarefas de IA, gravadas em `tarefa.erro`, ficam em `senpai_backend.analises.erros.FALHAS`.
+"""
 
 from __future__ import annotations
 
@@ -10,6 +14,13 @@ STATUS: dict[str, int] = {
     "versao-ausente": 428,
     "objeto-grande": 413,
     "documento-invalido": 422,
+    # Fotos e IA (A3 + A4).
+    "consentimento-ausente": 403,
+    "termo-desatualizado": 409,
+    "foto-nao-enviada": 409,
+    "foto-indisponivel": 409,
+    "objeto-divergente": 422,
+    "ia-indisponivel": 503,
 }
 
 

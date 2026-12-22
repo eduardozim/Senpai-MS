@@ -55,6 +55,7 @@ from senpai_backend.api.rotas import (
     objetos,
     perfil,
     preparacao,
+    preparacao_ia,
     privacidade,
     sessoes,
     sistema,
@@ -168,6 +169,7 @@ def create_app(config: Configuracao | None = None, relogio: Callable[[], datetim
     app.include_router(privacidade.router)
     app.include_router(conta.router)
     app.include_router(preparacao.router)
+    app.include_router(preparacao_ia.router)
     app.include_router(admin.router)
     app.include_router(ws.router)
     app.openapi = lambda: _openapi(app)  # type: ignore[method-assign]

@@ -34,6 +34,7 @@ from senpai_backend.armazenamento.cifra import ObjetoCorrompido
 from senpai_backend.armazenamento.local import (
     ArmazenamentoLocal,
     chave_exportacao,
+    chave_temporaria,
     contexto_exportacao,
     contexto_pose,
     contexto_video,
@@ -41,6 +42,7 @@ from senpai_backend.armazenamento.local import (
 from senpai_backend.dojos import contexto
 from senpai_backend.models.base import Base
 from senpai_backend.models.dominio import (
+    IA_TASK_KINDS,
     Analise,
     Avaliacao,
     Compartilhamento,
@@ -51,6 +53,7 @@ from senpai_backend.models.dominio import (
     Parecer,
     PoseRef,
     PreparacaoBackup,
+    PreparacaoFoto,
     Revisao,
     SessaoAnalise,
     Tarefa,
@@ -83,6 +86,8 @@ TABELAS = (
     "metas",
     "pareceres",
     "preparacao_backup",
+    "preparacao_tarefas_ia",
+    "preparacao_fotos",
 )
 
 
@@ -189,6 +194,12 @@ def coletar(db: Session, titular_id: uuid.UUID, incluir_midia: bool) -> Conteudo
     t["consentimentos"] += map(_linha, _todas(db, pessoais))
     backup = select(PreparacaoBackup).where(PreparacaoBackup.usuario_id == titular_id)
     t["preparacao_backup"] += map(_linha, _todas(db, backup))
+    # IA da preparação física (A3 + A4, Senpai_Mobile_Android#3): as tarefas (com pedido e resultado, enquanto
+    # guardados) e o registro das fotos, sem o arquivo.
+    tarefas_ia = select(Tarefa).where(Tarefa.tipo.in_(IA_TASK_KINDS), Tarefa.solicitante_id == titular_id)
+    t["preparacao_tarefas_ia"] += map(_linha, _todas(db, tarefas_ia))
+    fotos = select(PreparacaoFoto).where(PreparacaoFoto.usuario_id == titular_id)
+    t["preparacao_fotos"] += map(_linha, _todas(db, fotos))
     return conteudo
 
 
@@ -306,6 +317,9 @@ def excluir(
     assert tarefa.titular_id is not None
     titular_id = tarefa.titular_id
     chaves = list(db.execute(text("SELECT * FROM app.arquivos_do_titular(:t)"), {"t": titular_id}).scalars())
+    # Fotos de ficha ainda guardadas (A3, Senpai_Mobile_Android#3): o RLS já mostra as do titular declarado.
+    for foto in _todas(db, select(PreparacaoFoto).where(PreparacaoFoto.usuario_id == titular_id)):
+        chaves.append(foto.storage_ref or chave_temporaria(foto.id))
     for chave in chaves:
         armazenamento.remover(chave)
     db.execute(text("SELECT app.excluir_titular(:t, :agora)"), {"t": titular_id, "agora": agora()})

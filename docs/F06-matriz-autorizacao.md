@@ -98,6 +98,12 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 | `GET /me/preparacao/backup/versao` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
 | `GET /me/preparacao/backup` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
 | `PUT /me/preparacao/backup` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
+| `POST /me/preparacao/fotos` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
+| `POST /me/preparacao/fotos/{foto_id}/concluir` | 401 | 404 | sim | 404 | 404 | 404 | 404 | 404 | 404 |
+| `POST /me/preparacao/ia/fichas` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
+| `POST /me/preparacao/ia/leituras` | 401 | 404 | sim | 404 | 404 | 404 | 404 | 404 | 404 |
+| `GET /me/tarefas/{tarefa_id}` | 401 | 404 | sim | 404 | 404 | 404 | 404 | 404 | 404 |
+| `POST /me/tarefas/{tarefa_id}/cancelar` | 401 | 404 | sim | 404 | 404 | 404 | 404 | 404 | 404 |
 | `POST /responsaveis/confirmar` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
 | `GET /responsaveis/menores` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
 | `GET /responsaveis/menores/{menor_id}` | 401 | 404 | 404 | 404 | 404 | 404 | 404 | 404 | sim |
@@ -136,6 +142,12 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 - `DELETE /me/consentimentos/{consentimento_id}`: O consentimento pessoal do kendoca: para as outras personas ele não existe.
 - `GET /me/preparacao/backup/versao`: Cada persona grava antes o próprio backup; quem ainda não tem recebe 404, que não é recusa.
 - `GET /me/preparacao/backup`: Cada persona grava antes o próprio backup; quem ainda não tem recebe 404, que não é recusa.
+- `POST /me/preparacao/fotos`: Cada persona concede antes o consentimento `preparacao-ia`; a foto é dela.
+- `POST /me/preparacao/fotos/{foto_id}/concluir`: Com uma foto enviada do kendoca, nova a cada chamada: para as outras personas ela não existe.
+- `POST /me/preparacao/ia/fichas`: Com o provedor `falso` e o consentimento `preparacao-ia` de cada persona; o pedido é dela.
+- `POST /me/preparacao/ia/leituras`: Com uma foto enviada do kendoca, nova a cada chamada: para as outras personas ela não existe.
+- `GET /me/tarefas/{tarefa_id}`: Uma tarefa de IA do kendoca: para as outras personas ela não existe.
+- `POST /me/tarefas/{tarefa_id}/cancelar`: Uma tarefa de IA do kendoca: para as outras personas ela não existe.
 - `POST /responsaveis/confirmar`: Com um token fictício: a recusa vem do token, não da autorização.
 - `POST /me/exclusao`: Por último, com a senha e um código de recuperação: a conta de cada persona entra em exclusão pendente.
 

@@ -61,6 +61,7 @@ IDENTITY_TABLES = {
     "exportacao",  # F06-07c2, #118: exportação dos dados, da conta
     "suspensao",  # F06-08b, #126: suspensão pela plataforma, da conta
     "preparacao_backup",  # A2, Senpai_Mobile_Android#2: backup da preparação física do app, da conta (RLS pelo dono)
+    "preparacao_foto",  # A3, Senpai_Mobile_Android#3: foto de ficha para a leitura com IA, da conta (RLS pelo dono)
 }
 APP_TABLES |= IDENTITY_TABLES
 LEGADO_TABLES = {
@@ -693,6 +694,39 @@ def test_batch_checks(conn: Connection) -> None:
         "ck_lote_importacao_periodo",
     )
     assert _one(conn, "SELECT situacao FROM legado.lote_importacao WHERE id = :i", i=_lote(conn, "em_andamento"))
+
+
+def test_preparacao_ia_checks(conn: Connection) -> None:
+    """Tarefas de IA e fotos de ficha (A3 + A4, Senpai_Mobile_Android#3; ADR 0013)."""
+    titular = _usuario(conn)
+    tarefa = (
+        "INSERT INTO app.tarefa (solicitante_id, titular_id, tipo, situacao, chave_idempotencia, pedido_sha256, "
+        "parametros, concluida_em, resultado) VALUES (:u, :u, :k, :s, :c, :h, '{}', :f, CAST(:r AS jsonb))"
+    )
+    base = {"u": titular, "k": "ia-ficha", "s": "concluida", "c": "c1", "h": H1, "f": "2026-12-22", "r": "{}"}
+    # O resultado só nas tarefas de IA concluídas.
+    _rejects(conn, tarefa, "ck_tarefa_resultado_ia", **(base | {"s": "pendente", "f": None}))
+    _rejects(conn, tarefa, "ck_tarefa_resultado_ia", **(base | {"k": "exportacao"}))
+    conn.execute(text(tarefa), base)
+    conn.execute(text(tarefa), base | {"k": "ia-leitura", "c": "c2", "s": "pendente", "f": None, "r": None})
+
+    foto = (
+        "INSERT INTO app.preparacao_foto (usuario_id, sha256, tamanho_bytes, tipo_midia, situacao, storage_ref, "
+        "enviada_em, apagada_em) VALUES (:u, :h, :n, :t, :s, :r, :e, :a)"
+    )
+    pendente = {"u": titular, "h": H1, "n": 10, "t": "image/jpeg", "s": "pendente", "r": None, "e": None, "a": None}
+    enviada = pendente | {"s": "enviada", "r": "contas/x", "e": "2026-12-22"}
+    _rejects(conn, foto, "ck_preparacao_foto_situacao", **(pendente | {"s": "outra", "a": "2026-12-22"}))
+    _rejects(conn, foto, "ck_preparacao_foto_tipo_midia", **(pendente | {"t": "image/gif"}))
+    _rejects(conn, foto, "ck_preparacao_foto_sha256_hex", **(pendente | {"h": "ABC"}))
+    _rejects(conn, foto, "ck_preparacao_foto_tamanho", **(pendente | {"n": 0}))
+    _rejects(conn, foto, "ck_preparacao_foto_arquivo", **(pendente | {"r": "contas/x"}))
+    _rejects(conn, foto, "ck_preparacao_foto_arquivo", **(enviada | {"r": None}))
+    _rejects(conn, foto, "ck_preparacao_foto_envio", **(pendente | {"a": "2026-12-22"}))
+    _rejects(conn, foto, "ck_preparacao_foto_envio", **(enviada | {"e": None}))
+    for linha in (pendente, enviada, enviada | {"s": "apagada", "r": None, "a": "2026-12-22"}):
+        conn.execute(text(foto), linha)
+    conn.execute(text(foto), pendente | {"s": "expirada", "a": "2026-12-23"})
 
 
 def test_idempotent_key(conn: Connection) -> None:

@@ -14,6 +14,9 @@
   terceiros filmados.
 - **Exportação e exclusão** (F06-07c2, #118; T8 e T10): tarefas da conta, sem dojo, na mesma fila. A exclusão apaga
   os dados do titular por uma função do banco e deixa a linha do usuário anonimizada.
+- **IA da preparação física** (SenpAI Mobile A3 + A4, Senpai_Mobile_Android#3; ADR 0013): tarefas `ia-ficha` e
+  `ia-leitura`, da conta, com o resultado na própria tarefa por 24 h; fotos de ficha em `preparacao_foto`, apagadas
+  depois da leitura.
 - **Identidade:** `usuario` guarda o perfil; senha, MFA e sessões ficam em `models/identidade.py` (F06-03, #108).
 """
 
@@ -82,8 +85,9 @@ USER_STATES = (
     "excluida",
 )
 # Fila (F06-06, #114; S1 a S5).
-# Exportação e exclusão são da conta, sem dojo (F06-07c2, #118).
-TASK_KINDS = ("analise", "exportacao", "exclusao")
+# Exportação e exclusão são da conta, sem dojo (F06-07c2, #118). As de IA da preparação física também (ADR 0013).
+IA_TASK_KINDS = ("ia-ficha", "ia-leitura")
+TASK_KINDS = ("analise", "exportacao", "exclusao", *IA_TASK_KINDS)
 TASK_STATES = ("pendente", "executando", "concluida", "falhou", "cancelada")
 TASK_FINAL_STATES = ("concluida", "falhou", "cancelada")
 REVIEW_DECISIONS = ("confirma", "discorda", "falso_positivo")
@@ -93,6 +97,10 @@ OPINION_KINDS = ("avaliacao", "feedback")
 TITLE_MAX = 200
 TEXT_MAX = 4000
 TERM_VERSION_MAX = 40
+# Fotos de ficha da preparação física (ADR 0013): pendente até conferir o arquivo; apagada depois da leitura;
+# expirada se o envio for abandonado.
+PHOTO_STATES = ("pendente", "enviada", "apagada", "expirada")
+PHOTO_MEDIA_TYPES = ("image/jpeg", "image/png", "image/webp")
 
 _APP = {"schema": SCHEMA_APP}
 
@@ -282,6 +290,38 @@ class PreparacaoBackup(Base):
     tamanho_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
     sha256: Mapped[str] = mapped_column(Text, nullable=False)
     atualizado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class PreparacaoFoto(Base):
+    """Foto de ficha de treino enviada pelo app para a leitura com IA (A3, Senpai_Mobile_Android#3; ADR 0013).
+
+    O arquivo existe só entre o envio e o fim da leitura (ou 24 h): depois, `storage_ref` fica nulo e a linha fica
+    como registro. Só o dono lê e grava (RLS); só a exclusão do titular apaga a linha.
+    """
+
+    __tablename__ = "preparacao_foto"
+    __table_args__ = (
+        one_of("situacao", PHOTO_STATES, "situacao"),
+        one_of("tipo_midia", PHOTO_MEDIA_TYPES, "tipo_midia"),
+        sha256_check(),
+        CheckConstraint("tamanho_bytes > 0", name="tamanho"),
+        CheckConstraint("(situacao = 'enviada') = (storage_ref IS NOT NULL)", name="arquivo"),
+        CheckConstraint("(situacao = 'pendente') = (enviada_em IS NULL AND apagada_em IS NULL)", name="envio"),
+        _APP,
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    usuario_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey(f"{SCHEMA_APP}.usuario.id"), nullable=False, index=True
+    )
+    sha256: Mapped[str] = mapped_column(Text, nullable=False)
+    tamanho_bytes: Mapped[int] = mapped_column(Integer, nullable=False)
+    tipo_midia: Mapped[str] = mapped_column(Text, nullable=False)
+    situacao: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'pendente'"))
+    storage_ref: Mapped[str | None] = mapped_column(Text)
+    criada_em: Mapped[datetime] = created_at()
+    enviada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    apagada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class Video(Base):
@@ -661,6 +701,10 @@ class Tarefa(Base):
         CheckConstraint("(tipo = 'analise') = (dojo_id IS NOT NULL)", name="dojo"),
         CheckConstraint("(tipo = 'analise') = (titular_id IS NULL)", name="titular"),
         CheckConstraint("(situacao = 'falhou') = (erro IS NOT NULL)", name="erro"),
+        # Resultado da IA (ADR 0013): só nas tarefas de IA concluídas; a limpeza o apaga 24 h depois.
+        CheckConstraint(
+            "resultado IS NULL OR (tipo IN ('ia-ficha', 'ia-leitura') AND situacao = 'concluida')", name="resultado_ia"
+        ),
         CheckConstraint(
             "(situacao IN ('concluida', 'falhou', 'cancelada')) = (concluida_em IS NOT NULL)", name="encerramento"
         ),
@@ -694,6 +738,8 @@ class Tarefa(Base):
     # Código estável da falha (`analises.erros`), nunca uma mensagem com dados.
     erro: Mapped[str | None] = mapped_column(Text)
     analise_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.analise.id"))
+    # Resposta validada da IA nas tarefas `ia-*` (ADR 0013); nula nas outras e depois da limpeza.
+    resultado: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
     criada_em: Mapped[datetime] = created_at()
 
 
