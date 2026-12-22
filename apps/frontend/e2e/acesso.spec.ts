@@ -18,6 +18,8 @@ let segredo = "";
 let passoUsado = -1;
 
 test.describe.configure({ mode: "serial" });
+// Cada acesso com código pode esperar o próximo passo TOTP (até 30 s); a sessão revogada faz dois.
+test.setTimeout(120_000);
 
 const SEM_CONEXAO = "Sem conexão com o servidor. Confira a internet e tente de novo.";
 /** Só os pedidos à API: no servidor de desenvolvimento, os módulos de `src/api/` também têm `/api/` no caminho. */
