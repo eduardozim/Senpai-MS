@@ -171,6 +171,8 @@ jobs:
       PYTHONDONTWRITEBYTECODE: "1"
       PIP_DISABLE_PIP_VERSION_CHECK: "1"
       COMPOSE: docker compose -f infrastructure/docker/compose.yaml --profile core --profile web
+      # O build pelo bake pede permissão para ler o segredo opcional da CA (/dev/null); o build clássico não.
+      COMPOSE_BAKE: "false"
       SENPAI_API_PORT: "8080"
       SENPAI_API_ORIGENS: http://localhost:5173,http://localhost:8091
       SENPAI_APP_URL: http://localhost:5173
