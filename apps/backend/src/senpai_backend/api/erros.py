@@ -108,7 +108,7 @@ TITULOS: dict[str, str] = {
     # Privacidade (F06-07c1, #118): os status estão em senpai_backend.privacidade.erros.
     "termo-desatualizado": "A versão do termo não é a vigente",
     "consentimento-do-responsavel": "Consentimentos do menor só pelo responsável",
-    "consentimento-ausente": "Falta o consentimento de serviço vigente neste dojo",
+    "consentimento-ausente": "Falta o consentimento vigente para esta finalidade",
     "consentimento-encerrado": "O consentimento já foi revogado",
     "consentimento-conflito": "Outro pedido concedeu a mesma finalidade ao mesmo tempo; tente de novo",
     "responsavel-menor": "O responsável precisa ser maior de idade",
@@ -125,6 +125,11 @@ TITULOS: dict[str, str] = {
     "versao-divergente": "O backup na nuvem mudou desde a versão informada",
     "versao-ausente": "Cabeçalho If-Match ou If-None-Match: * obrigatório",
     "documento-invalido": "O documento não é um backup senpai.treino aceito",
+    # IA e fotos da preparação física (SenpAI Mobile A3 + A4, Senpai_Mobile_Android#3): status em
+    # senpai_backend.preparacao.erros.
+    "foto-nao-enviada": "O arquivo da foto ainda não foi enviado",
+    "foto-indisponivel": "A foto não está pronta, já foi usada ou foi apagada",
+    "ia-indisponivel": "A IA não está disponível neste servidor agora",
 }
 
 _POR_STATUS = {404: "nao-encontrado", 405: "metodo-nao-permitido"}

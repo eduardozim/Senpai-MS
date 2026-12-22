@@ -107,6 +107,49 @@ def test_suspension_downgrade_guard(temp_engine: Engine, alembic_config: Config)
     command.downgrade(alembic_config, "base")
 
 
+def test_preparacao_ia_downgrade_guard(temp_engine: Engine, alembic_config: Config) -> None:
+    """Com foto ou tarefa de IA, o downgrade da A3 + A4 recusa; sem elas, sai e volta (Senpai_Mobile_Android#3)."""
+    command.upgrade(alembic_config, "head")
+    with temp_engine.begin() as conn:
+        usuario = conn.execute(
+            text(
+                "INSERT INTO app.usuario (email, nome, data_nascimento) "
+                "VALUES ('x@example.invalid', 'x', '1990-01-01') RETURNING id"
+            )
+        ).scalar_one()
+        conn.execute(
+            text(
+                "INSERT INTO app.tarefa (solicitante_id, titular_id, tipo, chave_idempotencia, pedido_sha256, "
+                "parametros) VALUES (:u, :u, 'ia-ficha', 'c1', :h, '{}')"
+            ),
+            {"u": usuario, "h": "0" * 64},
+        )
+    with pytest.raises(Exception, match="há tarefas de IA ou fotos"):
+        command.downgrade(alembic_config, "4e8a1c7d2b95")
+    temp_engine.dispose()
+
+    with temp_engine.begin() as conn:
+        conn.execute(text("DELETE FROM app.tarefa"))
+        conn.execute(
+            text(
+                "INSERT INTO app.preparacao_foto (usuario_id, sha256, tamanho_bytes, tipo_midia) "
+                "VALUES (:u, :h, 10, 'image/png')"
+            ),
+            {"u": usuario, "h": "0" * 64},
+        )
+    with pytest.raises(Exception, match="há tarefas de IA ou fotos"):
+        command.downgrade(alembic_config, "4e8a1c7d2b95")
+    temp_engine.dispose()
+
+    with temp_engine.begin() as conn:
+        conn.execute(text("DELETE FROM app.preparacao_foto"))
+    command.downgrade(alembic_config, "4e8a1c7d2b95")
+    temp_engine.dispose()
+    assert _version(temp_engine) == ["4e8a1c7d2b95"]
+    command.upgrade(alembic_config, "head")
+    command.downgrade(alembic_config, "base")
+
+
 def test_preparacao_downgrade_guard(temp_engine: Engine, alembic_config: Config) -> None:
     """Com backup ou consentimento pessoal, o downgrade da A2 recusa; sem eles, sai e volta (A2, Senpai_Mobile_Android#2)."""
     command.upgrade(alembic_config, "head")

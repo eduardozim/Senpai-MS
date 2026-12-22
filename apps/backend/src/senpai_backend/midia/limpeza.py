@@ -8,6 +8,10 @@
 - Exportação dos dados com o prazo vencido (F06-07c2, #118; T8): o arquivo é apagado e a linha fica com
   `apagada_em`, com auditoria.
 
+- IA da preparação física (A3 + A4, Senpai_Mobile_Android#3; ADR 0013), com o mesmo `horas_pendentes`: foto
+  `pendente` passa a `expirada`; foto `enviada` que nenhuma leitura usou é apagada; tarefa de IA encerrada há mais
+  de 24 h perde o resultado e o pedido (`resultado` nulo, `parametros` vazio), que têm dado de saúde.
+
 Não há retenção automática dos vídeos disponíveis: ela depende da política por plano (PR-06 e F10).
 """
 
@@ -16,12 +20,12 @@ from __future__ import annotations
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
-from sqlalchemy import Engine, select
+from sqlalchemy import Engine, Text, null, select, update
 from sqlalchemy.orm import Session
 
 from senpai_backend import auditoria
 from senpai_backend.armazenamento.local import ArmazenamentoLocal, chave_temporaria
-from senpai_backend.models.dominio import Video
+from senpai_backend.models.dominio import IA_TASK_KINDS, TASK_FINAL_STATES, PreparacaoFoto, Tarefa, Video
 from senpai_backend.models.identidade import Exportacao
 
 
@@ -30,6 +34,8 @@ class Resultado:
     videos_expirados: int
     temporarios_apagados: int
     exportacoes_apagadas: int = 0
+    fotos_apagadas: int = 0
+    tarefas_ia_limpas: int = 0
 
 
 def limpar(
@@ -53,6 +59,34 @@ def limpar(
             )
         expirados = [video.id for video in vencidos]
         pendentes = {chave_temporaria(i) for i in db.scalars(select(Video.id).where(Video.situacao == "pendente"))}
+        limite = agora - timedelta(hours=horas_pendentes)
+        fotos = db.scalars(
+            select(PreparacaoFoto)
+            .where(PreparacaoFoto.situacao.in_(("pendente", "enviada")), PreparacaoFoto.criada_em < limite)
+            .with_for_update()
+        ).all()
+        arquivos_fotos = []
+        for foto in fotos:
+            arquivos_fotos.append(chave_temporaria(foto.id) if foto.storage_ref is None else foto.storage_ref)
+            foto.situacao = "expirada" if foto.situacao == "pendente" else "apagada"
+            foto.storage_ref = None
+            foto.apagada_em = agora
+            auditoria.registrar(db, f"preparacao.foto_{foto.situacao}", ator_id=None, alvo_tipo="foto", alvo_id=foto.id)
+        pendentes |= {
+            chave_temporaria(i)
+            for i in db.scalars(select(PreparacaoFoto.id).where(PreparacaoFoto.situacao == "pendente"))
+        }
+        limpas = db.execute(
+            update(Tarefa)
+            .where(
+                Tarefa.tipo.in_(IA_TASK_KINDS),
+                Tarefa.situacao.in_(TASK_FINAL_STATES),
+                Tarefa.concluida_em < agora - timedelta(hours=24),
+                Tarefa.resultado.is_not(None) | (Tarefa.parametros.cast(Text) != "{}"),
+            )
+            .values(resultado=null(), parametros={})  # SQL NULL, não o `null` do JSON
+            .returning(Tarefa.id)
+        ).all()
         vencidas = db.scalars(
             select(Exportacao)
             .where(Exportacao.storage_ref.is_not(None), Exportacao.expira_em <= agora)
@@ -70,6 +104,8 @@ def limpar(
         armazenamento.remover(chave)
     for video_id in expirados:
         armazenamento.remover(chave_temporaria(video_id))
+    for chave in arquivos_fotos:
+        armazenamento.remover(chave)
     apagar = [
         chave
         for chave in armazenamento.temporarios(agora - timedelta(hours=horas_temporarios))
@@ -77,4 +113,4 @@ def limpar(
     ]
     for chave in apagar:
         armazenamento.remover(chave)
-    return Resultado(len(expirados), len(apagar), len(exportacoes))
+    return Resultado(len(expirados), len(apagar), len(exportacoes), len(arquivos_fotos), len(limpas))

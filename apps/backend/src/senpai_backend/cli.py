@@ -18,12 +18,13 @@
   (F06-04; Q2). Manda ao servidor só o verificador SCRAM.
 - `python -m senpai_backend objetos limpar [--horas-temporarios N] [--horas-pendentes N]`: expira os vídeos com envio
   abandonado e apaga os temporários velhos de `SENPAI_OBJETOS_DIR` (F06-05, #112; R9), além das exportações vencidas
-  (F06-07c2, #118; T8). Usa o usuário dono.
+  (F06-07c2, #118; T8) e, desde a A3 + A4 (Senpai_Mobile_Android#3), as fotos de ficha e os resultados de IA com mais
+  de 24 h. Usa o usuário dono.
 - `python -m senpai_backend perfis registrar --origem <json> --aprovador <texto> [--data AAAA-MM-DD]`: registra os
   perfis de regras do legado como versão 1, aprovados por quem foi indicado (F06-06, #114; ponto 2). Usa o dono.
 - `python -m senpai_backend trabalhador [--uma-vez]`: executa as tarefas da fila (análises e, desde a F06-07c2,
-  exportações e exclusões de conta) (F06-06; S2), com a
-  mesma configuração da API (`senpai_app`, chave e pasta dos objetos). Para com SIGTERM ou Ctrl+C, no fim da tarefa.
+  exportações e exclusões de conta; desde a A3 + A4, as tarefas de IA com o `SENPAI_LLM_PROVEDOR`) (F06-06; S2), com
+  a mesma configuração da API (`senpai_app`, chave e pasta dos objetos). Para com SIGTERM ou Ctrl+C, no fim da tarefa.
 
 Saída: 0 deu certo; 1 falhou ou não confere (e nada foi gravado no banco); 2 entrada recusada.
 
@@ -56,6 +57,7 @@ from senpai_backend.legado import conferencia, exportacao, fontes, importador, o
 from senpai_backend.midia import config as config_midia
 from senpai_backend.midia import limpeza
 from senpai_backend.models.identidade import SUSPENSION_REASONS
+from senpai_backend.preparacao.ia import provedor as provedor_ia
 
 
 def _parser() -> argparse.ArgumentParser:
@@ -404,7 +406,8 @@ def _limpar_objetos(horas_temporarios: int, horas_pendentes: int) -> int:
         engine.dispose()
     print(
         f"vídeos expirados: {resultado.videos_expirados}; temporários apagados: {resultado.temporarios_apagados}; "
-        f"exportações apagadas: {resultado.exportacoes_apagadas}"
+        f"exportações apagadas: {resultado.exportacoes_apagadas}; fotos apagadas: {resultado.fotos_apagadas}; "
+        f"tarefas de IA limpas: {resultado.tarefas_ia_limpas}"
     )
     return 0
 
@@ -448,7 +451,10 @@ def _trabalhador(uma_vez: bool) -> int:
     fabrica = sessionmaker(engine, class_=Session)
     contexto.instalar(fabrica)
     trabalhador = fila.Trabalhador(
-        fabrica, ArmazenamentoLocal(config.midia.objetos_dir, config.identidade.chaves), lambda: datetime.now(UTC)
+        fabrica,
+        ArmazenamentoLocal(config.midia.objetos_dir, config.identidade.chaves),
+        lambda: datetime.now(UTC),
+        provedor_ia.criar(config.llm_provedor),
     )
     try:
         if uma_vez:

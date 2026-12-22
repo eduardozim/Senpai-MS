@@ -13,6 +13,8 @@
   desenvolvimento: ele baixa o Swagger UI de um CDN. O `openapi.json` continua servido.
 - **Cliente móvel** (ADR 0011): `SENPAI_API_CLIENTE_MOBILE`, 0 ou 1, padrão 0. Com 1, o app SenpAI Mobile
   (`X-Senpai-Cliente: senpai-mobile`) recebe o token da sessão no corpo e o envia por `Authorization: Bearer`.
+- **IA da preparação física** (ADR 0013): `SENPAI_LLM_PROVEDOR`, vazio (padrão: IA desligada, `503 ia-indisponivel`)
+  ou `falso`; `SENPAI_PREPARACAO_FOTO_MAX_MB`, de 1 a 20, padrão 8: tamanho máximo da foto de ficha.
 - **Conexões** (#131, decisão X4): `SENPAI_API_CONEXOES_DB`, de 2 a 80, padrão 20: o tamanho do pool do banco e o
   número de requisições que usam o banco ao mesmo tempo (`senpai_backend.api.admissao`).
 """
@@ -30,6 +32,7 @@ from senpai_backend.identidade import config as config_identidade
 from senpai_backend.identidade.config import ConfigIdentidade
 from senpai_backend.midia import config as config_midia
 from senpai_backend.midia.config import ConfigMidia
+from senpai_backend.preparacao.ia import provedor as provedor_ia
 
 PREFIXO = "/api/v1"
 ORIGENS_ENV = "SENPAI_API_ORIGENS"
@@ -37,11 +40,14 @@ DOCS_ENV = "SENPAI_API_DOCS"
 CONEXOES_ENV = "SENPAI_API_CONEXOES_DB"
 MOBILE_ENV = "SENPAI_API_CLIENTE_MOBILE"
 BACKUP_ENV = "SENPAI_PREPARACAO_BACKUP_MAX_MB"
+FOTO_ENV = "SENPAI_PREPARACAO_FOTO_MAX_MB"
 CONEXOES_PADRAO = 20
 CONEXOES_MIN = 2
 CONEXOES_MAX = 80
 BACKUP_MB_PADRAO = 5
 BACKUP_MB_MAX = 20
+FOTO_MB_PADRAO = 8
+FOTO_MB_MAX = 20
 
 
 @dataclass(frozen=True)
@@ -54,6 +60,8 @@ class Configuracao:
     conexoes_db: int = CONEXOES_PADRAO
     cliente_mobile: bool = False  # ADR 0011: aceita Authorization: Bearer do app SenpAI Mobile
     backup_max_mb: int = BACKUP_MB_PADRAO  # ADR 0012: tamanho máximo do backup da preparação física
+    llm_provedor: str | None = None  # ADR 0013: provedor da IA; nulo = IA desligada
+    foto_max_mb: int = FOTO_MB_PADRAO  # ADR 0013: tamanho máximo da foto de ficha
 
 
 def carregar(env: Mapping[str, str] | None = None) -> Configuracao:
@@ -75,15 +83,17 @@ def carregar(env: Mapping[str, str] | None = None) -> Configuracao:
         midia=config_midia.carregar(source),
         docs=docs == "1",
         cliente_mobile=mobile == "1",
-        backup_max_mb=_backup(source.get(BACKUP_ENV, "").strip()),
+        backup_max_mb=_megas(source.get(BACKUP_ENV, "").strip(), BACKUP_ENV, BACKUP_MB_PADRAO, BACKUP_MB_MAX),
+        llm_provedor=provedor_ia.nome(source.get(provedor_ia.PROVEDOR_ENV, "")),
+        foto_max_mb=_megas(source.get(FOTO_ENV, "").strip(), FOTO_ENV, FOTO_MB_PADRAO, FOTO_MB_MAX),
     )
 
 
-def _backup(valor: str) -> int:
+def _megas(valor: str, nome: str, padrao: int, maximo: int) -> int:
     if not valor:
-        return BACKUP_MB_PADRAO
-    if not valor.isdigit() or not 1 <= int(valor) <= BACKUP_MB_MAX:
-        raise ValueError(f"{BACKUP_ENV} precisa ser um inteiro de 1 a {BACKUP_MB_MAX}")
+        return padrao
+    if not valor.isdigit() or not 1 <= int(valor) <= maximo:
+        raise ValueError(f"{nome} precisa ser um inteiro de 1 a {maximo}")
     return int(valor)
 
 

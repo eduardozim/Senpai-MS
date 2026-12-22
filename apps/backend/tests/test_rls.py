@@ -374,6 +374,50 @@ def test_preparacao_pessoal(base: Base) -> None:
         assert tuple(conn.execute(text(contar)).one()) == (0, 0)
 
 
+_FOTO = (
+    "INSERT INTO app.preparacao_foto (usuario_id, sha256, tamanho_bytes, tipo_midia) "
+    "VALUES (:u, :h, 10, 'image/jpeg') RETURNING id"
+)
+
+
+def test_preparacao_ia(base: Base) -> None:
+    """Fotos e tarefas de IA: só a própria pessoa; a exclusão do titular apaga (A3 + A4, Senpai_Mobile_Android#3)."""
+    rls = "row-level security"
+    contar = (
+        "SELECT (SELECT count(*) FROM app.preparacao_foto), "
+        "(SELECT count(*) FROM app.tarefa WHERE tipo IN ('ia-ficha', 'ia-leitura'))"
+    )
+    tarefa = (
+        "INSERT INTO app.tarefa (solicitante_id, titular_id, tipo, chave_idempotencia, pedido_sha256, parametros) "
+        "VALUES (:u, :u, 'ia-ficha', :c, :h, '{}') RETURNING id"
+    )
+    with base.como(usuario=base.u1) as conn:
+        _um(conn, _FOTO, u=base.u1, h=_resumo("f1"))
+        _um(conn, tarefa, u=base.u1, c="ia-1", h=_resumo("t1"))
+        assert tuple(conn.execute(text(contar)).one()) == (1, 1)
+        # Para outra pessoa, não grava.
+        _recusa(conn, _FOTO, rls, u=base.u2, h=_resumo("f2"))
+        _recusa(conn, tarefa, rls, u=base.u2, c="ia-2", h=_resumo("t2"))
+
+    with base.dono.begin() as conn:
+        _um(conn, _FOTO, u=base.u1, h=_resumo("f1"))
+        _um(conn, tarefa, u=base.u1, c="ia-1", h=_resumo("t1"))
+    # Outra pessoa, ou ninguém declarado, não vê nem altera; nem com o dojo declarado.
+    for usuario, dojo in ((base.u2, None), (None, None), (base.u2, base.a)):
+        with base.como(usuario=usuario, dojo=dojo) as conn:
+            assert tuple(conn.execute(text(contar)).one()) == (0, 0)
+            assert conn.execute(text("UPDATE app.preparacao_foto SET situacao = 'expirada'")).rowcount == 0
+
+    # A exclusão do titular apaga as fotos e as tarefas de IA.
+    with base.dono.begin() as conn:
+        conn.execute(text("UPDATE app.usuario SET situacao = 'exclusao_pendente' WHERE id = :u"), {"u": base.u1})
+    _tarefa_da_conta(base, "exclusao", "executando")
+    with base.como(usuario=base.u1) as conn:
+        assert tuple(conn.execute(text(contar)).one()) == (1, 1)
+        conn.execute(text("SELECT app.excluir_titular(:u, now())"), {"u": base.u1})
+        assert tuple(conn.execute(text(contar)).one()) == (0, 0)
+
+
 def test_criar_dojo_so_com_o_id_declarado(base: Base) -> None:
     novo = uuid.uuid4()
     sql = "INSERT INTO app.dojo (id, nome, tipo, privado, somente_leitura) VALUES (:i, 'N', :t, true, :s)"
@@ -419,6 +463,7 @@ def test_criar_dojo_so_com_o_id_declarado(base: Base) -> None:
         "DELETE FROM app.suspensao",
         # A2 (Senpai_Mobile_Android#2): o backup da preparação física só some com a exclusão do titular.
         "DELETE FROM app.preparacao_backup",
+        "DELETE FROM app.preparacao_foto",
     ],
 )
 def test_senpai_app_nao_tem_essas_permissoes(base: Base, sql: str) -> None:

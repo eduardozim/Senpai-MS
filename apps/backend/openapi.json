@@ -2602,7 +2602,7 @@
             }
           },
           "403": {
-            "description": "Sem permissão para esta ação (`sem-permissao`); Falta o consentimento de serviço vigente neste dojo (`consentimento-ausente`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "description": "Sem permissão para esta ação (`sem-permissao`); Falta o consentimento vigente para esta finalidade (`consentimento-ausente`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2734,7 +2734,7 @@
             }
           },
           "403": {
-            "description": "Sem permissão para esta ação (`sem-permissao`); Falta o consentimento de serviço vigente neste dojo (`consentimento-ausente`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "description": "Sem permissão para esta ação (`sem-permissao`); Falta o consentimento vigente para esta finalidade (`consentimento-ausente`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3218,7 +3218,7 @@
         "tags": [
           "objetos"
         ],
-        "summary": "Recebe o arquivo do vídeo pela URL de envio",
+        "summary": "Recebe o arquivo do vídeo ou da foto da ficha pela URL de envio",
         "operationId": "enviar_api_v1_objetos__token__put",
         "parameters": [
           {
@@ -3288,7 +3288,7 @@
         },
         "requestBody": {
           "required": true,
-          "description": "O arquivo do vídeo, exatamente como declarado (tamanho, tipo e SHA-256).",
+          "description": "O arquivo do vídeo ou da foto, exatamente como declarado (tamanho, tipo e SHA-256).",
           "content": {
             "video/mp4": {
               "schema": {
@@ -3297,6 +3297,24 @@
               }
             },
             "video/webm": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/jpeg": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/png": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            },
+            "image/webp": {
               "schema": {
                 "type": "string",
                 "format": "binary"
@@ -7954,6 +7972,642 @@
         }
       }
     },
+    "/api/v1/me/preparacao/fotos": {
+      "post": {
+        "tags": [
+          "preparacao"
+        ],
+        "summary": "Declara a foto da ficha (SHA-256, tamanho, tipo) e devolve a URL de envio (PUT, 15 minutos)",
+        "operationId": "declarar_foto_api_v1_me_preparacao_fotos_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovaFoto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FotoDeclarada"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Consentimentos do menor só pelo responsável (`consentimento-do-responsavel`); Falta o consentimento vigente para esta finalidade (`consentimento-ausente`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Armazenamento de objetos não configurado (`armazenamento-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A versão do termo não é a vigente (`termo-desatualizado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Arquivo maior que o permitido (`objeto-grande`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/preparacao/fotos/{foto_id}/concluir": {
+      "post": {
+        "tags": [
+          "preparacao"
+        ],
+        "summary": "Confere o arquivo enviado (tamanho e SHA-256) e deixa a foto pronta para uma leitura",
+        "operationId": "concluir_foto_api_v1_me_preparacao_fotos__foto_id__concluir_post",
+        "parameters": [
+          {
+            "name": "foto_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Foto Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FotoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Arquivo diferente do declarado (`objeto-divergente`); Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Armazenamento de objetos não configurado (`armazenamento-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O arquivo da foto ainda não foi enviado (`foto-nao-enviada`); A foto não está pronta, já foi usada ou foi apagada (`foto-indisponivel`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/preparacao/ia/fichas": {
+      "post": {
+        "tags": [
+          "preparacao"
+        ],
+        "summary": "Pede uma ficha de treino à IA (exige Idempotency-Key); o resultado sai em GET /me/tarefas/{id}",
+        "operationId": "gerar_ficha_api_v1_me_preparacao_ia_fichas_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:-]{1,200}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoFicha"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TarefaIaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Consentimentos do menor só pelo responsável (`consentimento-do-responsavel`); Falta o consentimento vigente para esta finalidade (`consentimento-ausente`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A IA não está disponível neste servidor agora (`ia-indisponivel`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Pedido repetido: a mesma tarefa de antes"
+          },
+          "409": {
+            "description": "Idempotency-Key já usada com outro pedido (`idempotencia-conflito`); A versão do termo não é a vigente (`termo-desatualizado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Cabeçalho Idempotency-Key obrigatório (`chave-idempotencia-ausente`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Muitas tarefas abertas; aguarde uma terminar (`fila-cheia`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/preparacao/ia/leituras": {
+      "post": {
+        "tags": [
+          "preparacao"
+        ],
+        "summary": "Pede a leitura da foto de uma ficha à IA (exige Idempotency-Key); a foto é apagada depois",
+        "operationId": "ler_ficha_api_v1_me_preparacao_ia_leituras_post",
+        "parameters": [
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:-]{1,200}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoLeitura"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TarefaIaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Consentimentos do menor só pelo responsável (`consentimento-do-responsavel`); Falta o consentimento vigente para esta finalidade (`consentimento-ausente`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "A IA não está disponível neste servidor agora (`ia-indisponivel`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Pedido repetido: a mesma tarefa de antes"
+          },
+          "409": {
+            "description": "Idempotency-Key já usada com outro pedido (`idempotencia-conflito`); A versão do termo não é a vigente (`termo-desatualizado`); A foto não está pronta, já foi usada ou foi apagada (`foto-indisponivel`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Cabeçalho Idempotency-Key obrigatório (`chave-idempotencia-ausente`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Muitas tarefas abertas; aguarde uma terminar (`fila-cheia`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/tarefas/{tarefa_id}": {
+      "get": {
+        "tags": [
+          "preparacao"
+        ],
+        "summary": "Situação e resultado da própria tarefa de IA",
+        "operationId": "ver_tarefa_api_v1_me_tarefas__tarefa_id__get",
+        "parameters": [
+          {
+            "name": "tarefa_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tarefa Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TarefaIaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/tarefas/{tarefa_id}/cancelar": {
+      "post": {
+        "tags": [
+          "preparacao"
+        ],
+        "summary": "Cancela a própria tarefa de IA: pendente, na hora; em execução, antes de chamar a IA ou de gravar",
+        "operationId": "cancelar_tarefa_api_v1_me_tarefas__tarefa_id__cancelar_post",
+        "parameters": [
+          {
+            "name": "tarefa_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Tarefa Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TarefaIaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A tarefa já terminou (`tarefa-encerrada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/dojos": {
       "get": {
         "tags": [
@@ -9381,6 +10035,47 @@
         ],
         "title": "ExportacaoSaida"
       },
+      "FotoDeclarada": {
+        "properties": {
+          "foto": {
+            "$ref": "#/components/schemas/FotoSaida"
+          },
+          "envio": {
+            "$ref": "#/components/schemas/UrlSaida"
+          }
+        },
+        "type": "object",
+        "required": [
+          "foto",
+          "envio"
+        ],
+        "title": "FotoDeclarada"
+      },
+      "FotoSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "situacao": {
+            "type": "string",
+            "enum": [
+              "pendente",
+              "enviada",
+              "apagada",
+              "expirada"
+            ],
+            "title": "Situacao"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "situacao"
+        ],
+        "title": "FotoSaida"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -9480,6 +10175,58 @@
           "treino"
         ],
         "title": "HistoricoItem"
+      },
+      "ItemCatalogo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "maxLength": 100,
+            "minLength": 1,
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Nome"
+          },
+          "sinonimos": {
+            "items": {
+              "type": "string",
+              "maxLength": 120
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Sinonimos",
+            "default": []
+          },
+          "categoria": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Categoria"
+          },
+          "medida": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Medida"
+          },
+          "unilateral": {
+            "type": "boolean",
+            "title": "Unilateral",
+            "default": false
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "categoria",
+          "medida"
+        ],
+        "title": "ItemCatalogo"
       },
       "Login": {
         "properties": {
@@ -9923,6 +10670,36 @@
           "tipo"
         ],
         "title": "NovaCorrecao"
+      },
+      "NovaFoto": {
+        "properties": {
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Sha256"
+          },
+          "tamanho_bytes": {
+            "type": "integer",
+            "exclusiveMinimum": 0.0,
+            "title": "Tamanho Bytes"
+          },
+          "tipo_midia": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ],
+            "title": "Tipo Midia"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sha256",
+          "tamanho_bytes",
+          "tipo_midia"
+        ],
+        "title": "NovaFoto"
       },
       "NovaMeta": {
         "properties": {
@@ -10375,6 +11152,85 @@
         "type": "object",
         "title": "PedidoExportacao"
       },
+      "PedidoFicha": {
+        "properties": {
+          "versao": {
+            "type": "integer",
+            "const": 1,
+            "title": "Versao"
+          },
+          "pedido": {
+            "type": "string",
+            "maxLength": 500,
+            "title": "Pedido"
+          },
+          "foco": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Foco"
+          },
+          "perfil": {
+            "$ref": "#/components/schemas/PerfilIa"
+          },
+          "catalogo": {
+            "items": {
+              "$ref": "#/components/schemas/ItemCatalogo"
+            },
+            "type": "array",
+            "maxItems": 400,
+            "minItems": 1,
+            "title": "Catalogo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "versao",
+          "pedido",
+          "perfil",
+          "catalogo"
+        ],
+        "title": "PedidoFicha"
+      },
+      "PedidoLeitura": {
+        "properties": {
+          "versao": {
+            "type": "integer",
+            "const": 1,
+            "title": "Versao"
+          },
+          "foto_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Foto Id"
+          },
+          "catalogo": {
+            "items": {
+              "$ref": "#/components/schemas/ItemCatalogo"
+            },
+            "type": "array",
+            "maxItems": 400,
+            "minItems": 1,
+            "title": "Catalogo"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "versao",
+          "foto_id",
+          "catalogo"
+        ],
+        "title": "PedidoLeitura"
+      },
       "Perfil": {
         "properties": {
           "id": {
@@ -10440,6 +11296,114 @@
           "vinculos"
         ],
         "title": "Perfil"
+      },
+      "PerfilIa": {
+        "properties": {
+          "graduacao": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 40,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Graduacao"
+          },
+          "dias_keiko": {
+            "items": {
+              "type": "integer",
+              "maximum": 7.0,
+              "minimum": 1.0
+            },
+            "type": "array",
+            "maxItems": 7,
+            "title": "Dias Keiko",
+            "default": []
+          },
+          "dias_keiko_forte": {
+            "items": {
+              "type": "integer",
+              "maximum": 7.0,
+              "minimum": 1.0
+            },
+            "type": "array",
+            "maxItems": 7,
+            "title": "Dias Keiko Forte",
+            "default": []
+          },
+          "dias_treino": {
+            "items": {
+              "type": "integer",
+              "maximum": 7.0,
+              "minimum": 1.0
+            },
+            "type": "array",
+            "maxItems": 7,
+            "title": "Dias Treino",
+            "default": []
+          },
+          "duracao_sessao_min": {
+            "type": "integer",
+            "maximum": 180.0,
+            "minimum": 15.0,
+            "title": "Duracao Sessao Min",
+            "default": 45
+          },
+          "equipamentos": {
+            "items": {
+              "type": "string",
+              "maxLength": 40,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Equipamentos",
+            "default": []
+          },
+          "regioes_sensiveis": {
+            "items": {
+              "type": "string",
+              "maxLength": 40,
+              "minLength": 1
+            },
+            "type": "array",
+            "maxItems": 30,
+            "title": "Regioes Sensiveis",
+            "default": []
+          },
+          "restricoes": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 500
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Restricoes"
+          },
+          "dias_ate_shiai": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "maximum": 3650.0,
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dias Ate Shiai"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "PerfilIa",
+        "description": "Perfil de treino sem identificação (D-029 do app)."
       },
       "PerfilSaida": {
         "properties": {
@@ -10893,6 +11857,87 @@
         ],
         "title": "SessaoSaida"
       },
+      "TarefaIaSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "ia-ficha",
+              "ia-leitura"
+            ],
+            "title": "Tipo"
+          },
+          "situacao": {
+            "type": "string",
+            "enum": [
+              "pendente",
+              "executando",
+              "concluida",
+              "falhou",
+              "cancelada"
+            ],
+            "title": "Situacao"
+          },
+          "erro": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Erro",
+            "description": "Código da falha, quando `falhou`: `consentimento-ausente`, `termo-desatualizado`, `ia-resposta-invalida`, `foto-indisponivel` ou `tentativas-esgotadas`"
+          },
+          "resultado": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resultado",
+            "description": "A resposta validada da IA, quando `concluida`; apagada 24 h depois"
+          },
+          "criada_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criada Em"
+          },
+          "concluida_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Concluida Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tipo",
+          "situacao",
+          "erro",
+          "resultado",
+          "criada_em",
+          "concluida_em"
+        ],
+        "title": "TarefaIaSaida"
+      },
       "TarefaSaida": {
         "properties": {
           "id": {
@@ -10974,7 +12019,7 @@
               }
             ],
             "title": "Erro",
-            "description": "Código da falha, quando `falhou`: `keypoints-indisponiveis` (o arquivo dos keypoints sumiu ou não confere), `keypoints-ilegiveis` (os keypoints não são pose.v1), `sem-quadros` (não há quadros para analisar), `fps-indisponivel` (um só quadro: não há como medir o fps), `sem-praticantes` (nenhum praticante foi rastreado), `trechos-invalidos` (os trechos do treino não cobrem quadros), `perfil-invalido` (o perfil aprovado não passou na conferência das regras), `tempo-esgotado` (a análise passou do tempo máximo), `midia-ilegivel` (um vídeo ou keypoints da exportação deixou de decifrar no meio da leitura (F06-07c2)), `tentativas-esgotadas` (falhas passageiras em todas as tentativas), `erro-interno` (falha inesperada; o log guarda só o tipo)"
+            "description": "Código da falha, quando `falhou`: `keypoints-indisponiveis` (o arquivo dos keypoints sumiu ou não confere), `keypoints-ilegiveis` (os keypoints não são pose.v1), `sem-quadros` (não há quadros para analisar), `fps-indisponivel` (um só quadro: não há como medir o fps), `sem-praticantes` (nenhum praticante foi rastreado), `trechos-invalidos` (os trechos do treino não cobrem quadros), `perfil-invalido` (o perfil aprovado não passou na conferência das regras), `tempo-esgotado` (a análise passou do tempo máximo), `midia-ilegivel` (um vídeo ou keypoints da exportação deixou de decifrar no meio da leitura (F06-07c2)), `tentativas-esgotadas` (falhas passageiras em todas as tentativas), `consentimento-ausente` (o consentimento da IA foi revogado antes da execução), `termo-desatualizado` (o termo da IA mudou depois do pedido; é preciso autorizar de novo), `ia-resposta-invalida` (a IA recusou o pedido ou respondeu fora do esquema ou do catálogo), `foto-indisponivel` (a foto da ficha já foi apagada ou usada), `erro-interno` (falha inesperada; o log guarda só o tipo)"
           },
           "analise_id": {
             "anyOf": [

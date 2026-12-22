@@ -13,6 +13,9 @@
   tipo indeterminado vira evento sem avaliação. O treino fica só no documento.
 - **Log** (S10): uma linha JSON por tarefa encerrada, com o ID, a situação, o código da falha e, se houve, o tipo
   da exceção. Nunca keypoints, notas, nomes ou mensagens.
+- **Tarefas de IA** (SenpAI Mobile A3 + A4, Senpai_Mobile_Android#3; ADR 0013): `ia-ficha` e `ia-leitura` também
+  são da conta. O trabalhador declara o titular e chama `preparacao.ia.execucao` com o provedor configurado; o
+  resultado validado entra na tarefa concluída. Provedor fora do ar é passageiro, como erro de disco.
 - **Tarefas da conta** (F06-07c2, #118): exportação e exclusão não têm dojo. O trabalhador declara o titular como
   usuário do RLS e chama `privacidade.trabalho`. As falhas seguem as mesmas regras; a auditoria usa o tipo da tarefa
   (`exportacao.falhou`, `exclusao.falhou`).
@@ -44,6 +47,7 @@ from senpai_backend.armazenamento.local import ArmazenamentoLocal, contexto_pose
 from senpai_backend.dojos import contexto
 from senpai_backend.midia import poses
 from senpai_backend.models.dominio import (
+    IA_TASK_KINDS,
     Analise,
     Avaliacao,
     Evento,
@@ -53,6 +57,8 @@ from senpai_backend.models.dominio import (
     Tarefa,
     Video,
 )
+from senpai_backend.preparacao.ia import execucao
+from senpai_backend.preparacao.ia.provedor import ProvedorLlm
 from senpai_backend.privacidade import trabalho
 
 RESERVA = timedelta(seconds=60)
@@ -203,12 +209,17 @@ def _eventos(documento: dict[str, Any], analise: Analise, perfil_id: uuid.UUID) 
 
 class Trabalhador:
     def __init__(
-        self, fabrica: sessionmaker[Session], armazenamento: ArmazenamentoLocal, agora: Callable[[], datetime]
+        self,
+        fabrica: sessionmaker[Session],
+        armazenamento: ArmazenamentoLocal,
+        agora: Callable[[], datetime],
+        provedor: ProvedorLlm | None = None,
     ) -> None:
-        """`fabrica` precisa do contexto do RLS instalado (`contexto.instalar`)."""
+        """`fabrica` precisa do contexto do RLS instalado (`contexto.instalar`). Sem `provedor`, a IA fica desligada."""
         self._fabrica = fabrica
         self._armazenamento = armazenamento
         self._agora = agora
+        self._provedor = provedor
 
     def executar_uma(self) -> bool:
         """Reserva e executa uma tarefa. Devolve False se a fila estava vazia."""
@@ -247,6 +258,8 @@ class Trabalhador:
         try:
             if tipo == "analise":
                 self._analisar(db, tarefa, tentativa)
+            elif tipo in IA_TASK_KINDS:
+                self._ia(db, tarefa, tentativa)
             else:
                 self._da_conta(db, tarefa, tentativa)
         except ReservaPerdida:
@@ -287,6 +300,20 @@ class Trabalhador:
             trabalho.exportar(db, self._armazenamento, tarefa, controle.raise_if_cancelled, concluir, self._agora)
         else:
             trabalho.excluir(db, self._armazenamento, tarefa, concluir, self._agora)
+        db.commit()
+        _registrar(evento="tarefa", tarefa_id=tarefa_id, situacao="concluida")
+
+    def _ia(self, db: Session, tarefa: Tarefa, tentativa: int) -> None:
+        tarefa_id, tipo = tarefa.id, tarefa.tipo
+        controle = Controle(db, tarefa_id, tentativa, self._agora)
+
+        def concluir(resultado: dict[str, Any]) -> None:
+            self._concluir(db, tarefa_id, tentativa, resultado=resultado)
+
+        execucao.executar(
+            db, self._armazenamento, self._provedor, tarefa, controle.raise_if_cancelled, concluir, self._agora
+        )
+        auditoria.registrar(db, f"{tipo}.concluida", ator_id=None, alvo_tipo="tarefa", alvo_id=tarefa_id)
         db.commit()
         _registrar(evento="tarefa", tarefa_id=tarefa_id, situacao="concluida")
 

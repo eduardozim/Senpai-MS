@@ -38,7 +38,9 @@ from senpai_backend.dojos.servico import Dojos
 from senpai_backend.ensino.servico import Ensino
 from senpai_backend.identidade.servico import Autenticacao, Identidade, SessaoEmitida
 from senpai_backend.midia.servico import Midia
+from senpai_backend.preparacao.fotos import Fotos
 from senpai_backend.preparacao.servico import Backups
+from senpai_backend.preparacao.tarefas import TarefasIa
 from senpai_backend.privacidade.conta import Exportacoes
 from senpai_backend.privacidade.pessoal import ConsentimentosPessoais
 from senpai_backend.privacidade.servico import Privacidade
@@ -216,6 +218,33 @@ def backups(request: Request, auth: Autenticado, db: SessaoDb) -> Backups:
 
 
 ServicoBackups = Annotated[Backups, Depends(backups)]
+
+
+def fotos(request: Request, auth: Autenticado, db: SessaoDb) -> Fotos:
+    armazenamento = request.app.state.armazenamento
+    if armazenamento is None:
+        raise ProblemaHTTP(503, "armazenamento-nao-configurado")
+    config = request.app.state.config
+    return Fotos(
+        db,
+        auth.usuario.id,
+        _idade_minima(request),
+        armazenamento,
+        request.app.state.urls,
+        config.foto_max_mb * 1024 * 1024,
+        request.app.state.relogio,
+    )
+
+
+ServicoFotos = Annotated[Fotos, Depends(fotos)]
+
+
+def tarefas_ia(request: Request, auth: Autenticado, db: SessaoDb) -> TarefasIa:
+    provedor = request.app.state.config.llm_provedor
+    return TarefasIa(db, auth.usuario.id, _idade_minima(request), provedor, request.app.state.relogio)
+
+
+ServicoTarefasIa = Annotated[TarefasIa, Depends(tarefas_ia)]
 
 
 def corpo_em_trechos(request: Request) -> Iterator[bytes]:

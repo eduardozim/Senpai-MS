@@ -215,6 +215,13 @@ MATRIZ: dict[str, dict[str, str]] = {
     "GET /api/v1/me/preparacao/backup/versao": _linha(SIM, anonimo=ANONIMO),
     "GET /api/v1/me/preparacao/backup": _linha(SIM, anonimo=ANONIMO),
     "PUT /api/v1/me/preparacao/backup": _linha(SIM, anonimo=ANONIMO),
+    # IA da preparação física (A3 + A4, Senpai_Mobile_Android#3): fotos e tarefas só da própria pessoa.
+    "POST /api/v1/me/preparacao/fotos": _linha(SIM, anonimo=ANONIMO),
+    "POST /api/v1/me/preparacao/fotos/{foto_id}/concluir": _linha(OCULTO, anonimo=ANONIMO, kendoca=SIM),
+    "POST /api/v1/me/preparacao/ia/fichas": _linha(SIM, anonimo=ANONIMO),
+    "POST /api/v1/me/preparacao/ia/leituras": _linha(OCULTO, anonimo=ANONIMO, kendoca=SIM),
+    "GET /api/v1/me/tarefas/{tarefa_id}": _linha(OCULTO, anonimo=ANONIMO, kendoca=SIM),
+    "POST /api/v1/me/tarefas/{tarefa_id}/cancelar": _linha(OCULTO, anonimo=ANONIMO, kendoca=SIM),
     "POST /api/v1/responsaveis/confirmar": _linha(SIM, anonimo=ANONIMO),
     "GET /api/v1/responsaveis/menores": _linha(SIM, anonimo=ANONIMO),
     "GET /api/v1/responsaveis/menores/{menor_id}": _linha(OCULTO, anonimo=ANONIMO, responsavel=SIM),
@@ -253,6 +260,10 @@ NOTAS = {
     "POST /api/v1/me/exclusao": "Por último, com a senha e um código de recuperação: a conta de cada persona entra em exclusão pendente.",
     "DELETE /api/v1/me/consentimentos/{consentimento_id}": "O consentimento pessoal do kendoca: para as outras personas ele não existe.",
     "GET /api/v1/me/preparacao/backup": "Cada persona grava antes o próprio backup; quem ainda não tem recebe 404, que não é recusa.",
+    "POST /api/v1/me/preparacao/fotos": "Cada persona concede antes o consentimento `preparacao-ia`; a foto é dela.",
+    "POST /api/v1/me/preparacao/ia/fichas": "Com o provedor `falso` e o consentimento `preparacao-ia` de cada persona; o pedido é dela.",
+    "POST /api/v1/me/preparacao/ia/leituras": "Com uma foto enviada do kendoca, nova a cada chamada: para as outras personas ela não existe.",
+    "GET /api/v1/me/tarefas/{tarefa_id}": "Uma tarefa de IA do kendoca: para as outras personas ela não existe.",
 }
 NOTAS["POST /api/v1/auth/email/confirmar"] = NOTAS["POST /api/v1/auth/login"] = NOTAS["POST /api/v1/auth/cadastro"]
 NOTAS["POST /api/v1/auth/recuperacao"] = NOTAS["POST /api/v1/auth/recuperacao/concluir"] = NOTAS[
@@ -262,6 +273,8 @@ NOTAS["POST /api/v1/auth/exclusao/cancelar"] = NOTAS["POST /api/v1/auth/cadastro
 NOTAS["POST /api/v1/auth/mfa/ativar"] = NOTAS["POST /api/v1/auth/mfa/configurar"]
 NOTAS["GET /api/v1/objetos/{token}"] = NOTAS["PUT /api/v1/objetos/{token}"]
 NOTAS["GET /api/v1/me/preparacao/backup/versao"] = NOTAS["GET /api/v1/me/preparacao/backup"]
+NOTAS["POST /api/v1/me/preparacao/fotos/{foto_id}/concluir"] = NOTAS["POST /api/v1/me/preparacao/ia/leituras"]
+NOTAS["POST /api/v1/me/tarefas/{tarefa_id}/cancelar"] = NOTAS["GET /api/v1/me/tarefas/{tarefa_id}"]
 
 DIVERGENCIAS = (
     (

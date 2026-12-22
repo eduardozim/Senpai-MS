@@ -1,4 +1,4 @@
-"""Falhas de análises e tarefas, com `codigo` estável (F06-06, #114).
+"""Falhas de análises e tarefas, com `codigo` estável (F06-06, #114; tarefas de IA desde a A3 + A4).
 
 - **Rotas** (`STATUS`): o pedido foi recusado; nada foi gravado além da auditoria.
 - **Tarefas** (`FALHAS`): o trabalhador gravou a falha em `tarefa.erro`. O código nunca leva keypoints, notas nem
@@ -32,6 +32,11 @@ FALHAS: dict[str, str] = {
     "tempo-esgotado": "a análise passou do tempo máximo",
     "midia-ilegivel": "um vídeo ou keypoints da exportação deixou de decifrar no meio da leitura (F06-07c2)",
     "tentativas-esgotadas": "falhas passageiras em todas as tentativas",
+    # IA da preparação física (A3 + A4, Senpai_Mobile_Android#3; ADR 0013).
+    "consentimento-ausente": "o consentimento da IA foi revogado antes da execução",
+    "termo-desatualizado": "o termo da IA mudou depois do pedido; é preciso autorizar de novo",
+    "ia-resposta-invalida": "a IA recusou o pedido ou respondeu fora do esquema ou do catálogo",
+    "foto-indisponivel": "a foto da ficha já foi apagada ou usada",
     "erro-interno": "falha inesperada; o log guarda só o tipo",
 }
 
