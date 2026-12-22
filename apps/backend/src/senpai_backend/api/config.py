@@ -15,6 +15,8 @@
   (`X-Senpai-Cliente: senpai-mobile`) recebe o token da sessão no corpo e o envia por `Authorization: Bearer`.
 - **Conexões** (#131, decisão X4): `SENPAI_API_CONEXOES_DB`, de 2 a 80, padrão 20: o tamanho do pool do banco e o
   número de requisições que usam o banco ao mesmo tempo (`senpai_backend.api.admissao`).
+- **MFA-1** (ADR 0010): com `SENPAI_MFA_OBRIGATORIO=0`, todas as origens precisam ser locais (localhost, 127.0.0.1
+  ou ::1); senão a API não sobe.
 """
 
 from __future__ import annotations
@@ -64,13 +66,16 @@ def carregar(env: Mapping[str, str] | None = None) -> Configuracao:
     docs = source.get(DOCS_ENV, "").strip()
     if docs not in ("", "0", "1"):
         raise ValueError(f"{DOCS_ENV} precisa ser 0 ou 1")
+    identidade = config_identidade.carregar(source)
+    if identidade is not None and not identidade.mfa_obrigatorio and not all(map(config_identidade.local, origens)):
+        raise ValueError(f"{config_identidade.MFA_ENV}=0 só vale com todas as origens de {ORIGENS_ENV} locais")
     mobile = source.get(MOBILE_ENV, "").strip()
     if mobile not in ("", "0", "1"):
         raise ValueError(f"{MOBILE_ENV} precisa ser 0 ou 1")
     return Configuracao(
         conexoes_db=_conexoes(source.get(CONEXOES_ENV, "").strip()),
         database_url=url,
-        identidade=config_identidade.carregar(source),
+        identidade=identidade,
         origens=origens,
         midia=config_midia.carregar(source),
         docs=docs == "1",

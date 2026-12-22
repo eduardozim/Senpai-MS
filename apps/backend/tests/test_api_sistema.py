@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import base64
+import os
 from types import SimpleNamespace
 
 import pytest
@@ -56,6 +58,22 @@ def test_cliente_mobile_so_com_a_variavel() -> None:
     assert carregar({"SENPAI_API_CLIENTE_MOBILE": " 1 "}).cliente_mobile is True
     with pytest.raises(ValueError, match="SENPAI_API_CLIENTE_MOBILE"):
         carregar({"SENPAI_API_CLIENTE_MOBILE": "sim"})
+
+
+def test_mfa_desligado_so_com_origens_locais(tmp_path: object) -> None:
+    """MFA-1 (ADR 0010): com SENPAI_MFA_OBRIGATORIO=0, uma origem que não seja local impede a API de subir."""
+    base = {
+        "SENPAI_CHAVE_SEGREDOS": base64.b64encode(os.urandom(32)).decode(),
+        "SENPAI_EMAIL_DIR": str(tmp_path),
+        "SENPAI_MFA_OBRIGATORIO": "0",
+    }
+    locais = carregar({**base, "SENPAI_API_ORIGENS": "http://localhost:5173,http://127.0.0.1:8080"})
+    assert locais.identidade is not None and not locais.identidade.mfa_obrigatorio
+    with pytest.raises(ValueError, match="SENPAI_MFA_OBRIGATORIO=0") as erro:
+        carregar({**base, "SENPAI_API_ORIGENS": "http://localhost:5173,https://app.example"})
+    assert "app.example" not in str(erro.value)
+    publicado = carregar({**base, "SENPAI_MFA_OBRIGATORIO": "1", "SENPAI_API_ORIGENS": "https://app.example"})
+    assert publicado.identidade is not None and publicado.identidade.mfa_obrigatorio
 
 
 def test_tamanho_do_backup_da_preparacao() -> None:

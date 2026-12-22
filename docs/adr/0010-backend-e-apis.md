@@ -76,3 +76,10 @@ Decisões X1 a X6, aprovadas pelo responsável depois do aceite da F06 ([F06-bac
 - **Sessão:** a sessão completa é lida sem lock. O último uso é gravado no máximo a cada 60 s, sem esperar outra requisição, e uma revogação vale a partir da requisição seguinte. A pré-sessão do MFA mantém o lock.
 - **Limite de admissão:** no máximo `SENPAI_API_CONEXOES_DB` requisições (padrão 20) usam o banco ao mesmo tempo, com pool do mesmo tamanho e espera assíncrona. Depois de 10 s, a resposta é 503 `servidor-ocupado`, com `Retry-After`. Um pool esgotado também responde 503.
 - **Consequência:** a API não trava mais sob carga. Acima da capacidade, ela fica lenta e depois responde 503, que o cliente pode repetir. Uma rota nova com lock longo de linha volta a serializar as requisições, e por isso precisa de revisão.
+
+## Adendo (2026-12-22, MFA-1): MFA opcional só em ambiente local
+
+Aprovado pelo responsável em 2026-12-21, para os testes gerais da F07:
+- **Variável:** `SENPAI_MFA_OBRIGATORIO`, 0 ou 1, padrão 1. Com 0, a conta sem MFA ativado entra direto: o login abre a sessão completa, responde a etapa `concluido` e audita `identidade.login_sem_mfa`. A conta com MFA ativo continua verificando o código.
+- **Trava:** com 0, a API não sobe se `SENPAI_APP_URL` ou alguma origem de `SENPAI_API_ORIGENS` não for localhost, 127.0.0.1 ou ::1. O 0 vai só no ambiente do processo, nunca no `.env`.
+- **Consequência:** a decisão de MFA obrigatório para todos continua valendo em qualquer ambiente publicado. A administração do MFA por usuário (ativar, desativar, reiniciar) é outra proposta (#164).

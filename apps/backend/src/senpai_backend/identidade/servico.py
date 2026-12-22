@@ -77,7 +77,7 @@ class SessaoEmitida:
 @dataclass(frozen=True)
 class ResultadoLogin:
     sessao: SessaoEmitida
-    etapa: Literal["configurar_mfa", "verificar_mfa"]
+    etapa: Literal["configurar_mfa", "verificar_mfa", "concluido"]
 
 
 @dataclass(frozen=True)
@@ -330,6 +330,11 @@ class Identidade:
             raise ErroIdentidade("aguardando-responsavel")
         if senhas.precisa_rehash(credencial.senha_hash):  # pragma: no cover - só quando o perfil do argon2 mudar
             credencial.senha_hash = senhas.gerar_hash(senha)
+        if credencial.mfa_ativado_em is None and not self._config.mfa_obrigatorio:
+            # MFA-1 (ADR 0010): só em ambiente local; a configuração recusa o 0 fora dele.
+            self._zerar(f"conta:{usuario.id}")
+            self._auditar("login_sem_mfa", usuario.id)
+            return ResultadoLogin(self._abrir_sessao(usuario.id, "ativa"), "concluido")
         sessao = self._abrir_sessao(usuario.id, "pendente_mfa")
         if credencial.mfa_ativado_em is not None:
             return ResultadoLogin(sessao, "verificar_mfa")

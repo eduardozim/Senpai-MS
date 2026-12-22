@@ -99,6 +99,22 @@ describe("tela de acesso", () => {
     });
   });
 
+  it("MFA opcional em teste local: a sessão já vem completa e vai direto ao destino", async () => {
+    const usuario = userEvent.setup();
+    const { roteador, chamadas } = await montarSistema(
+      {
+        "POST /api/v1/auth/login": { status: 200, corpo: { etapa: "concluido" } },
+        "GET /api/v1/me": { status: 200, corpo: PERFIL },
+      },
+      { historico: ["/entrar"] },
+    );
+    await preencherCredenciais(usuario);
+    await waitFor(() => {
+      expect(local(roteador)).toBe("/");
+    });
+    expect(chamadas.some((c) => c.caminho.includes("/mfa/"))).toBe(false);
+  });
+
   it("muitas tentativas no código mostram o motivo, e dá para começar de novo", async () => {
     const usuario = userEvent.setup();
     await montarSistema(
