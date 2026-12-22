@@ -209,6 +209,7 @@ def test_config_padroes_e_valores(tmp_path: Path) -> None:
         ("SENPAI_IDADE_MINIMA", "0"),
         ("SENPAI_SESSAO_MAXIMA_H", "100000"),
         ("SENPAI_SENHAS_VAZADAS", "sim"),
+        ("SENPAI_MFA_OBRIGATORIO", "nao"),
         ("SENPAI_CONVITES_POR_HORA", "0"),
     ],
 )
@@ -216,6 +217,22 @@ def test_config_invalida(tmp_path: Path, variavel: str, valor: str) -> None:
     with pytest.raises(ConfigIdentidadeError) as erro:
         carregar({CHAVE_ENV: CHAVE, EMAIL_DIR_ENV: str(tmp_path), variavel: valor})
     assert variavel in str(erro.value)
+
+
+def test_config_mfa_obrigatorio_e_trava_local(tmp_path: Path) -> None:
+    """MFA-1 (ADR 0010): padrão 1; o 0 só com SENPAI_APP_URL local, e a mensagem não repete o valor."""
+    base = {CHAVE_ENV: CHAVE, EMAIL_DIR_ENV: str(tmp_path)}
+    padrao = carregar(base)
+    assert padrao is not None and padrao.mfa_obrigatorio
+    ligado = carregar({**base, "SENPAI_MFA_OBRIGATORIO": "1", "SENPAI_APP_URL": "https://app.example"})
+    assert ligado is not None and ligado.mfa_obrigatorio
+    for url in ("", "http://localhost:8091", "http://127.0.0.1:5173/", "http://[::1]:8080"):
+        desligado = carregar({**base, "SENPAI_MFA_OBRIGATORIO": "0", "SENPAI_APP_URL": url})
+        assert desligado is not None and not desligado.mfa_obrigatorio, url
+    for url in ("https://app.example", "http://localhost.example", "http://10.0.0.1", "http://[::1"):
+        with pytest.raises(ConfigIdentidadeError) as erro:
+            carregar({**base, "SENPAI_MFA_OBRIGATORIO": "0", "SENPAI_APP_URL": url})
+        assert "SENPAI_MFA_OBRIGATORIO" in str(erro.value) and url not in str(erro.value)
 
 
 # --- Regras simples do serviço ----------------------------------------------------------------------------------

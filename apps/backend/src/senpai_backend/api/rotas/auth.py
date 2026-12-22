@@ -81,7 +81,9 @@ class Login(BaseModel):
 
 
 class EtapaLogin(BaseModel):
-    etapa: Literal["configurar_mfa", "verificar_mfa"]
+    etapa: Literal["configurar_mfa", "verificar_mfa", "concluido"] = Field(
+        description="`concluido` só com `SENPAI_MFA_OBRIGATORIO=0` (testes locais, MFA-1): a sessão já está ativa."
+    )
     token: str | None = Field(default=None, description=_TOKEN_MOBILE)
 
 

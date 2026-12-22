@@ -553,6 +553,42 @@ def test_origem(amb: Ambiente) -> None:
 
 # --- Cliente móvel (ADR 0011) -------------------------------------------------------------------------------------
 
+# --- MFA-1 (ADR 0010): MFA opcional em ambiente local -----------------------------------------------------------
+
+
+def test_mfa_desligado_conta_sem_mfa_entra_direto(
+    legado_engine: Engine, tmp_path: Path, papel_app: tuple[str, str]
+) -> None:
+    relogio = Relogio()
+    config = _config(tmp_path, legado_engine, papel_app)
+    assert config.identidade is not None
+    sem_mfa = replace(config, identidade=replace(config.identidade, mfa_obrigatorio=False))
+    with _client(config, relogio) as client:
+        obrigatorio = Ambiente(client, relogio, tmp_path / "emails", legado_engine)
+        segredo, _ = obrigatorio.conta_completa()
+        obrigatorio.cadastrar("outra@example.org")
+        obrigatorio.confirmar()
+    with _client(sem_mfa, relogio) as client:
+        amb = Ambiente(client, relogio, tmp_path / "emails", legado_engine)
+        # Sem MFA ativado: a sessão já sai completa, sem pré-sessão.
+        assert amb.login("outra@example.org") == "concluido"
+        perfil = amb.client.get("/api/v1/me")
+        assert perfil.status_code == 200, perfil.text
+        assert perfil.json()["mfa_ativo"] is False
+        assert _codigo(amb.client.post("/api/v1/auth/mfa/configurar")) == "nao-autenticado"
+        estados = amb.sql(
+            "SELECT estado FROM app.sessao_usuario s JOIN app.usuario u ON u.id = s.usuario_id "
+            "WHERE u.email = 'outra@example.org'"
+        )
+        assert estados == [("ativa",)]
+        amb.client.cookies.clear()
+        # Com MFA ativo, o código continua sendo pedido.
+        amb.segundo_login(segredo)
+    acoes = [a for (a,) in amb.sql("SELECT acao FROM app.auditoria WHERE acao LIKE 'identidade.login%' ORDER BY id")]
+    assert acoes.count("identidade.login_sem_mfa") == 1
+    assert acoes.count("identidade.login_aceito") == 2  # ativação do MFA e segundo login
+
+
 MOVEL = {"X-Senpai-Cliente": "senpai-mobile"}
 
 

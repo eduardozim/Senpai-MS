@@ -408,6 +408,7 @@ Decisões P1 a P8 em [F06-backend-apis.md](F06-backend-apis.md). Rotas em `/api/
      - `SENPAI_SENHAS_VAZADAS`: padrão 1; com 0, o cadastro e a recuperação deixam de recusar senhas da lista de vazadas;
      - `SENPAI_CONVITES_PENDENTES_MAX`: padrão 50 convites pendentes por dojo;
      - `SENPAI_CONVITES_POR_HORA`: padrão 20 convites por hora por pessoa, em cada dojo. Acima disso, 429 `limite-convites`.
+   - MFA-1 (ADR 0010): `SENPAI_MFA_OBRIGATORIO`, padrão 1. Com 0, a conta sem MFA ativado entra direto (etapa `concluido`, auditoria `identidade.login_sem_mfa`); a conta com MFA ativo continua verificando o código. Só para testes locais: com 0, a API não sobe se `SENPAI_APP_URL` ou alguma origem de `SENPAI_API_ORIGENS` não for localhost, 127.0.0.1 ou ::1. Não grave o 0 no `.env`.
 2. **Fluxo:**
    1. `POST /auth/cadastro` (e-mail, nome, senha, data de nascimento) responde 202 com ou sem conta e grava um `.eml` em `SENPAI_EMAIL_DIR`.
    2. `POST /auth/email/confirmar` com o `token` do link.
@@ -671,6 +672,7 @@ O perfil `web` serve o site (`senpai_site`) e o sistema (`senpai_web`) pelo ngin
    docker compose -f infrastructure/docker/compose.yaml --env-file .env --profile core --profile web up -d --wait
    ```
    Para continuar usando o servidor de desenvolvimento nos links (E2E da seção 16), mantenha `SENPAI_APP_URL=http://localhost:5173`.
+   Para testes gerais sem MFA (MFA-1), acrescente `SENPAI_MFA_OBRIGATORIO=0` ao mesmo `export`, nunca ao `.env`. Para voltar ao MFA obrigatório, suba de novo sem a variável.
 3. **Endereços:** site em `http://localhost:8090` (subpágina em `/ambientes/`) e sistema em `http://localhost:8091`. As portas mudam com `SENPAI_SITE_PORT` e `SENPAI_WEB_PORT`.
 4. **Configuração por ambiente (Y7):** o `config.json` do sistema, o `config.json` do site e o `ambientes.json` vêm de `infrastructure/docker/web/config/`, montados só para leitura. Outro ambiente aponta `SENPAI_WEB_CONFIG`, `SENPAI_SITE_CONFIG` e `SENPAI_SITE_AMBIENTES` para os próprios arquivos, sem reconstruir a imagem.
 5. **Cabeçalhos:** o nginx manda a mesma CSP do build, com `frame-ancestors 'none'`, além de `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options` e `Permissions-Policy`. No sistema, também `X-Robots-Tag: noindex` e o isolamento entre origens (COOP e COEP). No site, o `noindex` vale só para `/ambientes/`. Os arquivos com hash em `/assets/` têm cache de um ano; as páginas e os `.json`, `no-cache`.
