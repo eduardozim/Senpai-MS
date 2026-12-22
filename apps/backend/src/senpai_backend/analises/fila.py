@@ -15,7 +15,9 @@
   da exceção. Nunca keypoints, notas, nomes ou mensagens.
 - **Tarefas de IA** (SenpAI Mobile A3 + A4, Senpai_Mobile_Android#3; ADR 0013): `ia-ficha` e `ia-leitura` também
   são da conta. O trabalhador declara o titular e chama `preparacao.ia.execucao` com o provedor configurado; o
-  resultado validado entra na tarefa concluída. Provedor fora do ar é passageiro, como erro de disco.
+  resultado validado entra na tarefa concluída. Provedor fora do ar é passageiro, como erro de disco. Desde a A4b
+  (Senpai_Mobile_Android#4), a reserva de uma tarefa de IA é renovada por 6 min (`RESERVA_IA`), porque uma chamada ao
+  provedor real dura até 240 s e não há como renovar no meio dela.
 - **Tarefas da conta** (F06-07c2, #118): exportação e exclusão não têm dojo. O trabalhador declara o titular como
   usuário do RLS e chama `privacidade.trabalho`. As falhas seguem as mesmas regras; a auditoria usa o tipo da tarefa
   (`exportacao.falhou`, `exclusao.falhou`).
@@ -62,6 +64,8 @@ from senpai_backend.preparacao.ia.provedor import ProvedorLlm
 from senpai_backend.privacidade import trabalho
 
 RESERVA = timedelta(seconds=60)
+# Tarefa de IA (A4b): uma chamada ao provedor dura até 240 s, sem como renovar a reserva no meio.
+RESERVA_IA = timedelta(minutes=6)
 TEMPO_MAXIMO = timedelta(minutes=30)
 ESPERA_BASE = timedelta(seconds=30)
 LOGGER = "senpai.trabalhador"
@@ -116,8 +120,16 @@ def espera(tentativa: int) -> timedelta:
 class Controle:
     """Renova a reserva, grava o progresso e confere cancelamento e tempo (antes de cada lote)."""
 
-    def __init__(self, db: Session, tarefa_id: uuid.UUID, tentativa: int, agora: Callable[[], datetime]) -> None:
+    def __init__(
+        self,
+        db: Session,
+        tarefa_id: uuid.UUID,
+        tentativa: int,
+        agora: Callable[[], datetime],
+        reserva: timedelta = RESERVA,
+    ) -> None:
         self._db = db
+        self._reserva = reserva
         self._tarefa_id = tarefa_id
         self._tentativa = tentativa
         self._agora = agora
@@ -134,7 +146,7 @@ class Controle:
                 Tarefa.situacao == "executando",
                 Tarefa.tentativas == self._tentativa,
             )
-            .values(reservada_ate=agora + RESERVA, progresso=frames_read)
+            .values(reservada_ate=agora + self._reserva, progresso=frames_read)
             .returning(Tarefa.cancelamento_pedido_em)
         ).first()
         self._db.commit()
@@ -305,7 +317,7 @@ class Trabalhador:
 
     def _ia(self, db: Session, tarefa: Tarefa, tentativa: int) -> None:
         tarefa_id, tipo = tarefa.id, tarefa.tipo
-        controle = Controle(db, tarefa_id, tentativa, self._agora)
+        controle = Controle(db, tarefa_id, tentativa, self._agora, RESERVA_IA)
 
         def concluir(resultado: dict[str, Any]) -> None:
             self._concluir(db, tarefa_id, tentativa, resultado=resultado)

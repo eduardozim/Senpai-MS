@@ -7,10 +7,12 @@ Usa o cenário das análises (dois dojos, kendocas, professor e gestor). Contas,
 from __future__ import annotations
 
 import hashlib
+import json
 import os
 import uuid
 from dataclasses import replace
-from datetime import timedelta
+from datetime import UTC, timedelta
+from types import SimpleNamespace
 from typing import Any
 
 import httpx
@@ -28,7 +30,8 @@ from senpai_backend.armazenamento.local import chave_temporaria
 from senpai_backend.midia import limpeza
 from senpai_backend.preparacao.ia.esquemas import ItemCatalogo, PedidoFicha
 from senpai_backend.preparacao.ia.falso import ProvedorFalso
-from senpai_backend.preparacao.ia.provedor import ProvedorIndisponivel, ProvedorLlm
+from senpai_backend.preparacao.ia.provedor import ConfigIa, ProvedorIndisponivel, ProvedorLlm
+from senpai_backend.preparacao.ia.provedor_anthropic import ProvedorAnthropic
 from senpai_backend.privacidade import termos
 
 pytestmark = pytest.mark.postgres
@@ -541,3 +544,80 @@ def test_leitura_pelo_app(cen: Midia) -> None:
     r = c.get(f"{V1}/me/tarefas/{r.json()['id']}", headers=app)
     assert (r.json()["situacao"], len(r.json()["resultado"]["itens"])) == ("concluida", 3)
     assert not c.cookies
+
+
+# --- Provedor anthropic e teto global (A4b, Senpai_Mobile_Android#4) ----------------------------------------------
+
+
+class _ClienteClaude:
+    """Substituto do cliente da Anthropic: anota a reserva da tarefa durante a chamada e responde o que o teste mandar."""
+
+    def __init__(self, m: Mundo, texto: str, parada: str = "end_turn") -> None:
+        self._m = m
+        self._resposta = SimpleNamespace(
+            content=[SimpleNamespace(type="text", text=texto)],
+            stop_reason=parada,
+            model="claude-opus-5-5",
+            usage=SimpleNamespace(input_tokens=100, output_tokens=50),
+        )
+        self.reservas: list[timedelta] = []
+        self.beta = SimpleNamespace(messages=SimpleNamespace(create=self._criar))
+
+    def _criar(self, **kwargs: Any) -> SimpleNamespace:
+        [(ate,)] = self._m.sql("SELECT reservada_ate FROM app.tarefa WHERE situacao = 'executando'")
+        self.reservas.append(ate - self._m.relogio.agora)
+        return self._resposta
+
+
+def test_provedor_anthropic_pela_fila(cen: Midia) -> None:
+    m, k = cen.mundo, cen.a.kendoca
+    _ligar(m, "anthropic")
+    assert _conceder(k).status_code == 201
+    ficha = {
+        "nome": "Explosão",
+        "explicacao": None,
+        "avisos": [],
+        "itens": [
+            {
+                "exercicio_id": "cat-salto",
+                "objetivo": "velocidade",
+                "series": 4,
+                "alvo": 6,
+                "faixa_min": None,
+                "faixa_max": None,
+                "carga_kg": None,
+                "descanso_s": 120,
+                "grupo": None,
+            }
+        ],
+    }
+    cliente = _ClienteClaude(m, json.dumps(ficha))
+    pronta = _fichas(k, chave="a1").json()["id"]
+    assert _trabalhador(m, ProvedorAnthropic(cliente, ConfigIa())).executar_uma()
+    tarefa = _tarefa(k, pronta)
+    assert (tarefa["situacao"], [i["exercicio_id"] for i in tarefa["resultado"]["itens"]]) == ("concluida", ["cat-salto"])
+    # A chamada acontece com a reserva de IA (6 min), maior que o tempo limite da chamada (240 s).
+    assert cliente.reservas == [fila.RESERVA_IA]
+
+    # Recusa do modelo, mesmo depois do fallback: falha definitiva.
+    recusada = _fichas(k, chave="a2").json()["id"]
+    assert _trabalhador(m, ProvedorAnthropic(_ClienteClaude(m, "", "refusal"), ConfigIa())).executar_uma()
+    assert (_tarefa(k, recusada)["situacao"], _tarefa(k, recusada)["erro"]) == ("falhou", "ia-resposta-invalida")
+
+
+def test_teto_global_do_dia(cen: Midia) -> None:
+    m, k, outro = cen.mundo, cen.a.kendoca, cen.kendoca2
+    _ligar(m)
+    assert _conceder(k).status_code == 201 and _conceder(outro).status_code == 201
+    hoje = m.relogio.agora.astimezone(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+    [(antes,)] = m.sql("SELECT app.contar_tarefas_ia(:d)", d=hoje)
+    m.app.state.config = replace(m.app.state.config, ia=ConfigIa(limite_global_dia=antes + 1))
+
+    assert _fichas(k, chave="t1").status_code == 202
+    # O teto soma todas as pessoas: a outra conta já não consegue; repetir o mesmo pedido ainda devolve a tarefa.
+    r = _fichas(outro, chave="t2")
+    assert (r.status_code, _codigo(r)) == (503, "ia-indisponivel")
+    assert _fichas(k, chave="t1").status_code == 200
+    # Só contam as tarefas criadas desde 0 h (UTC) de hoje: as de ontem não.
+    m.sql("UPDATE app.tarefa SET criada_em = :d WHERE tipo IN ('ia-ficha', 'ia-leitura')", d=hoje - timedelta(seconds=1))
+    assert _fichas(outro, chave="t3").status_code == 202

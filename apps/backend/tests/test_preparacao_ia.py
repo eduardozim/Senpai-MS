@@ -71,21 +71,54 @@ def test_provedor_falso() -> None:
     assert [i.exercicio_id for i in leitura.itens] == ["a", "b"]
 
 
-def test_escolha_do_provedor() -> None:
+def test_escolha_do_provedor(monkeypatch: pytest.MonkeyPatch) -> None:
     assert provedor.nome(" ") is None and provedor.criar(None) is None
     assert isinstance(provedor.criar(provedor.nome("falso")), ProvedorFalso)
-    with pytest.raises(ValueError, match="SENPAI_LLM_PROVEDOR"):
+    assert provedor.nome("anthropic", "producao") == "anthropic"
+    assert provedor.nome("falso", "desenvolvimento") == "falso"
+    for valor in ("bedrock", "foundry", "openai"):
+        with pytest.raises(ValueError, match="SENPAI_LLM_PROVEDOR"):
+            provedor.nome(valor)
+    # O falso não vale em produção (A4b); um ambiente desconhecido não sobe.
+    with pytest.raises(ValueError, match="SENPAI_AMBIENTE=producao"):
+        provedor.nome("falso", "producao")
+    with pytest.raises(ValueError, match="SENPAI_AMBIENTE"):
+        provedor.nome("", "prod")
+    # Sem o SDK (extra [ia]), o anthropic não sobe.
+    monkeypatch.setattr(provedor.importlib.util, "find_spec", lambda nome: None)
+    with pytest.raises(ValueError, match=r"extra \[ia\]"):
         provedor.nome("anthropic")
 
 
 def test_configuracao() -> None:
     padrao = carregar({})
     assert (padrao.llm_provedor, padrao.foto_max_mb) == (None, 8)
-    lida = carregar({"SENPAI_LLM_PROVEDOR": "falso", "SENPAI_PREPARACAO_FOTO_MAX_MB": "20"})
-    assert (lida.llm_provedor, lida.foto_max_mb) == ("falso", 20)
+    assert padrao.ia == provedor.ConfigIa("claude-opus-5-5", "medium", 30)
+    lida = carregar(
+        {
+            "SENPAI_LLM_PROVEDOR": "anthropic",
+            "SENPAI_AMBIENTE": "producao",
+            "SENPAI_LLM_MODELO": "claude-sonnet-5-5",
+            "SENPAI_LLM_ESFORCO": "low",
+            "SENPAI_LLM_LIMITE_GLOBAL_DIA": "10000",
+            "SENPAI_PREPARACAO_FOTO_MAX_MB": "20",
+        }
+    )
+    assert (lida.llm_provedor, lida.foto_max_mb) == ("anthropic", 20)
+    assert lida.ia == provedor.ConfigIa("claude-sonnet-5-5", "low", 10_000)
     for valor in ("0", "21", "x"):
         with pytest.raises(ValueError, match="SENPAI_PREPARACAO_FOTO_MAX_MB"):
             carregar({"SENPAI_PREPARACAO_FOTO_MAX_MB": valor})
+    for nome, valor in (
+        ("SENPAI_LLM_MODELO", "gpt-5"),
+        ("SENPAI_LLM_MODELO", "claude-opus 5"),
+        ("SENPAI_LLM_ESFORCO", "alto"),
+        ("SENPAI_LLM_LIMITE_GLOBAL_DIA", "0"),
+        ("SENPAI_LLM_LIMITE_GLOBAL_DIA", "10001"),
+        ("SENPAI_LLM_LIMITE_GLOBAL_DIA", "x"),
+    ):
+        with pytest.raises(ValueError, match=nome):
+            carregar({nome: valor})
 
 
 def test_assinaturas_de_imagem() -> None:

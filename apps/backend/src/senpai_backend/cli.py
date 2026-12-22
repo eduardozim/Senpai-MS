@@ -454,7 +454,7 @@ def _trabalhador(uma_vez: bool) -> int:
         fabrica,
         ArmazenamentoLocal(config.midia.objetos_dir, config.identidade.chaves),
         lambda: datetime.now(UTC),
-        provedor_ia.criar(config.llm_provedor),
+        provedor_ia.criar(config.llm_provedor, config.ia),
     )
     try:
         if uma_vez:
