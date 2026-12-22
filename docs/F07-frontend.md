@@ -1,6 +1,6 @@
 # Fase 07: frontend e experiência
 
-- **Issue:** #133, com as etapas em issues próprias (F07-01: #134; F07-02: #136; F07-03: #138; F07-04: #141; F07-05: #147; F07-06: #150; F07-07: #154)
+- **Issue:** #133, com as etapas em issues próprias (F07-01: #134; F07-02: #136; F07-03: #138; F07-04: #141; F07-05: #147; F07-06: #150; F07-07: #154; F07-08: #162)
 - **Requisitos:** PR-01, PR-02 e PR-03
 - **Gate:** AC-03 e AC-10:
   - fluxos completos de Lutas e Treinos no desktop;
@@ -103,8 +103,8 @@ Um link que só aparece numa subpágina reduz quem encontra o ambiente, mas não
 | F07-04 | Conta, dojo e ensino, em três partes (BB1) | incorporada (#141, PRs #142, #143 e #146) |
 | F07-05 | Fluxo de análise com pose no navegador, em duas partes (DD1) | Incorporada (#147, PRs #148 e #149) |
 | F07-06 | Player, resultado, revisão, grid, keypoints por URL e correção de Aka e Shiro; decisão do placar (V10), em três partes (EE1) | incorporada (#150, PRs #151, #152 e #153) |
-| F07-07 | Histórico, painel, exportação e administração, em quatro partes (FF1) | F07-07a a F07-07c incorporadas (PRs #155, #156 e #157); F07-07d em revisão (#154) |
-| F07-08 | E2E completos, `senpai_site` e `senpai_web` no Compose, manual de uso inicial, guia administrativo e relatório de aceite | proposta |
+| F07-07 | Histórico, painel, exportação e administração, em quatro partes (FF1) | incorporada (#154, PRs #155, #156, #157 e #161) |
+| F07-08 | E2E completos, `senpai_site` e `senpai_web` no Compose, manual de uso inicial, guia administrativo e relatório de aceite, em três partes (HH1) | F07-08a em revisão (#162) |
 
 ## F07-02: design system e site institucional (#136)
 
@@ -515,7 +515,7 @@ Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o paco
 | GG7 | **Testes:** pytest do campo novo, Vitest com mínimo de 80% e E2E do dojo criando pela tela e suspendendo e reativando o kendoca |
 | GG8 | **Documentação** deste plano, do registro de progresso, do changelog e da tabela de permissões da F06; "Fixes #154" |
 
-**Feito na F07-07d (observado em 2026-12-21):**
+**Feito na F07-07d (observado em 2026-12-21; incorporada pelo PR #161, merge `4366555`):**
 
 - **Backend (GG1):** `MembroSaida` ganhou `conta_situacao`, preenchido só quando quem pede é o administrador da plataforma. Contrato (`openapi.json` e `esquema.d.ts`) regenerado. A matriz de autorização não muda: nenhuma operação nova.
 - **Administração (GG2 a GG4):** item "Administração" no menu, só para o administrador; `/admin/dojos`, carregada sob demanda, com "Criar dojo" (nome e e-mail do primeiro gestor, confirmação, aviso do convite e link para o dojo) e a tabela dos dojos da plataforma, com "Mais antigos".
@@ -523,6 +523,39 @@ Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o paco
 - **Limitação (FF8):** conta sem vínculo com nenhum dojo não aparece na interface; a suspensão dela continua pela linha de comando.
 - **Testes:** pytest de `test_api_dojos.py` e `test_api_admin.py` (o campo só para o administrador, `suspensa` depois da suspensão e `ativa` depois da reativação); `tests/admin.test.tsx` com 7 testes (menu, sem acesso, lista e cursor, falha, criar dojo com recusa no diálogo, suspender e reativar, gestor sem as ações); o `e2e/dojo.spec.ts` cria o dojo pela tela e suspende e reativa o kendoca.
 - **Sem dependência nova.**
+
+## F07-08: E2E completos, site e sistema no Compose, manual, guia administrativo e aceite (#162)
+
+**Ponto de partida (observado em 2026-12-21):**
+
+- **Compose:** só `postgres`, `api`, `worker` e o motor da F03. O site e o sistema rodam pelo Vite (5173 e 5175).
+- **Análise no build:** o build não leva o modelo de pose nem libera `'wasm-unsafe-eval'` na CSP (decisão D3 da F04; #5). A análise só funciona no servidor de desenvolvimento.
+- **E2E:** 26 testes, só locais (AA11). Estados de falha cobertos: senha errada, rota sem sessão, análise sem consentimento e treino sem praticantes.
+- **Manual:** capítulos 01 a 06, sem o uso do sistema e sem o guia administrativo (pendência da F06, AC-10).
+
+**Decisões aprovadas pelo responsável em 2026-12-21:**
+
+| # | Decisão |
+| --- | --- |
+| HH1 | **Três partes:** F07-08a, site e sistema no Compose; F07-08b, E2E completos e no CI; F07-08c, manual, guia administrativo e relatório de aceite |
+| HH2 | **Imagens:** `senpai_site` e `senpai_web`, com build Node (`npm ci` pelo lockfile da raiz) e nginx fixado por digest; o sistema encaminha `/api` e o WebSocket à API na mesma origem. Sem dependência npm nova |
+| HH3 | **Cabeçalhos:** CSP com `frame-ancestors 'none'`, `X-Content-Type-Options`, `Referrer-Policy` e `noindex` no sistema como cabeçalho; cache longo só nos arquivos com hash; `config.json` por volume (Y7) |
+| HH4 | **Compose:** perfil `web` (no `full`), portas em `127.0.0.1` configuráveis (`SENPAI_SITE_PORT` 8090, `SENPAI_WEB_PORT` 8091) |
+| HH5 | **Análise no Compose:** indisponível, como em qualquer ambiente publicado, até a #5 |
+| HH6 | **E2E completos:** matriz fluxo × teste (AC-03) e E2E das lacunas: API indisponível, sessão expirada, 429 e conta suspensa; fumaça do nginx |
+| HH7 | **E2E no CI:** job com o Compose no runner, motor pulado com o motivo, relatório como artefato por 7 dias; não obrigatório no merge até 5 execuções verdes seguidas |
+| HH8 | **Manual de uso inicial** (`docs/manual/07-uso-do-sistema.md`) por papel, sem capturas de tela |
+| HH9 | **Guia administrativo** (`docs/manual/08-guia-administrativo.md`), remetendo ao SETUP |
+| HH10 | **Relatório de aceite** no formato da F06, com as pendências explícitas; a #133 fecha só depois do aceite |
+
+**Feito na F07-08a (observado em 2026-12-21):**
+
+- **Imagens (HH2):** `infrastructure/docker/web/Dockerfile`, com a etapa `build` (Node 26.15.0, o mesmo do CI, fixado por digest; `npm ci --ignore-scripts` e o build dos dois apps, com as conferências do `dist`) e os alvos `site` e `sistema` sobre o nginx 1.30.9 (Alpine), fixado por digest. A CA local do antivírus (seção 7 do SETUP) vale também para o npm, só no build. O `.dockerignore` passa a levar os workspaces npm, sem `node_modules`, `dist`, cobertura, relatórios e modelos.
+- **Cabeçalhos (HH3):** `cabecalhos.conf` comum (CSP do app com `frame-ancestors 'none'`, `nosniff`, `no-referrer`, `X-Frame-Options: DENY` e `Permissions-Policy` sem câmera, microfone, localização e pagamento); no sistema, `X-Robots-Tag: noindex` e COOP e COEP; no site, `noindex` só em `/ambientes/`. Cache de um ano em `/assets/`; `no-cache` nas páginas e nos `.json`.
+- **Compose (HH4):** serviços `site` e `web` no perfil `web` (e no `full`), com healthcheck, portas em `127.0.0.1` e os `.json` de `infrastructure/docker/web/config/` montados só para leitura. O sistema resolve `api` pelo DNS do Docker a cada pedido e encaminha `/api` e o WebSocket sem buffer e sem limite de corpo (os limites são da API).
+- **Conferido localmente:** as duas imagens construídas; o Compose com `core` e `web` saudável; os cabeçalhos no site, em `/ambientes/` e no sistema; o `config.json` montado; `/api/v1/health` pelo nginx; o login com a origem `http://localhost:8091` aceito e com outra origem recusado (`origem-recusada`); o WebSocket chegando à API pelo nginx (403 sem sessão, como esperado); cache imutável nos arquivos com hash.
+- **Limitações:** análise indisponível (HH5); a API vê o IP do nginx, então os limites por IP valem para todos os acessos pelo `senpai_web` juntos; cookie `Secure` em `http://localhost` só conferido no Chromium. O E2E pelo nginx entra na F07-08b.
+- **Sem dependência npm ou Python nova.** Imagens novas: `node:26.15.0-bookworm-slim` (MIT) e `nginx:1.30-alpine` (BSD-2-Clause), só no build e na execução local.
 
 ## Teste da homepage no E2E (#144, em observação)
 

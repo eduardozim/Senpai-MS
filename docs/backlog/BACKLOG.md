@@ -85,6 +85,7 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | F07-05 | [#147](https://github.com/eduardozim/Senpai-MS/issues/147) | Fluxo de análise com pose no navegador | tipo:melhoria, fase:F04+ | closed |
 | F07-06 | [#150](https://github.com/eduardozim/Senpai-MS/issues/150) | Resultado da análise, player, revisões e correção de Aka e Shiro | tipo:melhoria, fase:F04+ | closed |
 | F07-07 | [#154](https://github.com/eduardozim/Senpai-MS/issues/154) | Histórico, painel, exportação e administração | tipo:melhoria, fase:F04+ | closed |
+| F07-08 | [#162](https://github.com/eduardozim/Senpai-MS/issues/162) | E2E completos, site e sistema no Compose, manual, guia administrativo e aceite | tipo:melhoria, fase:F04+ | open |
 | MOB-A1 | [Senpai_Mobile_Android#1](https://github.com/eduardozim/Senpai_Mobile_Android/issues/1) | Autenticação do cliente móvel (SenpAI Mobile): sessão por Authorization: Bearer | tipo:melhoria, seguranca, fase:F04+ | open |
 | MOB-A2 | [Senpai_Mobile_Android#2](https://github.com/eduardozim/Senpai_Mobile_Android/issues/2) | Preparação física do usuário (SenpAI Mobile): consentimento pessoal e backup na nuvem | tipo:melhoria, seguranca, dados, fase:F04+ | open |
 | — | [#144](https://github.com/eduardozim/Senpai-MS/issues/144) | E2E: a homepage do site falha com o servidor de desenvolvimento frio | tipo:bug, fase:F04+ | open |
