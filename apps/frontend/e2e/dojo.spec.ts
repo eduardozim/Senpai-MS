@@ -6,6 +6,8 @@
  *
  * F07-07d (#154): o dojo é criado pela tela de administração, e o administrador suspende e reativa a conta do
  * kendoca na página de membros antes de trocar o papel.
+ *
+ * F07-08b (#162; HH6): durante a suspensão, a sessão aberta do kendoca cai e o acesso dele é recusado.
  */
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
@@ -101,6 +103,12 @@ test("o gestor troca o papel do kendoca, encerra o vínculo e vê a auditoria", 
   await item.getByRole("button", { name: "Suspender a conta" }).click();
   await paginaGestor.getByRole("dialog").getByRole("button", { name: "Suspender a conta" }).click();
   await expect(item.getByText("Conta: suspensa pela administração")).toBeVisible();
+  await paginaAluno.goto("/conta");
+  await expect(paginaAluno).toHaveURL("/entrar?volta=%2Fconta");
+  await paginaAluno.getByLabel("E-mail").fill(aluno.email);
+  await paginaAluno.getByLabel("Senha").fill(aluno.senha);
+  await paginaAluno.getByRole("button", { name: "Entrar" }).click();
+  await expect(paginaAluno.getByRole("alert")).toHaveText("Esta conta está suspensa.");
   await item.getByRole("button", { name: "Reativar a conta" }).click();
   await paginaGestor.getByRole("dialog").getByRole("button", { name: "Reativar a conta" }).click();
   await expect(item.getByRole("button", { name: "Suspender a conta" })).toBeVisible();

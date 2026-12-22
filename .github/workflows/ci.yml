@@ -4,6 +4,7 @@
 # - Os testes contra o legado continuam rodando no Windows (docs/SETUP.md, seção 3).
 # - Cobertura: no CI o mínimo é 80% (regra do projeto); os 100% do pyproject valem para a suíte completa no Windows.
 # - Ações fixadas por SHA do commit da versão indicada no comentário.
+# - F07-08b (#162): job de E2E com o Compose no runner, não obrigatório no merge até 5 execuções verdes seguidas.
 name: CI
 
 on:
@@ -158,6 +159,106 @@ jobs:
       # O build do site termina com scripts/conferir-dist.mjs (CSP, noindex só na subpágina, sem sitemap).
       - name: Build
         run: npm run build
+
+  # F07-08b (#162; HH7): E2E completos contra o Compose no runner (banco, API, trabalhador, site e sistema), com
+  # segredos gerados aqui e mascarados no log. O motor é pulado com o motivo (sem o modelo, decisão D3 da F04).
+  # Não é obrigatório no merge até 5 execuções verdes seguidas. Relatório do Playwright como artefato por 7 dias.
+  e2e:
+    name: E2E (Compose e Playwright)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+      COMPOSE: docker compose -f infrastructure/docker/compose.yaml --profile core --profile web
+      # O build pelo bake pede permissão para ler o segredo opcional da CA (/dev/null); o build clássico não.
+      COMPOSE_BAKE: "false"
+      SENPAI_API_PORT: "8080"
+      SENPAI_API_ORIGENS: http://localhost:5173,http://localhost:8091
+      SENPAI_APP_URL: http://localhost:5173
+      SENPAI_E2E_EXIGIR_NGINX: "1"
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Python 3.11.9
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11.9"
+
+      - name: Node.js 26.15.0
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: "26.15.0"
+
+      # O backend no runner só roda a migração e as linhas de comando (senha do senpai_app e administrador demo).
+      - name: Dependências Python (lockfile com hashes)
+        run: |
+          python -m pip install --require-hashes --no-deps -r requirements/ci-py311-linux.txt
+          python -m pip install --no-deps --no-build-isolation \
+            ./packages/schemas ./packages/kendo-rules ./services/video-engine ./services/ai-engine ./apps/backend
+
+      - name: Dependências Node (package-lock.json da raiz)
+        run: npm ci --ignore-scripts
+
+      - name: Chromium do Playwright
+        working-directory: apps/frontend
+        run: npx playwright install --with-deps chromium
+
+      # Senhas e chave só deste job (ADR 0007). A pasta dos e-mails fica no runner, para o preparo ler os links.
+      - name: Segredos e pasta dos e-mails
+        run: |
+          banco="$(openssl rand -hex 24)"
+          app="$(openssl rand -hex 24)"
+          chave="$(openssl rand -base64 32)"
+          echo "::add-mask::$banco"
+          echo "::add-mask::$app"
+          echo "::add-mask::$chave"
+          emails="$RUNNER_TEMP/emails"
+          mkdir -p "$emails"
+          chmod 777 "$emails"
+          {
+            echo "SENPAI_DB_PASSWORD=$banco"
+            echo "SENPAI_APP_DB_PASSWORD=$app"
+            echo "SENPAI_CHAVE_SEGREDOS=$chave"
+            echo "SENPAI_EMAIL_DIR=$emails"
+            echo "SENPAI_E2E_EMAILS=$emails"
+            echo "SENPAI_DATABASE_URL=postgresql+psycopg://senpai:${banco}@127.0.0.1:5432/senpai_db"
+            echo "SENPAI_E2E_PYTHON=$(command -v python)"
+          } >> "$GITHUB_ENV"
+
+      - name: Imagens
+        run: $COMPOSE build api site web
+
+      - name: Banco, migração e senha do senpai_app
+        run: |
+          $COMPOSE up -d --wait postgres
+          python -m alembic -c apps/backend/alembic.ini upgrade head
+          python -m senpai_backend banco senha-app
+
+      - name: API, trabalhador, site e sistema
+        run: $COMPOSE up -d --wait api worker site web
+
+      - name: E2E
+        working-directory: apps/frontend
+        run: npm run e2e
+
+      - name: Logs dos serviços (falha)
+        if: failure()
+        run: $COMPOSE logs --no-color --tail 200 api worker web
+
+      - name: Relatório do Playwright
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: playwright-report
+          path: |
+            apps/frontend/playwright-report/
+            apps/frontend/test-results/
+          retention-days: 7
+          if-no-files-found: ignore
 
   ferramentas-modelo:
     name: tools/model (pytest, sem modelo e sem PyTorch)

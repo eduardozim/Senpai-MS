@@ -1,6 +1,7 @@
 /**
  * E2E local (F07-03, #138; decisão AA11): o sistema (Vite, 5173) e o site (Vite, 5175) contra a API do Compose
- * (8080), com banco e trabalhador reais. Pré-requisitos em docs/SETUP.md, seção 16. Não roda no CI até a F07-08.
+ * (8080), com banco e trabalhador reais. Pré-requisitos em docs/SETUP.md, seção 16. Desde a F07-08b (#162; HH7),
+ * roda também no CI, contra o Compose no runner; o e2e/nginx.spec.ts confere o site e o sistema servidos pelo nginx.
  */
 import { defineConfig, devices } from "@playwright/test";
 
