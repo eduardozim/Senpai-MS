@@ -7,6 +7,9 @@
   a validação de `esquemas` e do catálogo, como no `falso`.
 - **Recusa:** fallback no servidor (`fallbacks: "default"`, beta `server-side-fallback-2026-07-01`). Se ainda assim o
   modelo recusar, ou a resposta for cortada ou não for JSON, `RespostaInvalida` (`ia-resposta-invalida`).
+- **SDK fora dos testes:** só `do_ambiente` importa o `anthropic` (extra `[ia]`). O cliente e as duas classes de erro
+  do SDK que o provedor distingue (`ErrosSdk`) entram pelo construtor; os testes usam substitutos, sem o SDK nem o
+  `httpx2` que ele traz.
 - **Falhas:** sem conexão, tempo esgotado, 408, 409, 429 e 5xx são passageiros (`ProvedorIndisponivel`, a tarefa volta
   à fila). Sem retentativa no SDK (`max_retries=0`): a fila já repete com espera, e uma chamada só dura até
   `TEMPO_LIMITE_S`, menos que a reserva da tarefa de IA. 400, 413 e 422 são definitivos; credencial, permissão,
@@ -24,6 +27,7 @@ import json
 import logging
 import time
 from collections.abc import Callable
+from dataclasses import dataclass
 from typing import Any
 
 from senpai_backend.preparacao.ia.esquemas import ItemCatalogo, PedidoFicha, RespostaInvalida
@@ -178,15 +182,26 @@ def _perfil(pedido: PedidoFicha) -> str:
 # --- Provedor ---------------------------------------------------------------------------------------------------
 
 
+@dataclass(frozen=True)
+class ErrosSdk:
+    """As exceções do SDK: `conexao` (sem conexão ou tempo esgotado) e `status` (resposta HTTP de erro, `status_code`)."""
+
+    conexao: type[Exception]
+    status: type[Exception]
+
+
 def _numero(uso: Any, campo: str) -> int:
     valor = getattr(uso, campo, None)
     return valor if isinstance(valor, int) else 0
 
 
 class ProvedorAnthropic:
-    def __init__(self, cliente: Any, config: ConfigIa, relogio: Callable[[], float] = time.monotonic) -> None:
+    def __init__(
+        self, cliente: Any, erros: ErrosSdk, config: ConfigIa, relogio: Callable[[], float] = time.monotonic
+    ) -> None:
         """`cliente` é um `anthropic.Anthropic` (nos testes, um substituto com `beta.messages.create`)."""
         self._cliente = cliente
+        self._erros = erros
         self._config = config
         self._relogio = relogio
 
@@ -195,7 +210,8 @@ class ProvedorAnthropic:
         """Cliente com a credencial do ambiente (`ant auth login` ou `ANTHROPIC_API_KEY`)."""
         import anthropic
 
-        return cls(anthropic.Anthropic(timeout=TEMPO_LIMITE_S, max_retries=0), config)
+        erros = ErrosSdk(conexao=anthropic.APIConnectionError, status=anthropic.APIStatusError)
+        return cls(anthropic.Anthropic(timeout=TEMPO_LIMITE_S, max_retries=0), erros, config)
 
     def gerar_ficha(self, pedido: PedidoFicha) -> object:
         conteudo = [_bloco_catalogo(pedido.catalogo), {"type": "text", "text": _perfil(pedido)}]
@@ -210,8 +226,6 @@ class ProvedorAnthropic:
         return self._chamar("ia-leitura", SISTEMA_LEITURA, [_bloco_catalogo(catalogo), imagem, pedido], ESQUEMA_LEITURA)
 
     def _chamar(self, tipo: str, sistema: str, conteudo: list[dict[str, Any]], esquema: dict[str, Any]) -> object:
-        import anthropic
-
         inicio = self._relogio()
         try:
             resposta = self._cliente.beta.messages.create(
@@ -223,15 +237,16 @@ class ProvedorAnthropic:
                 system=[{"type": "text", "text": sistema}],
                 messages=[{"role": "user", "content": conteudo}],
             )
-        except anthropic.APIConnectionError as exc:  # inclui o tempo esgotado
+        except self._erros.conexao as exc:  # inclui o tempo esgotado
             self._registrar(tipo, inicio, "sem-conexao")
             raise ProvedorIndisponivel("IA sem conexão") from exc
-        except anthropic.APIStatusError as exc:
-            situacao = f"http-{exc.status_code}"
-            if exc.status_code in _PASSAGEIROS or exc.status_code >= 500:
+        except self._erros.status as exc:
+            codigo: int = getattr(exc, "status_code", 0)
+            situacao = f"http-{codigo}"
+            if codigo in _PASSAGEIROS or codigo >= 500:
                 self._registrar(tipo, inicio, situacao)
                 raise ProvedorIndisponivel("IA indisponível") from exc
-            if exc.status_code in _DEFINITIVOS:
+            if codigo in _DEFINITIVOS:
                 self._registrar(tipo, inicio, situacao, nivel=logging.ERROR)
                 raise RespostaInvalida from exc
             # Credencial, permissão, modelo ou cobrança: configuração do servidor, não da tarefa.

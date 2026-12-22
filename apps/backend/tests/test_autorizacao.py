@@ -138,8 +138,7 @@ class Ctx:
     def mesma_sessao(self, pessoa: Pessoa) -> TestClient:
         """Outro cliente com os mesmos cookies: o que a resposta gravar não muda o cliente da persona."""
         c = self.m.cliente()
-        # A classe do próprio cliente: o TestClient usa o httpx2 quando ele está instalado (vem com o SDK da IA, A4b).
-        c.cookies = type(pessoa.client.cookies)(pessoa.client.cookies)
+        c.cookies = httpx.Cookies(pessoa.client.cookies)
         return c
 
     def conta_avulsa(self, situacao: str = "ativa") -> uuid.UUID:

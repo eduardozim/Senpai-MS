@@ -226,7 +226,7 @@ def test_backup_concorrente(cen: Midia) -> None:
     clientes = []
     for _ in range(2):
         c = m.cliente()
-        c.cookies = type(k.client.cookies)(k.client.cookies)  # httpx2 ou httpx, o que o TestClient usar
+        c.cookies = httpx.Cookies(k.client.cookies)
         clientes.append(c)
     largada = threading.Barrier(2)
     status: list[int] = []

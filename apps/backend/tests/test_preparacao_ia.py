@@ -71,7 +71,13 @@ def test_provedor_falso() -> None:
     assert [i.exercicio_id for i in leitura.itens] == ["a", "b"]
 
 
+def _com_sdk(monkeypatch: pytest.MonkeyPatch, presente: bool) -> None:
+    """O SDK (extra [ia]) não está no ambiente de testes: simula o pacote instalado ou ausente."""
+    monkeypatch.setattr(provedor.importlib.util, "find_spec", lambda nome: object() if presente else None)
+
+
 def test_escolha_do_provedor(monkeypatch: pytest.MonkeyPatch) -> None:
+    _com_sdk(monkeypatch, presente=True)
     assert provedor.nome(" ") is None and provedor.criar(None) is None
     assert isinstance(provedor.criar(provedor.nome("falso")), ProvedorFalso)
     assert provedor.nome("anthropic", "producao") == "anthropic"
@@ -85,12 +91,13 @@ def test_escolha_do_provedor(monkeypatch: pytest.MonkeyPatch) -> None:
     with pytest.raises(ValueError, match="SENPAI_AMBIENTE"):
         provedor.nome("", "prod")
     # Sem o SDK (extra [ia]), o anthropic não sobe.
-    monkeypatch.setattr(provedor.importlib.util, "find_spec", lambda nome: None)
+    _com_sdk(monkeypatch, presente=False)
     with pytest.raises(ValueError, match=r"extra \[ia\]"):
         provedor.nome("anthropic")
 
 
-def test_configuracao() -> None:
+def test_configuracao(monkeypatch: pytest.MonkeyPatch) -> None:
+    _com_sdk(monkeypatch, presente=True)
     padrao = carregar({})
     assert (padrao.llm_provedor, padrao.foto_max_mb) == (None, 8)
     assert padrao.ia == provedor.ConfigIa("claude-opus-5-5", "medium", 30)

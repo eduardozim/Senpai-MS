@@ -1,8 +1,9 @@
 """Provedor `anthropic` da IA da preparação física, com um cliente substituto: sem rede e sem custo (A4b,
 Senpai_Mobile_Android#4; ADR 0013).
 
-As exceções são as do SDK, construídas com respostas HTTP sintéticas. O teste com a API real fica fora daqui: ele
-gasta dinheiro e só roda com aprovação (medição de custo da A4b).
+O SDK (extra `[ia]`) não está no ambiente de testes: as exceções e o módulo `anthropic` são substitutos com a mesma
+forma (`status_code`, `Anthropic(timeout=..., max_retries=...)`). O teste com a API real fica fora daqui: ele gasta
+dinheiro e só roda com aprovação (medição de custo da A4b).
 """
 
 from __future__ import annotations
@@ -10,12 +11,10 @@ from __future__ import annotations
 import base64
 import json
 import logging
-from collections.abc import Callable
-from types import SimpleNamespace
+import sys
+from types import ModuleType, SimpleNamespace
 from typing import Any, get_args
 
-import anthropic
-import httpx2
 import pytest
 
 from senpai_backend.preparacao.ia import provedor
@@ -38,6 +37,7 @@ from senpai_backend.preparacao.ia.provedor_anthropic import (
     SISTEMA_FICHA,
     SISTEMA_LEITURA,
     TEMPO_LIMITE_S,
+    ErrosSdk,
     ProvedorAnthropic,
     catalogo_json,
 )
@@ -105,7 +105,21 @@ LEITURA = {
     "ignoradas": ["Data: 22/12"],
     "varias_fichas": False,
 }
-REQ = httpx2.Request("POST", "https://api.anthropic.com/v1/messages")
+
+
+class SemConexao(Exception):
+    """Como `anthropic.APIConnectionError` (e o `APITimeoutError`, que herda dela)."""
+
+
+class ErroHttp(Exception):
+    """Como `anthropic.APIStatusError`: uma resposta HTTP de erro, com `status_code`."""
+
+    def __init__(self, status_code: int) -> None:
+        super().__init__(f"erro {status_code}")
+        self.status_code = status_code
+
+
+ERROS = ErrosSdk(conexao=SemConexao, status=ErroHttp)
 
 
 def _mensagem(texto: str, parada: str = "end_turn", fallback: bool = False, uso: bool = True) -> SimpleNamespace:
@@ -145,7 +159,7 @@ class _Cliente:
 def _provedor(resposta: SimpleNamespace | Exception, config: ConfigIa | None = None) -> tuple[ProvedorAnthropic, _Cliente]:
     cliente = _Cliente(resposta)
     tempos = iter([10.0, 12.5])
-    return ProvedorAnthropic(cliente, config or ConfigIa(), lambda: next(tempos)), cliente
+    return ProvedorAnthropic(cliente, ERROS, config or ConfigIa(), lambda: next(tempos)), cliente
 
 
 def _registros(caplog: pytest.LogCaptureFixture) -> list[dict[str, Any]]:
@@ -232,27 +246,22 @@ def test_tempo_esgotado_no_servidor_e_passageiro() -> None:
         ia.gerar_ficha(PEDIDO)
 
 
-def _http(status: int) -> anthropic.APIStatusError:
-    return anthropic.APIStatusError("erro", response=httpx2.Response(status, request=REQ), body=None)
-
-
 @pytest.mark.parametrize(
     ("erro", "esperado", "situacao", "nivel", "configuracao"),
     [
-        (lambda: anthropic.APIConnectionError(request=REQ), ProvedorIndisponivel, "sem-conexao", "INFO", False),
-        (lambda: anthropic.APITimeoutError(request=REQ), ProvedorIndisponivel, "sem-conexao", "INFO", False),
-        (lambda: _http(429), ProvedorIndisponivel, "http-429", "INFO", False),
-        (lambda: _http(408), ProvedorIndisponivel, "http-408", "INFO", False),
-        (lambda: _http(529), ProvedorIndisponivel, "http-529", "INFO", False),
-        (lambda: _http(500), ProvedorIndisponivel, "http-500", "INFO", False),
-        (lambda: _http(400), RespostaInvalida, "http-400", "ERROR", False),
-        (lambda: _http(413), RespostaInvalida, "http-413", "ERROR", False),
-        (lambda: _http(401), ProvedorIndisponivel, "http-401", "ERROR", True),
-        (lambda: _http(404), ProvedorIndisponivel, "http-404", "ERROR", True),
+        (SemConexao(), ProvedorIndisponivel, "sem-conexao", "INFO", False),
+        (ErroHttp(429), ProvedorIndisponivel, "http-429", "INFO", False),
+        (ErroHttp(408), ProvedorIndisponivel, "http-408", "INFO", False),
+        (ErroHttp(529), ProvedorIndisponivel, "http-529", "INFO", False),
+        (ErroHttp(500), ProvedorIndisponivel, "http-500", "INFO", False),
+        (ErroHttp(400), RespostaInvalida, "http-400", "ERROR", False),
+        (ErroHttp(413), RespostaInvalida, "http-413", "ERROR", False),
+        (ErroHttp(401), ProvedorIndisponivel, "http-401", "ERROR", True),
+        (ErroHttp(404), ProvedorIndisponivel, "http-404", "ERROR", True),
     ],
 )
 def test_falhas_do_sdk(
-    erro: Callable[[], Exception],
+    erro: Exception,
     esperado: type[Exception],
     situacao: str,
     nivel: str,
@@ -260,7 +269,7 @@ def test_falhas_do_sdk(
     caplog: pytest.LogCaptureFixture,
 ) -> None:
     caplog.set_level(logging.INFO, logger="senpai.trabalhador.ia")
-    ia, _ = _provedor(erro())
+    ia, _ = _provedor(erro)
     with pytest.raises(esperado):
         ia.ler_ficha(b"\xff\xd8\xff", "image/jpeg", CATALOGO)
     [record] = [r for r in caplog.records if r.name == "senpai.trabalhador.ia"]
@@ -299,10 +308,20 @@ def test_esquemas_espelham_o_contrato(
 
 
 def test_cliente_do_ambiente(monkeypatch: pytest.MonkeyPatch) -> None:
-    monkeypatch.setenv("ANTHROPIC_API_KEY", "chave-de-teste")
+    """O provedor monta o cliente do SDK sem retentativa e com o tempo limite, e usa as classes de erro dele."""
+
+    class Anthropic:
+        def __init__(self, **kwargs: Any) -> None:
+            self.kwargs = kwargs
+
+    sdk = ModuleType("anthropic")
+    sdk.Anthropic = Anthropic  # type: ignore[attr-defined]
+    sdk.APIConnectionError = SemConexao  # type: ignore[attr-defined]
+    sdk.APIStatusError = ErroHttp  # type: ignore[attr-defined]
+    monkeypatch.setitem(sys.modules, "anthropic", sdk)
     ia = provedor.criar("anthropic", ConfigIa(esforco="low"))
     assert isinstance(ia, ProvedorAnthropic)
-    cliente = ia._cliente
-    assert isinstance(cliente, anthropic.Anthropic)
-    assert (cliente.max_retries, cliente.timeout) == (0, TEMPO_LIMITE_S)
+    assert isinstance(ia._cliente, Anthropic)
+    assert ia._cliente.kwargs == {"timeout": TEMPO_LIMITE_S, "max_retries": 0}
+    assert ia._erros == ERROS and ia._config.esforco == "low"
     assert isinstance(provedor.criar("anthropic"), ProvedorAnthropic)

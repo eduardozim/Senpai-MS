@@ -35,7 +35,9 @@ dependencies = [
 # httpx: cliente do TestClient do FastAPI.
 test = ["pytest>=8", "pytest-cov>=5", "ruff>=0.17", "mypy>=2.4", "httpx>=0.28"]
 # IA da preparação física com o provedor `anthropic` (SenpAI Mobile A4b, Senpai_Mobile_Android#4; ADR 0013): o SDK
-# oficial, Apache-2.0. Sem o extra, o servidor recusa subir com SENPAI_LLM_PROVEDOR=anthropic.
+# oficial, Apache-2.0. Sem o extra, o servidor recusa subir com SENPAI_LLM_PROVEDOR=anthropic. Fica fora do ambiente de
+# testes e do lockfile do CI (traz o httpx2, que o TestClient do Starlette passaria a usar); a imagem da API o instala
+# pelo requirements/imagem-py311-linux.txt.
 ia = ["anthropic>=2.25"]
 
 [tool.setuptools.packages.find]
@@ -89,5 +91,7 @@ module = [
     "senpai_ai_engine.*",
     "senpai_video_engine",
     "senpai_video_engine.*",
+    # SDK da Anthropic (A4b): só no extra [ia], fora do ambiente do CI e do mypy.
+    "anthropic",
 ]
 ignore_missing_imports = true

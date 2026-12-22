@@ -1,0 +1,6 @@
+# Imagem da API e do trabalhador (infrastructure/docker/api): as dependências do CI mais o extra [ia] do backend.
+# O SDK da Anthropic (SenpAI Mobile A4b, Senpai_Mobile_Android#4; ADR 0013) fica fora do ambiente de testes: ele traz o
+# httpx2, que o TestClient do Starlette passaria a usar no lugar do httpx. Apache-2.0; dependências novas MIT,
+# BSD-3-Clause ou MIT/Apache-2.0. Regenerar: ver docs/SETUP.md, seção 9.
+-r ci.in
+anthropic>=2.25
