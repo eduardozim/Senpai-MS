@@ -104,7 +104,7 @@ Um link que só aparece numa subpágina reduz quem encontra o ambiente, mas não
 | F07-05 | Fluxo de análise com pose no navegador, em duas partes (DD1) | Incorporada (#147, PRs #148 e #149) |
 | F07-06 | Player, resultado, revisão, grid, keypoints por URL e correção de Aka e Shiro; decisão do placar (V10), em três partes (EE1) | incorporada (#150, PRs #151, #152 e #153) |
 | F07-07 | Histórico, painel, exportação e administração, em quatro partes (FF1) | incorporada (#154, PRs #155, #156, #157 e #161) |
-| F07-08 | E2E completos, `senpai_site` e `senpai_web` no Compose, manual de uso inicial, guia administrativo e relatório de aceite, em três partes (HH1) | F07-08a em revisão (#162) |
+| F07-08 | E2E completos, `senpai_site` e `senpai_web` no Compose, manual de uso inicial, guia administrativo e relatório de aceite, em três partes (HH1) | F07-08a incorporada (PR #163); F07-08b em revisão (#162) |
 
 ## F07-02: design system e site institucional (#136)
 
@@ -556,6 +556,38 @@ Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o paco
 - **Conferido localmente:** as duas imagens construídas; o Compose com `core` e `web` saudável; os cabeçalhos no site, em `/ambientes/` e no sistema; o `config.json` montado; `/api/v1/health` pelo nginx; o login com a origem `http://localhost:8091` aceito e com outra origem recusado (`origem-recusada`); o WebSocket chegando à API pelo nginx (403 sem sessão, como esperado); cache imutável nos arquivos com hash.
 - **Limitações:** análise indisponível (HH5); a API vê o IP do nginx, então os limites por IP valem para todos os acessos pelo `senpai_web` juntos; cookie `Secure` em `http://localhost` só conferido no Chromium. O E2E pelo nginx entra na F07-08b.
 - **Sem dependência npm ou Python nova.** Imagens novas: `node:26.15.0-bookworm-slim` (MIT) e `nginx:1.30-alpine` (BSD-2-Clause), só no build e na execução local.
+
+**F07-08b: matriz fluxo × E2E (AC-03; HH6).** Os arquivos ficam em `apps/frontend/e2e/`. "Local" quer dizer que o teste precisa do modelo de pose (`.onnx`, fora do Git) e é pulado no CI, com o motivo.
+
+| Fluxo | Teste E2E | Onde roda |
+| --- | --- | --- |
+| Site → sistema (Entrar) | `acesso`: a homepage leva à tela de acesso; `nginx`: link do site para o sistema | CI e local |
+| Cadastro e confirmação do e-mail pelo link | `publicas`: cadastro pela tela | CI e local |
+| Recuperação de senha pelo link | `publicas`: recuperação e nova senha | CI e local |
+| Primeiro acesso com MFA, códigos de recuperação, cookie `Secure` e Sair | `acesso`: primeiro acesso | CI e local |
+| Acesso seguinte com o código, rota protegida e menu retrátil | `acesso`: acesso seguinte; rota protegida sem sessão | CI e local |
+| Responsável pelo menor | `conta`: link sem sessão, primeiro acesso e confirmação | CI e local |
+| Perfil, sessões, exportação e exclusão | `conta`: perfil, exportação, exclusão agendada e cancelada | CI e local |
+| Dojo: criação pela administração, convites, consentimento, papéis, vínculo e auditoria | `dojo` | CI e local |
+| Suspensão e reativação da conta pela administração | `dojo`: o gestor troca o papel… | CI e local |
+| Ensino: atividades, compartilhamento, metas e pareceres | `ensino` | CI e local |
+| Motor com o modelo real (modo e motivo) | `motor`: o motor abre o modelo real | local |
+| Nova luta e novo treino: análise no navegador, cancelamento, envio e acompanhamento | `motor`: luta, luta com o vídeo enviado, treino | local |
+| Resultado, player, correção de Aka e Shiro e outro ângulo | `motor`: luta e luta com o vídeo enviado | local |
+| Histórico com filtros e exportação | `motor`: histórico com filtros e exportação | local |
+| Painel de desempenho | `motor`: painel com os dados reais | local |
+| **Falha:** API indisponível (o navegador corta os pedidos a `/api`) | `acesso`: API indisponível, no acesso e numa tela com sessão, com Tentar de novo | CI e local |
+| **Falha:** sessão que deixa de valer no meio do uso | `acesso`: sessão revogada em outro navegador volta a `/entrar` com o destino | CI e local |
+| **Falha:** 429 por tentativas na conta | `acesso`: depois de 5 senhas erradas, nem a senha certa entra | CI e local |
+| **Falha:** conta suspensa | `dojo`: a sessão aberta cai e o acesso é recusado com o motivo | CI e local |
+| **Falha:** sem consentimento de serviço | `motor`: a análise é barrada | local |
+| Site e sistema pelo nginx (build de produção) | `nginx`: cabeçalhos, cache, configuração, API na mesma origem, rota protegida e acesso recusado | CI e local (com o perfil `web`) |
+
+- **Fora do E2E**, com testes de unidade (Vitest): tema do sistema operacional, idiomas PT, EN e JA, timeline e overlays alinhados ao instante, grade e estados das telas. A expiração por tempo (inatividade e duração máxima) é testada no backend; no E2E, a sessão revogada leva a interface pelo mesmo caminho do 401.
+- **Contas:** os testes novos de falha usam as contas que a suíte já cria. A suíte continua com os mesmos 10 pedidos de cadastro ou recuperação por execução.
+- **MFA (MFA-1):** o E2E segue o MFA obrigatório. Com `SENPAI_MFA_OBRIGATORIO=0` na API, o preparo para com o motivo.
+
+**F07-08b: E2E no CI (HH7).** Job `E2E (Compose e Playwright)` no `ci.yml`: sobe banco, API, trabalhador, site e sistema no runner, com senhas e chave geradas no job e mascaradas no log; aplica as migrações e liga o `senpai_app` pela linha de comando; roda a suíte com o administrador demo concedido pela linha de comando. O motor é pulado sem o modelo. O relatório e os rastros vão como artefato por 7 dias; em falha, o job mostra os últimos logs da API, do trabalhador e do sistema. O job não é obrigatório no merge até 5 execuções verdes seguidas; depois, tornar o job obrigatório tem proposta própria.
 
 ## Teste da homepage no E2E (#144, em observação)
 

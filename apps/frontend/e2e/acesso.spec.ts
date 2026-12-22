@@ -1,8 +1,12 @@
 /**
  * E2E da F07-03a (decisão AA11): site → Entrar → /entrar; senha errada; primeiro acesso com MFA; cookie de sessão
  * `Secure` aceito em http://localhost (S5); Sair; acesso seguinte com verificação; rota protegida sem sessão.
+ *
+ * F07-08b (#162; HH6), estados de falha com a mesma conta: API indisponível (o navegador corta os pedidos a /api,
+ * como com a API fora do ar), sessão revogada em outro navegador e 429 por tentativas na conta, por último, porque
+ * bloqueia a conta por 15 minutos.
  */
-import { expect, test, type Page } from "@playwright/test";
+import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import { passo, totp } from "./totp";
 
@@ -14,6 +18,10 @@ let segredo = "";
 let passoUsado = -1;
 
 test.describe.configure({ mode: "serial" });
+
+const SEM_CONEXAO = "Sem conexão com o servidor. Confira a internet e tente de novo.";
+/** Só os pedidos à API: no servidor de desenvolvimento, os módulos de `src/api/` também têm `/api/` no caminho. */
+const daApi = (endereco: URL) => endereco.pathname.startsWith("/api/");
 
 async function preencher(pagina: Page, senhaDigitada: string) {
   await pagina.getByLabel("E-mail").fill(email);
@@ -89,4 +97,76 @@ test("acesso seguinte: verificação do código", async ({ page }) => {
 
   await page.getByRole("button", { name: "Recolher o menu" }).click();
   await expect(page.getByRole("button", { name: "Expandir o menu" })).toHaveAttribute("aria-expanded", "false");
+});
+
+/** Acesso completo (credenciais e código) numa página já em /entrar. */
+async function entrarComCodigo(pagina: Page) {
+  await preencher(pagina, senha);
+  await expect(pagina.getByRole("heading", { name: "Verificação em duas etapas" })).toBeVisible();
+  await pagina.getByLabel("Código").fill(await codigoNovo(pagina));
+  await pagina.getByRole("button", { name: "Verificar" }).click();
+}
+
+test("API indisponível: o acesso e uma tela com sessão avisam, e Tentar de novo recupera", async ({ page }) => {
+  await page.route(daApi, (rota) => rota.abort("connectionrefused"));
+  await page.goto("/entrar");
+  await preencher(page, senha);
+  await expect(page.getByRole("alert")).toHaveText(SEM_CONEXAO);
+
+  await page.unroute(daApi);
+  await entrarComCodigo(page);
+  await expect(page.getByRole("heading", { name: "Olá, Demo F07 E2E" })).toBeVisible();
+
+  await page.route(daApi, (rota) => rota.abort("connectionrefused"));
+  await page.goto("/conta");
+  const falha = page.getByRole("alert");
+  await expect(falha).toContainText(SEM_CONEXAO);
+  await page.unroute(daApi);
+  await falha.getByRole("button", { name: "Tentar de novo" }).click();
+  await expect(page.getByRole("heading", { name: "Sessões ativas" })).toBeVisible();
+});
+
+test("sessão revogada em outro navegador leva de volta a /entrar com o destino", async ({
+  page,
+  browser,
+}: {
+  page: Page;
+  browser: Browser;
+}) => {
+  await page.goto("/entrar");
+  await entrarComCodigo(page);
+  await expect(page.getByRole("heading", { name: "Olá, Demo F07 E2E" })).toBeVisible();
+
+  // Outro navegador entra na mesma conta e revoga, pela API, as outras sessões.
+  const outro = await browser.newContext({ locale: "pt-BR", baseURL: "http://localhost:5173" });
+  const segunda = await outro.newPage();
+  await segunda.goto("/entrar");
+  await entrarComCodigo(segunda);
+  await expect(segunda).toHaveURL("/");
+  const revogadas = await segunda.evaluate(async () => {
+    const lista = (await (await fetch("/api/v1/auth/sessoes")).json()) as { id: string; atual: boolean }[];
+    const outras = lista.filter((sessao) => !sessao.atual);
+    const status = await Promise.all(
+      outras.map(async (sessao) => (await fetch(`/api/v1/auth/sessoes/${sessao.id}`, { method: "DELETE" })).status),
+    );
+    return status;
+  });
+  expect(revogadas.length).toBeGreaterThan(0);
+  expect(revogadas.every((status) => status === 204)).toBe(true);
+  await outro.close();
+
+  await page.getByRole("link", { name: "Conta" }).click();
+  await expect(page).toHaveURL("/entrar?volta=%2Fconta");
+  await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
+});
+
+test("429: depois de 5 senhas erradas, a conta pede para esperar", async ({ page }) => {
+  await page.goto("/entrar");
+  for (let tentativa = 0; tentativa < 5; tentativa += 1) {
+    await preencher(page, `${senha}x`);
+    await expect(page.getByRole("alert")).toHaveText("E-mail ou senha incorretos.");
+  }
+  // Nem a senha certa entra enquanto a conta está bloqueada.
+  await preencher(page, senha);
+  await expect(page.getByRole("alert")).toHaveText("Muitas tentativas. Aguarde um pouco e tente de novo.");
 });
