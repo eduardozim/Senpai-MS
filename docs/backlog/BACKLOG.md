@@ -91,3 +91,5 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | MOB-A3A4 | [Senpai_Mobile_Android#3](https://github.com/eduardozim/Senpai_Mobile_Android/issues/3) | Preparação física: tarefas, fotos e IA por adaptador com provedor falso (SenpAI Mobile A3 + A4) | tipo:melhoria, seguranca, dados, fase:F04+ | open |
 | MOB-A4B | [Senpai_Mobile_Android#4](https://github.com/eduardozim/Senpai_Mobile_Android/issues/4) | Preparação física: provedor real da IA (anthropic) no Senpai-MS (SenpAI Mobile A4b) | tipo:melhoria, seguranca, dados, fase:F04+ | open |
 | — | [#144](https://github.com/eduardozim/Senpai-MS/issues/144) | E2E: a homepage do site falha com o servidor de desenvolvimento frio | tipo:bug, fase:F04+ | open |
+| MFA-2 | [#164](https://github.com/eduardozim/Senpai-MS/issues/164) | Administração do MFA por usuário: ativar, desativar e reiniciar | tipo:melhoria, seguranca | open |
+| — | [#171](https://github.com/eduardozim/Senpai-MS/issues/171) | E2E: primeiro acesso no ensino.spec.ts falha às vezes no CI (a tela de MFA não aparece) | tipo:bug, fase:F04+ | open |
