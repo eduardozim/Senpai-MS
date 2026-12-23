@@ -1028,6 +1028,10 @@
       "nao_sei": "Não sei"
     },
     "atual": "Lado do kendoca nesta luta: {{lado}}",
+    "curto": {
+      "AKA": "Aka",
+      "SHIRO": "Shiro"
+    },
     "nao_informado": "não informado",
     "salvar": "Salvar o lado",
     "salvo": "Lado salvo.",

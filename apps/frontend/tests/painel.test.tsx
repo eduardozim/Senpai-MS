@@ -233,7 +233,7 @@ describe("tela do painel", () => {
       ),
     ).toBeInTheDocument();
     const colunas = screen.getAllByLabelText(/^Luta de/);
-    expect(colunas[0]).toHaveAccessibleName(/\(golpes do kendoca, como Aka \(vermelho\)\): 1 válidos, 0 inválidos/);
+    expect(colunas[0]).toHaveAccessibleName(/\(golpes do kendoca, como Aka\): 1 válidos, 0 inválidos/);
     expect(colunas[1]).toHaveAccessibleName(/\(os dois lados somados\): 2 válidos/);
     expect(consultas(misto.chamadas)).toEqual(["limite=100&sem_substituidas=true"]);
     misto.unmount();

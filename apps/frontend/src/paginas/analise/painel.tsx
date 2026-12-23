@@ -22,7 +22,7 @@ import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
 import { useDatas } from "../../datas";
 import { useDojo } from "../dojo/layout";
 import { caminhoResultado } from "./caminhos";
-import { useRotuloLado } from "./lado";
+import { useNomeLado } from "./lado";
 import { FiltrosHistorico, inicioDoDia, lerFiltros, useMudarFiltro } from "./lista";
 
 /** Cor de cada veredito: as quatro primeiras posições da paleta categórica, validadas nos dois temas. */
@@ -156,14 +156,14 @@ function SecaoLutas({ pontos, dojoId }: { pontos: PontoLuta[]; dojoId: string })
   const curto = useDiaCurto();
   const idTitulo = useId();
   const [destaque, setDestaque] = useState<number | null>(null);
-  const rotuloLado = useRotuloLado();
+  const nomeLado = useNomeLado();
   const descrever = (ponto: PontoLuta) =>
     t("painel.lutas.descricao", {
       data: datas.instante(ponto.criadaEm),
       lados:
         ponto.lado === null
           ? t("painel.lutas.lado_somado")
-          : t("painel.lutas.lado_ponto", { lado: rotuloLado(ponto.lado) }),
+          : t("painel.lutas.lado_ponto", { lado: nomeLado(ponto.lado) }),
       validos: ponto.contagem.VALIDO,
       invalidos: ponto.contagem.INVALIDO,
       inconclusivos: ponto.contagem.INCONCLUSIVO,
