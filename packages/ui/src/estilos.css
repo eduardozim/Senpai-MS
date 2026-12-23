@@ -1,14 +1,24 @@
 /*
- * Design system do SenpAI (F07-02, #136; decisão Z2).
+ * Design system do SenpAI (F07-02, #136; identidade visual v2.0, #175, ADR 0015).
  *
- * Paleta: sumi (tinta), washi (papel), aka (vermelho) e ai (índigo do keikogi). Os pares de texto e fundo têm
- * contraste AA (4,5:1), conferido por teste (tests/contraste.test.ts). O tema escuro liga com a classe `dark` no
- * <html>, aplicada por `ProvedorTema`. As fontes vêm dos pacotes, sem CDN.
+ * Paleta do manual de identidade visual v2.0: Washi (papel), Sumi (tinta), Índigo Ai, Bambu Shinai, Bambu Escuro e
+ * Hanko. Os tons que, como texto, não passavam no contraste AA (4,5:1) foram escurecidos (tema claro) ou clareados
+ * (tema escuro) dentro da mesma família; a ADR 0015 lista cada desvio. Todos os pares de texto e fundo são conferidos
+ * por teste (tests/contraste.test.ts). O tema escuro liga com a classe `dark` no <html>, aplicada por `ProvedorTema`.
+ * As fontes vêm dos pacotes, sem CDN: Sora nos títulos, Inter no texto e Noto Sans JP no japonês.
+ *
+ * Papéis:
+ * - primaria: ações principais e aba ativa (Índigo no claro, Bambu Shinai no escuro);
+ * - secundaria: links, foco e faixa de ambiente (Bambu Escuro no claro, Bambu Shinai no escuro);
+ * - aka: o lado vermelho do kendo (Hanko), nunca como estado;
+ * - estados (sucesso, atencao, erro, info, processamento, neutro): sempre com texto e ícone, nunca só a cor.
  */
 @import "tailwindcss";
 @import "@fontsource-variable/inter";
 @import "@fontsource/noto-sans-jp/400.css";
 @import "@fontsource/noto-sans-jp/700.css";
+@import "@fontsource/sora/600.css";
+@import "@fontsource/sora/700.css";
 
 /* Quem importa este arquivo também gera as classes usadas pelos componentes do pacote. */
 @source "./";
@@ -16,42 +26,75 @@
 @custom-variant dark (&:where(.dark, .dark *));
 
 :root {
-  --fundo: #f6f1e7;
+  --fundo: #f4f0e8;
   --superficie: #fffdf8;
-  --texto: #1b1a19;
+  --elevada: #ffffff;
+  --texto: #1e1e1e;
   --texto-suave: #57534e;
   --borda: #d8cfbf;
-  --destaque: #b3242a;
-  --destaque-texto: #ffffff;
-  --secundaria: #1f3a5f;
+  --primaria: #1b2a4a;
+  --primaria-texto: #f4f0e8;
+  --secundaria: #806039;
   --secundaria-texto: #ffffff;
+  --aka: #b83b2e;
+  --aka-texto: #ffffff;
+  --erro: #b83b2e;
+  --sucesso: #39735a;
+  --atencao: #916000;
+  --info: #286d89;
+  --processamento: #38568a;
+  --neutro: #646c77;
+  /* Fundo do vídeo e dos rótulos sobre ele: escuro nos dois temas. */
+  --video: #101827;
+  --video-texto: #f4f0e8;
   color-scheme: light;
 }
 
 .dark {
-  --fundo: #141312;
-  --superficie: #1e1c1a;
-  --texto: #f2ece1;
-  --texto-suave: #b8b0a3;
-  --borda: #3a3632;
-  --destaque: #c7333a;
-  --destaque-texto: #ffffff;
-  --secundaria: #3d6a9e;
-  --secundaria-texto: #ffffff;
+  --fundo: #101827;
+  --superficie: #1b2a4a;
+  --elevada: #243656;
+  --texto: #f4f0e8;
+  --texto-suave: #b6c2d5;
+  --borda: #3a4e75;
+  --primaria: #c8a97e;
+  --primaria-texto: #101827;
+  --secundaria: #c8a97e;
+  --secundaria-texto: #101827;
+  --aka: #e36b5e;
+  --aka-texto: #101827;
+  --erro: #e8857a;
+  --sucesso: #60b08d;
+  --atencao: #db9100;
+  --info: #54aacd;
+  --processamento: #87a1ce;
+  --neutro: #9aa1aa;
   color-scheme: dark;
 }
 
 @theme inline {
   --color-fundo: var(--fundo);
   --color-superficie: var(--superficie);
+  --color-elevada: var(--elevada);
   --color-texto: var(--texto);
   --color-texto-suave: var(--texto-suave);
   --color-borda: var(--borda);
-  --color-destaque: var(--destaque);
-  --color-destaque-texto: var(--destaque-texto);
+  --color-primaria: var(--primaria);
+  --color-primaria-texto: var(--primaria-texto);
   --color-secundaria: var(--secundaria);
   --color-secundaria-texto: var(--secundaria-texto);
+  --color-aka: var(--aka);
+  --color-aka-texto: var(--aka-texto);
+  --color-erro: var(--erro);
+  --color-sucesso: var(--sucesso);
+  --color-atencao: var(--atencao);
+  --color-info: var(--info);
+  --color-processamento: var(--processamento);
+  --color-neutro: var(--neutro);
+  --color-video: var(--video);
+  --color-video-texto: var(--video-texto);
   --font-sans: "Inter Variable", "Noto Sans JP", system-ui, sans-serif;
+  --font-titulo: "Sora", "Inter Variable", "Noto Sans JP", system-ui, sans-serif;
 }
 
 @layer base {
@@ -63,5 +106,24 @@
 
   html:lang(ja) {
     font-family: "Noto Sans JP", "Inter Variable", system-ui, sans-serif;
+  }
+
+  /* Sora não tem glifos japoneses: em japonês, os títulos ficam na Noto Sans JP. */
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-titulo);
+    font-weight: 600;
+  }
+
+  html:lang(ja) :is(h1, h2, h3) {
+    font-family: "Noto Sans JP", "Inter Variable", system-ui, sans-serif;
+  }
+
+  /* Números alinhados em tabelas e listas de medidas. */
+  table,
+  time,
+  data {
+    font-variant-numeric: tabular-nums;
   }
 }

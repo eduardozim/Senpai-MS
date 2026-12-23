@@ -25,6 +25,12 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Alterado
 
+- **Identidade visual v2.0, parte a (#175, ADR 0015):**
+  - **Paleta:** Washi, Sumi, Índigo e Bambu nos dois temas do site e do sistema. O índigo (claro) e o Bambu Shinai (escuro) passam a ser a cor das ações; o Hanko fica para o AKA e para os erros.
+  - **Contraste:** os tons do manual que falhavam em AA foram ajustados na mesma família. O teste confere 63 pares nos dois temas.
+  - **Estados:** componente `Estado`, com cor, ícone e texto juntos. Já é usado no carregamento, na falha ao carregar e nos alertas.
+  - **Fontes:** Sora 600 e 700 nos títulos (`@fontsource/sora` 5.3.1, OFL-1.1), com Noto Sans JP em japonês; algarismos de largura fixa em tabelas e datas.
+
 - **Graduação em lista fechada (#173, ADR 0014):**
   - **Valores:** a graduação passa a ser um código, `sem`, `kyu6` a `kyu1` ou `dan1` a `dan10`. Nulo quer dizer "não informada". As telas mostram o nome em pt, en e ja.
   - **Quem atribui:** o gestor do dojo, para qualquer membro ativo, inclusive ele mesmo, e o administrador, na página de membros (`PUT /api/v1/dojos/{dojo_id}/membros/{usuario_id}/graduacao`).

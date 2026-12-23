@@ -29,13 +29,26 @@ function contraste(a: string, b: string): number {
   return (claro + 0.05) / (escuro + 0.05);
 }
 
+const FUNDOS = ["fundo", "superficie", "elevada"] as const;
+
+/** Cores usadas como texto sobre qualquer fundo: o texto, os links (secundaria) e os estados (ADR 0015). */
+const TEXTOS = [
+  "texto",
+  "texto-suave",
+  "secundaria",
+  "erro",
+  "sucesso",
+  "atencao",
+  "info",
+  "processamento",
+  "neutro",
+] as const;
+
 const PARES = [
-  ["texto", "fundo"],
-  ["texto", "superficie"],
-  ["texto-suave", "fundo"],
-  ["texto-suave", "superficie"],
-  ["destaque-texto", "destaque"],
+  ...TEXTOS.flatMap((frente) => FUNDOS.map((fundo) => [frente, fundo] as const)),
+  ["primaria-texto", "primaria"],
   ["secundaria-texto", "secundaria"],
+  ["aka-texto", "aka"],
 ] as const;
 
 describe.each([":root", ".dark"])("contraste AA em %s", (seletor) => {

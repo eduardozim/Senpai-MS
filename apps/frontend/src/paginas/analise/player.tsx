@@ -213,7 +213,7 @@ export function Player({
       }}
     >
       <div
-        className="relative w-full overflow-hidden rounded-md border border-borda bg-[#2b2926]"
+        className="relative w-full overflow-hidden rounded-md border border-borda bg-video"
         style={{ aspectRatio: `${String(largura)} / ${String(altura)}` }}
         tabIndex={0}
         role="group"
@@ -259,7 +259,7 @@ export function Player({
           aria-hidden="true"
         />
         {quadros === null && (
-          <p className="absolute right-2 bottom-2 rounded bg-[#141312cc] px-2 py-1 text-xs text-[#f2ece1]">
+          <p className="absolute right-2 bottom-2 rounded bg-video/80 px-2 py-1 text-xs text-video-texto">
             {t("resultado.player.sem_keypoints")}
           </p>
         )}
@@ -271,7 +271,7 @@ export function Player({
             key={`${marcador.tipo}-${String(marcador.indice)}-${String(marcador.tempoMs)}`}
             className={cn(
               "absolute top-1 h-4 w-1.5 -translate-x-1/2 rounded-sm border",
-              marcador.lado === "AKA" && "border-destaque bg-destaque",
+              marcador.lado === "AKA" && "border-aka bg-aka",
               marcador.lado === "SHIRO" && "border-texto bg-superficie",
               marcador.lado === null && "border-secundaria bg-secundaria",
               marcador.tipo === "indeterminado" && "opacity-50",

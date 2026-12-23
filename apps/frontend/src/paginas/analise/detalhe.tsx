@@ -43,7 +43,7 @@ function MarcaLado({ lado }: { lado: string }) {
     <span
       className={cn(
         "rounded border px-1.5 text-xs font-medium",
-        lado === "AKA" ? "border-destaque bg-destaque text-destaque-texto" : "border-texto bg-superficie text-texto",
+        lado === "AKA" ? "border-aka bg-aka text-aka-texto" : "border-texto bg-superficie text-texto",
       )}
     >
       {t(`resultado.lados.${lado}`, { defaultValue: lado })}
@@ -330,7 +330,7 @@ function DetalheKenshi({ kenshi, numero, irPara }: { kenshi: Kenshi; numero: num
           {diagnostico.findings.length > 0 && (
             <ul className="flex flex-col gap-2">
               {diagnostico.findings.map((achado) => (
-                <li key={achado.metric} className="flex flex-col gap-1 border-l-2 border-destaque pl-2">
+                <li key={achado.metric} className="flex flex-col gap-1 border-l-2 border-secundaria pl-2">
                   <p className="font-medium">
                     {t("resultado.treino.achado", {
                       rotulo: achado.label,

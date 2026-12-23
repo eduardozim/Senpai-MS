@@ -11,7 +11,7 @@ export const variantesBotao = cva(
   {
     variants: {
       variante: {
-        primaria: "bg-destaque text-destaque-texto hover:opacity-90",
+        primaria: "bg-primaria text-primaria-texto hover:opacity-90",
         secundaria: "bg-secundaria text-secundaria-texto hover:opacity-90",
         contorno: "border border-borda bg-superficie text-texto hover:bg-fundo",
         fantasma: "text-texto hover:bg-superficie",

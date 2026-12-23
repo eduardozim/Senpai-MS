@@ -47,7 +47,7 @@ export function Inicio({ carregarEntrada }: { carregarEntrada?: () => Promise<st
           <ul className="grid gap-4 md:grid-cols-3">
             {RECURSOS.map(({ chave, Icone }) => (
               <li key={chave} className="flex flex-col gap-2 rounded-lg border border-borda bg-superficie p-5">
-                <Icone aria-hidden="true" className="size-6 text-destaque" />
+                <Icone aria-hidden="true" className="size-6 text-primaria" />
                 <h3 className="font-bold">{t(`inicio.faz.${chave}.titulo`)}</h3>
                 <p className="text-texto-suave">{t(`inicio.faz.${chave}.texto`)}</p>
               </li>
