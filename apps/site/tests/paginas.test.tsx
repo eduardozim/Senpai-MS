@@ -20,9 +20,15 @@ describe("homepage", () => {
       expect(screen.getByRole("heading", { level: 2, name: titulo })).toBeInTheDocument();
     }
     expect(screen.getAllByRole("listitem").length).toBeGreaterThanOrEqual(10);
-    const ilustracao = screen.getByRole("img", { name: /Esqueleto de pose/ });
-    // Estilo do overlay do player (ADR 0015): contorno escuro por baixo, Bambu Shinai por cima.
-    expect([...ilustracao.querySelectorAll("g")].map((g) => g.dataset.traco)).toEqual(["contorno", "linha"]);
+    expect(screen.getByRole("img", { name: /dojo tradicional com um kendoka em chudan-no-kamae/ })).toBeInTheDocument();
+    expect(screen.getByText("01 / SenpAI Training")).toBeInTheDocument();
+    // Começar agora leva ao cadastro do mesmo sistema do Entrar.
+    expect(screen.getByRole("link", { name: "Começar agora" })).toHaveAttribute("href", "https://app.exemplo/cadastro");
+    // O cartão de telemetria é exemplo e diz isso na tela (handoff v2.1; ADR 0015, decisão 9).
+    const cartao = screen.getByRole("figure", { name: "SenpAI Vision · Telemetria" });
+    expect(cartao).toHaveTextContent("Exemplo ilustrativo");
+    expect(cartao).toHaveTextContent("94,2%");
+    expect(cartao).toHaveTextContent("-33 ms");
     expect(screen.getByText("O SenpAI apoia o treino e não substitui a decisão dos shinpans.")).toBeInTheDocument();
     expect(document.title).toBe("SenpAI: análise de técnica de kendo");
   });
@@ -72,6 +78,14 @@ describe("homepage", () => {
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Idioma" }), "en");
     expect(document.documentElement.lang).toBe("en");
     expect(screen.getByRole("heading", { level: 2, name: "Como funciona" })).toBeInTheDocument();
+    // O separador decimal segue o idioma.
+    expect(screen.getByRole("figure")).toHaveTextContent("94.2%");
+  });
+
+  it("sem configuração, Começar agora não aparece", async () => {
+    await renderizar(<Inicio carregarEntrada={() => Promise.resolve(null)} />);
+    await screen.findByRole("status");
+    expect(screen.queryByRole("link", { name: "Começar agora" })).toBeNull();
   });
 });
 

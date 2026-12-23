@@ -8,9 +8,18 @@
   "inicio": {
     "hero": {
       "titulo": "See your Kendo in detail.",
+      "etiqueta": "",
       "texto": "",
       "assinatura": "Evolve at your own pace.",
+      "comecar": "",
       "ilustracao": ""
+    },
+    "telemetria": {
+      "titulo": "",
+      "exemplo": "",
+      "postura": "",
+      "fumikomi": "",
+      "ms": ""
     },
     "faz": {
       "titulo": "",

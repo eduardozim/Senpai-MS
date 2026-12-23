@@ -8,9 +8,18 @@
   "inicio": {
     "hero": {
       "titulo": "Seu Kendo, visto em detalhes.",
+      "etiqueta": "01 / SenpAI Training",
       "texto": "O SenpAI estima a postura do kendoka no vídeo do treino, avalia os critérios técnicos de cada golpe e mostra o que foi medido e o que não deu para medir, para sensei e aluno conversarem com base no que o vídeo mostra.",
       "assinatura": "Evolua no seu tempo.",
-      "ilustracao": "Esqueleto de pose de um kendoka em kamae, desenhado com pontos e linhas"
+      "comecar": "Começar agora",
+      "ilustracao": "Ilustração de um dojo tradicional com um kendoka em chudan-no-kamae e o esqueleto de pose desenhado sobre ele"
+    },
+    "telemetria": {
+      "titulo": "SenpAI Vision · Telemetria",
+      "exemplo": "Exemplo ilustrativo",
+      "postura": "Postura",
+      "fumikomi": "Sincronia do fumikomi",
+      "ms": "{{valor}} ms"
     },
     "faz": {
       "titulo": "O que o SenpAI faz",

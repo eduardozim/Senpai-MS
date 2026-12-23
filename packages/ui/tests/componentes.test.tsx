@@ -88,6 +88,22 @@ describe("Marca", () => {
   });
 });
 
+describe("Marca completa", () => {
+  it("o cabeçalho do site usa a versão com a cruz e os nós; o padrão é a micro", () => {
+    comI18n(
+      <>
+        <Marca completo />
+        <Marca />
+      </>,
+    );
+    const versoes = [...document.querySelectorAll('[data-marca="simbolo"]')].map((s) => s.getAttribute("data-versao"));
+    expect(versoes).toEqual(["completa", "micro"]);
+    expect(document.querySelectorAll('[data-versao="completa"] circle').length).toBeGreaterThan(
+      document.querySelectorAll('[data-versao="micro"] circle').length,
+    );
+  });
+});
+
 describe("SeletorIdioma", () => {
   it("lista os idiomas pelo nome nativo e troca o idioma", async () => {
     comI18n(<SeletorIdioma />);

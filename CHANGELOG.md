@@ -25,6 +25,11 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Alterado
 
+- **Site v2.1 (#184, ADR 0015, decisão 9):**
+  - cabeçalho fixo com o símbolo completo da marca;
+  - abertura em duas colunas: marcador, botão "Começar agora" para o cadastro, e um celular com a ilustração de um dojo e um cartão de telemetria marcado como exemplo;
+  - superfícies brancas, bordas e raios do handoff de design v2.1 no tema claro, e menu e bordas novos no escuro.
+
 - **Identidade visual v2.0, parte b (#175, ADR 0015, decisão 8):** símbolo da marca (pincelada circular e shinai, sem o selo hanko) no cabeçalho do site e do sistema, com o "AI" do nome em Bambu; favicon novo, que se adapta ao tema escuro da aba.
 
 - **Identidade visual v2.0, parte c (#175, ADR 0015, decisão 7):**
