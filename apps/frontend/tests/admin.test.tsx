@@ -194,6 +194,38 @@ describe("administração: suspender e reativar na página de membros", () => {
     expect(await screen.findByText("Nenhum membro ativo.")).toBeInTheDocument();
   });
 
+  it("reinicia o MFA de um membro ativo, com a recusa no diálogo e o aviso depois (#164)", async () => {
+    const usuario = userEvent.setup();
+    const lista = {
+      status: 200,
+      corpo: [membro("Ana", "kendoca"), membro("Bia", "kendoca", { conta_situacao: "suspensa" })],
+    };
+    const { chamadas } = await montarSistema(
+      {
+        "GET /api/v1/me": ME(ADMIN),
+        [`GET /api/v1/dojos/${A}`]: dojoSemVinculo,
+        [`GET /api/v1/dojos/${A}/membros`]: lista,
+        "POST /api/v1/admin/usuarios/u-Ana/mfa/reiniciar": [problema(409, "mfa-nao-configurado"), { status: 204 }],
+      },
+      { historico: [`/dojo/${A}/membros`] },
+    );
+    // Só na conta ativa: a suspensa tem só a reativação.
+    expect(await screen.findAllByRole("button", { name: "Reiniciar a verificação" })).toHaveLength(1);
+    await usuario.click(screen.getByRole("button", { name: "Reiniciar a verificação" }));
+    const dialogo = screen.getByRole("dialog", { name: "Reiniciar a verificação em duas etapas de Ana?" });
+    expect(within(dialogo).getByText(/confirmar a identidade da pessoa/)).toBeInTheDocument();
+    await usuario.click(within(dialogo).getByRole("button", { name: "Reiniciar a verificação" }));
+    expect(
+      await within(dialogo).findByText("A verificação em duas etapas não está ativa nesta conta."),
+    ).toBeInTheDocument();
+    await usuario.click(within(dialogo).getByRole("button", { name: "Reiniciar a verificação" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).toBeNull();
+    });
+    expect(screen.getByRole("status")).toHaveTextContent("A verificação em duas etapas de Ana foi reiniciada.");
+    expect(chamadas.filter((c) => c.caminho.endsWith("/mfa/reiniciar"))).toHaveLength(2);
+  });
+
   it("o gestor não vê as ações da conta", async () => {
     await montarSistema(
       {
@@ -211,6 +243,7 @@ describe("administração: suspender e reativar na página de membros", () => {
     );
     expect(await screen.findByRole("button", { name: "Encerrar o vínculo" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Suspender a conta" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Reiniciar a verificação" })).toBeNull();
     expect(screen.queryByRole("link", { name: "Administração" })).toBeNull();
   });
 });

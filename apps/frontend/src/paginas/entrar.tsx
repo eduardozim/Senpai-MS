@@ -3,7 +3,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Copy } from "lucide-react";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, useNavigate, useSearchParams } from "react-router";
+import { Link, useLocation, useNavigate, useSearchParams } from "react-router";
 
 import { exigir } from "../api/cliente";
 import { CHAVE_PERFIL } from "../api/consultas";
@@ -13,7 +13,7 @@ import { Alerta, Campo } from "../componentes/campo";
 import { QrCode } from "../componentes/qr-code";
 import { CLASSE_LINK, TelaPublica } from "../componentes/tela-publica";
 import { campo, useEnvio } from "../formulario";
-import { destinoSeguro } from "../navegacao";
+import { avisoDaEntrada, destinoSeguro } from "../navegacao";
 
 type Etapa =
   | { tipo: "credenciais" }
@@ -35,6 +35,7 @@ export function Entrar() {
   const navegar = useNavigate();
   const [parametros] = useSearchParams();
   const destino = destinoSeguro(parametros.get("volta"));
+  const aviso = avisoDaEntrada(useLocation().state);
   const { erro, setErro, enviando, enviar } = useEnvio();
 
   const [etapa, setEtapa] = useState<Etapa>({ tipo: "credenciais" });
@@ -112,6 +113,11 @@ export function Entrar() {
       {etapa.tipo === "credenciais" && (
         <form className="flex flex-col gap-4" onSubmit={enviar(entrar)}>
           <h1 className="text-2xl font-bold">{t("entrar.titulo")}</h1>
+          {aviso !== null && (
+            <p role="status" className="rounded-md bg-superficie px-3 py-2 text-sm">
+              {t("entrar.mfa_reiniciado")}
+            </p>
+          )}
           <Campo rotulo={t("entrar.email")} name="email" type="email" required autoComplete="username" autoFocus />
           <Campo rotulo={t("entrar.senha")} name="senha" type="password" required autoComplete="current-password" />
           <Alerta>{erro}</Alerta>

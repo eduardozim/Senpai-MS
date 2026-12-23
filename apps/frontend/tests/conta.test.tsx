@@ -181,6 +181,40 @@ describe("perfil", () => {
     expect(await screen.findByRole("link", { name: "Menores" })).toHaveAttribute("href", "/conta/menores");
   });
 
+  it("reinicia o MFA com a senha e o código, mostra a recusa e vai para a entrada com o aviso (#164)", async () => {
+    const usuario = userEvent.setup();
+    const { chamadas, roteador } = await montarSistema(
+      rotas({
+        "POST /api/v1/me/mfa/reiniciar": [problema(403, "reautenticacao-invalida"), { status: 204 }],
+      }),
+      { historico: ["/conta"] },
+    );
+    const secao = await screen.findByRole("region", { name: "Reiniciar a verificação em duas etapas" });
+    await usuario.type(within(secao).getByLabelText("Senha"), "uma senha");
+    await usuario.type(within(secao).getByLabelText("Código do aplicativo ou de recuperação"), "123 456");
+    await usuario.click(within(secao).getByRole("button", { name: "Reiniciar a verificação" }));
+    expect(await within(secao).findByText("Senha ou código de verificação incorretos.")).toBeInTheDocument();
+    expect(roteador.state.location.pathname).toBe("/conta");
+
+    await usuario.click(within(secao).getByRole("button", { name: "Reiniciar a verificação" }));
+    expect(await screen.findByRole("heading", { name: "Entrar" })).toBeInTheDocument();
+    expect(roteador.state.location.pathname).toBe("/entrar");
+    expect(roteador.state.location.search).toBe("");
+    expect(screen.getByRole("status")).toHaveTextContent("A verificação em duas etapas foi reiniciada");
+    expect(chamadas.filter((c) => c.metodo === "POST").map((c) => c.corpo)).toEqual([
+      { senha: "uma senha", codigo: "123456" },
+      { senha: "uma senha", codigo: "123456" },
+    ]);
+  });
+
+  it("com o MFA inativo, não oferece o reinício", async () => {
+    await montarSistema(rotas({ "GET /api/v1/me": ME({ ...PERFIL_KENDOCA, mfa_ativo: false }) }), {
+      historico: ["/conta"],
+    });
+    expect(await screen.findByText("Inativa")).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Reiniciar a verificação em duas etapas" })).toBeNull();
+  });
+
   it("falha ao listar as sessões mostra o motivo", async () => {
     await montarSistema(rotas({ "GET /api/v1/auth/sessoes": problema(503, "banco-nao-configurado") }), {
       historico: ["/conta"],

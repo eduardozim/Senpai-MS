@@ -4,7 +4,7 @@ import { criarCliente, ErroApi, exigir, semSessao } from "../src/api/cliente";
 import { carregarConfig, ehProducao, validarConfig } from "../src/config";
 import { mensagemErro } from "../src/erros";
 import { iniciarI18nSistema } from "../src/i18n";
-import { destinoSeguro, enderecoEntrar } from "../src/navegacao";
+import { AVISO_MFA_REINICIADO, avisoDaEntrada, destinoSeguro, enderecoEntrar } from "../src/navegacao";
 import { agrupar } from "../src/paginas/entrar";
 import { apiFalsa, json, problema } from "./apoio";
 
@@ -129,6 +129,13 @@ describe("navegação", () => {
   it("enderecoEntrar só leva volta fora do início", () => {
     expect(enderecoEntrar("/")).toBe("/entrar");
     expect(enderecoEntrar("/a?b=1")).toBe("/entrar?volta=%2Fa%3Fb%3D1");
+  });
+
+  it("avisoDaEntrada só aceita o aviso conhecido (#164)", () => {
+    expect(avisoDaEntrada({ aviso: AVISO_MFA_REINICIADO })).toBe(AVISO_MFA_REINICIADO);
+    for (const estado of [null, undefined, "mfa-reiniciado", {}, { aviso: "outro" }]) {
+      expect(avisoDaEntrada(estado)).toBeNull();
+    }
   });
 
   it("agrupa o segredo de 4 em 4", () => {

@@ -73,6 +73,7 @@
     "enviar": "Entrar",
     "voltar_site": "Voltar ao site",
     "reiniciar": "Começar de novo",
+    "mfa_reiniciado": "A verificação em duas etapas foi reiniciada e as sessões terminaram. Entre e configure de novo.",
     "codigo": "Código",
     "configurar": {
       "titulo": "Configure a verificação em duas etapas",
@@ -154,7 +155,7 @@
     "meta-encerrada": "A meta já foi concluída ou cancelada.",
     "metodo-nao-permitido": "Não foi possível concluir o pedido.",
     "mfa-ja-ativo": "A verificação em duas etapas já está ativa. Entre de novo.",
-    "mfa-nao-configurado": "A verificação em duas etapas ainda não foi configurada. Entre de novo.",
+    "mfa-nao-configurado": "A verificação em duas etapas não está ativa nesta conta.",
     "muitas-tentativas": "Muitas tentativas. Aguarde um pouco e tente de novo.",
     "nao-autenticado": "Entre para continuar.",
     "nao-encontrado": "Recurso não encontrado.",
@@ -355,6 +356,13 @@
       "frase_errada": "A frase de confirmação não confere.",
       "enviar": "Agendar a exclusão"
     },
+    "mfa": {
+      "titulo": "Reiniciar a verificação em duas etapas",
+      "texto": "Para trocar de celular ou de aplicativo autenticador. Confirme com a senha e um código do aplicativo ou de recuperação. Todas as sessões terminam, os códigos de recuperação antigos deixam de valer e, no próximo login, você configura a verificação de novo.",
+      "senha": "Senha",
+      "codigo": "Código do aplicativo ou de recuperação",
+      "enviar": "Reiniciar a verificação"
+    },
     "menores": {
       "vazio": "Você não é responsável por nenhum menor.",
       "item": "Nascimento: {{data}}. Situação: {{situacao}}.",
@@ -448,7 +456,11 @@
       "suspender_texto": "Todas as sessões da pessoa terminam na hora, e ela não entra até ser reativada. A suspensão vale para a plataforma toda, não só para este dojo. Dados, vínculos e compartilhamentos ficam como estão.",
       "reativar": "Reativar a conta",
       "reativar_titulo": "Reativar a conta de {{nome}}?",
-      "reativar_texto": "A pessoa volta a entrar normalmente. A suspensão e a reativação ficam registradas."
+      "reativar_texto": "A pessoa volta a entrar normalmente. A suspensão e a reativação ficam registradas.",
+      "reiniciar_mfa": "Reiniciar a verificação",
+      "reiniciar_mfa_titulo": "Reiniciar a verificação em duas etapas de {{nome}}?",
+      "reiniciar_mfa_texto": "Use só depois de confirmar a identidade da pessoa. Todas as sessões dela terminam, os códigos de recuperação deixam de valer e, no próximo login, ela configura a verificação de novo. Ela recebe um aviso por e-mail, e a ação fica registrada.",
+      "mfa_reiniciado": "A verificação em duas etapas de {{nome}} foi reiniciada."
     },
     "convites": {
       "titulo": "Convidar",
