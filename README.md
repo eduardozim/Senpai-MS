@@ -6,7 +6,8 @@ Sistema de análise de Kendo. Está em migração incremental de um app Streamli
 
 - **Frontend:** React/TS com WebGPU.
 - **Backend:** FastAPI + PostgreSQL.
-- **Armazenamento e visão:** storage S3/MinIO e um worker YOLO26 em CUDA.
+- **Visão:** YOLO26 Pose no navegador, com WebGPU e CPU de reserva (ADR 0006). O servidor não roda o modelo.
+- **Armazenamento:** pasta local cifrada; storage compatível com S3 na F12.
 
 O plano está em 13 fases, cada uma com aprovação explícita.
 
@@ -16,7 +17,7 @@ O plano está em 13 fases, cada uma com aprovação explícita.
 | `packages/kendo-rules/` | Regras de Kendo portadas do legado, mais as regras aprovadas no ADR 0001 | 03 |
 | `packages/schemas/` | Contratos versionados (JSON Schema) | 03 |
 | `apps/backend/` | FastAPI + PostgreSQL | 06 |
-| `services/ai-engine/` | YOLO26 Pose (CUDA), biomecânica, rastreamento, golpes, Sonkyō, multimodal e análise de luta | 03–04 |
+| `services/ai-engine/` | Biomecânica, rastreamento, golpes, Sonkyō, multimodal e análise de luta | 03–04 |
 | `services/video-engine/` | Leitura de vídeo local, cancelamento e envelope de features | 03 |
 | `apps/frontend/` | Sistema: React + TypeScript, um build para todos os ambientes | 07 |
 | `apps/site/` | Site institucional: homepage e subpágina de ambientes | 07 |
@@ -25,13 +26,20 @@ O plano está em 13 fases, cada uma com aprovação explícita.
 | `models/` | Manifestos de modelos. Os pesos ficam fora do Git. | 01 |
 | `docs/` | Baseline, decisões e documentação | — |
 
-## Rodar o legado
+## Ligar o sistema
+
+No Git Bash, na raiz do repositório, com o Docker Desktop instalado:
 
 ```bash
-cd legacy/streamlit
-../../.venv-baseline/Scripts/python.exe -m streamlit run app.py
-# testes: use tools/legacy/run_legacy_tests.py (ver docs/SETUP.md)
+tools/dev/ligar.sh       # liga: banco, API, trabalhador, site (http://localhost:8090) e sistema (http://localhost:8091)
+tools/dev/desligar.sh    # desliga e mantém os dados
 ```
+
+A primeira vez (`.env`, usuário de banco da API e administrador) e as opções estão no [manual, seção 4.4](docs/manual/04-instalacao-e-testes.md#44-ligar-e-desligar-o-sistema).
+
+## Legado
+
+O app Streamlit congelado não é necessário para usar o sistema. Ele é a referência dos testes de caracterização (como abri-lo: manual, seção 4.4).
 
 - **Snapshot imutável:** a tag `v0.4.2.0-legacy` e a branch `legacy/streamlit-v0.4.2.0`.
 - **Baseline:** `docs/baseline/F01-baseline-legado.md`.

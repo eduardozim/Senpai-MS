@@ -26,14 +26,14 @@ Guia de quem opera o SenpAI nesta versão (F07-08c, #162; decisão HH9): o admin
 
 ## 8.3 Subir, parar e conferir
 
-1. **Subir:** no Ubuntu, na raiz do repositório, com as origens e o endereço dos links no próprio comando, sem mudar o `.env` (SETUP, seções 16 e 17).
+1. **Subir:** `tools/dev/ligar.sh`, no Git Bash, na raiz do repositório. A primeira vez e as opções estão no [capítulo 4, seção 4.4](04-instalacao-e-testes.md#44-ligar-e-desligar-o-sistema). Os comandos do Compose, um por um, estão no SETUP, seções 16 e 17.
 2. **Conferir:**
    - `GET /api/v1/ready` deve responder `{"status":"pronto"}`;
    - o sistema (`http://localhost:8091`) e o site (`http://localhost:8090`) devem responder 200;
    - `docker ps` deve mostrar os contêineres `healthy`.
-3. **Parar:** `docker compose ... stop` ou `down`, **sem** `-v`. O `-v` apaga os volumes do banco, dos e-mails e dos objetos, e só com aprovação.
-4. **Depois de mudar o backend ou o frontend:** reconstrua as imagens (`build api worker web site`) e suba de novo.
-5. **Depois de uma migração nova:** aplique-a com o usuário dono (SETUP, seção 13, e as notas de cada etapa na seção 14) e só então reconstrua e suba a API e o trabalhador.
+3. **Parar:** `tools/dev/desligar.sh`, ou `docker compose ... stop` ou `down`, **sem** `-v`. O `-v` apaga os volumes do banco, dos e-mails e dos objetos, e só com aprovação.
+4. **Depois de mudar o backend ou o frontend:** `tools/dev/ligar.sh --construir`, que reconstrói as imagens e sobe de novo.
+5. **Depois de uma migração nova:** o `ligar.sh` aplica as migrações pendentes com o usuário dono antes de subir a API e o trabalhador. À mão: SETUP, seção 13, e as notas de cada etapa na seção 14.
 
 ## 8.4 Preparar um banco novo
 
