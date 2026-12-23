@@ -643,7 +643,7 @@ npm run build
 
 ## 16. Sistema e E2E (F07-03)
 
-O sistema fica em `apps/frontend` (seção 15 para os comandos de qualidade e build).
+O sistema fica em `apps/frontend` (seção 15 para os comandos de qualidade e build). Para só ligar o sistema, use `tools/dev/ligar.sh` (manual, seção 4.4); esta seção é para o desenvolvimento e o E2E.
 
 - **Em desenvolvimento:** `npm run dev -w apps/frontend` abre o sistema em `http://localhost:5173`. O Vite encaminha `/api`, WebSocket incluído, para a API na porta 8080. A API precisa aceitar essa origem, e os links dos e-mails precisam apontar para ela. Sem mudar o `.env`, suba o Compose (no Ubuntu) com:
   ```bash
@@ -676,6 +676,8 @@ O sistema fica em `apps/frontend` (seção 15 para os comandos de qualidade e bu
   - **No CI (HH7):** o job `E2E (Compose e Playwright)` sobe o Compose no runner e roda a suíte sem o modelo (o motor é pulado). O relatório fica como artefato por 7 dias. O job não é obrigatório no merge até 5 execuções verdes seguidas.
 
 ## 17. Site e sistema no Compose (F07-08a)
+
+O `tools/dev/ligar.sh` faz os passos 1 e 2 desta seção, com as migrações pendentes antes; o `tools/dev/desligar.sh` desliga sem apagar dados (manual, seção 4.4, #177).
 
 O perfil `web` serve o site (`senpai_site`) e o sistema (`senpai_web`) pelo nginx, a partir do mesmo build de produção (decisões HH2 a HH5). O sistema encaminha `/api` e o WebSocket para o serviço `api`, na mesma origem. Por isso, suba junto o perfil `core`.
 

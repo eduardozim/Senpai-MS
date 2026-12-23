@@ -6,7 +6,7 @@ O procedimento detalhado e os cuidados desta máquina (certificados, espaço em 
 
 | Item | Valor de referência |
 | --- | --- |
-| Sistema operacional | Windows 11. Docker e Linux estão previstos para a F02. |
+| Sistema operacional | Windows 11 com WSL2 (Ubuntu-24.04) e Docker Desktop. Os contêineres rodam em Linux. |
 | Python | 3.11 (testado com 3.11.9) |
 | GPU | Não é exigida pelo motor: a pose roda no navegador, com WebGPU quando houver e CPU como reserva (ADR 0006). O `.venv-baseline` ainda usa o PyTorch com CUDA 12.6 por causa do legado. Referência: RTX 4050 Laptop, **6 GB de VRAM** (ADR 0002). |
 | RAM | 32 GB na máquina de referência |
@@ -32,14 +32,83 @@ py -3.11 -m venv .venv-baseline
 - Baixe `yolo26n-pose.pt` conforme `models/pose/yolo26/MODEL.md`. Os dados de referência estão em `models/pose/yolo26/manifest.json`: SHA-256 `eb3bb826…`, cabeça `Pose26` e licença AGPL-3.0.
 - O motor recusa um arquivo com hash ou arquitetura diferente.
 
-## 4.4 Executar
+## 4.4 Ligar e desligar o sistema
 
-- **Sistema novo:** nesta versão ele é composto por bibliotecas, sem interface própria. O uso é programático; os exemplos estão nos READMEs de cada pacote e nos testes.
-- **Legado:**
-  ```
-  cd legacy\streamlit
-  ..\..\.venv-baseline\Scripts\python.exe -m streamlit run app.py
-  ```
+O sistema roda em contêineres no Docker Desktop: banco, API, trabalhador, site e sistema. Dois scripts fazem tudo na ordem certa (#177). Os comandos abaixo são para o **Git Bash**, na raiz do repositório. Os detalhes de cada peça estão no [SETUP.md](../SETUP.md), seções 13, 14, 16 e 17.
+
+### Primeira vez (uma vez por máquina)
+
+1. **Programas:** Docker Desktop com o WSL2 e o Ubuntu-24.04, Git Bash e o `.venv-baseline` (4.2).
+2. **Arquivo `.env`:** copie o `.env.example` para `.env` e preencha as senhas e chaves. Os comandos para gerar cada valor estão no próprio `.env.example`. O `.env` nunca vai para o Git. As obrigatórias são:
+   - `SENPAI_DB_PASSWORD`: senha do dono do banco;
+   - `SENPAI_APP_DB_PASSWORD`: senha do usuário de banco da API;
+   - `SENPAI_CHAVE_SEGREDOS`: chave que cifra o MFA, os vídeos e os keypoints. Perder a chave torna esses dados ilegíveis: guarde uma cópia junto com o backup;
+
+   Recomendadas: `SENPAI_EMAIL_DIR` e `SENPAI_OBJETOS_DIR`, pastas fora do repositório para os e-mails locais e os arquivos cifrados. Sem elas, o Compose usa os volumes `senpai-emails` e `senpai-objetos`, e os e-mails ficam mais difíceis de abrir.
+3. **Antivírus que inspeciona o HTTPS** (Norton nesta máquina): configure a `SENPAI_BUILD_CA_FILE` antes de construir as imagens (SETUP, seção 7). Nunca desligue a verificação de certificados.
+4. **Ligar pela primeira vez:**
+   ```bash
+   tools/dev/ligar.sh --construir
+   ```
+   O script sobe o banco, cria o esquema e constrói as imagens. Nesta primeira vez, o usuário de banco da API ainda não tem login. Por isso, o script pode parar com erro na etapa 5/5 ou com `a API não ficou pronta`. Isso é esperado: siga o passo 5.
+5. **Comandos com a URL do dono do banco.** No mesmo terminal, carregue as senhas no ambiente do processo. Elas não aparecem na tela nem vão para arquivo:
+   ```bash
+   export SENPAI_DATABASE_URL="postgresql+psycopg://senpai:$(grep -E '^SENPAI_DB_PASSWORD=' .env | cut -d= -f2- | tr -d '\r"')@127.0.0.1:5432/senpai_db"
+   export SENPAI_APP_DB_PASSWORD="$(grep -E '^SENPAI_APP_DB_PASSWORD=' .env | cut -d= -f2- | tr -d '\r"')"
+   PY=.venv-baseline/Scripts/python.exe
+   ```
+   Depois, rode:
+   1. `$PY -m senpai_backend banco senha-app`: liga o login do usuário de banco da API;
+   2. `$PY -m senpai_backend perfis registrar --origem legacy/streamlit/config/calibration_profiles.json --aprovador "responsável pelo produto"`: registra os perfis de regras aprovados, necessários para analisar lutas.
+
+   Feche o terminal no fim, para descartar as variáveis.
+6. **Ligar de novo:** `tools/dev/ligar.sh`. Agora ele deve terminar com "Sistema no ar."
+7. **Primeira conta e administrador:**
+   1. crie a conta pela tela "Criar conta" do sistema;
+   2. abra o e-mail de confirmação, que fica como arquivo `.eml` na pasta da `SENPAI_EMAIL_DIR`;
+   3. torne a conta administradora: com as variáveis do passo 5 de novo, rode `$PY -m senpai_backend admin conceder --email <e-mail da conta>`.
+
+### Dia a dia
+
+| O que fazer | Comando |
+| --- | --- |
+| Ligar | `tools/dev/ligar.sh` |
+| Ligar depois de atualizar o código (`git pull`, merge) | `tools/dev/ligar.sh --construir` |
+| Ligar para testes locais sem MFA | `tools/dev/ligar.sh --sem-mfa` |
+| Desligar | `tools/dev/desligar.sh` |
+| Ver as opções | `tools/dev/ligar.sh --ajuda` |
+
+- **Ordem que o `ligar.sh` segue:**
+  1. abre o Docker Desktop, se estiver fechado (a primeira abertura pode levar alguns minutos);
+  2. sobe o banco;
+  3. aplica as migrações pendentes, com a URL do dono montada só dentro do processo;
+  4. reconstrói as imagens, com `--construir`;
+  5. sobe a API, o trabalhador, o site e o sistema;
+  6. confere o `/api/v1/ready` e mostra os endereços.
+- **Repetir não quebra nada:** com tudo no ar, rodar o `ligar.sh` de novo não recria nenhum contêiner.
+- **Endereços:**
+  - site: `http://localhost:8090`;
+  - sistema: `http://localhost:8091`;
+  - API: `http://127.0.0.1:8080/api/v1/ready`, que deve responder `{"status":"pronto"}`.
+- **Desligar:** o `desligar.sh` remove os contêineres e mantém os dados. O banco fica no volume `senpai-pgdata`; os e-mails e os arquivos, nas pastas do `.env`. Ele nunca usa `down -v`, que apagaria o banco. O Docker Desktop continua aberto.
+- **Sem MFA:** o `--sem-mfa` vale só até a próxima vez que o sistema for ligado, e só neste ambiente local. Para voltar ao MFA obrigatório, ligue de novo sem a opção. Nunca coloque `SENPAI_MFA_OBRIGATORIO=0` no `.env`.
+- **Analisar vídeo:** o sistema servido em `http://localhost:8091` ainda não leva o modelo de pose (#5). Para analisar, com o sistema ligado, rode `npm run dev -w apps/frontend` e use `http://localhost:5173` (SETUP, seção 16).
+- **Se a API não ficar pronta**, o script mostra o código do `/ready`:
+
+  | Código | O que fazer |
+  | --- | --- |
+  | `banco-indisponivel` | o banco não respondeu à API. Na primeira vez, o motivo costuma ser o login do usuário da API, que ainda não foi ligado: veja o passo 5.1 |
+  | `esquema-desatualizado` | rode o `ligar.sh` de novo; ele aplica as migrações |
+  | `armazenamento-indisponivel` | confira a pasta da `SENPAI_OBJETOS_DIR` |
+  | sem resposta | veja `docker logs senpai_api` no Ubuntu |
+
+### Legado (só para consulta)
+
+O app Streamlit congelado não é necessário para usar o sistema. Ele serve de referência para os testes de caracterização. Para abri-lo:
+```
+cd legacy\streamlit
+..\..\.venv-baseline\Scripts\python.exe -m streamlit run app.py
+```
 
 ## 4.5 Testes
 
@@ -84,5 +153,4 @@ Aprovadas em 2026-12-10 ([ADR 0004](../adr/0004-aceite-condicional-f03-e-toleran
 ## 4.6 Limitações conhecidas desta versão
 
 - Não há equivalência ponta a ponta em vídeo de Kendo. Faltam vídeos autorizados (#24).
-- Docker, Kubernetes e CI não existem ainda (#6).
-- Os testes rodam apenas localmente: ainda não há pipeline no GitHub Actions.
+- Só existe o ambiente local. Ambientes publicados ficam para a F12.

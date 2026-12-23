@@ -95,3 +95,4 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | — | [#171](https://github.com/eduardozim/Senpai-MS/issues/171) | E2E: primeiro acesso no ensino.spec.ts falha às vezes no CI (a tela de MFA não aparece) | tipo:bug, fase:F04+ | open |
 | — | [#173](https://github.com/eduardozim/Senpai-MS/issues/173) | Graduação em lista fechada, atribuída pelo gestor do dojo e pelo administrador | tipo:melhoria, seguranca, fase:F04+ | open |
 | — | [#175](https://github.com/eduardozim/Senpai-MS/issues/175) | Identidade visual v2.0: paleta, estados, fontes, marca e overlay | tipo:melhoria, fase:F04+ | open |
+| — | [#177](https://github.com/eduardozim/Senpai-MS/issues/177) | Manual: como ligar e desligar o sistema local | documentation, infra | open |
