@@ -844,7 +844,9 @@ describe("tela do resultado", () => {
       },
       { historico: [RESULTADO] },
     );
-    expect(await screen.findByText("Lado do kendoca nesta luta: não informado")).toBeInTheDocument();
+    // O titular vê o lado salvo na própria escolha, sem a linha de quem só lê.
+    expect(await screen.findByRole("radio", { name: "Não sei" })).toBeChecked();
+    expect(screen.queryByText(/Lado do kendoca nesta luta/)).toBeNull();
     const salvar = screen.getByRole("button", { name: "Salvar o lado" });
     expect(salvar).toBeDisabled();
     await usuario.click(screen.getByRole("radio", { name: "Aka (vermelho)" }));
@@ -852,8 +854,9 @@ describe("tela do resultado", () => {
     expect(await screen.findByText("Só a sessão de luta tem o lado do kendoca.")).toBeInTheDocument();
     await usuario.click(salvar);
     expect(await screen.findByText("Lado salvo.")).toBeInTheDocument();
-    expect(await screen.findByText("Lado do kendoca nesta luta: Aka (vermelho)")).toBeInTheDocument();
+    expect(screen.getByRole("radio", { name: "Aka (vermelho)" })).toBeChecked();
     expect(screen.getByRole("button", { name: "Salvar o lado" })).toBeDisabled();
+    expect(screen.queryByText(/Lado do kendoca nesta luta/)).toBeNull();
     const pedidos = chamadas.filter((c) => c.metodo === "PATCH");
     expect(pedidos.map((c) => c.corpo)).toEqual([{ lado: "AKA" }, { lado: "AKA" }]);
     // Voltar para "não sei" manda o nulo.

@@ -18,6 +18,12 @@ export function useRotuloLado() {
   return (lado: Lado | null) => t(`lado.opcoes.${lado ?? "nao_sei"}`);
 }
 
+/** Nome curto do lado, sem a cor: para frases que já têm parênteses (#194). */
+export function useNomeLado() {
+  const { t } = useTranslation();
+  return (lado: Lado) => t(`lado.curto.${lado}`);
+}
+
 /** Escolha do lado do kendoca na luta (#194): Aka, Shiro ou "não sei", que é o padrão. */
 export function EscolherLado({
   nome,
@@ -109,7 +115,8 @@ export function LadoDaLuta({ dojoId, sessaoId, titular }: { dojoId: string; sess
 
   return (
     <section className="flex flex-col gap-2 text-sm" aria-label={t("lado.titulo")}>
-      <p>{t("lado.atual", { lado: atual === null ? t("lado.nao_informado") : rotulo(atual) })}</p>
+      {/* O titular vê o lado salvo na própria escolha; quem tem o compartilhamento, nesta linha. */}
+      {!titular && <p>{t("lado.atual", { lado: atual === null ? t("lado.nao_informado") : rotulo(atual) })}</p>}
       {titular && (
         <>
           <EscolherLado
