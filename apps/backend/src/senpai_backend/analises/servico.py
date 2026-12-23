@@ -29,7 +29,7 @@ from typing import Any
 from senpai_ai_engine.training import MODALITIES
 from sqlalchemy import func, select, tuple_
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import Session
+from sqlalchemy.orm import Session, aliased
 
 from senpai_backend.analises import perfis
 from senpai_backend.analises.erros import ErroAnalise
@@ -72,6 +72,8 @@ class DetalheAnalise:
     analise: Analise
     perfil: PerfilRegraVersao | None
     lados_invertidos: bool = False
+    # O lado do kendoca na luta, da sessão (#194); só o histórico o preenche.
+    lado: str | None = None
 
 
 def resumo_pedido(sessao_id: uuid.UUID, pedido: Pedido) -> str:
@@ -312,22 +314,27 @@ class Analises:
         esquema: str | None = None,
         desde: datetime | None = None,
         ate: datetime | None = None,
+        sem_substituidas: bool = False,
     ) -> list[DetalheAnalise]:
         """As análises do titular, da mais nova para a mais antiga (F07-07a, #154; FF2).
 
         `esquema` escolhe luta ou treino; `desde` (inclusive) e `ate` (exclusive) filtram o período. `antes` e
         `antes_id` paginam pelo último item da página anterior: análises do mesmo instante são desempatadas pelo ID.
-        Só com `antes`, vale o corte antigo, que pode pular análises do mesmo instante.
+        Só com `antes`, vale o corte antigo, que pode pular análises do mesmo instante. `sem_substituidas` deixa de
+        fora a análise que uma correção substituiu, para a mesma luta não contar duas vezes (#194).
         """
         titular = self._titular(dojo_id, kendoca_id)
         consulta = (
-            select(Analise, PerfilRegraVersao)
+            select(Analise, PerfilRegraVersao, SessaoAnalise.lado)
             .join(SessaoAnalise, SessaoAnalise.id == Analise.sessao_id)
             .outerjoin(PerfilRegraVersao, PerfilRegraVersao.id == Analise.perfil_id)
             .where(Analise.dojo_id == dojo_id, SessaoAnalise.criada_por == titular)
         )
         if esquema is not None:
             consulta = consulta.where(Analise.esquema == esquema)
+        if sem_substituidas:
+            nova = aliased(Analise)
+            consulta = consulta.where(~select(nova.id).where(nova.substitui_id == Analise.id).exists())
         if desde is not None:
             consulta = consulta.where(Analise.criada_em >= desde)
         if ate is not None:
@@ -337,4 +344,4 @@ class Analises:
         elif antes is not None:
             consulta = consulta.where(Analise.criada_em < antes)
         consulta = consulta.order_by(Analise.criada_em.desc(), Analise.id.desc()).limit(limite)
-        return [DetalheAnalise(analise, perfil) for analise, perfil in self._db.execute(consulta)]
+        return [DetalheAnalise(analise, perfil, lado=lado) for analise, perfil, lado in self._db.execute(consulta)]

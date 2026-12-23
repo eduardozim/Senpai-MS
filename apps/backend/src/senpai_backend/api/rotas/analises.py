@@ -23,7 +23,7 @@ from senpai_backend.analises.servico import LIMITE_MAXIMO, LIMITE_PADRAO, Detalh
 from senpai_backend.api.config import PREFIXO
 from senpai_backend.api.dependencias import ServicoAnalises, conferir_origem
 from senpai_backend.api.erros import documentar
-from senpai_backend.api.rotas.sessoes import SessaoSaida, sessao_saida
+from senpai_backend.api.rotas.sessoes import Lado, SessaoSaida, sessao_saida
 from senpai_backend.models.dominio import Tarefa
 
 router = APIRouter(prefix=f"{PREFIXO}/dojos", tags=["analises"], dependencies=[Depends(conferir_origem)])
@@ -138,6 +138,10 @@ class HistoricoItem(BaseModel):
     criada_em: datetime
     avisos: list[str] = Field(description="Ressalvas (`flags`) do documento, como `sem_imagem`")
     contagem: dict[str, int] | None = Field(description="Golpes por veredito (só luta)")
+    lado: Lado | None = Field(description="O lado do kendoca na luta, se ele disse (#194)")
+    contagem_por_lado: dict[Lado, dict[str, int]] | None = Field(
+        description="Golpes por veredito de cada lado, pelo `attacker_id` (só luta; #194)"
+    )
     treino: list[NotaTreino] | None = Field(description="Notas de 0 a 100 de cada kenshi (só treino; F07-07a, FF3)")
 
 
@@ -209,8 +213,25 @@ def _historico(detalhe: DetalheAnalise) -> HistoricoItem:
         criada_em=a.criada_em,
         avisos=list(a.documento.get("flags", [])),
         contagem=a.documento.get("counts"),
+        lado=detalhe.lado if a.esquema == "match-analysis.v1" else None,  # type: ignore[arg-type]
+        contagem_por_lado=contagem_por_lado(a.documento) if a.esquema == "match-analysis.v1" else None,
         treino=_notas_treino(a.documento) if a.esquema == "training-analysis.v1" else None,
     )
+
+
+def contagem_por_lado(documento: dict[str, Any]) -> dict[Lado, dict[str, int]]:
+    """Golpes por veredito de cada lado, com as mesmas chaves de `counts`. Só conta; não muda nenhuma regra."""
+    zero = {"VALIDO": 0, "INVALIDO": 0, "INCONCLUSIVO": 0, "INDETERMINADO": 0}
+    lados: dict[Lado, dict[str, int]] = {"AKA": dict(zero), "SHIRO": dict(zero)}
+    for golpe in documento.get("strikes", []):
+        avaliacao = golpe.get("evaluation", {})
+        lado, situacao = avaliacao.get("attacker_id"), avaliacao.get("decision", {}).get("status")
+        if lado in lados and situacao in lados[lado]:
+            lados[lado][situacao] += 1
+    for golpe in documento.get("undetermined", []):
+        if golpe.get("attacker_id") in lados:
+            lados[golpe["attacker_id"]]["INDETERMINADO"] += 1
+    return lados
 
 
 def _notas_treino(documento: dict[str, Any]) -> list[NotaTreino]:
@@ -363,8 +384,19 @@ def historico(
     esquema: Esquema = None,
     desde: Annotated[datetime | None, Query(description="Desde este instante, inclusive")] = None,
     ate: Annotated[datetime | None, Query(description="Até este instante, exclusive")] = None,
+    sem_substituidas: Annotated[
+        bool, Query(description="Deixa de fora a análise que uma correção substituiu (painel; #194)")
+    ] = False,
 ) -> list[HistoricoItem]:
     detalhes = servico.historico(
-        dojo_id, limite, antes, kendoca_id, antes_id=antes_id, esquema=esquema, desde=desde, ate=ate
+        dojo_id,
+        limite,
+        antes,
+        kendoca_id,
+        antes_id=antes_id,
+        esquema=esquema,
+        desde=desde,
+        ate=ate,
+        sem_substituidas=sem_substituidas,
     )
     return [_historico(d) for d in detalhes]

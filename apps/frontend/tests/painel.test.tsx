@@ -21,6 +21,8 @@ function luta(n: number, contagem = { VALIDO: 2, INVALIDO: 1, INCONCLUSIVO: 0, I
     criada_em: quando(n),
     avisos: [],
     contagem,
+    lado: null,
+    contagem_por_lado: null,
     treino: null,
   };
 }
@@ -40,6 +42,8 @@ function treino(n: number, notas: ReturnType<typeof nota>[] | null = [nota(70)])
     criada_em: quando(n),
     avisos: [],
     contagem: null,
+    lado: null,
+    contagem_por_lado: null,
     treino: notas,
   };
 }

@@ -59,6 +59,7 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 | `POST /dojos/{dojo_id}/sessoes` | 401 | 404 | sim | sim | 403 | 403 | 404 | 404 | 404 |
 | `GET /dojos/{dojo_id}/sessoes` | 401 | 404 | sim | sim | sim | sim | 404 | 404 | 404 |
 | `GET /dojos/{dojo_id}/sessoes/{sessao_id}` | 401 | 404 | sim | 403 | sim | 403 | 404 | 404 | 404 |
+| `PATCH /dojos/{dojo_id}/sessoes/{sessao_id}` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
 | `POST /dojos/{dojo_id}/sessoes/{sessao_id}/videos` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
 | `POST /dojos/{dojo_id}/sessoes/{sessao_id}/poses` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
 | `POST /dojos/{dojo_id}/videos/{video_id}/concluir` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |

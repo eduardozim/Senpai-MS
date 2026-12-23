@@ -60,6 +60,8 @@ DOJO_TYPES = ("real", "tecnico_legado")
 ROLES = ("gestor", "professor", "kendoca")
 LINK_STATES = ("pendente", "ativo", "encerrado")
 SESSION_TYPES = ("luta", "treino")
+# Lado do kendoca na luta (#194): nulo quer dizer "não sei", e é o único valor no treino.
+SESSION_SIDES = ("AKA", "SHIRO")
 VIDEO_ORIGINS = ("proprio", "internet", "legado")
 # Envio em três passos (F06-05, #112; R3): pendente até conferir o arquivo; expirado se o envio for abandonado.
 VIDEO_STATES = ("pendente", "disponivel", "descartado", "expirado")
@@ -219,13 +221,20 @@ class Convite(Base):
 
 class SessaoAnalise(Base):
     __tablename__ = "sessao_analise"
-    __table_args__ = (one_of("tipo", SESSION_TYPES, "tipo"), _APP)
+    __table_args__ = (
+        one_of("tipo", SESSION_TYPES, "tipo"),
+        one_of("lado", SESSION_SIDES, "lado"),
+        CheckConstraint("lado IS NULL OR tipo = 'luta'", name="lado_so_em_luta"),
+        _APP,
+    )
 
     id: Mapped[uuid.UUID] = uuid_pk()
     dojo_id: Mapped[uuid.UUID] = _dojo_fk()
     tipo: Mapped[str] = mapped_column(Text, nullable=False)
     criada_por: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.usuario.id"))
     inicio: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Aka ou Shiro de verdade, como na análise já corrigida (F07-06a): o titular escolhe e pode mudar (#194).
+    lado: Mapped[str | None] = mapped_column(Text)
     criado_em: Mapped[datetime] = created_at()
 
 
@@ -352,9 +361,7 @@ class Video(Base):
 
     id: Mapped[uuid.UUID] = uuid_pk()
     dojo_id: Mapped[uuid.UUID] = _dojo_fk()
-    sessao_id: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid, ForeignKey(f"{SCHEMA_APP}.sessao_analise.id"), index=True
-    )
+    sessao_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.sessao_analise.id"), index=True)
     # SHA-256 do arquivo, declarado pelo navegador e conferido na conclusão do envio (R3).
     sha256: Mapped[str] = mapped_column(Text, nullable=False)
     tamanho_bytes: Mapped[int] = mapped_column(BigInteger, nullable=False)
@@ -732,7 +739,9 @@ class Tarefa(Base):
     parametros: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False)
     tentativas: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
     max_tentativas: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("3"))
-    disponivel_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False, server_default=text("now()"))
+    disponivel_em: Mapped[datetime] = mapped_column(
+        DateTime(timezone=True), nullable=False, server_default=text("now()")
+    )
     reservada_ate: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Quadros processados e total de quadros (S6).
     progresso: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))

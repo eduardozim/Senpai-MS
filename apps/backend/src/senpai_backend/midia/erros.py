@@ -18,6 +18,7 @@ STATUS: dict[str, int] = {
     "objeto-divergente": 422,
     "video-nao-enviado": 409,
     "video-indisponivel": 409,
+    "sessao-nao-e-luta": 409,
     "pose-invalida": 422,
     "pose-modelo-nao-aprovado": 422,
 }

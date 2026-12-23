@@ -177,12 +177,26 @@ class Midia:
 
     # --- Sessões ---------------------------------------------------------------------------------------------
 
-    def criar_sessao(self, dojo_id: uuid.UUID, tipo: str, inicio: datetime | None) -> SessaoAnalise:
+    def criar_sessao(
+        self, dojo_id: uuid.UUID, tipo: str, inicio: datetime | None, lado: str | None = None
+    ) -> SessaoAnalise:
         self._abrir(dojo_id, KENDOCA)
-        sessao = SessaoAnalise(id=uuid.uuid4(), dojo_id=dojo_id, tipo=tipo, criada_por=self._eu, inicio=inicio)
+        sessao = SessaoAnalise(
+            id=uuid.uuid4(), dojo_id=dojo_id, tipo=tipo, criada_por=self._eu, inicio=inicio, lado=lado
+        )
         self._db.add(sessao)
         self._db.flush()
         self._dojos.auditar("sessao.criada", dojo_id, "sessao", sessao.id)
+        return sessao
+
+    def mudar_lado(self, dojo_id: uuid.UUID, sessao_id: uuid.UUID, lado: str | None) -> SessaoAnalise:
+        """O titular diz se é Aka ou Shiro na luta, ou que não sabe (nulo) (#194). Quem tem o compartilhamento, não."""
+        sessao = self._sessao(self._abrir(dojo_id, KENDOCA), sessao_id)
+        if sessao.tipo != "luta":
+            raise ErroMidia("sessao-nao-e-luta")
+        sessao.lado = lado
+        self._db.flush()
+        self._dojos.auditar("sessao.lado_alterado", dojo_id, "sessao", sessao.id)
         return sessao
 
     def ver_sessao(self, dojo_id: uuid.UUID, sessao_id: uuid.UUID) -> DetalheSessao:

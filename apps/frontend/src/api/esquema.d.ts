@@ -448,7 +448,8 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /** Muda o lado do kendoca na própria luta (só o titular; #194) */
+        patch: operations["mudar_lado_api_v1_dojos__dojo_id__sessoes__sessao_id__patch"];
         trace?: never;
     };
     "/api/v1/dojos/{dojo_id}/sessoes/{sessao_id}/videos": {
@@ -1972,6 +1973,20 @@ export interface components {
                 [key: string]: number;
             } | null;
             /**
+             * Lado
+             * @description O lado do kendoca na luta, se ele disse (#194)
+             */
+            lado: ("AKA" | "SHIRO") | null;
+            /**
+             * Contagem Por Lado
+             * @description Golpes por veredito de cada lado, pelo `attacker_id` (só luta; #194)
+             */
+            contagem_por_lado: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            } | null;
+            /**
              * Treino
              * @description Notas de 0 a 100 de cada kenshi (só treino; F07-07a, FF3)
              */
@@ -2118,6 +2133,14 @@ export interface components {
             /** Encerrada Em */
             encerrada_em: string | null;
         };
+        /** MudarLado */
+        MudarLado: {
+            /**
+             * Lado
+             * @description Aka ou Shiro; nulo quer dizer não sei
+             */
+            lado: ("AKA" | "SHIRO") | null;
+        };
         /**
          * NotaTreino
          * @description Só os números do treino, sem texto: a nota geral e a de cada pilar, de 0 a 100, ou nulas se não medidas.
@@ -2219,6 +2242,11 @@ export interface components {
             tipo: "luta" | "treino";
             /** Inicio */
             inicio?: string | null;
+            /**
+             * Lado
+             * @description O lado do kendoca na luta; sem ele, não sei (#194)
+             */
+            lado?: ("AKA" | "SHIRO") | null;
         };
         /** NovaSuspensao */
         NovaSuspensao: {
@@ -2670,6 +2698,11 @@ export interface components {
             /** Inicio */
             inicio: string | null;
             /**
+             * Lado
+             * @description O lado do kendoca na luta, se ele disse (#194); sempre nulo no treino
+             */
+            lado: ("AKA" | "SHIRO") | null;
+            /**
              * Criado Em
              * Format: date-time
              */
@@ -2693,6 +2726,11 @@ export interface components {
             tipo: "luta" | "treino";
             /** Inicio */
             inicio: string | null;
+            /**
+             * Lado
+             * @description O lado do kendoca na luta, se ele disse (#194); sempre nulo no treino
+             */
+            lado: ("AKA" | "SHIRO") | null;
             /**
              * Criado Em
              * Format: date-time
@@ -5081,6 +5119,87 @@ export interface operations {
             };
         };
     };
+    mudar_lado_api_v1_dojos__dojo_id__sessoes__sessao_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dojo_id: string;
+                sessao_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MudarLado"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessaoSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Só a sessão de luta tem o lado do kendoca (`sessao-nao-e-luta`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
     criar_video_api_v1_dojos__dojo_id__sessoes__sessao_id__videos_post: {
         parameters: {
             query?: never;
@@ -6235,6 +6354,8 @@ export interface operations {
                 desde?: string | null;
                 /** @description Até este instante, exclusive */
                 ate?: string | null;
+                /** @description Deixa de fora a análise que uma correção substituiu (painel; #194) */
+                sem_substituidas?: boolean;
             };
             header?: never;
             path: {
