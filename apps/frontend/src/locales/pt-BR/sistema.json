@@ -719,7 +719,9 @@
       "seguinte": "Quadro seguinte",
       "tocar": "Tocar",
       "pausar": "Pausar",
-      "atalhos": "Com o player em foco: setas passam quadro a quadro; espaço toca e pausa. Nos marcadores, vermelho é Aka, branco é Shiro e azul é repetição."
+      "atalhos": "Com o player em foco: setas passam quadro a quadro; espaço toca e pausa. Nos marcadores, vermelho é Aka, branco é Shiro e azul é repetição.",
+      "baixa_confianca": "Baixa confiança em parte do esqueleto",
+      "legenda_tracejado": "Linha tracejada: ponto visto com pouca confiança (abaixo de {{limiar}}). A confiança diz quão bem o corpo foi visto, não a qualidade do golpe."
     },
     "lados": {
       "AKA": "Aka",

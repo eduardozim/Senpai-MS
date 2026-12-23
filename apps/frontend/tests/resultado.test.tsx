@@ -11,7 +11,15 @@ import {
   type DocumentoLuta,
 } from "../src/analise/documento";
 import { nomeArquivo, paraJson, paraMarkdown } from "../src/analise/exportar";
-import { baixarKeypoints, indiceMaisProximo, lerNdjson, pontosVisiveis } from "../src/analise/keypoints";
+import {
+  baixarKeypoints,
+  CONFIANCA_BAIXA,
+  indiceMaisProximo,
+  lerNdjson,
+  ligacoesVisiveis,
+  pontosVisiveis,
+  temBaixaConfianca,
+} from "../src/analise/keypoints";
 import { criarCliente, ErroApi, SEM_CONEXAO } from "../src/api/cliente";
 import type { Analise, Tarefa } from "../src/analise/envio";
 import { medirVideo } from "../src/analise/medir-video";
@@ -353,23 +361,31 @@ const urlVideo = (n: number) => ({
 });
 const RESULTADO = `/dojo/${A}/analises/${ANALISE}`;
 
-/** Contexto 2D falso: o jsdom não desenha. Guarda as linhas traçadas e a cor e a espessura de cada traço. */
+/** Contexto 2D falso: o jsdom não desenha. Guarda as linhas traçadas, a cor e a espessura e o tracejado de cada traço. */
 function contextoFalso() {
   const linhas: number[] = [];
   const tracos: [string, number][] = [];
+  const tracejados: number[][] = [];
+  let tracejado: number[] = [];
   const contexto = {
     clearRect: vi.fn(),
     beginPath: vi.fn(),
     moveTo: vi.fn(),
     lineTo: vi.fn(() => linhas.push(1)),
-    stroke: vi.fn(() => tracos.push([contexto.strokeStyle, contexto.lineWidth])),
+    stroke: vi.fn(() => {
+      tracos.push([contexto.strokeStyle, contexto.lineWidth]);
+      tracejados.push(tracejado);
+    }),
+    setLineDash: vi.fn((padrao: number[]) => {
+      tracejado = padrao;
+    }),
     arc: vi.fn(),
     fill: vi.fn(),
     strokeStyle: "",
     fillStyle: "",
     lineWidth: 0,
   };
-  return { contexto, linhas, tracos };
+  return { contexto, linhas, tracos, tracejados };
 }
 
 let desenho: ReturnType<typeof contextoFalso>;
@@ -454,6 +470,30 @@ describe("keypoints", () => {
     expect(indiceMaisProximo(QUADROS, 260)).toBe(1);
     expect(indiceMaisProximo(QUADROS, 1000)).toBe(2);
     expect(indiceMaisProximo(QUADROS, 9000)).toBe(4);
+  });
+
+  it("tracejado só entre 0,20 e 0,50 (#187); abaixo de 0,20 o ponto nem aparece", () => {
+    expect(CONFIANCA_BAIXA).toBe(0.5);
+    const baixas = (conf: number) => ligacoesVisiveis(pontosVisiveis(quadro(0, 0, conf))[0] ?? new Map());
+    expect(baixas(0.19)).toEqual([]);
+    for (const conf of [0.2, 0.4999]) {
+      expect(baixas(conf).length).toBe(16);
+      expect(baixas(conf).every((ligacao) => ligacao.baixa)).toBe(true);
+    }
+    expect(baixas(0.5).some((ligacao) => ligacao.baixa)).toBe(false);
+    // Basta um dos dois pontos abaixo do limiar.
+    const original = quadro(0, 0);
+    const cotoveloFraco: PoseFrameV1 = {
+      ...original,
+      persons: original.persons.map((pessoa) => ({
+        ...pessoa,
+        keypoints: pessoa.keypoints.map((p) => (p.name === "LEFT_ELBOW" ? { ...p, conf: 0.3 } : p)),
+      })),
+    };
+    expect(ligacoesVisiveis(pontosVisiveis(cotoveloFraco)[0] ?? new Map()).filter((l) => l.baixa)).toHaveLength(2);
+    expect(temBaixaConfianca(cotoveloFraco)).toBe(true);
+    expect(temBaixaConfianca(original)).toBe(false);
+    expect(temBaixaConfianca(undefined)).toBe(false);
   });
 
   it("deixa de fora o ponto com confiança baixa ou no canto, como o ai-engine", () => {
@@ -575,6 +615,31 @@ describe("tela do resultado", () => {
     });
     expect(desenho.tracos).toContainEqual(["#c8a97e", 5]);
     expect(new Set(desenho.tracos.map(([cor]) => cor))).toEqual(new Set(["rgba(16, 24, 39, 0.6)", "#c8a97e"]));
+    // Confiança alta: nenhum trecho tracejado, sem aviso; a legenda fica sempre.
+    expect(desenho.tracejados.every((padrao) => padrao.length === 0)).toBe(true);
+    expect(screen.queryByText("Baixa confiança em parte do esqueleto")).toBeNull();
+    expect(screen.getByText(/Linha tracejada: ponto visto com pouca confiança \(abaixo de 50%\)/)).toBeInTheDocument();
+  });
+
+  it("baixa confiança: trecho tracejado medido na tela e aviso só nos quadros afetados (#187)", async () => {
+    const usuario = userEvent.setup();
+    vi.spyOn(HTMLCanvasElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLCanvasElement) {
+      return this.width / 2;
+    });
+    const quadros = [quadro(0, 0, 0.4), quadro(1, 500), quadro(2, 1000), quadro(3, 1500), quadro(4, 2000)];
+    respostaPose = () => new Response(`${quadros.map((q) => JSON.stringify(q)).join("\n")}\n`, { status: 200 });
+    await montarSistema(rotasLuta(), { historico: [RESULTADO] });
+    expect(await screen.findByText(/quadro 1 de 5/)).toBeInTheDocument();
+    const aviso = await screen.findByText("Baixa confiança em parte do esqueleto");
+    expect(aviso.closest("[data-estado]")).toHaveAttribute("data-estado", "atencao");
+    expect(aviso.closest(".dark")).not.toBeNull();
+    // O canvas aparece com a metade da largura: o traço 6 4 dobra no canvas.
+    expect(desenho.tracejados).toContainEqual([12, 8]);
+    desenho.tracejados.length = 0;
+    await usuario.click(screen.getByRole("button", { name: "Quadro seguinte" }));
+    expect(instante()).toContain("quadro 2 de 5");
+    expect(screen.queryByText("Baixa confiança em parte do esqueleto")).toBeNull();
+    expect(desenho.tracejados.every((padrao) => padrao.length === 0)).toBe(true);
   });
 
   it("sem vídeo enviado: esqueleto sobre fundo neutro, linha do tempo e quadro a quadro", async () => {

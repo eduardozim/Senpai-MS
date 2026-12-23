@@ -1,10 +1,16 @@
 import type { PoseFrameV1 } from "@senpai/browser-engine";
-import { Botao, cn, OVERLAY } from "@senpai/ui";
-import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
+import { Botao, cn, Estado, OVERLAY } from "@senpai/ui";
+import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 
 import type { Marcador } from "../../analise/documento";
-import { indiceMaisProximo, LIGACOES, pontosVisiveis } from "../../analise/keypoints";
+import {
+  CONFIANCA_BAIXA,
+  indiceMaisProximo,
+  ligacoesVisiveis,
+  pontosVisiveis,
+  temBaixaConfianca,
+} from "../../analise/keypoints";
 
 /** Origem da imagem do player (decisão EE5). Sem vídeo, o esqueleto aparece sobre um fundo neutro. */
 export type Imagem = { tipo: "video"; url: string } | { tipo: "esqueleto" };
@@ -44,7 +50,8 @@ export function escalaDoCanvas(larguraCanvas: number, larguraNaTela: number): nu
 
 /**
  * Desenha os esqueletos do quadro (COCO 17) no estilo do overlay (ADR 0015): Bambu Shinai com contorno escuro, para
- * aparecer sobre qualquer fundo, com as espessuras medidas na tela.
+ * aparecer sobre qualquer fundo, com as espessuras medidas na tela. O trecho com um ponto de baixa confiança sai
+ * tracejado (`OVERLAY.tracejado`, também medido na tela; #187, decisão 10).
  */
 function desenhar(
   contexto: CanvasRenderingContext2D,
@@ -66,16 +73,14 @@ function desenhar(
       contexto.strokeStyle = cor;
       contexto.fillStyle = cor;
       contexto.lineWidth = espessura;
-      for (const [a, b] of LIGACOES) {
-        const p = pontos.get(a);
-        const q = pontos.get(b);
-        if (p !== undefined && q !== undefined) {
-          contexto.beginPath();
-          contexto.moveTo(p.x * largura, p.y * altura);
-          contexto.lineTo(q.x * largura, q.y * altura);
-          contexto.stroke();
-        }
+      for (const { de, para, baixa } of ligacoesVisiveis(pontos)) {
+        contexto.setLineDash(baixa ? OVERLAY.tracejado.map((medida) => medida * escala) : []);
+        contexto.beginPath();
+        contexto.moveTo(de.x * largura, de.y * altura);
+        contexto.lineTo(para.x * largura, para.y * altura);
+        contexto.stroke();
       }
+      contexto.setLineDash([]);
       for (const p of pontos.values()) {
         contexto.beginPath();
         contexto.arc(p.x * largura, p.y * altura, espessura, 0, 2 * Math.PI);
@@ -102,7 +107,7 @@ export function Player({
   inicioMs = 0,
   ref,
 }: PropsPlayer) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const video = useRef<HTMLVideoElement>(null);
   const tela = useRef<HTMLCanvasElement>(null);
   const [tempoMs, setTempoEstado] = useState(inicioMs);
@@ -228,6 +233,7 @@ export function Player({
   };
 
   const indice = quadros === null ? -1 : indiceMaisProximo(quadros, tempoMs);
+  const baixaConfianca = useMemo(() => temBaixaConfianca(quadros?.[indice]), [quadros, indice]);
 
   return (
     <div
@@ -292,6 +298,12 @@ export function Player({
           className="pointer-events-none absolute inset-0 size-full"
           aria-hidden="true"
         />
+        {/* Sobre o vídeo, que é sempre escuro: a classe .dark dá ao estado de atenção o tom do tema escuro. */}
+        {baixaConfianca && (
+          <p className="dark absolute top-2 left-2 rounded-full bg-video/85 px-3 py-1 text-xs">
+            <Estado tipo="atencao">{t("resultado.player.baixa_confianca")}</Estado>
+          </p>
+        )}
         {quadros === null && (
           <p className="absolute right-2 bottom-2 rounded bg-video/80 px-2 py-1 text-xs text-video-texto">
             {t("resultado.player.sem_keypoints")}
@@ -360,6 +372,24 @@ export function Player({
         </span>
       </div>
       <p className="text-xs text-texto-suave">{t("resultado.player.atalhos")}</p>
+      {quadros !== null && (
+        <p className="flex items-center gap-2 text-xs text-texto-suave">
+          <svg viewBox="0 0 24 6" aria-hidden="true" className="h-1.5 w-6 shrink-0">
+            <line
+              x1="0"
+              y1="3"
+              x2="24"
+              y2="3"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeDasharray={OVERLAY.tracejado.join(" ")}
+            />
+          </svg>
+          {t("resultado.player.legenda_tracejado", {
+            limiar: new Intl.NumberFormat(i18n.language, { style: "percent" }).format(CONFIANCA_BAIXA),
+          })}
+        </p>
+      )}
     </div>
   );
 }

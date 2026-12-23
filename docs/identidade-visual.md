@@ -99,7 +99,12 @@ O emblema une a pincelada circular (sumi-ê) e o shinai na diagonal. Quanto meno
 
 - **Linhas:** Bambu Shinai `#C8A97E`, com pelo menos 2 dp e contorno `#101827` a 60%, para aparecer no piso claro do dojo e no keikogi escuro. **Aplicado**, com a espessura medida na tela (ADR 0015, decisão 7).
 - **Medição, avaliação e confiança separadas:** nunca mostrar um número solto, como "78°" ou "94,2%", sem dizer a articulação, o eixo, o momento do golpe e o período de comparação. Isso segue a regra do projeto de não confundir a confiança da pose com a qualidade técnica.
-- **Baixa confiança:** o manual pede linha pontilhada e ícone de alerta em âmbar quando houver oclusão pelo bogu ou pelo braço, pouca luz, enquadramento parcial ou vários praticantes no quadro. O handoff v2.1 detalha: traço `6 4` e selo âmbar `#916000`. **Pendente** no player real: é uma proposta separada (C), porque depende do limiar de confiança, que é parâmetro do modelo. No site, aparece só como ilustração.
+- **Baixa confiança:** o manual pede linha pontilhada e ícone de alerta em âmbar quando houver oclusão pelo bogu ou pelo braço, pouca luz, enquadramento parcial ou vários praticantes no quadro. O handoff v2.1 detalha: traço `6 4` e selo âmbar `#916000`. **Aplicado** no player (#187; ADR 0015, decisão 10):
+  - a ligação sai tracejada quando um dos pontos tem confiança entre 0,20 e 0,50;
+  - abaixo de 0,20 o ponto continua sem aparecer, como na análise;
+  - nos quadros com trecho tracejado, aparece o estado de atenção "Baixa confiança em parte do esqueleto", e uma legenda fixa explica a linha;
+  - o limiar de 0,50 é provisório e deve ser calibrado com vídeos reais autorizados (#24);
+  - vários praticantes no quadro, outra causa citada pelo manual, ainda não é sinalizado e pede proposta própria.
 - **Velocidade:** em m/s, só quando a calibração da câmera permitir uma estimativa confiável. As casas decimais seguem a precisão real do modelo. O sistema ainda não mostra velocidade.
 - **Privacidade no dojo:** consentimento explícito para gravar, com atenção aos menores de idade e processamento local. Já é regra do sistema: a pose roda no navegador, e há consentimento e responsável pelo menor (F06-07c1). O handoff v2.1 pede também um aviso de consentimento e proteção de menores nas telas de cadastro e login: **pendente**, proposta separada (D).
 
@@ -133,7 +138,7 @@ O emblema une a pincelada circular (sumi-ê) e o shinai na diagonal. Quanto meno
   - À direita: um celular inclinado (`perspective(1000px) rotateY(-8deg)`) com a ilustração do dojo, e por cima um cartão de telemetria marcado como "Exemplo ilustrativo".
 - **Imagem editorial:** o handoff mostra uma foto de dojo tradicional com um kendoka em chudan-no-kamae. O site usa uma ilustração vetorial da mesma cena, com o esqueleto de pose nas cores do overlay. Não é uma foto, e não é um resultado do sistema.
 - **Páginas Tecnologia, Metodologia e Dojo:** **aplicadas** (#184, segunda entrega). Cada uma abre com um marcador numerado (02, 03 e 04), como a página inicial.
-  - **Tecnologia:** o player aparece sempre no tema escuro, com o overlay, as pernas tracejadas como trecho de baixa confiança, o selo âmbar e o painel que separa medição, avaliação, confiança e a dica do SenpAI. Tudo como exemplo ilustrativo: a linha tracejada no player real continua pendente (proposta C).
+  - **Tecnologia:** o player aparece sempre no tema escuro, com o overlay, as pernas tracejadas como trecho de baixa confiança, o selo âmbar e o painel que separa medição, avaliação, confiança e a dica do SenpAI. Tudo como exemplo ilustrativo; o player real desenha a linha tracejada desde a #187.
   - **Dojo:** cartões de resumo com números tabulares, um gráfico semanal e a faixa de privacidade sobre gravação e menores de idade. O handoff pedia "velocidade do suburi"; o gráfico mostra a parte dos golpes com postura válida, que o sistema mede. O gráfico tem uma tabela com os mesmos números para leitor de tela.
   - **Metodologia:** compara o apoio do SenpAI com o papel do sensei. A coluna do SenpAI lista os critérios que o sistema avalia: impacto no alvo, sincronia do fumikomi, postura, zanshin físico, hasuji e seme. A coluna do dojo fica com maai, kiai, etiqueta, a atitude mental do zanshin e a decisão dos shinpans.
 - **Desvios do handoff:** fontes sem Google Fonts; tons ajustados para AA da ADR 0015; tema escuro pela classe `.dark`, não por `data-theme`. Os motivos estão na ADR 0015, decisão 9.
