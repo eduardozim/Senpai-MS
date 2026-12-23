@@ -4,7 +4,7 @@
  */
 import { expect, type Page } from "@playwright/test";
 
-import { emailsAtuais, pastaDosEmails, tokenDoEmail } from "./emails.mjs";
+import { descreverFalha, emailsAtuais, pastaDosEmails, tokenDoEmail } from "./emails.mjs";
 import { passo, totp } from "./totp";
 
 export const SISTEMA = "http://localhost:5173";
@@ -38,7 +38,7 @@ async function chamar(caminho: string, corpo: unknown, esperado: number) {
     headers: { "content-type": "application/json", origin: SISTEMA },
     body: JSON.stringify(corpo),
   });
-  expect(resposta.status, caminho).toBe(esperado);
+  expect(resposta.status, await descreverFalha(resposta, caminho, esperado)).toBe(esperado);
 }
 
 async function codigoNovo(conta: Conta): Promise<string> {

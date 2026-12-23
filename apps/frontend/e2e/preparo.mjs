@@ -5,7 +5,7 @@
 import { randomBytes } from "node:crypto";
 import process from "node:process";
 
-import { emailsAtuais, pastaDosEmails, tokenDoEmail } from "./emails.mjs";
+import { descreverFalha, emailsAtuais, pastaDosEmails, tokenDoEmail } from "./emails.mjs";
 
 const SISTEMA = "http://localhost:5173";
 
@@ -16,7 +16,7 @@ async function chamar(caminho, corpo, esperado) {
     body: JSON.stringify(corpo),
   });
   if (resposta.status !== esperado) {
-    throw new Error(`preparo: ${caminho} respondeu ${resposta.status}, esperado ${esperado}`);
+    throw new Error(`preparo: ${await descreverFalha(resposta, caminho, esperado)}, esperado ${esperado}`);
   }
   return resposta;
 }
