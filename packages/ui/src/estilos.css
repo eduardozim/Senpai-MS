@@ -27,11 +27,12 @@
 
 :root {
   --fundo: #f4f0e8;
-  --superficie: #fffdf8;
+  --superficie: #ffffff;
   --elevada: #ffffff;
+  --menu: #ffffff;
   --texto: #1e1e1e;
-  --texto-suave: #57534e;
-  --borda: #d8cfbf;
+  --texto-suave: #4a4a4a;
+  --borda: #d6cfc2;
   --primaria: #1b2a4a;
   --primaria-texto: #f4f0e8;
   --secundaria: #806039;
@@ -46,6 +47,7 @@
   --neutro: #646c77;
   /* Círculo do símbolo da marca: Índigo no claro, Washi no escuro. */
   --marca: #1b2a4a;
+  --marca-detalhe: #1b2a4a;
   /* Fundo do vídeo e dos rótulos sobre ele: escuro nos dois temas. */
   --video: #101827;
   --video-texto: #f4f0e8;
@@ -56,9 +58,10 @@
   --fundo: #101827;
   --superficie: #1b2a4a;
   --elevada: #243656;
+  --menu: #131f34;
   --texto: #f4f0e8;
   --texto-suave: #b6c2d5;
-  --borda: #3a4e75;
+  --borda: rgba(244, 240, 232, 0.14);
   --primaria: #c8a97e;
   --primaria-texto: #101827;
   --secundaria: #c8a97e;
@@ -72,6 +75,7 @@
   --processamento: #87a1ce;
   --neutro: #9aa1aa;
   --marca: #f4f0e8;
+  --marca-detalhe: #101827;
   color-scheme: dark;
 }
 
@@ -79,6 +83,7 @@
   --color-fundo: var(--fundo);
   --color-superficie: var(--superficie);
   --color-elevada: var(--elevada);
+  --color-menu: var(--menu);
   --color-texto: var(--texto);
   --color-texto-suave: var(--texto-suave);
   --color-borda: var(--borda);
@@ -98,6 +103,10 @@
   --color-video-texto: var(--video-texto);
   --font-sans: "Inter Variable", "Noto Sans JP", system-ui, sans-serif;
   --font-titulo: "Sora", "Inter Variable", "Noto Sans JP", system-ui, sans-serif;
+  /* Raios do handoff v2.1 (ADR 0015, decisão 9). */
+  --radius-sm: 8px;
+  --radius-md: 12px;
+  --radius-lg: 20px;
 }
 
 @layer base {

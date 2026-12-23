@@ -74,11 +74,29 @@ O Bambu Shinai `#C8A97E` sobre Washi dá 1,96: no tema claro, ele serve só para
    - **Observado nas capturas:** em 16 px, o círculo fica fino e o shinai vira um traço; o símbolo é reconhecível, mas com pouca definição. No cabeçalho escuro, os detalhes Índigo do shinai somem no fundo Índigo, e o Bambu continua visível. Uma versão micro simplificada para 16 px pede um arquivo novo do responsável (item crítico do plano de validação do manual).
    - **Ícones de 512 px (claro e escuro):** não entram no site, que não tem ícone de app instalável. Ficam para o app SenpAI Mobile, combinado com a trilha mobile.
 
+9. **Site pelo handoff v2.1 (aprovado em 2026-12-23, #184).**
+   - **Tokens novos ou alterados:**
+     - claro: `superficie` e `menu` em branco `#FFFFFF`, `texto-suave` `#4A4A4A`, `borda` `#D6CFC2`;
+     - escuro: `menu` `#131F34`, `borda` em Washi a 14%;
+     - raios de 8, 12 e 20 px;
+     - `marca-detalhe`, a cor dos detalhes do shinai no símbolo, que no escuro passa a `#101827` para continuar visível sobre o menu.
+     
+     O teste de contraste passou com os valores novos.
+   - **Cabeçalho do site:** fixo, com 72 px, e o símbolo completo (`senpai-icon-transparente.svg`, com os nós do bambu), como pede o handoff. O sistema continua com a versão micro (decisão 8). O nome "Senp" usa o token `--marca`.
+   - **Abertura:** duas colunas, com o marcador "01 / SenpAI Training", o botão "Começar agora" para o cadastro do sistema e um celular inclinado com a ilustração do dojo e um cartão de telemetria.
+   - **Métricas de exemplo no site:** permitidas pelo responsável como divulgação das capacidades do sistema. O cartão leva o rótulo "Exemplo ilustrativo" e só usa critérios que o sistema mede: postura (94,2%) e sincronia do fumikomi (−33 ms). Os números são formatados pelo idioma (vírgula em português, ponto em inglês). Nos resultados reais do sistema, inventar métricas continua proibido.
+   - **Imagem editorial:** ilustração vetorial feita no código (`ilustracao-dojo.tsx`), no lugar da foto do handoff. Não carrega arquivo externo.
+   - **Desvios do handoff:**
+     - **Fontes:** continuam servidas pelos pacotes `@fontsource`, sem Google Fonts. O CDN exigiria abrir a CSP para outro domínio e entregaria o IP do visitante a terceiros. A Noto Serif JP fica fora.
+     - **Cores:** os tons ajustados para AA da decisão 4 continuam valendo onde o handoff repete os tons do manual.
+     - **Tema escuro:** continua pela classe `.dark`, já usada pelo seletor de tema e pelo sistema, e não por `data-theme`.
+
 ## Fora desta decisão
 
 - **Selo hanko:** fica fora até alguém com leitura fluente validar o kanji e a legibilidade ser testada em 16, 24 e 32 px.
-- **Linha pontilhada de baixa confiança no overlay:** fica fora, por enquanto.
-- **Métricas dos mockups** (94,2% de Alinhamento, 78° de Postura, 9,8 m/s): não são métricas do produto e não entram.
+- **Linha pontilhada de baixa confiança no player:** proposta separada, porque depende do limiar de confiança, que é parâmetro do modelo.
+- **Aviso de privacidade no cadastro e no login, e separador decimal pelo idioma no sistema:** propostas separadas.
+- **Métricas dos mockups nos resultados do sistema** (94,2% de Alinhamento, 78° de Postura, 9,8 m/s): não são métricas do produto. No site, só como exemplo rotulado (decisão 9).
 - **Registro no INPI.**
 
 ## Consequências

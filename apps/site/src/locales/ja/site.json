@@ -8,9 +8,18 @@
   "inicio": {
     "hero": {
       "titulo": "あなたの剣道を、細部まで。",
+      "etiqueta": "",
       "texto": "",
       "assinatura": "自分のペースで上達しよう。",
+      "comecar": "",
       "ilustracao": ""
+    },
+    "telemetria": {
+      "titulo": "",
+      "exemplo": "",
+      "postura": "",
+      "fumikomi": "",
+      "ms": ""
     },
     "faz": {
       "titulo": "",
