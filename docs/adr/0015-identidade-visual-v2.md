@@ -1,0 +1,71 @@
+# ADR 0015: identidade visual v2.0 (paleta, estados e fontes)
+
+- **Situação:** aceita (aprovada pelo responsável em 2026-12-22)
+- **Data:** 2026-12-22
+- **Decisão de:** responsável pelo produto.
+- **Issue:** [#175](https://github.com/eduardozim/Senpai-MS/issues/175).
+- **Substitui:** a paleta e as fontes da decisão Z2 da F07 (sumi, washi, aka e ai; Inter e Noto Sans JP). O resto da Z2 (tema claro, escuro ou do sistema; componentes escritos à mão) continua valendo.
+- **Fonte:** *Plano de Identidade Visual SenpAI*, v2.0, de 2026-12-20 (PDF entregue pelo responsável).
+
+## Contexto
+
+O manual v2.0 define a paleta (Washi, Sumi, Índigo Ai, Bambu Shinai, Bambu Escuro, Madeira e Hanko), os estados semânticos, a fonte Sora para títulos, o logo e o estilo do overlay de pose.
+
+Conferido pela fórmula do WCAG 2.x, alguns tons do manual não passam no contraste AA (4,5:1) quando usados como texto:
+
+| Tom do manual | Fundo | Contraste |
+| --- | --- | --- |
+| Neutro `#69717D` | Washi `#F4F0E8` | 4,34 |
+| Hanko claro `#E36B5E` | `#1B2A4A` (cartões, tema escuro) | 4,42 |
+| Sucesso, atenção, informação, processamento e neutro | `#101827` (fundo, tema escuro) | de 3,08 a 3,60 |
+
+O Bambu Shinai `#C8A97E` sobre Washi dá 1,96: no tema claro, ele serve só para decoração.
+
+## Decisões
+
+1. **Paleta nos dois temas, em `packages/ui/src/estilos.css`.**
+   - **Tema claro:** fundo Washi `#F4F0E8`, superfície `#FFFDF8`, elevada `#FFFFFF`, texto Sumi `#1E1E1E`.
+   - **Tema escuro:** fundo `#101827`, superfície `#1B2A4A`, elevada `#243656`, texto Washi `#F4F0E8`, texto suave `#B6C2D5`.
+2. **Papéis das cores.**
+   - **`primaria`:** ações principais e aba ativa. Índigo `#1B2A4A` com texto Washi no claro; Bambu Shinai `#C8A97E` com texto `#101827` no escuro.
+   - **`secundaria`:** links, contorno de foco e faixa de ambiente. Bambu Escuro `#806039` no claro; Bambu Shinai no escuro.
+   - **`aka`:** o lado vermelho do kendo, em Hanko (`#B83B2E` no claro, `#E36B5E` no escuro). Não é usado como estado.
+   - **`video` e `video-texto`:** fundo do vídeo e dos rótulos sobre ele, `#101827` e `#F4F0E8` nos dois temas.
+   - O antigo `destaque` sai. Os botões e as abas passam para `primaria`, os alertas para `erro` e o AKA para `aka`.
+3. **Estados semânticos com cor, ícone e texto.**
+   - Os estados são sucesso, atenção, erro, informação, processamento e neutro.
+   - O componente `Estado` do `packages/ui` sempre mostra os três juntos. O ícone é decorativo (`aria-hidden`), e o leitor de tela ouve o texto.
+   - O processamento gira só quando a pessoa não pediu redução de movimento (`motion-safe`).
+4. **Tons ajustados para AA, na mesma família de cor.** Os tons que falham foram escurecidos (claro) ou clareados (escuro), em passos de luminosidade, sem mudar matiz e saturação:
+
+   | Papel | Manual | Tema claro | Tema escuro |
+   | --- | --- | --- | --- |
+   | Sucesso | `#39735A` | `#39735A` | `#60B08D` |
+   | Atenção | `#916000` | `#916000` | `#DB9100` |
+   | Erro (Hanko) | `#B83B2E` | `#B83B2E` | `#E8857A` |
+   | Informação | `#286D89` | `#286D89` | `#54AACD` |
+   | Processamento | `#38568A` | `#38568A` | `#87A1CE` |
+   | Neutro | `#69717D` | `#646C77` | `#9AA1AA` |
+
+   - Cada tom passa em 4,5:1 sobre o fundo, a superfície e a elevada do próprio tema.
+   - O teste `packages/ui/tests/contraste.test.ts` confere todos os pares de texto: texto, texto suave, links e estados sobre os três fundos, e o texto de cada cor de preenchimento (`primaria`, `secundaria`, `aka`).
+5. **Fontes.**
+   - Sora 600 e 700 nos títulos (`h1` a `h3`), pela dependência `@fontsource/sora` 5.3.1, licença OFL-1.1, sem CDN.
+   - Inter continua no texto.
+   - Sora não tem glifos japoneses: em japonês, os títulos ficam na Noto Sans JP.
+   - Tabelas, `<time>` e `<data>` usam algarismos de largura fixa (`tabular-nums`).
+6. **Séries dos gráficos.** As quatro cores das séries do painel (F07-07c) não mudam. No tema escuro, conferidas de novo contra a superfície nova `#1B2A4A`, passaram em todas as verificações do validador de paleta: faixa de luminosidade, croma, separação para daltonismo, visão normal e contraste de 3:1.
+
+## Fora desta decisão
+
+- **Marca (parte b):** logo, favicon e o wordmark "Senp**AI**". Usam as versões **sem** o selo hanko até alguém com leitura fluente validar o kanji. Dependem dos arquivos SVG originais.
+- **Overlay e site (parte c):** as cores das linhas do esqueleto e o novo texto da apresentação do site.
+- **Linha pontilhada de baixa confiança no overlay:** fica fora, por enquanto.
+- **Métricas dos mockups** (94,2% de Alinhamento, 78° de Postura, 9,8 m/s): não são métricas do produto e não entram.
+- **Registro no INPI.**
+
+## Consequências
+
+- Todas as telas do site e do sistema mudam de cor nos dois temas. Nenhum texto, rota ou contrato muda.
+- O desvio dos tons do manual fica registrado aqui. Se o manual for revisto, a tabela da decisão 4 é o ponto de partida.
+- **Reverter:** voltar `estilos.css`, os componentes e o teste de contraste ao estado anterior e tirar `@fontsource/sora`. Não há dado nem migração envolvidos.

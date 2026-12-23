@@ -218,9 +218,13 @@ Itens fora do escopo da F03, registrados para desenvolvimento futuro. Cada um pr
 - **F07-07b (#154):** histórico com filtros de tipo e período, escolha do aluno para professor e gestor e exportação do resultado em JSON e Markdown no navegador; incorporada pelo PR #156 (merge `a8f4c73`).
 - **F07-07c (#154, em revisão):** painel `/dojo/:dojoId/desempenho` com indicadores, golpes por luta e notas dos treinos em SVG próprio, na branch `f07-07c-painel`.
 - **Teste da homepage no E2E (#144, reforço incorporado pelo PR #145, em observação):** falha intermitente, sem reprodução sob controle. O reforço CC1 foi aplicado (opção recomendada e aprovada em 2026-12-18), e a issue fica aberta até haver execuções completas sem a falha. Diagnóstico no plano.
-- **Graduação em lista fechada (#173, ADR 0014, em revisão):**
-  - aprovada em 2026-12-22, na branch `graduacao-173`;
+- **Graduação em lista fechada (#173, ADR 0014):**
+  - aprovada em 2026-12-22 e incorporada pelo PR #174 (merge `baeffb9`);
   - o gestor atribui a graduação de todos os membros do dojo, inclusive a própria, e o administrador a de qualquer membro;
   - os valores são sem graduação, do 6º ao 1º Kyu e do 1º ao 10º Dan; "não informada" fica separada;
   - migração `a24af0487aef`.
+- **Identidade visual v2.0 (#175, ADR 0015):**
+  - recomendações aprovadas em 2026-12-22, sem a linha pontilhada de baixa confiança por enquanto;
+  - três partes: a) paleta, estados e fontes; b) marca, que espera os SVGs originais; c) overlay e site;
+  - parte a em revisão, na branch `identidade-visual-a`.
 - **Próxima alteração proposta:** depois do merge da F07-07c, a F07-07d (administração). O lado do kendoca na luta e a busca de contas pela administração pedem propostas próprias. A lista de modalidades do treino pede proposta própria do backend. A liberação do WebAssembly na CSP do build pede proposta própria, junto da #5. A #144 segue em observação. O fluxo de novo responsável para o menor suspenso pede proposta própria. Os achados S1 a S7 da revisão e o check obrigatório do job de segurança pedem propostas próprias. Mudar o contrato `pose.v1` para tirar `cuda` dos valores de `runtime` também exige proposta própria.

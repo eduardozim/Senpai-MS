@@ -49,7 +49,7 @@ function VideoDaSessao({ dojoId, videoId, numero }: { dojoId: string; videoId: s
           playsInline
           muted
           preload="metadata"
-          className="w-full rounded-md border border-borda bg-[#2b2926]"
+          className="w-full rounded-md border border-borda bg-video"
           aria-label={t("resultado.grade.video", { n: numero })}
           onError={() => {
             if (renovado) {

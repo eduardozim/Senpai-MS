@@ -46,7 +46,7 @@ export function IlustracaoPose({ className }: { className?: string }) {
         />
       ))}
       {Object.entries(PONTOS).map(([nome, [x, y]]) => (
-        <circle key={nome} cx={x} cy={y} r={nome === "cabeca" ? 14 : 6} fill="var(--destaque)" />
+        <circle key={nome} cx={x} cy={y} r={nome === "cabeca" ? 14 : 6} fill="var(--primaria)" />
       ))}
     </svg>
   );

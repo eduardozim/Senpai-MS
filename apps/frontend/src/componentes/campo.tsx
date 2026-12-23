@@ -1,3 +1,4 @@
+import { CircleX } from "lucide-react";
 import { useId, type ComponentProps } from "react";
 
 import { cn } from "@senpai/ui";
@@ -29,8 +30,9 @@ export function Alerta({ children }: { children: string | null }) {
     return null;
   }
   return (
-    <p role="alert" className="rounded-md border border-destaque px-3 py-2 text-sm">
-      {children}
+    <p role="alert" className="flex items-start gap-2 rounded-md border border-erro px-3 py-2 text-sm">
+      <CircleX aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-erro" />
+      <span>{children}</span>
     </p>
   );
 }

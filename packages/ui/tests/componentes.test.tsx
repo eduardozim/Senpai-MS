@@ -5,7 +5,7 @@ import type { ReactNode } from "react";
 import { I18nextProvider } from "react-i18next";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { Botao, Marca, MARCA, SeletorIdioma } from "../src";
+import { Botao, Estado, Marca, MARCA, SeletorIdioma, type TipoEstado } from "../src";
 import { iniciarI18n } from "../src/i18n";
 
 let instancia: i18n;
@@ -23,7 +23,7 @@ describe("Botao", () => {
     render(<Botao type="button">x</Botao>);
     const botao = screen.getByRole("button", { name: "x" });
     expect(botao.tagName).toBe("BUTTON");
-    expect(botao).toHaveClass("bg-destaque");
+    expect(botao).toHaveClass("bg-primaria");
   });
 
   it("asChild passa o estilo a um link", () => {
@@ -35,7 +35,38 @@ describe("Botao", () => {
     const link = screen.getByRole("link", { name: "x" });
     expect(link).toHaveAttribute("href", "/destino");
     expect(link).toHaveClass("border", "h-12", "extra");
-    expect(link).not.toHaveClass("bg-destaque");
+    expect(link).not.toHaveClass("bg-primaria");
+  });
+});
+
+describe("Estado", () => {
+  it.each<[TipoEstado, string]>([
+    ["sucesso", "text-sucesso"],
+    ["atencao", "text-atencao"],
+    ["erro", "text-erro"],
+    ["info", "text-info"],
+    ["processamento", "text-processamento"],
+    ["neutro", "text-neutro"],
+  ])("%s tem cor, ícone decorativo e texto", (tipo, cor) => {
+    const { container } = render(<Estado tipo={tipo}>Rótulo</Estado>);
+    const estado = container.querySelector(`[data-estado="${tipo}"]`);
+    expect(estado).toHaveClass(cor);
+    expect(estado?.querySelector("svg")).toHaveAttribute("aria-hidden", "true");
+    expect(screen.getByText("Rótulo")).toBeInTheDocument();
+  });
+
+  it("só o processamento gira, e só sem redução de movimento", () => {
+    const { container } = render(
+      <>
+        <Estado tipo="processamento">a</Estado>
+        <Estado tipo="info" className="extra">
+          b
+        </Estado>
+      </>,
+    );
+    expect(container.querySelector('[data-estado="processamento"] svg')).toHaveClass("motion-safe:animate-spin");
+    expect(container.querySelector('[data-estado="info"] svg')).not.toHaveClass("motion-safe:animate-spin");
+    expect(container.querySelector('[data-estado="info"]')).toHaveClass("extra");
   });
 });
 

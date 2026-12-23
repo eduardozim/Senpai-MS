@@ -113,7 +113,7 @@ Recomendações Z1 a Z8 aprovadas pelo responsável em 2026-12-16.
 | # | Decisão |
 | --- | --- |
 | Z1 | **npm workspaces na raiz:** `packages/ui` e `apps/site` (e `apps/frontend` a partir da F07-03), com um `package-lock.json` só. O `packages/browser-engine` continua com o lockfile próprio |
-| Z2 | **`packages/ui`:** tema claro, escuro ou do sistema, com a escolha só no `localStorage`; paleta sumi, washi, aka e ai como variáveis do Tailwind 4, com contraste AA conferido por teste; Inter e Noto Sans JP (400 e 700) pelos pacotes `@fontsource`, sem CDN; componentes no estilo do shadcn/ui escritos à mão, sem a CLI: `Botao`, `SeletorTema`, `SeletorIdioma` e `Marca` |
+| Z2 | **`packages/ui`:** tema claro, escuro ou do sistema, com a escolha só no `localStorage`; paleta sumi, washi, aka e ai como variáveis do Tailwind 4, com contraste AA conferido por teste; Inter e Noto Sans JP (400 e 700) pelos pacotes `@fontsource`, sem CDN; componentes no estilo do shadcn/ui escritos à mão, sem a CLI: `Botao`, `SeletorTema`, `SeletorIdioma` e `Marca`. **Paleta e fontes substituídas pela [ADR 0015](adr/0015-identidade-visual-v2.md) (#175).** |
 | Z3 | **i18n:** i18next com PT-BR padrão e de reserva e `returnEmptyString: false`; detecção pelo `localStorage` (`senpai.idioma`) e pelo navegador, levada a `pt-BR`, `en` ou `ja`; `<html lang>` atualizado. Os três dicionários têm as mesmas chaves, com EN e JA em branco. Testes: mesmas chaves, PT-BR sem branco e nenhum texto literal no JSX nem em `aria-label`, `title`, `alt` e `placeholder` |
 | Z4 | **`apps/site`:** duas páginas do Vite, sem roteador; `/ambientes/` com `noindex, nofollow` e sem link; `config.json` e `ambientes.json` lidos em tempo de execução; `robots.txt` sem ambientes e sem sitemap; CSP como `<meta>` só no build; porta 5175 |
 | Z5 | **Conteúdo da homepage:** cabeçalho (marca, idioma, tema e Entrar), apresentação, o que faz, como funciona em quatro passos, privacidade e rodapé com "não substitui a decisão dos shinpans". Ilustração original de esqueleto de pose, sem fotos. Sem promessa de desempenho nem de conformidade |
@@ -636,6 +636,7 @@ Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o paco
 | lucide-react | ISC | F07-02 |
 | i18next, react-i18next, i18next-browser-languagedetector | MIT | F07-02 |
 | @fontsource/noto-sans-jp, @fontsource-variable/inter | OFL-1.1 | F07-02 |
+| @fontsource/sora | OFL-1.1 | #175 (ADR 0015) |
 | @testing-library/react, user-event, jest-dom; jsdom | MIT | F07-02 |
 | react-router | MIT | F07-03 |
 | @tanstack/react-query, openapi-fetch, openapi-typescript | MIT | F07-03 |

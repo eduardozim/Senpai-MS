@@ -34,7 +34,7 @@ export function LayoutConta() {
                   cn(
                     "-mb-px inline-block border-b-2 px-3 py-2 text-sm",
                     "focus-visible:outline-2 focus-visible:outline-secundaria",
-                    isActive ? "border-destaque font-bold" : "border-transparent text-texto-suave",
+                    isActive ? "border-primaria font-bold" : "border-transparent text-texto-suave",
                   )
                 }
               >
