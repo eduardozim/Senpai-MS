@@ -77,7 +77,7 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | F06-08b | [#126](https://github.com/eduardozim/Senpai-MS/issues/126) | Administração, menor sem responsável e teste de autorização em massa | tipo:melhoria, seguranca, fase:F04+ | closed |
 | F06-08c | [#128](https://github.com/eduardozim/Senpai-MS/issues/128) | Carga básica e relatório de aceite da F06 | tipo:melhoria, fase:F04+ | closed |
 | C1 | [#131](https://github.com/eduardozim/Senpai-MS/issues/131) | A API trava com muitas requisições simultâneas | tipo:bug, fase:F04+ | closed |
-| F07 | [#133](https://github.com/eduardozim/Senpai-MS/issues/133) | Frontend e experiência | tipo:melhoria, fase:F04+ | open |
+| F07 | [#133](https://github.com/eduardozim/Senpai-MS/issues/133) | Frontend e experiência | tipo:melhoria, fase:F04+ | closed |
 | F07-01 | [#134](https://github.com/eduardozim/Senpai-MS/issues/134) | Plano do frontend, decisões Y1 a Y12, mapa de telas e testes | tipo:decisao, fase:F04+ | closed |
 | F07-02 | [#136](https://github.com/eduardozim/Senpai-MS/issues/136) | Design system, site institucional e CI do frontend | tipo:melhoria, fase:F04+ | closed |
 | F07-03 | [#138](https://github.com/eduardozim/Senpai-MS/issues/138) | Base do sistema e tela de acesso | tipo:melhoria, fase:F04+ | closed |
@@ -85,7 +85,7 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | F07-05 | [#147](https://github.com/eduardozim/Senpai-MS/issues/147) | Fluxo de análise com pose no navegador | tipo:melhoria, fase:F04+ | closed |
 | F07-06 | [#150](https://github.com/eduardozim/Senpai-MS/issues/150) | Resultado da análise, player, revisões e correção de Aka e Shiro | tipo:melhoria, fase:F04+ | closed |
 | F07-07 | [#154](https://github.com/eduardozim/Senpai-MS/issues/154) | Histórico, painel, exportação e administração | tipo:melhoria, fase:F04+ | closed |
-| F07-08 | [#162](https://github.com/eduardozim/Senpai-MS/issues/162) | E2E completos, site e sistema no Compose, manual, guia administrativo e aceite | tipo:melhoria, fase:F04+ | open |
+| F07-08 | [#162](https://github.com/eduardozim/Senpai-MS/issues/162) | E2E completos, site e sistema no Compose, manual, guia administrativo e aceite | tipo:melhoria, fase:F04+ | closed |
 | MOB-A1 | [Senpai_Mobile_Android#1](https://github.com/eduardozim/Senpai_Mobile_Android/issues/1) | Autenticação do cliente móvel (SenpAI Mobile): sessão por Authorization: Bearer | tipo:melhoria, seguranca, fase:F04+ | open |
 | MOB-A2 | [Senpai_Mobile_Android#2](https://github.com/eduardozim/Senpai_Mobile_Android/issues/2) | Preparação física do usuário (SenpAI Mobile): consentimento pessoal e backup na nuvem | tipo:melhoria, seguranca, dados, fase:F04+ | open |
 | MOB-A3A4 | [Senpai_Mobile_Android#3](https://github.com/eduardozim/Senpai_Mobile_Android/issues/3) | Preparação física: tarefas, fotos e IA por adaptador com provedor falso (SenpAI Mobile A3 + A4) | tipo:melhoria, seguranca, dados, fase:F04+ | open |
@@ -93,6 +93,7 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | — | [#144](https://github.com/eduardozim/Senpai-MS/issues/144) | E2E: a homepage do site falha com o servidor de desenvolvimento frio | tipo:bug, fase:F04+ | open |
 | MFA-2 | [#164](https://github.com/eduardozim/Senpai-MS/issues/164) | Administração do MFA por usuário: ativar, desativar e reiniciar | tipo:melhoria, seguranca | open |
 | — | [#171](https://github.com/eduardozim/Senpai-MS/issues/171) | E2E: primeiro acesso no ensino.spec.ts falha às vezes no CI (a tela de MFA não aparece) | tipo:bug, fase:F04+ | open |
-| — | [#173](https://github.com/eduardozim/Senpai-MS/issues/173) | Graduação em lista fechada, atribuída pelo gestor do dojo e pelo administrador | tipo:melhoria, seguranca, fase:F04+ | open |
-| — | [#175](https://github.com/eduardozim/Senpai-MS/issues/175) | Identidade visual v2.0: paleta, estados, fontes, marca e overlay | tipo:melhoria, fase:F04+ | open |
-| — | [#177](https://github.com/eduardozim/Senpai-MS/issues/177) | Manual: como ligar e desligar o sistema local | documentation, infra | open |
+| — | [#173](https://github.com/eduardozim/Senpai-MS/issues/173) | Graduação em lista fechada, atribuída pelo gestor do dojo e pelo administrador | tipo:melhoria, seguranca, fase:F04+ | closed |
+| — | [#175](https://github.com/eduardozim/Senpai-MS/issues/175) | Identidade visual v2.0: paleta, estados, fontes, marca e overlay | tipo:melhoria, fase:F04+ | closed |
+| — | [#177](https://github.com/eduardozim/Senpai-MS/issues/177) | Manual: como ligar e desligar o sistema local | documentation, infra | closed |
+| — | [#182](https://github.com/eduardozim/Senpai-MS/issues/182) | Identidade visual: pendências de revisão (traduções, hanko e símbolo de 16 px) | tipo:melhoria, fase:F04+ | open |
