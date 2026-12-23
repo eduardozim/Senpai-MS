@@ -115,6 +115,9 @@ MATRIZ: dict[str, dict[str, str]] = {
     "GET /api/v1/dojos/{dojo_id}/sessoes/{sessao_id}": _linha(
         OCULTO, anonimo=ANONIMO, kendoca=SIM, outro_kendoca=NEGADO, professor=SIM, gestor=NEGADO
     ),
+    "PATCH /api/v1/dojos/{dojo_id}/sessoes/{sessao_id}": _linha(
+        OCULTO, anonimo=ANONIMO, kendoca=SIM, outro_kendoca=NEGADO, professor=NEGADO, gestor=NEGADO
+    ),
     "POST /api/v1/dojos/{dojo_id}/sessoes/{sessao_id}/videos": _linha(
         OCULTO, anonimo=ANONIMO, kendoca=SIM, outro_kendoca=NEGADO, professor=NEGADO, gestor=NEGADO
     ),

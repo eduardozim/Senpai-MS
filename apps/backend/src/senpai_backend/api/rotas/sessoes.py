@@ -13,7 +13,7 @@ from decimal import Decimal
 from typing import Annotated, Any, Literal
 
 from fastapi import APIRouter, Depends, Query, Request
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from senpai_backend.api.config import PREFIXO
 from senpai_backend.api.dependencias import ServicoMidia, conferir_origem, corpo_em_trechos
@@ -27,6 +27,8 @@ router = APIRouter(prefix=f"{PREFIXO}/dojos", tags=["sessoes"], dependencies=[De
 Sha256 = Annotated[str, StringConstraints(pattern=r"^[0-9a-f]{64}$")]
 TipoMidia = Literal["video/mp4", "video/webm"]
 NDJSON = "application/x-ndjson"
+# Aka ou Shiro de verdade; nulo quer dizer "não sei" (#194).
+Lado = Literal["AKA", "SHIRO"]
 
 
 def erros_midia(
@@ -49,12 +51,24 @@ def erros_midia(
 class NovaSessao(BaseModel):
     tipo: Literal["luta", "treino"]
     inicio: datetime | None = None
+    lado: Lado | None = Field(default=None, description="O lado do kendoca na luta; sem ele, não sei (#194)")
+
+    @model_validator(mode="after")
+    def _lado_so_em_luta(self) -> NovaSessao:
+        if self.lado is not None and self.tipo != "luta":
+            raise ValueError("só a sessão de luta tem lado")
+        return self
+
+
+class MudarLado(BaseModel):
+    lado: Lado | None = Field(description="Aka ou Shiro; nulo quer dizer não sei")
 
 
 class SessaoSaida(BaseModel):
     id: uuid.UUID
     tipo: Literal["luta", "treino"]
     inicio: datetime | None
+    lado: Lado | None = Field(description="O lado do kendoca na luta, se ele disse (#194); sempre nulo no treino")
     criado_em: datetime
 
 
@@ -118,7 +132,13 @@ class VideoEnvio(BaseModel):
 
 
 def sessao_saida(sessao: SessaoAnalise) -> SessaoSaida:
-    return SessaoSaida(id=sessao.id, tipo=sessao.tipo, inicio=sessao.inicio, criado_em=sessao.criado_em)  # type: ignore[arg-type]
+    return SessaoSaida(
+        id=sessao.id,
+        tipo=sessao.tipo,  # type: ignore[arg-type]
+        inicio=sessao.inicio,
+        lado=sessao.lado,  # type: ignore[arg-type]
+        criado_em=sessao.criado_em,
+    )
 
 
 def video_saida(video: Video) -> VideoSaida:
@@ -164,7 +184,16 @@ def url_saida(url: UrlTemporaria) -> UrlSaida:
     responses=erros_midia(documentar(422, "entrada-invalida")),
 )
 def criar_sessao(dojo_id: uuid.UUID, dados: NovaSessao, servico: ServicoMidia) -> SessaoSaida:
-    return sessao_saida(servico.criar_sessao(dojo_id, dados.tipo, dados.inicio))
+    return sessao_saida(servico.criar_sessao(dojo_id, dados.tipo, dados.inicio, dados.lado))
+
+
+@router.patch(
+    "/{dojo_id}/sessoes/{sessao_id}",
+    summary="Muda o lado do kendoca na própria luta (só o titular; #194)",
+    responses=erros_midia(documentar(409, "sessao-nao-e-luta"), documentar(422, "entrada-invalida")),
+)
+def mudar_lado(dojo_id: uuid.UUID, sessao_id: uuid.UUID, dados: MudarLado, servico: ServicoMidia) -> SessaoSaida:
+    return sessao_saida(servico.mudar_lado(dojo_id, sessao_id, dados.lado))
 
 
 @router.get(

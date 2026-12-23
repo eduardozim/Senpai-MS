@@ -186,6 +186,7 @@
     "versao-ausente": "Falta informar a versão do backup.",
     "versao-divergente": "O backup na nuvem mudou desde o último envio deste aparelho.",
     "video-indisponivel": "O vídeo não está na situação exigida.",
+    "sessao-nao-e-luta": "Só a sessão de luta tem o lado do kendoca.",
     "video-nao-enviado": "O arquivo do vídeo ainda não foi enviado.",
     "generico": "Não foi possível concluir. Tente de novo.",
     "sem-conexao": "Sem conexão com o servidor. Confira a internet e tente de novo.",

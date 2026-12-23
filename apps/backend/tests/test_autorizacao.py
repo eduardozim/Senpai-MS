@@ -350,6 +350,9 @@ preparo("POST /api/v1/dojos/{dojo_id}/kendocas/{kendoca_id}/pareceres")(
     _com_corpo(lambda _: {"tipo": "feedback", "texto": "Boa postura"}, dojo_id=_dojo, kendoca_id=_kendoca)
 )
 preparo("GET /api/v1/dojos/{dojo_id}/sessoes/{sessao_id}")(_simples(dojo_id=_dojo, sessao_id=_sessao_luta))
+preparo("PATCH /api/v1/dojos/{dojo_id}/sessoes/{sessao_id}")(
+    _com_corpo(lambda _: {"lado": "AKA"}, dojo_id=_dojo, sessao_id=_sessao_luta)
+)
 preparo("GET /api/v1/dojos/{dojo_id}/tarefas/{tarefa_id}")(_simples(dojo_id=_dojo, tarefa_id=lambda c: c.luta.tarefa))
 preparo(
     "GET /api/v1/dojos/{dojo_id}/analises/{analise_id}",
