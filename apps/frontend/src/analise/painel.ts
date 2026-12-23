@@ -21,7 +21,9 @@ export type MedidaTreino = (typeof MEDIDAS_TREINO)[number];
 export interface PontoLuta {
   analiseId: string;
   criadaEm: string;
-  /** Golpes por veredito, os dois lados somados. */
+  /** O lado do kendoca, quando ele disse (#194): a contagem é só desse lado. `null`: os dois lados somados. */
+  lado: "AKA" | "SHIRO" | null;
+  /** Golpes por veredito, do lado do kendoca ou, sem o lado, os dois somados. */
   contagem: Record<VereditoPainel, number>;
   total: number;
 }
@@ -41,8 +43,10 @@ export interface DadosPainel {
   /** Treinos com mais de um praticante (ou nenhum): contados, mas fora dos gráficos. */
   treinosFora: number;
   totalTreinos: number;
-  /** Golpes avaliados nas lutas (válidos, inválidos e inconclusivos), os dois lados somados. */
+  /** Golpes avaliados nas lutas (válidos, inválidos e inconclusivos), contados como cada ponto. */
   golpesAvaliados: number;
+  /** Lutas com o lado do kendoca informado, que contam só os golpes dele. */
+  lutasComLado: number;
   /** A página veio cheia: pode haver análises mais antigas no período. */
   talvezMais: boolean;
 }
@@ -59,7 +63,9 @@ export function montarPainel(itens: ItemHistorico[]): DadosPainel {
   let totalTreinos = 0;
   for (const item of ordem) {
     if (item.esquema === "match-analysis.v1") {
-      const bruto = item.contagem ?? {};
+      const lado = item.lado ?? null;
+      const doLado = lado === null ? undefined : item.contagem_por_lado?.[lado];
+      const bruto: Partial<Record<string, number>> = doLado ?? item.contagem ?? {};
       const contagem = {
         VALIDO: numero(bruto.VALIDO),
         INVALIDO: numero(bruto.INVALIDO),
@@ -69,6 +75,7 @@ export function montarPainel(itens: ItemHistorico[]): DadosPainel {
       lutas.push({
         analiseId: item.analise_id,
         criadaEm: item.criada_em,
+        lado: doLado === undefined ? null : lado,
         contagem,
         total: contagem.VALIDO + contagem.INVALIDO + contagem.INCONCLUSIVO + contagem.INDETERMINADO,
       });
@@ -101,6 +108,7 @@ export function montarPainel(itens: ItemHistorico[]): DadosPainel {
       (soma, l) => soma + l.contagem.VALIDO + l.contagem.INVALIDO + l.contagem.INCONCLUSIVO,
       0,
     ),
+    lutasComLado: lutas.filter((l) => l.lado !== null).length,
     talvezMais: itens.length >= LIMITE_PAINEL,
   };
 }

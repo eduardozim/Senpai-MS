@@ -16,7 +16,7 @@ import { useNumeros } from "../../numeros";
 /** Até 4 vídeos lado a lado (decisão EE11); a sincronização fica para a F08. */
 export const MAX_VIDEOS = 4;
 
-const chaveSessao = (dojoId: string, sessaoId: string) => ["sessao", dojoId, sessaoId] as const;
+export const chaveSessao = (dojoId: string, sessaoId: string) => ["sessao", dojoId, sessaoId] as const;
 
 /** Um vídeo da sessão, pela URL temporária; renova uma vez quando o vídeo falha (a URL vale 5 minutos). */
 function VideoDaSessao({ dojoId, videoId, numero }: { dojoId: string; videoId: string; numero: number }) {

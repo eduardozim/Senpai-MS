@@ -967,7 +967,11 @@
     },
     "lutas": {
       "titulo": "",
-      "lados": "",
+      "lados_nenhum": "",
+      "lados_todos": "",
+      "lados_misto": "",
+      "lado_ponto": "",
+      "lado_somado": "",
       "descricao": ""
     },
     "treinos": {
@@ -1014,5 +1018,19 @@
       "convites": "",
       "mais": ""
     }
+  },
+  "lado": {
+    "titulo": "",
+    "texto": "",
+    "opcoes": {
+      "AKA": "",
+      "SHIRO": "",
+      "nao_sei": ""
+    },
+    "atual": "",
+    "nao_informado": "",
+    "salvar": "",
+    "salvo": "",
+    "trocados": ""
   }
 }

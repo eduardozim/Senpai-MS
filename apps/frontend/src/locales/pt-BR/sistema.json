@@ -967,8 +967,12 @@
     },
     "lutas": {
       "titulo": "Golpes por luta, por veredito",
-      "lados": "Os dois lados somados: o sistema não sabe qual lado é você.",
-      "descricao": "Luta de {{data}}: {{validos}} válidos, {{invalidos}} inválidos, {{inconclusivos}} inconclusivos e {{indeterminados}} sem tipo determinado."
+      "lados_nenhum": "Os dois lados somados: nenhuma luta do período tem o lado do kendoca informado. O lado se informa no resultado de cada luta.",
+      "lados_todos": "Só os golpes do kendoca, pelo lado informado em cada luta.",
+      "lados_misto": "{{doLado}} de {{total}} lutas contam só os golpes do kendoca; nas outras, sem o lado informado, os dois lados somados.",
+      "lado_ponto": "golpes do kendoca, como {{lado}}",
+      "lado_somado": "os dois lados somados",
+      "descricao": "Luta de {{data}} ({{lados}}): {{validos}} válidos, {{invalidos}} inválidos, {{inconclusivos}} inconclusivos e {{indeterminados}} sem tipo determinado."
     },
     "treinos": {
       "titulo": "Notas dos treinos",
@@ -1014,5 +1018,19 @@
       "convites": "Convites pendentes",
       "mais": "Mais antigos"
     }
+  },
+  "lado": {
+    "titulo": "Seu lado na luta",
+    "texto": "Diga se você é Aka (vermelho) ou Shiro (branco). Com o lado, o painel de desempenho conta só os seus golpes; sem ele, soma os dois lados.",
+    "opcoes": {
+      "AKA": "Aka (vermelho)",
+      "SHIRO": "Shiro (branco)",
+      "nao_sei": "Não sei"
+    },
+    "atual": "Lado do kendoca nesta luta: {{lado}}",
+    "nao_informado": "não informado",
+    "salvar": "Salvar o lado",
+    "salvo": "Lado salvo.",
+    "trocados": "O lado vale para Aka e Shiro de verdade. Se esta análise trocou os lados, peça a correção abaixo."
   }
 }
