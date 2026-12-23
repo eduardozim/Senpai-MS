@@ -10,6 +10,8 @@
   `administracao/suspensao.py`.
 - **Graduação** (#173; ADR 0014): para a conta sem dojo, que a tela do dojo não mostra. Fica na auditoria, sem o
   valor.
+- **Reinício do MFA** (MFA-2, #164): reinicia o MFA de qualquer conta, inclusive de administradores, e avisa a
+  pessoa por e-mail depois do commit. A regra fica em `identidade/mfa.py`.
 - **Senha do `senpai_app`** (Q2): vem de `SENPAI_APP_DB_PASSWORD`. O comando manda ao servidor só o verificador
   SCRAM-SHA-256, calculado no cliente pela libpq; a senha não aparece no SQL, em logs nem na saída.
 """
@@ -29,6 +31,8 @@ from sqlalchemy.orm import Session
 from senpai_backend import auditoria
 from senpai_backend.administracao import suspensao
 from senpai_backend.administracao.erros import ErroAdministracao
+from senpai_backend.identidade import mfa
+from senpai_backend.identidade.email import EnviadorEmail
 from senpai_backend.identidade.erros import ErroIdentidade
 from senpai_backend.identidade.servico import idade, normalizar_email
 from senpai_backend.models.dominio import GRADES, Usuario
@@ -146,6 +150,18 @@ def suspender_conta(engine: Engine, email: str, motivo: str, agora: datetime) ->
             suspensao.suspender(db, _conta(db, email), motivo, None, agora)
         except ErroAdministracao:
             raise PlataformaError("só uma conta ativa pode ser suspensa") from None
+
+
+def reiniciar_mfa(engine: Engine, email: str, agora: datetime, enviador: EnviadorEmail, app_url: str) -> None:
+    with Session(engine) as db, db.begin():
+        usuario = _conta(db, email)
+        try:
+            mfa.reiniciar(db, usuario, agora)
+        except ErroIdentidade:
+            raise PlataformaError("a conta não tem MFA ativo") from None
+        auditoria.registrar(db, "plataforma.mfa_reiniciado", ator_id=None, alvo_tipo="usuario", alvo_id=usuario.id)
+        aviso = mfa.aviso(usuario, app_url)
+    enviador.enviar(aviso)
 
 
 def reativar_conta(engine: Engine, email: str, agora: datetime) -> None:

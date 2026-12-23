@@ -83,3 +83,12 @@ Aprovado pelo responsável em 2026-12-21, para os testes gerais da F07:
 - **Variável:** `SENPAI_MFA_OBRIGATORIO`, 0 ou 1, padrão 1. Com 0, a conta sem MFA ativado entra direto: o login abre a sessão completa, responde a etapa `concluido` e audita `identidade.login_sem_mfa`. A conta com MFA ativo continua verificando o código.
 - **Trava:** com 0, a API não sobe se `SENPAI_APP_URL` ou alguma origem de `SENPAI_API_ORIGENS` não for localhost, 127.0.0.1 ou ::1. O 0 vai só no ambiente do processo, nunca no `.env`.
 - **Consequência:** a decisão de MFA obrigatório para todos continua valendo em qualquer ambiente publicado. A administração do MFA por usuário (ativar, desativar, reiniciar) é outra proposta (#164).
+
+## Adendo (2026-12-23, MFA-2): reinício do MFA por usuário
+
+Aprovado pelo responsável em 2026-12-23 (#164):
+- **D1, sem dispensa por usuário:** nenhuma conta fica dispensada do MFA, em nenhum ambiente. "Desativar" é reiniciar: no próximo login a pessoa configura o MFA de novo. Só no ambiente local com `SENPAI_MFA_OBRIGATORIO=0` (MFA-1) a conta reiniciada entra sem configurá-lo.
+- **D2, só o administrador da plataforma reinicia o MFA de outra conta:** o gestor de dojo não, porque não tem como confirmar a identidade da pessoa e a conta vale para a plataforma toda. Pela API, o administrador não reinicia o próprio MFA pela rota de administração nem o de outro administrador; isso fica com a linha de comando, como a suspensão.
+- **Regra comum:** só conta com MFA ativo (`409 mfa-nao-configurado`). Apaga o segredo, a ativação e o último passo TOTP, dá como usados os códigos de recuperação que restavam, encerra todas as sessões da conta e manda um aviso por e-mail. Auditoria só com IDs: `identidade.mfa_reiniciado` (a própria pessoa) e `plataforma.mfa_reiniciado` (administrador; `ator_id` nulo pela linha de comando).
+- **Rotas:** `POST /api/v1/me/mfa/reiniciar`, com a senha e um código do aplicativo ou de recuperação, e o mesmo limite de tentativas da exclusão de conta; `POST /api/v1/admin/usuarios/{usuario_id}/mfa/reiniciar`; e `python -m senpai_backend admin reiniciar-mfa --email <e-mail>`, que precisa da chave dos segredos e da pasta de e-mails para o aviso.
+- **Consequência:** um administrador comprometido poderia reiniciar o MFA de terceiros; a mitigação é o MFA do próprio administrador, a auditoria e o aviso por e-mail. Sem migração.

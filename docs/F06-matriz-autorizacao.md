@@ -115,6 +115,7 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 | `GET /me/exportacoes` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
 | `GET /me/exportacoes/{exportacao_id}/url` | 401 | 404 | sim | 404 | 404 | 404 | 404 | 404 | 404 |
 | `POST /me/exclusao` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
+| `POST /me/mfa/reiniciar` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
 | `POST /responsaveis/menores/{menor_id}/exportacao` | 401 | 404 | 404 | 404 | 404 | 404 | 404 | 404 | sim |
 | `GET /responsaveis/menores/{menor_id}/exportacoes` | 401 | 404 | 404 | 404 | 404 | 404 | 404 | 404 | sim |
 | `GET /responsaveis/menores/{menor_id}/exportacoes/{exportacao_id}/url` | 401 | 404 | 404 | 404 | 404 | 404 | 404 | 404 | sim |
@@ -122,6 +123,7 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 | `GET /admin/dojos` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/usuarios/{usuario_id}/suspender` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/usuarios/{usuario_id}/reativar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/usuarios/{usuario_id}/mfa/reiniciar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 
 ## Notas por operação
 
@@ -152,6 +154,8 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 - `POST /me/tarefas/{tarefa_id}/cancelar`: Uma tarefa de IA do kendoca: para as outras personas ela não existe.
 - `POST /responsaveis/confirmar`: Com um token fictício: a recusa vem do token, não da autorização.
 - `POST /me/exclusao`: Por último, com a senha e um código de recuperação: a conta de cada persona entra em exclusão pendente.
+- `POST /me/mfa/reiniciar`: Numa sessão a mais da persona, com a senha e um código de recuperação; depois, o teste devolve o MFA e as sessões dela.
+- `POST /admin/usuarios/{usuario_id}/mfa/reiniciar`: Uma conta avulsa com MFA ativo, nova a cada chamada.
 
 ## Divergências conhecidas da matriz proposta
 

@@ -241,6 +241,7 @@ MATRIZ: dict[str, dict[str, str]] = {
     "GET /api/v1/me/exportacoes": _linha(SIM, anonimo=ANONIMO),
     "GET /api/v1/me/exportacoes/{exportacao_id}/url": _linha(OCULTO, anonimo=ANONIMO, kendoca=SIM),
     "POST /api/v1/me/exclusao": _linha(SIM, anonimo=ANONIMO),
+    "POST /api/v1/me/mfa/reiniciar": _linha(SIM, anonimo=ANONIMO),
     "POST /api/v1/responsaveis/menores/{menor_id}/exportacao": _linha(OCULTO, anonimo=ANONIMO, responsavel=SIM),
     "GET /api/v1/responsaveis/menores/{menor_id}/exportacoes": _linha(OCULTO, anonimo=ANONIMO, responsavel=SIM),
     "GET /api/v1/responsaveis/menores/{menor_id}/exportacoes/{exportacao_id}/url": _linha(
@@ -250,6 +251,7 @@ MATRIZ: dict[str, dict[str, str]] = {
     "GET /api/v1/admin/dojos": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/usuarios/{usuario_id}/suspender": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/usuarios/{usuario_id}/reativar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/usuarios/{usuario_id}/mfa/reiniciar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
 }
 
 NOTAS = {
@@ -265,6 +267,8 @@ NOTAS = {
     "POST /api/v1/responsaveis/confirmar": "Com um token fictício: a recusa vem do token, não da autorização.",
     "POST /api/v1/me/exclusao": "Por último, com a senha e um código de recuperação: a conta de cada persona entra em exclusão pendente.",
     "DELETE /api/v1/me/consentimentos/{consentimento_id}": "O consentimento pessoal do kendoca: para as outras personas ele não existe.",
+    "POST /api/v1/me/mfa/reiniciar": "Numa sessão a mais da persona, com a senha e um código de recuperação; depois, o teste devolve o MFA e as sessões dela.",
+    "POST /api/v1/admin/usuarios/{usuario_id}/mfa/reiniciar": "Uma conta avulsa com MFA ativo, nova a cada chamada.",
     "GET /api/v1/me/preparacao/backup": "Cada persona grava antes o próprio backup; quem ainda não tem recebe 404, que não é recusa.",
     "POST /api/v1/me/preparacao/fotos": "Cada persona concede antes o consentimento `preparacao-ia`; a foto é dela.",
     "POST /api/v1/me/preparacao/ia/fichas": "Com o provedor `falso` e o consentimento `preparacao-ia` de cada persona; o pedido é dela.",
