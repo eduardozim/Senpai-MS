@@ -170,8 +170,13 @@ def detect_strikes_measured(
     start_bound: int = 0,
     end_bound: int | None = None,
     attacker_id: str = AKA,
+    velocity_threshold: float = VELOCITY_THRESHOLD,
 ) -> list[DetectedStrike]:
-    """Golpes de um combatente dentro dos limites da luta (``EventSpotter.detect_strikes``)."""
+    """Golpes de um combatente dentro dos limites da luta (``EventSpotter.detect_strikes``).
+
+    ``velocity_threshold`` é o piso do legado em deslocamento por frame de 30 fps: 0,025 no
+    pipeline; a fusão ao vivo usa o limiar do perfil (0,018, 0,025 ou 0,032), como o legado.
+    """
     t = Timing.for_fps(fps)
     n = len(history)
     if n < t.frames(MIN_HISTORY):
@@ -182,7 +187,7 @@ def detect_strikes_measured(
     valid = [v for v in vel if v > 0]
     if not valid:
         return []
-    floor = t.displacement(VELOCITY_THRESHOLD)
+    floor = t.displacement(velocity_threshold)
     mean_v, std_v, max_v = float(np.mean(valid)), float(np.std(valid)), float(np.max(valid))
     if max_v < floor:
         return []

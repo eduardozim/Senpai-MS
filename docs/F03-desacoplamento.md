@@ -33,6 +33,7 @@ A tabela completa, com todas as camadas, está no ADR 0004.
 | Avaliação de ponta a ponta (pipeline) | ✅ portado (2026-12-09) | `services/ai-engine/pipeline`: composição idêntica ao legado (tolerância 0 contra a transcrição de `process_video`), modo explícito (P1, P2, P5) e contrato `match-analysis.v1` |
 | Análise do modo treino (14 modalidades) | ✅ portado (2026-12-09) | `services/ai-engine/training`: composição idêntica ao legado (tolerância 0 contra o `TrainingAnalyzer`), modo explícito (G1–G6, G8, G9, K1) e contrato `training-analysis.v1` |
 | Diagnóstico pedagógico e catálogo de exercícios do treino | ✅ portado (2026-12-10) | `services/ai-engine/training.diagnosis`: `build_diagnosis` e composição completa idênticos ao legado (tolerância 0), modo explícito (D1, D4, D5) e campo `diagnosis` no `training-analysis.v1` |
+| Fusão entre câmeras (quórum e consenso) | ✅ portado (2026-12-23, F08-02, #209) | `services/ai-engine/fusion`: diferencial com tolerância 0 (golpe, modo ao vivo e texto do diagnóstico), modo explícito (FU1–FU6) e testes nos limiares |
 | Equivalência ponta a ponta em vídeo de Kendo | ⏳ bloqueado | falta conjunto de vídeos autorizados (F01-03) |
 
 ## Divergências em relação ao legado
@@ -259,3 +260,31 @@ O ruff e o mypy acharam código do legado que calcula valores e não os usa. Fic
 | L4 | A leitura de tempos (`timestamp_to_frame` no Sonkyō e `parse_mmss` no treino) engole qualquer exceção e devolve 0 ou o padrão, sem avisar. | `sonkyo/detector.py`, `training/legacy.py` | Leitura do código e ruff (BLE001) |
 
 **Evidência de que nada mudou:** depois das correções, as quatro suítes passaram com 100% de cobertura (kendo-rules 138, schemas 89, video-engine 53, ai-engine 1.361 com GPU) e o legado passou 581/581 pelo executor seguro, em 2026-12-10.
+
+## Achados da fusão entre câmeras (2026-12-23, F08-02, #209)
+
+Porte de `legacy/streamlit/src/analytics/multi_camera_fusion.py` e do `DiagnosticReporter` para `services/ai-engine/fusion`. Os nomes MC1 a MC7 evitam confusão com os achados P1 a P6 do pipeline.
+
+| # | Achado | Situação |
+| --- | --- | --- |
+| MC1 | A técnica da avaliação conjunta é sempre "MEN": o legado lê `evidences[0].technique`, atributo que não existe (o certo seria `technique_detected`). | Confirmado por teste |
+| MC2 | Uma câmera em oclusão entra com nota 0 nas médias dos pilares e puxa o resultado conjunto para baixo. | Confirmado por teste |
+| MC3 | As câmeras são alinhadas pelo índice do frame, o que supõe o mesmo fps e o mesmo início em todas. | Leitura do código |
+| MC4 | `is_ippon` guarda só "pilares válidos", e o texto do diagnóstico chama isso de "GOLPE VÁLIDO (IPPON)". | Leitura do código |
+| MC5 | O legado só usa a fusão ao vivo; vídeos gravados nunca passam por ela. | Leitura do código (`app.py`, `webrtc_manager.py`) |
+| MC6 | O offset do fumikomi, que a biomecânica já devolve em ms, é multiplicado de novo pela duração do frame: com 30 fps, 66,6 ms viram cerca de 2.220. | Confirmado por teste |
+| MC7 | Ao vivo, com menos de 30 frames no histórico, o frame do impacto é calculado como se a fatia recente tivesse 30 frames (um golpe no frame 12 de 25 vira o frame 7). | Confirmado por teste |
+
+As decisões FU1 a FU6 foram aprovadas pelo responsável em 2026-12-23. O porte fiel (`fusion.legacy`) preserva MC1 a MC7. O modo explícito (`fusion.measured`) usa tempo em ms com o fps de cada câmera e o deslocamento manual da II4 (FU1, que também resolve MC3, MC6 e MC7). Também usa só pontos observados (FU2) e dá veredito VALIDO, INVALIDO ou INCONCLUSIVO por câmera (FU3) e no conjunto, pelo quórum (FU4). A técnica sai pela maioria das câmeras que confirmam, e as médias usam só pilares medidos (FU5, que resolve MC1 e MC2). O campo `pillars_valid` substitui `is_ippon` (FU6, MC4). Quórum, janela, intervalo e limiares não mudam.
+
+**Evidência:** o porte fiel é igual ao legado, com tolerância 0, em:
+- 150 cenas sintéticas de 1 a 4 câmeras, nos três perfis, com oclusão, câmeras vazias e deslocadas, 25 a 60 fps e as duas cores;
+- 12 sequências ao vivo de até 3 câmeras, comparadas a cada um dos 110 frames, incluindo o intervalo;
+- 40 combinações do texto do diagnóstico;
+- o quórum de 0 a 7 câmeras.
+
+Os limites da janela (±10 frames), da oclusão (7 e 6 poses em 21 frames), do quórum e do intervalo (19 e 20 frames) têm testes próprios.
+
+**Pendências:**
+- **F08-05:** a análise fundida usa o modo explícito e define o contrato.
+- **II1:** a validação em Kendo real depende do conjunto de referência.
