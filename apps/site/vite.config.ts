@@ -4,7 +4,8 @@ import { defineConfig } from "vite";
 
 import { pluginCsp } from "./plugins/csp.ts";
 
-// Duas páginas, sem roteador (decisão Z4): a homepage e a subpágina de ambientes, que só abre por link direto.
+// Várias páginas, sem roteador (decisão Z4): a homepage, as páginas do handoff v2.1 (#184) e a subpágina de ambientes,
+// que só abre por link direto.
 export default defineConfig({
   // Várias páginas: caminho desconhecido é 404, não a homepage (o padrão "spa" devolve o index.html).
   appType: "mpa",
@@ -31,7 +32,13 @@ export default defineConfig({
   preview: { port: 5175, strictPort: true },
   build: {
     rolldownOptions: {
-      input: { inicio: "index.html", ambientes: "ambientes/index.html" },
+      input: {
+        inicio: "index.html",
+        tecnologia: "tecnologia/index.html",
+        metodologia: "metodologia/index.html",
+        dojo: "dojo/index.html",
+        ambientes: "ambientes/index.html",
+      },
     },
   },
 });

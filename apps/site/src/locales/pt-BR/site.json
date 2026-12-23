@@ -1,5 +1,12 @@
 {
   "titulo": "SenpAI: análise de técnica de kendo",
+  "exemplo": "Exemplo ilustrativo",
+  "nav": {
+    "rotulo": "Páginas do site",
+    "tecnologia": "Tecnologia",
+    "metodologia": "Metodologia",
+    "dojo": "Dojo"
+  },
   "entrar": {
     "rotulo": "Entrar",
     "carregando": "Carregando o acesso ao sistema",
@@ -16,7 +23,6 @@
     },
     "telemetria": {
       "titulo": "SenpAI Vision · Telemetria",
-      "exemplo": "Exemplo ilustrativo",
       "postura": "Postura",
       "fumikomi": "Sincronia do fumikomi",
       "ms": "{{valor}} ms"
@@ -60,6 +66,164 @@
       "menores": "Contas de menores de idade dependem da confirmação de um responsável.",
       "treino": "Os dados do dojo não são usados para treinar modelos sem autorização específica.",
       "escolhas": "Tema e idioma ficam guardados só no seu navegador. Este site não usa cookies."
+    }
+  },
+  "tecnologia": {
+    "titulo_aba": "Tecnologia · SenpAI",
+    "etiqueta": "02 / Tecnologia",
+    "titulo": "Pose no navegador, regras do kendo no resultado.",
+    "texto": "O SenpAI acompanha os pontos do corpo quadro a quadro, aplica as regras de kendo de um perfil aprovado e separa três coisas: o que foi medido, como foi avaliado e quanto se pode confiar na medição.",
+    "player": {
+      "titulo": "Como um golpe aparece no player",
+      "ilustracao": "Ilustração do player: um kendoka em chudan-no-kamae com o esqueleto de pose; as pernas, encobertas pelo hakama, aparecem com linha tracejada",
+      "alerta": "Baixa confiança nas pernas",
+      "medicao": {
+        "titulo": "Medição",
+        "nome": "Sincronia do fumikomi",
+        "texto": "O pé chegou {{ms}} ms antes da mão."
+      },
+      "avaliacao": {
+        "titulo": "Avaliação",
+        "estado": "Válido",
+        "texto": "Dentro da tolerância do perfil aprovado pelo dojo."
+      },
+      "confianca": {
+        "titulo": "Confiança",
+        "estado": "Baixa nas pernas",
+        "texto": "O hakama encobriu as pernas em parte dos quadros. A linha tracejada marca esses trechos."
+      },
+      "dica": {
+        "titulo": "Dica do SenpAI",
+        "texto": "Reveja este golpe em câmera lenta e converse com seu sensei sobre a recuperação do pé de trás."
+      }
+    },
+    "dentro": {
+      "titulo": "Por dentro",
+      "navegador": {
+        "titulo": "Pose no seu navegador",
+        "texto": "O modelo YOLO26 Pose roda no navegador, com a placa de vídeo pelo WebGPU e, sem ela, com o processador. O servidor não executa o modelo."
+      },
+      "regras": {
+        "titulo": "Regras de kendo versionadas",
+        "texto": "Cada critério segue um perfil versionado, com aprovador identificado. Mudar uma regra exige uma nova aprovação."
+      },
+      "explicita": {
+        "titulo": "Medição explícita",
+        "texto": "Cada critério sai como válido, inválido ou inconclusivo. O que não foi medido não ganha nota."
+      },
+      "confianca": {
+        "titulo": "Confiança separada da técnica",
+        "texto": "A confiança da pose diz quão bem o corpo foi visto, não se o golpe foi bom. As duas aparecem separadas."
+      },
+      "tempo": {
+        "titulo": "O tempo real do vídeo",
+        "texto": "As medidas de tempo usam a taxa de quadros real de cada vídeo."
+      }
+    }
+  },
+  "metodologia": {
+    "titulo_aba": "Metodologia · SenpAI",
+    "etiqueta": "03 / Metodologia",
+    "titulo": "O SenpAI apoia. O sensei ensina.",
+    "texto": "O SenpAI mede o que o vídeo mostra da mecânica do corpo. O que depende de presença, intenção e julgamento continua no dojo, com o sensei e os shinpans.",
+    "senpai": {
+      "titulo": "Onde o SenpAI ajuda",
+      "texto": "Critérios que o sistema avalia em cada golpe:",
+      "impacto": {
+        "nome": "Impacto no alvo",
+        "texto": "onde e quando o shinai chega ao alvo"
+      },
+      "fumikomi": {
+        "nome": "Sincronia do fumikomi",
+        "texto": "o tempo entre o pé e a mão no golpe"
+      },
+      "postura": {
+        "nome": "Postura",
+        "texto": "o alinhamento do corpo durante o golpe"
+      },
+      "zanshin": {
+        "nome": "Zanshin físico",
+        "texto": "a postura depois do golpe, como aproximação geométrica"
+      },
+      "hasuji": {
+        "nome": "Hasuji",
+        "texto": "a direção do corte do shinai"
+      },
+      "seme": {
+        "nome": "Seme",
+        "texto": "o avanço antes do golpe, sem recuo"
+      }
+    },
+    "dojo": {
+      "titulo": "O que fica com o sensei e o dojo",
+      "texto": "O que nenhum vídeo mede sozinho:",
+      "maai": {
+        "nome": "Maai",
+        "texto": "a leitura da distância diante de um oponente real"
+      },
+      "kiai": {
+        "nome": "Kiai",
+        "texto": "a voz e o espírito do golpe"
+      },
+      "reigi": {
+        "nome": "Etiqueta",
+        "texto": "o reigi, o respeito dentro e fora do shiai-jo"
+      },
+      "zanshin": {
+        "nome": "Zanshin mental",
+        "texto": "a atenção que continua depois do golpe"
+      },
+      "shinpan": {
+        "nome": "A decisão dos shinpans",
+        "texto": "o SenpAI não dá ippon"
+      }
+    },
+    "leitura": {
+      "titulo": "Como ler um resultado",
+      "tres": {
+        "titulo": "Três perguntas diferentes",
+        "texto": "O que foi medido, como foi avaliado e quanto se pode confiar aparecem separados, nunca como um número solto."
+      },
+      "inconclusivo": {
+        "titulo": "Inconclusivo é uma resposta",
+        "texto": "Quando o vídeo não mostra o bastante, o critério fica inconclusivo, em vez de ganhar uma nota inventada."
+      },
+      "conversa": {
+        "titulo": "A conversa fecha o ciclo",
+        "texto": "O resultado é o ponto de partida da conversa entre sensei e aluno, não a palavra final."
+      }
+    },
+    "dica": {
+      "titulo": "Como o SenpAI fala",
+      "texto": "Em 8 das 12 execuções, o pé de trás chegou depois do golpe. Reveja esses trechos em câmera lenta e converse com seu sensei sobre o fumikomi no próximo treino."
+    }
+  },
+  "dojo": {
+    "titulo_aba": "Dojo · SenpAI",
+    "etiqueta": "04 / Dojo & Evolução",
+    "titulo": "A evolução do dojo, semana a semana.",
+    "texto": "O sensei acompanha os alunos num painel só: sessões analisadas, critérios avaliados e o que ficou inconclusivo. Cada dojo vê só os próprios dados.",
+    "resumo": {
+      "titulo": "Resumo do mês",
+      "sessoes": "Sessões analisadas",
+      "golpes": "Golpes avaliados",
+      "validos": "Critérios válidos",
+      "inconclusivos": "Critérios inconclusivos"
+    },
+    "grafico": {
+      "titulo": "Golpes com postura válida, por semana",
+      "descricao": "Gráfico de barras: a parte dos golpes com postura válida subiu de {{inicio}} na semana 1 para {{fim}} na semana 8.",
+      "semana": "Semana",
+      "semana_curta": "S{{numero}}",
+      "valor": "Postura válida",
+      "leitura": "Cada barra mostra a parte dos golpes da semana em que a postura saiu válida. Os golpes com postura inconclusiva ficam fora da conta, em vez de contar como erro ou acerto."
+    },
+    "privacidade": {
+      "titulo": "Gravação no dojo e menores de idade",
+      "consentimento": "Combine a gravação com o dojo e, no caso de menores de idade, com os responsáveis antes de gravar.",
+      "menores": "Contas de menores de idade dependem da confirmação de um responsável.",
+      "isolamento": "Cada dojo vê só os próprios dados.",
+      "treino": "Os dados do dojo não são usados para treinar modelos sem autorização específica."
     }
   },
   "rodape": {

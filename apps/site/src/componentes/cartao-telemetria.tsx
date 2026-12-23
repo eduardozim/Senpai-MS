@@ -1,5 +1,7 @@
 import { useTranslation } from "react-i18next";
 
+import { SeloExemplo } from "./pagina";
+
 /**
  * Cartão de telemetria da página inicial (handoff v2.1, item 4.1): **exemplo ilustrativo** das capacidades do sistema,
  * com números de demonstração, marcado como exemplo na própria tela (decisão do responsável em 2026-12-23; ADR 0015,
@@ -24,9 +26,7 @@ export function CartaoTelemetria({ className }: { className?: string }) {
         <p id="telemetria-titulo" className="text-xs font-semibold tracking-wide text-texto-suave uppercase">
           {t("inicio.telemetria.titulo")}
         </p>
-        <span className="rounded-full border border-borda px-2 text-[11px] whitespace-nowrap text-texto-suave">
-          {t("inicio.telemetria.exemplo")}
-        </span>
+        <SeloExemplo />
       </div>
       <dl className="grid grid-cols-2 gap-2 tabular-nums">
         <div>

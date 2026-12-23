@@ -127,11 +127,13 @@ O emblema une a pincelada circular (sumi-ê) e o shinai na diagonal. Quanto meno
 
 ## 8. Site (handoff v2.1)
 
-- **Cabeçalho:** fixo no topo, com 72 px de altura, fundo `menu` com leve transparência e borda inferior. **Aplicado.**
+- **Cabeçalho:** fixo no topo, com 72 px de altura, fundo `menu` com leve transparência e borda inferior, e a navegação entre Tecnologia, Metodologia e Dojo, com a página aberta sublinhada em Vermelhão Hanko. **Aplicado.**
 - **Abertura em duas colunas:** **aplicada.**
   - À esquerda: o marcador "01 / SenpAI Training" em Vermelhão Hanko, o título, o texto, o botão pílula "Começar agora" (leva ao cadastro do sistema) e a assinatura.
   - À direita: um celular inclinado (`perspective(1000px) rotateY(-8deg)`) com a ilustração do dojo, e por cima um cartão de telemetria marcado como "Exemplo ilustrativo".
 - **Imagem editorial:** o handoff mostra uma foto de dojo tradicional com um kendoka em chudan-no-kamae. O site usa uma ilustração vetorial da mesma cena, com o esqueleto de pose nas cores do overlay. Não é uma foto, e não é um resultado do sistema.
-- **Páginas Tecnologia, Metodologia e Dojo:** **pendentes** (#184, segunda entrega).
+- **Páginas Tecnologia, Metodologia e Dojo:** **aplicadas** (#184, segunda entrega). Cada uma abre com um marcador numerado (02, 03 e 04), como a página inicial.
+  - **Tecnologia:** o player aparece sempre no tema escuro, com o overlay, as pernas tracejadas como trecho de baixa confiança, o selo âmbar e o painel que separa medição, avaliação, confiança e a dica do SenpAI. Tudo como exemplo ilustrativo: a linha tracejada no player real continua pendente (proposta C).
+  - **Dojo:** cartões de resumo com números tabulares, um gráfico semanal e a faixa de privacidade sobre gravação e menores de idade. O handoff pedia "velocidade do suburi"; o gráfico mostra a parte dos golpes com postura válida, que o sistema mede. O gráfico tem uma tabela com os mesmos números para leitor de tela.
   - **Metodologia:** compara o apoio do SenpAI com o papel do sensei. A coluna do SenpAI lista os critérios que o sistema avalia: impacto no alvo, sincronia do fumikomi, postura, zanshin físico, hasuji e seme. A coluna do dojo fica com maai, kiai, etiqueta, a atitude mental do zanshin e a decisão dos shinpans.
 - **Desvios do handoff:** fontes sem Google Fonts; tons ajustados para AA da ADR 0015; tema escuro pela classe `.dark`, não por `data-theme`. Os motivos estão na ADR 0015, decisão 9.
