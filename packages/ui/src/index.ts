@@ -1,6 +1,7 @@
 export { Botao, variantesBotao, type PropsBotao } from "./componentes/botao";
 export { Estado, type TipoEstado } from "./componentes/estado";
 export { Marca } from "./componentes/marca";
+export { OVERLAY } from "./overlay";
 export { SeletorIdioma } from "./componentes/seletor-idioma";
 export { SeletorTema } from "./componentes/seletor-tema";
 export {
