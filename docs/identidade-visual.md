@@ -106,7 +106,7 @@ O emblema une a pincelada circular (sumi-ê) e o shinai na diagonal. Quanto meno
   - o limiar de 0,50 é provisório e deve ser calibrado com vídeos reais autorizados (#24);
   - vários praticantes no quadro, outra causa citada pelo manual, ainda não é sinalizado e pede proposta própria.
 - **Velocidade:** em m/s, só quando a calibração da câmera permitir uma estimativa confiável. As casas decimais seguem a precisão real do modelo. O sistema ainda não mostra velocidade.
-- **Privacidade no dojo:** consentimento explícito para gravar, com atenção aos menores de idade e processamento local. Já é regra do sistema: a pose roda no navegador, e há consentimento e responsável pelo menor (F06-07c1). O handoff v2.1 pede também um aviso de consentimento e proteção de menores nas telas de cadastro e login: **pendente**, proposta separada (D).
+- **Privacidade no dojo:** consentimento explícito para gravar, com atenção aos menores de idade e processamento local. Já é regra do sistema: a pose roda no navegador, e há consentimento e responsável pelo menor (F06-07c1). O handoff v2.1 pede também um aviso de consentimento e proteção de menores nas telas de cadastro e login: **aplicado** (#189, D1). O aviso só informa regras que o sistema já cumpre; não é um consentimento novo, não tem caixa de marcar e não cita termo nem lei. No cadastro aparece completo; no login, numa linha.
 
 ## 6. Tom de voz
 

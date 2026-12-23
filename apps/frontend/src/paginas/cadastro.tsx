@@ -5,6 +5,7 @@ import { Link } from "react-router";
 
 import { exigir } from "../api/cliente";
 import { useSistema } from "../api/contexto";
+import { AvisoPrivacidade } from "../componentes/aviso-privacidade";
 import { Alerta, Campo } from "../componentes/campo";
 import { CLASSE_LINK, TelaPublica } from "../componentes/tela-publica";
 import { campo, useEnvio } from "../formulario";
@@ -84,6 +85,7 @@ export function Cadastro() {
         <p id="dica-responsavel" className="-mt-3 text-sm text-texto-suave">
           {t("cadastro.dica_responsavel")}
         </p>
+        <AvisoPrivacidade />
         <Alerta>{erro}</Alerta>
         <Botao type="submit" disabled={enviando}>
           {t("cadastro.enviar")}
