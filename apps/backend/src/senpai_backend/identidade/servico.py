@@ -393,7 +393,13 @@ class Identidade:
         return self._concluir_login(auth), codigos
 
     def _segundo_fator(self, credencial: Credencial, codigo: str) -> bool:
-        """Confere o código TOTP ou um código de recuperação e o gasta. False se não confere."""
+        """Confere o código TOTP ou um código de recuperação e o gasta. False se não confere.
+
+        Só com o MFA ativado (#204): sem ele, nem o segredo pendente de um `/mfa/configurar` vale, e a falta de segredo
+        não vira erro interno. Isso só acontece com `SENPAI_MFA_OBRIGATORIO=0` (MFA-1), em ambiente local.
+        """
+        if credencial.mfa_ativado_em is None:
+            return False
         codigo = codigo.strip()
         if totp.eh_codigo_totp(codigo):
             passo = totp.conferir(self._segredo(credencial), codigo, self._agora(), credencial.mfa_ultimo_passo)

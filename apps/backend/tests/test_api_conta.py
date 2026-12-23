@@ -17,6 +17,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 
 import httpx
+import pyotp
 import pytest
 import test_api_analises
 from test_api_analises import _pedir, _pose, _trabalhador
@@ -420,6 +421,28 @@ def test_ultimo_gestor_e_execucao(cen: Midia) -> None:
     r = m.cliente().post(f"{V1}/auth/exclusao/cancelar", json={"token": token})
     assert _codigo(r) == "exclusao-em-execucao"
     assert _situacao(m, g) == "exclusao_pendente"
+
+
+def test_exclusao_sem_mfa_ativo(mundo: Mundo) -> None:
+    """Sem o MFA ativado, nenhum código vale, nem o do segredo pendente, e nada vira erro interno (#204).
+
+    A sessão completa sem MFA ativo só existe com `SENPAI_MFA_OBRIGATORIO=0` (MFA-1); aqui o banco simula o estado.
+    """
+    m = mundo
+    p = m.pessoa("semmfa")
+    m.sql("UPDATE app.credencial SET mfa_segredo_cifrado = NULL, mfa_ativado_em = NULL WHERE usuario_id = :u", u=p.id)
+    for codigo in ("123456", "ABCDE-FGHIJ"):
+        assert _codigo(_excluir(p, codigo)) == "reautenticacao-invalida"
+
+    segredo = pyotp.random_base32()
+    cifrado = m.app.state.config.identidade.chaves.cifrar(segredo.encode("ascii"), p.id.bytes)
+    m.sql("UPDATE app.credencial SET mfa_segredo_cifrado = :s WHERE usuario_id = :u", s=cifrado, u=p.id)
+    m.relogio.agora += timedelta(seconds=60)
+    assert _codigo(_excluir(p, pyotp.TOTP(segredo).at(m.relogio.agora))) == "reautenticacao-invalida"
+
+    assert _situacao(m, p) == "ativa"
+    assert m.sql("SELECT count(*) FROM app.tarefa WHERE titular_id = :u", u=p.id) == [(0,)]
+    assert p.get("/me").status_code == 200
 
 
 def test_exclusao_pelo_responsavel(cen: Midia) -> None:
