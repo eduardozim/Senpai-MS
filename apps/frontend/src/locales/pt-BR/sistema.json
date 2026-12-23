@@ -209,6 +209,14 @@
       "menor": "A conta também depende da confirmação do responsável, que recebe um e-mail próprio."
     }
   },
+  "privacidade": {
+    "titulo": "Privacidade por padrão",
+    "gravacao": "Antes de gravar, combine com o dojo e com quem aparece no vídeo; no caso de menores de idade, também com os responsáveis.",
+    "menores": "Contas de menores de idade dependem da confirmação de um responsável.",
+    "envio": "O envio de vídeos depende do consentimento de serviço de cada dojo. Os dados não são usados para treinar modelos sem autorização específica.",
+    "isolamento": "Cada dojo vê só os próprios dados.",
+    "curto": "Privacidade por padrão: contas de menores dependem de um responsável, o envio de vídeos depende do consentimento do dojo e cada dojo vê só os próprios dados."
+  },
   "recuperar": {
     "titulo": "Esqueci a senha",
     "texto": "Informe o e-mail da conta. Enviaremos um link para definir uma nova senha.",

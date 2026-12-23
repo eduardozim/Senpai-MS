@@ -55,6 +55,21 @@ describe("cadastro", () => {
     expect(await screen.findByRole("alert")).toHaveTextContent(texto);
   });
 
+  it("aviso de privacidade (#189): completo no cadastro, curto no login, sem caixa de marcar", async () => {
+    const usuario = userEvent.setup();
+    await montarSistema({}, { historico: ["/entrar"] });
+    expect(
+      screen.getByText(/^Privacidade por padrão: contas de menores dependem de um responsável/),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("complementary", { name: "Privacidade por padrão" })).toBeNull();
+    await usuario.click(screen.getByRole("link", { name: "Criar conta" }));
+    const aviso = screen.getByRole("complementary", { name: "Privacidade por padrão" });
+    expect(aviso.querySelectorAll("li")).toHaveLength(4);
+    expect(aviso).toHaveTextContent("Contas de menores de idade dependem da confirmação de um responsável.");
+    expect(aviso).toHaveTextContent("Os dados não são usados para treinar modelos sem autorização específica.");
+    expect(aviso.querySelector("input")).toBeNull();
+  });
+
   it("a tela de acesso leva ao cadastro e de volta", async () => {
     const usuario = userEvent.setup();
     const { roteador } = await montarSistema({}, { historico: ["/entrar"] });

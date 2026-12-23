@@ -8,6 +8,7 @@ import { Link, useNavigate, useSearchParams } from "react-router";
 import { exigir } from "../api/cliente";
 import { CHAVE_PERFIL } from "../api/consultas";
 import { useSistema } from "../api/contexto";
+import { AvisoPrivacidade } from "../componentes/aviso-privacidade";
 import { Alerta, Campo } from "../componentes/campo";
 import { QrCode } from "../componentes/qr-code";
 import { CLASSE_LINK, TelaPublica } from "../componentes/tela-publica";
@@ -117,6 +118,7 @@ export function Entrar() {
           <Botao type="submit" disabled={enviando}>
             {t("entrar.enviar")}
           </Botao>
+          <AvisoPrivacidade curto />
         </form>
       )}
 

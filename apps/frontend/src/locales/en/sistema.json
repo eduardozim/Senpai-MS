@@ -209,6 +209,14 @@
       "menor": ""
     }
   },
+  "privacidade": {
+    "titulo": "",
+    "gravacao": "",
+    "menores": "",
+    "envio": "",
+    "isolamento": "",
+    "curto": ""
+  },
   "recuperar": {
     "titulo": "",
     "texto": "",
