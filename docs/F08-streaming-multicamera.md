@@ -1,0 +1,109 @@
+# Fase 08: streaming e multicâmera
+
+- **Issue:** #206, com as etapas em issues próprias (F08-01: #207)
+- **Requisitos:** PR-02 e PR-07
+- **Gate:** AC-02 e AC-06:
+  - fontes e cenários testados, de 1 a 4 câmeras, com reconexão, cancelamento, perda de quadros e backpressure;
+  - erros de associação entre câmeras e de sincronismo medidos;
+  - fusão sem golpes duplicados no conjunto de referência;
+  - revisão humana e reprocessamento sem sobrescrever a análise anterior.
+- **Entregáveis do kit:** adaptadores de fonte, pipeline de sessão, sincronização e fusão, métricas de qualidade e de latência e testes de 1 a 4 fontes.
+
+## Ponto de partida (observado em 2026-12-23)
+
+- **Inferência:** só no navegador, com WebGPU e fallback para CPU ([ADR 0006](adr/0006-inferencia-somente-no-navegador.md) e [ADR 0008](adr/0008-roteamento-fallback-e-tolerancias-da-pose.md)).
+  - O navegador não lê RTSP nem OBS por conta própria. Para essas fontes, um gateway no servidor só repassa o vídeo por WebRTC, sem processar pose (decisão 4).
+  - As regras de Kendo e os módulos sobre os pontos rodam no backend (decisão 5).
+- **Fontes já testadas (F04):** arquivo de vídeo, imagem e webcam.
+  - **Uma fonte 1080p:** de 4,0 a 8,2 fps.
+  - **Quatro fontes, Chrome e Edge:** de 1,6 a 2,2 fps por fonte.
+  - **Quatro fontes, Firefox com WebGPU e um worker por fonte:** de 4,9 a 6,2 fps por fonte.
+  - Tudo numa máquina só ([F04-relatorio-aceite.md](F04-relatorio-aceite.md), seção 3).
+- **Sistema (F07):** cada sessão analisa um vídeo. A grade mostra até 4 vídeos da sessão, sem sincronizar. Os outros ângulos são enviados com a declaração sobre terceiros e não são analisados (EE11).
+- **Lado do kendoca (#194):** a sessão de luta guarda o lado (`AKA`, `SHIRO` ou nulo). O valor vale para a sessão, não para cada vídeo.
+- **Fusão do legado:** `MultiCameraFusionEngine`, em [multi_camera_fusion.py](../legacy/streamlit/src/analytics/multi_camera_fusion.py), é usada pelo `pipeline.py` do legado.
+  - **Quórum por perfil:** permissivo 0,50, normal 0,60 e rígido 0,80. Com 1 câmera, o quórum é 1; com 2, são 2.
+  - **Janela de sincronia:** 10 quadros.
+  - **Intervalo mínimo entre golpes:** 20 quadros.
+  - **Velocidade mínima do pulso por perfil:** 0,018, 0,025 e 0,032.
+  - **Não foi portada na F03:** a tabela de [F03-desacoplamento.md](F03-desacoplamento.md) não tem linha para ela.
+- **Conjunto de referência:** não há nenhum vídeo de Kendo autorizado, nem de uma câmera (#24). A equivalência ponta a ponta da F03 continua bloqueada por isso.
+
+## Decisões do responsável (2026-12-23)
+
+| # | Decisão |
+| --- | --- |
+| II1 | **Conjunto de referência:** o responsável grava de 2 a 4 celulares filmando um keiko ou um shiai, com o consentimento de todos os que aparecem, e anota os golpes numa planilha simples, com tempo, técnica e lado. Até lá, os testes usam poses sintéticas. Sem esse conjunto, o aceite da fase fica condicional, como na F03 (ADR 0004) |
+| II2 | **Ordem:** primeiro as sessões gravadas com 2 a 4 vídeos (sincronia, associação e fusão), depois as fontes ao vivo. O gravado reaproveita o envio e a grade que já existem e é onde os erros podem ser medidos |
+| II3 | **Fusão:** porte do `MultiCameraFusionEngine` sem mudança de comportamento, com teste diferencial contra o legado e modo explícito ([ADR 0001](adr/0001-regras-kendo-medicao-explicita.md)), como os outros portes da F03. Mudar o quórum, a janela ou o intervalo pede aprovação própria |
+| II4 | **Sincronia do gravado:** um deslocamento por vídeo, em milissegundos, ajustado pela pessoa na grade, com reprodução sincronizada. O ponto de partida é o horário de gravação, quando o arquivo o tiver. O alinhamento automático por áudio ou por movimento é um algoritmo novo e fica para proposta própria |
+| II5 | **Associação entre câmeras:** Aka e Shiro em cada vídeo, vindos do tracking que já existe, com correção humana por vídeo, estendendo o lado da #194. Sem reconhecimento facial |
+| II6 | **Fontes ao vivo no navegador:** webcam e câmera USB pela API de mídia do navegador. O OBS entra pela câmera virtual dele, que o navegador já enxerga, sem gateway. Os pontos da pose vão ao backend por WebSocket, com buffer limitado, descarte dos quadros mais velhos quando o buffer enche, reconexão e cancelamento |
+| II7 | **Smartphone:** o celular abre o sistema no próprio navegador e roda a pose nele, como mais uma fonte da sessão, com o relógio sincronizado pelo servidor. Não há servidor de mídia. O desempenho no celular não foi medido; a fase mede e informa |
+| II8 | **RTSP:** fica por último e só entra com aprovação própria. Pede um gateway (por exemplo, o MediaMTX), que é uma dependência e um serviço novos, com licença a conferir. Sem uso de câmeras IP, pode ficar fora da F08 |
+| II9 | **Desempenho:** nada de prometer tempo real com 4 câmeras. A fase mede latência e fps por fonte e declara o resultado, como a F04 |
+
+## Etapas
+
+Cada etapa tem proposta, issue, PR e merge próprios. A proposta de cada uma traz os detalhes (arquivos, contratos, migrações e testes) para aprovação.
+
+| Etapa | Conteúdo | Depende de |
+| --- | --- | --- |
+| F08-01 | Este plano | — |
+| F08-02 | **Fusão:** porte do `MultiCameraFusionEngine` para o `services/ai-engine`, com teste diferencial (tolerância 0, como na F03), modo explícito e testes nos limiares do quórum e da janela | F08-01 |
+| F08-03 | **Sessão com vários vídeos (backend):** até 4 vídeos analisados por sessão, cada um com deslocamento e lado próprios; análise por vídeo; migração com downgrade | F08-01 |
+| F08-04 | **Sincronia e associação na tela:** reprodução sincronizada na grade, ajuste do deslocamento e correção de Aka e Shiro por vídeo | F08-03 |
+| F08-05 | **Análise fundida:** o backend junta as análises dos vídeos com a fusão da F08-02. O resultado traz as evidências de cada câmera e nenhum golpe duplicado. Nova versão do contrato de análise, sem quebrar as análises já gravadas. A correção gera uma análise nova, sem sobrescrever | F08-02, F08-03 |
+| F08-06 | **Fontes ao vivo no navegador:** webcam, USB e OBS; pontos por WebSocket com backpressure, reconexão e cancelamento; relógio sincronizado com o servidor | F08-05 |
+| F08-07 | **Smartphone como fonte** | F08-06 |
+| F08-08 | **RTSP pelo gateway:** só com a II8 aprovada numa proposta própria | F08-06 |
+| F08-09 | **Medições e aceite:** testes de 1 a 4 fontes, métricas do gate, relatório de aceite | todas |
+
+## Métricas do gate
+
+Cada métrica é medida e declarada com o número de amostras. Nenhuma tem meta inventada: as tolerâncias são propostas depois da primeira medição, como na F04.
+
+| Métrica | Como mede | Onde |
+| --- | --- | --- |
+| Erro de sincronia | diferença, em ms, entre o mesmo golpe anotado em dois vídeos depois do deslocamento | conjunto de referência (II1) |
+| Erro de associação | proporção de vídeos com Aka e Shiro trocados antes da correção humana, e trocas de identidade dentro de um vídeo | conjunto de referência |
+| Duplicação na fusão | golpes que aparecem mais de uma vez no resultado fundido, contra a anotação | conjunto de referência; poses sintéticas nos testes |
+| Golpes perdidos e a mais | golpes anotados sem par no resultado e golpes do resultado sem par na anotação | conjunto de referência |
+| fps por fonte | quadros com pose por segundo, por fonte e no total | navegadores da F04, de 1 a 4 fontes; celular |
+| Latência ao vivo | da captura do quadro até os pontos chegarem ao backend | fontes ao vivo |
+| Perda e descarte | quadros descartados pelo backpressure e tempo de volta depois da perda da fonte | fontes ao vivo |
+
+## Testes
+
+- **Unitários e diferenciais:**
+  - a fusão contra o legado, com tolerância 0, mais os limiares do quórum (1 a 4 câmeras, três perfis), da janela e do intervalo;
+  - o buffer limitado e o descarte.
+- **Integração (pytest, PostgreSQL real):**
+  - sessão com 1 a 4 vídeos;
+  - deslocamento e lado por vídeo;
+  - análise fundida;
+  - permissões e matriz de autorização;
+  - reprocessamento sem sobrescrever.
+- **Frontend (Vitest):** grade sincronizada, ajuste do deslocamento, correção de lado, estados das fontes ao vivo (conectando, ao vivo, sem sinal, reconectando, cancelada).
+- **E2E (Playwright, Compose):** sessão com vários vídeos sintéticos, sincronia, análise fundida; fonte ao vivo simulada pelo navegador de teste (câmera falsa do Chromium).
+- **Manuais, com roteiro:** webcam, USB, câmera virtual do OBS e celular, de 1 a 4 fontes, com o registro do equipamento e do navegador.
+- **Cobertura:** mínimo de 80% no backend e no frontend, e cobertura integral das regras da fusão.
+
+## Riscos
+
+- **Desempenho:** com 4 fontes no Chrome e no Edge, a F04 mediu cerca de 2 fps por fonte. Isso pode não bastar para detectar golpes ao vivo. O celular não foi medido.
+- **Conjunto de referência:** sem os vídeos da II1, o gate fica condicional, e as métricas de sincronia, associação e duplicação não têm número real.
+- **Contrato de análise:** a análise fundida pede uma nova versão. As análises gravadas continuam legíveis.
+- **Privacidade:** mais câmeras filmam mais pessoas. Cada vídeo continua com a declaração sobre terceiros e o consentimento do dojo. Os pontos ao vivo seguem as mesmas regras do envio.
+- **Relógio:** os relógios dos aparelhos divergem. A sincronia ao vivo usa o relógio do servidor, e o drift é medido, não presumido.
+
+## Fora da F08
+
+| Assunto | Onde |
+| --- | --- |
+| Alinhamento automático por áudio ou por movimento | proposta própria (II4) |
+| RTSP, se a II8 não for aprovada | fora da fase |
+| Mudança no quórum, na janela ou no intervalo da fusão | proposta própria (II3) |
+| Reconhecimento facial | não entra |
+| Inferência no servidor | não entra (ADR 0006) |
+| Laboratório de IA, datasets e retreinamento | F09 |
