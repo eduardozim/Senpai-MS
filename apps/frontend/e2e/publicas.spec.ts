@@ -30,6 +30,8 @@ test("cadastro pela tela e confirmação pelo link do e-mail", async ({ page }) 
   await page.goto("/entrar");
   await page.getByRole("link", { name: "Criar conta" }).click();
   await expect(page).toHaveURL("/cadastro");
+  // A URL muda antes de a tela nova ser desenhada; "E-mail" também existe em Entrar (#198).
+  await expect(page.getByRole("heading", { level: 1, name: "Criar conta" })).toBeVisible();
   await page.getByLabel("Nome").fill("Demo F07 E2E UI");
   await page.getByLabel("E-mail", { exact: true }).fill(email);
   await page.getByLabel("Senha").fill(senha);
@@ -54,6 +56,8 @@ test("recuperação pela tela e nova senha pelo link do e-mail", async ({ page }
   await page.goto("/entrar");
   await page.getByRole("link", { name: "Esqueci a senha" }).click();
   await expect(page).toHaveURL("/recuperar");
+  // Sem esperar a tela, o preenchimento caía no campo "E-mail" de Entrar, que ainda estava na página (#198).
+  await expect(page.getByRole("heading", { level: 1, name: "Esqueci a senha" })).toBeVisible();
   await page.getByLabel("E-mail").fill(email);
   await page.getByRole("button", { name: "Enviar o link" }).click();
   await expect(page.getByRole("status")).toContainText("Se houver conta com este e-mail");
