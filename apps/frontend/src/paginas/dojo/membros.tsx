@@ -24,7 +24,8 @@ type Motivo = (typeof MOTIVOS_SUSPENSAO)[number];
 
 /**
  * Suspender e reativar a conta (F07-07d, decisões FF8 e GG5), só para o administrador da plataforma. A suspensão vale
- * para a plataforma toda e encerra as sessões; a API recusa a própria conta e a de outro administrador.
+ * para a plataforma toda e encerra as sessões; a API recusa a própria conta e a de outro administrador. Na conta ativa,
+ * também o reinício do MFA (MFA-2, #164; D2), com as mesmas recusas.
  */
 function AcoesDaConta({
   nome,
@@ -41,6 +42,7 @@ function AcoesDaConta({
   const { cliente } = useSistema();
   const id = useId();
   const [motivo, setMotivo] = useState<Motivo>("seguranca");
+  const [mfaReiniciado, setMfaReiniciado] = useState(false);
   const caminho = { params: { path: { usuario_id: usuarioId } } };
   if (situacao === "suspensa") {
     return (
@@ -88,6 +90,20 @@ function AcoesDaConta({
           await recarregar();
         }}
       />
+      <Confirmar
+        rotulo={t("dojo.membros.reiniciar_mfa")}
+        titulo={t("dojo.membros.reiniciar_mfa_titulo", { nome })}
+        texto={t("dojo.membros.reiniciar_mfa_texto")}
+        acao={async () => {
+          await exigir(cliente.POST("/api/v1/admin/usuarios/{usuario_id}/mfa/reiniciar", caminho));
+          setMfaReiniciado(true);
+        }}
+      />
+      {mfaReiniciado && (
+        <p role="status" className="w-full text-sm">
+          {t("dojo.membros.mfa_reiniciado", { nome })}
+        </p>
+      )}
     </div>
   );
 }

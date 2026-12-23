@@ -73,6 +73,7 @@
     "enviar": "",
     "voltar_site": "",
     "reiniciar": "",
+    "mfa_reiniciado": "",
     "codigo": "",
     "configurar": {
       "titulo": "",
@@ -355,6 +356,13 @@
       "frase_errada": "",
       "enviar": ""
     },
+    "mfa": {
+      "titulo": "",
+      "texto": "",
+      "senha": "",
+      "codigo": "",
+      "enviar": ""
+    },
     "menores": {
       "vazio": "",
       "item": "",
@@ -448,7 +456,11 @@
       "suspender_texto": "",
       "reativar": "",
       "reativar_titulo": "",
-      "reativar_texto": ""
+      "reativar_texto": "",
+      "reiniciar_mfa": "",
+      "reiniciar_mfa_titulo": "",
+      "reiniciar_mfa_texto": "",
+      "mfa_reiniciado": ""
     },
     "convites": {
       "titulo": "",

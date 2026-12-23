@@ -11,11 +11,12 @@ import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
 import { useDatas } from "../../datas";
 import { campo, useEnvio } from "../../formulario";
 import { useNomeGraduacao } from "../../graduacao";
+import { ReiniciarMfa } from "./mfa-reiniciar";
 
 /**
  * Perfil: só o nome é editável. A graduação vem da lista fechada e é atribuída pelo gestor do dojo ou pelo
- * administrador (#173, ADR 0014); aqui ela aparece só para leitura, com e-mail, nascimento e MFA. As sessões ativas,
- * com a atual marcada.
+ * administrador (#173, ADR 0014); aqui ela aparece só para leitura, com e-mail, nascimento e MFA. Com o MFA ativo, o
+ * reinício dele (MFA-2, #164). As sessões ativas, com a atual marcada.
  */
 export function PerfilConta() {
   const { t } = useTranslation();
@@ -87,6 +88,8 @@ export function PerfilConta() {
           <dd>{datas.dia(perfil.criado_em)}</dd>
         </dl>
       </section>
+
+      {perfil.mfa_ativo && <ReiniciarMfa />}
 
       <section aria-labelledby="titulo-sessoes" className="flex flex-col gap-2">
         <h2 id="titulo-sessoes" className="text-lg font-bold">

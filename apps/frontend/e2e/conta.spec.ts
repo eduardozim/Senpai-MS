@@ -1,7 +1,8 @@
 /**
  * E2E da F07-04a (#141): o responsável abre o link do e-mail sem sessão (o token não vai para o endereço; decisão BB9),
  * faz o primeiro acesso com MFA e confirma; perfil e sessões; exportação com download; exclusão agendada e cancelada
- * pelo link do e-mail, com novo acesso depois. Cria duas contas demo (o adulto e o menor).
+ * pelo link do e-mail, com novo acesso depois; reinício do MFA na conta, com a nova configuração no acesso seguinte
+ * (MFA-2, #164). Cria duas contas demo (o adulto e o menor).
  */
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
@@ -144,5 +145,26 @@ test("exclusão agendada e cancelada pelo link do e-mail; a conta volta a entrar
   await credenciais(pagina);
   await pagina.getByLabel("Código").fill(await codigoNovo());
   await pagina.getByRole("button", { name: "Verificar" }).click();
+  await expect(pagina.getByRole("heading", { name: `Olá, ${adulto.nome}` })).toBeVisible();
+});
+
+test("MFA reiniciado na conta: as sessões terminam e o próximo acesso configura de novo (#164)", async () => {
+  await pagina.goto("/conta");
+  const secao = pagina.getByRole("region", { name: "Reiniciar a verificação em duas etapas" });
+  await secao.getByLabel("Senha").fill(adulto.senha);
+  await secao.getByLabel("Código do aplicativo ou de recuperação").fill(await codigoNovo());
+  await secao.getByRole("button", { name: "Reiniciar a verificação" }).click();
+  await expect(pagina).toHaveURL("/entrar");
+  await expect(pagina.getByRole("status")).toContainText("A verificação em duas etapas foi reiniciada");
+
+  await credenciais(pagina);
+  await expect(pagina.getByRole("heading", { name: "Configure a verificação em duas etapas" })).toBeVisible();
+  const novo = ((await pagina.locator("code").textContent()) ?? "").replace(/\s/g, "");
+  expect(novo).not.toBe(segredo);
+  segredo = novo;
+  await pagina.getByLabel("Código").fill(await codigoNovo());
+  await pagina.getByRole("button", { name: "Ativar" }).click();
+  await pagina.getByRole("checkbox", { name: "Guardei os códigos num lugar seguro" }).check();
+  await pagina.getByRole("button", { name: "Continuar" }).click();
   await expect(pagina.getByRole("heading", { name: `Olá, ${adulto.nome}` })).toBeVisible();
 });
