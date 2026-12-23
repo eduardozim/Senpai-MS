@@ -2,6 +2,7 @@ import type { GpuInfo } from "@senpai/browser-engine";
 import { useTranslation } from "react-i18next";
 
 import type { EstadoMotor } from "./use-motor";
+import { useNumeros } from "../numeros";
 
 /** Situação do motor (F07-05a e F07-05b, #147; decisão DD5): download, abertura, modo, GPU, motivo da CPU e falhas. */
 function gpuTexto(gpu: GpuInfo | null): string | null {
@@ -14,12 +15,13 @@ function gpuTexto(gpu: GpuInfo | null): string | null {
 
 export function SituacaoMotor({ estado }: { estado: EstadoMotor }) {
   const { t } = useTranslation();
+  const { decimal } = useNumeros();
   switch (estado.fase) {
     case "parado":
       return null;
     case "baixando": {
       const { recebidos, total } = estado.progresso;
-      const mb = (bytes: number) => (bytes / 1_048_576).toFixed(1);
+      const mb = (bytes: number) => decimal(bytes / 1_048_576, 1);
       return (
         <p role="status">
           {total === null

@@ -27,6 +27,7 @@ import { Cancelado, type FonteDeQuadros } from "../src/analise/processar";
 import type { SocketLike } from "../src/analise/tarefa";
 import { iniciarI18nSistema } from "../src/i18n";
 import { inicioDoDia, lerFiltros } from "../src/paginas/analise/lista";
+import { formatadorDecimal } from "../src/numeros";
 import { escalaDoCanvas } from "../src/paginas/analise/player";
 import { apiFalsa, montarSistema, PERFIL, problema, type Chamada } from "./apoio";
 
@@ -547,7 +548,7 @@ const rotasLuta = (documento = documentoLuta(), extra: Record<string, unknown> =
   [`GET /api/v1/dojos/${A}/poses/${POSE}/url`]: URL_POSE,
 });
 
-const instante = () => screen.getByText(/ s de 2\.00 s/).textContent;
+const instante = () => screen.getByText(/ s de 2,00 s/).textContent;
 
 describe("tela do resultado", () => {
   it("luta: contagem por lado sem placar, golpes com os pilares, contexto e acompanhamento", async () => {
@@ -571,7 +572,7 @@ describe("tela do resultado", () => {
     expect(primeiro).toHaveTextContent("não medido (os pés não se moveram o bastante)");
     expect(primeiro).toHaveTextContent("não medido (motivo técnico: motivo_novo)");
     expect(primeiro).toHaveTextContent("Zanshin70% · aproximação");
-    expect(primeiro).toHaveTextContent("Nota total 0.81 (mínimo para válido: 0.70)");
+    expect(primeiro).toHaveTextContent("Nota total 0,81 (mínimo para válido: 0,70)");
     expect(primeiro).toHaveTextContent("Câmera oblíqua, cerca de 30°");
     expect(primeiro).toHaveTextContent("O pé chegou -33 ms");
     expect(primeiro).toHaveTextContent("Seme: forte.");
@@ -652,22 +653,22 @@ describe("tela do resultado", () => {
     expect(screen.queryByLabelText("Vídeo analisado")).toBeNull();
     expect(desenho.linhas.length).toBeGreaterThan(0);
 
-    await usuario.click(screen.getByRole("button", { name: "Ir para 1.00 s no vídeo" }));
-    expect(instante()).toContain("1.00 s de 2.00 s · quadro 3 de 5");
+    await usuario.click(screen.getByRole("button", { name: "Ir para 1,00 s no vídeo" }));
+    expect(instante()).toContain("1,00 s de 2,00 s · quadro 3 de 5");
     await usuario.click(screen.getByRole("button", { name: "Quadro seguinte" }));
-    expect(instante()).toContain("1.50 s de 2.00 s · quadro 4 de 5");
+    expect(instante()).toContain("1,50 s de 2,00 s · quadro 4 de 5");
     await usuario.click(screen.getByRole("button", { name: "Quadro anterior" }));
     expect(instante()).toContain("quadro 3 de 5");
 
     const player = screen.getByRole("group", { name: "Player do resultado" });
     player.focus();
     await usuario.keyboard("{ArrowRight}{ArrowRight}{ArrowRight}");
-    expect(instante()).toContain("2.00 s de 2.00 s · quadro 5 de 5");
+    expect(instante()).toContain("2,00 s de 2,00 s · quadro 5 de 5");
     await usuario.keyboard("{ArrowLeft}");
     expect(instante()).toContain("quadro 4 de 5");
 
     fireEvent.change(screen.getByRole("slider", { name: "Linha do tempo" }), { target: { value: "480" } });
-    expect(instante()).toContain("0.48 s de 2.00 s · quadro 2 de 5");
+    expect(instante()).toContain("0,48 s de 2,00 s · quadro 2 de 5");
 
     await usuario.keyboard(" ");
     expect(screen.getByRole("button", { name: "Pausar" })).toBeInTheDocument();
@@ -695,15 +696,15 @@ describe("tela do resultado", () => {
     });
     avancar(1000);
     await waitFor(() => {
-      expect(instante()).toContain("1.00 s de 2.00 s");
+      expect(instante()).toContain("1,00 s de 2,00 s");
     });
     avancar(1500);
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Tocar" })).toBeInTheDocument();
     });
-    expect(instante()).toContain("2.00 s de 2.00 s");
+    expect(instante()).toContain("2,00 s de 2,00 s");
     await usuario.click(screen.getByRole("button", { name: "Tocar" }));
-    expect(instante()).toContain("0.00 s de 2.00 s");
+    expect(instante()).toContain("0,00 s de 2,00 s");
   });
 
   it("vídeo enviado: usa a URL temporária e a renova quando o vídeo falha, até desistir", async () => {
@@ -744,7 +745,7 @@ describe("tela do resultado", () => {
     fireEvent.loadedMetadata(video);
     video.currentTime = 1.5;
     fireEvent.seeked(video);
-    expect(instante()).toContain("1.50 s de 2.00 s · quadro 4 de 5");
+    expect(instante()).toContain("1,50 s de 2,00 s · quadro 4 de 5");
     await usuario.click(screen.getByRole("button", { name: "Tocar" }));
     expect(tocar).toHaveBeenCalled();
     expect(await screen.findByRole("button", { name: "Pausar" })).toBeInTheDocument();
@@ -778,7 +779,7 @@ describe("tela do resultado", () => {
     expect(
       await screen.findByText("As dimensões não batem: o arquivo tem 1280×720 e a análise, 640×360."),
     ).toBeInTheDocument();
-    expect(screen.getByText("A duração não bate: o arquivo tem 5.0 s e a análise, 2.0 s.")).toBeInTheDocument();
+    expect(screen.getByText("A duração não bate: o arquivo tem 5,0 s e a análise, 2,0 s.")).toBeInTheDocument();
 
     fireEvent.error(video);
     expect(screen.queryByText(/mesmo com um endereço novo/)).toBeNull();
@@ -812,7 +813,7 @@ describe("tela do resultado", () => {
     expect(screen.getByText("Sem os pontos da pose")).toBeInTheDocument();
     expect(screen.getByText("Golpe 1: Men")).toBeInTheDocument();
     await usuario.click(screen.getByRole("button", { name: "Quadro seguinte" }));
-    expect(instante()).toContain("0.03 s de 2.00 s");
+    expect(instante()).toContain("0,03 s de 2,00 s");
   });
 
   it("correção de lados: avisa e leva à análise original", async () => {
@@ -859,7 +860,7 @@ describe("tela do resultado", () => {
       HTMLElement,
       HTMLElement,
     ];
-    expect(primeiro).toHaveTextContent("Em cena por 2.0 s; cadência de 30.0 golpes por minuto; 1 repetições contadas.");
+    expect(primeiro).toHaveTextContent("Em cena por 2,0 s; cadência de 30,0 golpes por minuto; 1 repetições contadas.");
     expect(primeiro).toHaveTextContent("Geral72/100");
     expect(primeiro).toHaveTextContent("Movimentação80/100");
     expect(primeiro).toHaveTextContent("não medido (submétrica obrigatória sem medida: ritmo)");
@@ -874,11 +875,11 @@ describe("tela do resultado", () => {
     expect(segundo).toHaveTextContent("Sem diagnóstico para este praticante.");
 
     await screen.findByText(/quadro 1 de 5/);
-    await usuario.click(within(primeiro).getByRole("button", { name: "Ir para 1.50 s no vídeo" }));
+    await usuario.click(within(primeiro).getByRole("button", { name: "Ir para 1,50 s no vídeo" }));
     expect(instante()).toContain("quadro 4 de 5");
-    await usuario.click(within(primeiro).getByRole("button", { name: "Ir para 1.00 s no vídeo" }));
+    await usuario.click(within(primeiro).getByRole("button", { name: "Ir para 1,00 s no vídeo" }));
     expect(instante()).toContain("quadro 3 de 5");
-    expect(within(primeiro).getByRole("button", { name: "Ir para 1.00 s no vídeo" })).toHaveTextContent("1.00 s · Men");
+    expect(within(primeiro).getByRole("button", { name: "Ir para 1,00 s no vídeo" })).toHaveTextContent("1,00 s · Men");
   });
 
   it("treino com exercícios, e treino sem praticantes", async () => {
@@ -1178,7 +1179,12 @@ describe("exportação do resultado", () => {
     analise(documento, extra).corpo as unknown as Analise;
   const contexto = async () => {
     const i18n = await iniciarI18nSistema("pt-BR");
-    return { t: i18n.t, instante: (iso: string) => `[${iso}]`, agora: "2026-12-20T12:00:00Z" };
+    return {
+      t: i18n.t,
+      instante: (iso: string) => `[${iso}]`,
+      agora: "2026-12-20T12:00:00Z",
+      decimal: formatadorDecimal("pt-BR"),
+    };
   };
 
   it("nome do arquivo e JSON com o documento sem mudança", () => {
@@ -1215,14 +1221,14 @@ describe("exportação do resultado", () => {
     expect(linhas).toContain("| Aka | 1 | 0 | 0 | 0 |");
     expect(linhas).toContain("| Shiro | 0 | 1 | 0 | 1 |");
     expect(texto).toContain("*É uma avaliação técnica, não uma decisão de arbitragem: não há placar.*");
-    expect(texto).toContain("### Golpe 1: Men · Aka · Válido · 1.00 s");
-    expect(texto).toContain("### Golpe 2: Men · Shiro · Inválido · 1.50 s");
+    expect(texto).toContain("### Golpe 1: Men · Aka · Válido · 1,00 s");
+    expect(texto).toContain("### Golpe 2: Men · Shiro · Inválido · 1,50 s");
     expect(texto).toMatch(/- .+: 80%\n/);
     expect(texto).toContain("motivo técnico: motivo_novo");
     expect(texto).toContain("(aproximação)");
-    expect(texto).toContain("Nota total 0.81 (mínimo para válido: 0.70)");
+    expect(texto).toContain("Nota total 0,81 (mínimo para válido: 0,70)");
     expect(texto).toContain("FALHA_NOVA");
-    expect(texto).toContain("- Shiro em 0.50 s:");
+    expect(texto).toContain("- Shiro em 0,50 s:");
     expect(texto).not.toMatch(/placar:|\d+ x \d+/i);
     expect(linhas.at(-2)).toBe(
       "Exportado do SenpAI em [2026-12-20T12:00:00Z]. Avaliação técnica, não decisão de arbitragem nem dos shinpans.",

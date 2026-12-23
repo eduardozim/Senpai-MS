@@ -11,6 +11,7 @@ import { medirVideo } from "../../analise/medir-video";
 import { Cancelado } from "../../analise/processar";
 import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
 import { mensagemErro } from "../../erros";
+import { useNumeros } from "../../numeros";
 
 /** Até 4 vídeos lado a lado (decisão EE11); a sincronização fica para a F08. */
 export const MAX_VIDEOS = 4;
@@ -79,6 +80,7 @@ type Etapa =
  */
 function AdicionarAngulo({ dojoId, sessaoId }: { dojoId: string; sessaoId: string }) {
   const { t } = useTranslation();
+  const { decimal } = useNumeros();
   const { cliente } = useSistema();
   const consultas = useQueryClient();
   const idArquivo = useId();
@@ -188,10 +190,10 @@ function AdicionarAngulo({ dojoId, sessaoId }: { dojoId: string; sessaoId: strin
       {etapa.fase === "medindo" && (
         <p role="status">
           {etapa.duracaoMs === null
-            ? t("analise.andamento_sem_duracao", { tempo: (etapa.tempoMs / 1000).toFixed(1) })
+            ? t("analise.andamento_sem_duracao", { tempo: decimal(etapa.tempoMs / 1000, 1) })
             : t("analise.andamento", {
-                tempo: (etapa.tempoMs / 1000).toFixed(1),
-                duracao: (etapa.duracaoMs / 1000).toFixed(1),
+                tempo: decimal(etapa.tempoMs / 1000, 1),
+                duracao: decimal(etapa.duracaoMs / 1000, 1),
               })}
         </p>
       )}

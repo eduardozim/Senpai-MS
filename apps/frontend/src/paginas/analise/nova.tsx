@@ -28,6 +28,7 @@ import { useMotor } from "../../motor/use-motor";
 import { useDojo } from "../dojo/layout";
 import { ResumoAnalise } from "./resumo";
 import { VerResultado } from "./resultado";
+import { useNumeros } from "../../numeros";
 
 type Passo = "sessao" | "video" | "poses" | "analise";
 
@@ -44,10 +45,11 @@ const detalheDe = (erro: unknown) => (erro instanceof Error ? erro.message : Str
 
 function Andamento({ andamento }: { andamento: Andamento | null }) {
   const { t } = useTranslation();
+  const { decimal } = useNumeros();
   if (andamento === null) {
     return <p role="status">{t("analise.abrindo_video")}</p>;
   }
-  const segundos = (ms: number) => (ms / 1000).toFixed(1);
+  const segundos = (ms: number) => decimal(ms / 1000, 1);
   const { duracaoMs } = andamento;
   return (
     <div className="flex flex-col gap-1 text-sm">
@@ -66,13 +68,14 @@ function Andamento({ andamento }: { andamento: Andamento | null }) {
 
 function Processamento({ resultado }: { resultado: Processado }) {
   const { t } = useTranslation();
+  const { decimal } = useNumeros();
   return (
     <div className="flex flex-col gap-1 text-sm">
       <p>{t("analise.quadros", { quadros: resultado.quadros.length, comPessoa: resultado.comPessoa })}</p>
       <p>
         {resultado.fps === null
           ? t("analise.fps_indisponivel")
-          : t("analise.fps", { fps: resultado.fps.toFixed(2), lacunas: resultado.lacunas })}
+          : t("analise.fps", { fps: decimal(resultado.fps, 2), lacunas: resultado.lacunas })}
       </p>
       {resultado.repetidos > 0 && <p>{t("analise.repetidos", { repetidos: resultado.repetidos })}</p>}
       {resultado.comPessoa === 0 && (

@@ -12,10 +12,10 @@ import {
   type Kenshi,
   type Lado,
 } from "../../analise/documento";
+import { useNumeros } from "../../numeros";
 
 type IrPara = (tempoMs: number) => void;
 
-const segundos = (ms: number) => (ms / 1000).toFixed(2);
 const porcento = (valor: number) => `${String(Math.round(valor * 100))}%`;
 const COLUNAS = ["VALIDO", "INVALIDO", "INCONCLUSIVO", "INDETERMINADO"] as const;
 const ORIGENS = ["observed", "persisted", "interpolated", "absent"] as const;
@@ -23,6 +23,8 @@ const ORIGENS = ["observed", "persisted", "interpolated", "absent"] as const;
 /** Botão que leva o player ao instante. */
 function Momento({ tempoMs, irPara, rotulo }: { tempoMs: number; irPara: IrPara; rotulo?: string }) {
   const { t } = useTranslation();
+  const { decimal } = useNumeros();
+  const segundos = decimal(tempoMs / 1000, 2);
   return (
     <button
       type="button"
@@ -30,9 +32,9 @@ function Momento({ tempoMs, irPara, rotulo }: { tempoMs: number; irPara: IrPara;
       onClick={() => {
         irPara(tempoMs);
       }}
-      aria-label={t("resultado.ir_para", { tempo: segundos(tempoMs) })}
+      aria-label={t("resultado.ir_para", { tempo: segundos })}
     >
-      {rotulo ?? `${segundos(tempoMs)} s`}
+      {rotulo ?? `${segundos} s`}
     </button>
   );
 }
@@ -73,6 +75,7 @@ function GolpeAvaliado({
   extra?: ExtraDoGolpe | undefined;
 }) {
   const { t } = useTranslation();
+  const { decimal } = useNumeros();
   const motivo = useMotivo();
   const { evaluation: avaliacao, context: contexto } = golpe;
   const decisao = avaliacao.decision;
@@ -105,7 +108,7 @@ function GolpeAvaliado({
       </dl>
       {decisao.total_score !== null && (
         <p>
-          {t("resultado.luta.total", { total: decisao.total_score.toFixed(2), minimo: decisao.min_total.toFixed(2) })}
+          {t("resultado.luta.total", { total: decimal(decisao.total_score, 2), minimo: decimal(decisao.min_total, 2) })}
         </p>
       )}
       {decisao.failed.length > 0 && (
@@ -140,11 +143,11 @@ function GolpeAvaliado({
             ? t("resultado.contexto.camera_sem_medida")
             : t("resultado.contexto.camera", {
                 categoria: t(`resultado.cameras.${contexto.camera.category}`),
-                angulo: contexto.camera.angle_deg === null ? "—" : contexto.camera.angle_deg.toFixed(0),
+                angulo: contexto.camera.angle_deg === null ? "—" : decimal(contexto.camera.angle_deg, 0),
               })}
         </li>
         {contexto.fumikomi_offset_ms !== null && (
-          <li>{t("resultado.contexto.fumikomi", { ms: contexto.fumikomi_offset_ms.toFixed(0) })}</li>
+          <li>{t("resultado.contexto.fumikomi", { ms: decimal(contexto.fumikomi_offset_ms, 0) })}</li>
         )}
       </ul>
       {extra?.(golpe)}
@@ -277,14 +280,15 @@ const nota100 = (valor: number) => `${String(Math.round(valor))}/100`;
 
 function DetalheKenshi({ kenshi, numero, irPara }: { kenshi: Kenshi; numero: number; irPara: IrPara }) {
   const { t } = useTranslation();
+  const { decimal } = useNumeros();
   const diagnostico = kenshi.diagnosis ?? null;
   return (
     <li className="flex flex-col gap-3 rounded-md border border-borda p-3 text-sm">
       <h3 className="font-medium">{t("resultado.treino.praticante", { n: numero })}</h3>
       <p>
         {t("resultado.treino.resumo", {
-          presenca: kenshi.presence_s.toFixed(1),
-          cadencia: kenshi.cadence_cpm.toFixed(1),
+          presenca: decimal(kenshi.presence_s, 1),
+          cadencia: decimal(kenshi.cadence_cpm, 1),
           repeticoes: kenshi.repetitions.length,
         })}
       </p>
@@ -314,7 +318,7 @@ function DetalheKenshi({ kenshi, numero, irPara }: { kenshi: Kenshi; numero: num
                 key={repeticao.frame}
                 tempoMs={repeticao.timestamp_ms}
                 irPara={irPara}
-                rotulo={`${segundos(repeticao.timestamp_ms)} s${
+                rotulo={`${decimal(repeticao.timestamp_ms / 1000, 2)} s${
                   repeticao.strike_type === null ? "" : ` · ${t(`resultado.tipos.${repeticao.strike_type}`)}`
                 }`}
               />

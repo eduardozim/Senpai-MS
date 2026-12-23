@@ -10,6 +10,7 @@ import {
   type DocumentoTreino,
   type Lado,
 } from "./documento";
+import type { Decimal } from "../numeros";
 
 /**
  * Exportação do resultado no navegador (F07-07b, #154; decisão FF4, que altera a Y9): o JSON com o documento como a
@@ -19,7 +20,6 @@ import {
 const COLUNAS = ["VALIDO", "INVALIDO", "INCONCLUSIVO", "INDETERMINADO"] as const;
 const LADOS: Lado[] = ["AKA", "SHIRO"];
 
-const segundos = (ms: number) => (ms / 1000).toFixed(2);
 const porcento = (valor: number) => `${String(Math.round(valor * 100))}%`;
 const nota100 = (valor: number) => `${String(Math.round(valor))}/100`;
 /** Uma linha de texto vindo do documento: sem quebras, para não virar outro bloco do Markdown. */
@@ -48,13 +48,16 @@ interface Contexto {
   instante: (iso: string) => string;
   /** Momento da exportação, em ISO. */
   agora: string;
+  /** Decimais no idioma da pessoa (#189, D2). */
+  decimal: Decimal;
 }
 
 function motivo(t: TFunction, codigo: string): string {
   return t(`resultado.motivos.${codigo}`, { defaultValue: t("resultado.motivo_codigo", { codigo }) });
 }
 
-function luta(documento: DocumentoLuta, { t }: Contexto): string[] {
+function luta(documento: DocumentoLuta, { t, decimal }: Contexto): string[] {
+  const segundos = (ms: number) => decimal(ms / 1000, 2);
   const saida: string[] = [];
   const contagem = contagemPorLado(documento);
   saida.push(`## ${t("resultado.luta.contagem")}`, "");
@@ -93,7 +96,7 @@ function luta(documento: DocumentoLuta, { t }: Contexto): string[] {
     }
     if (decisao.total_score !== null) {
       saida.push(
-        `- ${t("resultado.luta.total", { total: decisao.total_score.toFixed(2), minimo: decisao.min_total.toFixed(2) })}`,
+        `- ${t("resultado.luta.total", { total: decimal(decisao.total_score, 2), minimo: decimal(decisao.min_total, 2) })}`,
       );
     }
     if (decisao.failed.length > 0) {
@@ -121,7 +124,7 @@ function luta(documento: DocumentoLuta, { t }: Contexto): string[] {
   return saida;
 }
 
-function treino(documento: DocumentoTreino, { t }: Contexto): string[] {
+function treino(documento: DocumentoTreino, { t, decimal }: Contexto): string[] {
   const saida: string[] = [];
   if (documento.kenshis.length === 0) {
     return [t("resultado.treino.sem_praticantes"), ""];
@@ -130,8 +133,8 @@ function treino(documento: DocumentoTreino, { t }: Contexto): string[] {
     saida.push(`## ${t("resultado.treino.praticante", { n: indice + 1 })}`, "");
     saida.push(
       t("resultado.treino.resumo", {
-        presenca: kenshi.presence_s.toFixed(1),
-        cadencia: kenshi.cadence_cpm.toFixed(1),
+        presenca: decimal(kenshi.presence_s, 1),
+        cadencia: decimal(kenshi.cadence_cpm, 1),
         repeticoes: kenshi.repetitions.length,
       }),
       "",

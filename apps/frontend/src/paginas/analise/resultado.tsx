@@ -20,6 +20,7 @@ import { DetalheLuta, DetalheTreino } from "./detalhe";
 import { VideosDaSessao } from "./grade";
 import { Player, type ControlePlayer, type Imagem } from "./player";
 import { RevisoesDoGolpe } from "./revisoes";
+import { useNumeros } from "../../numeros";
 
 type Fonte = "enviado" | "local" | "esqueleto";
 
@@ -55,6 +56,7 @@ function Tela({
   documento,
 }: PropsTela) {
   const { t } = useTranslation();
+  const { decimal } = useNumeros();
   const { cliente } = useSistema();
   const idArquivo = useId();
   const player = useRef<ControlePlayer>(null);
@@ -153,8 +155,8 @@ function Tela({
     if (Number.isFinite(video.duracaoMs) && Math.abs(video.duracaoMs - duracaoMs) > TOLERANCIA_DURACAO_MS) {
       avisos.push(
         t("resultado.fonte.duracao_diferente", {
-          video: (video.duracaoMs / 1000).toFixed(1),
-          analise: (duracaoMs / 1000).toFixed(1),
+          video: decimal(video.duracaoMs / 1000, 1),
+          analise: decimal(duracaoMs / 1000, 1),
         }),
       );
     }
@@ -378,6 +380,7 @@ export function ResultadoAnalise() {
 function Exportar({ analise, documento }: { analise: Analise; documento: Documento }) {
   const { t } = useTranslation();
   const datas = useDatas();
+  const numeros = useNumeros();
   return (
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap gap-2">
@@ -397,6 +400,7 @@ function Exportar({ analise, documento }: { analise: Analise; documento: Documen
             const texto = paraMarkdown(analise, documento, {
               t,
               instante: datas.instante,
+              decimal: numeros.decimal,
               agora: new Date().toISOString(),
             });
             baixar(nomeArquivo(analise, "md"), texto, "text/markdown");

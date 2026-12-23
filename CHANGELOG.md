@@ -25,6 +25,8 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Alterado
 
+- **Separador decimal pelo idioma (#189, D2):** tempos, durações, fps, pontuações, presença, cadência, o tamanho do modelo baixado e a exportação em Markdown usam vírgula em português e ponto em inglês e japonês. As casas e o arredondamento não mudam.
+
 - **Aviso de privacidade no cadastro e no login (#189, D1):** o cadastro mostra as regras de privacidade que o sistema já cumpre (gravação combinada, menores com responsável, envio com o consentimento do dojo, sem treino de modelos sem autorização e isolamento por dojo); o login mostra a versão de uma linha. Não é um consentimento novo.
 
 - **Baixa confiança no player (#187, ADR 0015, decisão 10):** o trecho do esqueleto com um ponto de confiança entre 0,20 e 0,50 sai tracejado; nesses quadros aparece o aviso "Baixa confiança em parte do esqueleto", e uma legenda explica a linha. A análise e o modelo não mudam.
