@@ -1,6 +1,7 @@
 """Perfil da própria conta: `GET /api/v1/me` e `PATCH /api/v1/me` (F06-03, #108).
 
-Só nome e graduação mudam aqui. Trocar o e-mail fica para uma etapa própria.
+Só o nome muda aqui. Trocar o e-mail fica para uma etapa própria. Desde a #173 (ADR 0014), a graduação é atribuída
+pelo gestor do dojo ou pelo administrador: o perfil só a mostra, e `PATCH /me` recusa o campo com 422.
 Desde a F06-04 (#110), o perfil mostra também os vínculos ativos e se a conta administra a plataforma.
 """
 
@@ -11,12 +12,12 @@ from datetime import date, datetime
 from typing import Annotated
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from senpai_backend.api.config import PREFIXO
 from senpai_backend.api.dependencias import Autenticado, Servico, ServicoDojos, conferir_origem
 from senpai_backend.api.erros import documentar
-from senpai_backend.api.rotas.dojos import VinculoSaida, meu_vinculo_saida
+from senpai_backend.api.rotas.dojos import Graduacao, VinculoSaida, meu_vinculo_saida
 from senpai_backend.dojos.servico import Dojos
 from senpai_backend.identidade.servico import Autenticacao, Identidade
 
@@ -33,7 +34,7 @@ class Perfil(BaseModel):
     id: uuid.UUID
     email: str
     nome: str
-    graduacao: str | None
+    graduacao: Graduacao | None = Field(description="Código da graduação; nulo quando não informada")
     data_nascimento: date
     mfa_ativo: bool
     criado_em: datetime
@@ -42,8 +43,9 @@ class Perfil(BaseModel):
 
 
 class AlteracaoPerfil(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     nome: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)] | None = None
-    graduacao: str | None = Field(default=None, max_length=40)
 
 
 def _perfil(auth: Autenticacao, identidade: Identidade, dojos: Dojos) -> Perfil:
@@ -52,7 +54,7 @@ def _perfil(auth: Autenticacao, identidade: Identidade, dojos: Dojos) -> Perfil:
         id=u.id,
         email=u.email,
         nome=u.nome,
-        graduacao=u.graduacao,
+        graduacao=u.graduacao,  # type: ignore[arg-type]
         data_nascimento=u.data_nascimento,
         mfa_ativo=identidade.mfa_ativo(u),
         criado_em=u.criado_em,
@@ -68,7 +70,7 @@ def ver(auth: Autenticado, identidade: Servico, dojos: ServicoDojos) -> Perfil:
 
 @router.patch(
     "/me",
-    summary="Altera nome e graduação; graduação nula apaga",
+    summary="Altera o nome; a graduação não muda aqui (422)",
     responses={**_RESPOSTAS, **documentar(422, "entrada-invalida")},
 )
 def alterar(dados: AlteracaoPerfil, auth: Autenticado, identidade: Servico, dojos: ServicoDojos) -> Perfil:

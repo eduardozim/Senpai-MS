@@ -256,7 +256,7 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Altera nome e graduação; graduação nula apaga */
+        /** Altera o nome; a graduação não muda aqui (422) */
         patch: operations["alterar_api_v1_me_patch"];
         trace?: never;
     };
@@ -340,6 +340,23 @@ export interface paths {
         /** Membros ativos: metadados para gestor e administrador; nome e graduação para o professor */
         get: operations["membros_api_v1_dojos__dojo_id__membros_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dojos/{dojo_id}/membros/{usuario_id}/graduacao": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Atribui a graduação de um membro ativo, inclusive a própria (gestor e administrador) */
+        put: operations["atribuir_graduacao_api_v1_dojos__dojo_id__membros__usuario_id__graduacao_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -1405,8 +1422,6 @@ export interface components {
         AlteracaoPerfil: {
             /** Nome */
             nome?: string | null;
-            /** Graduacao */
-            graduacao?: string | null;
         };
         /** AlteracaoVinculo */
         AlteracaoVinculo: {
@@ -1906,6 +1921,16 @@ export interface components {
              */
             situacao: "pendente" | "enviada" | "apagada" | "expirada";
         };
+        /** GraduacaoSaida */
+        GraduacaoSaida: {
+            /**
+             * Usuario Id
+             * Format: uuid
+             */
+            usuario_id: string;
+            /** Graduacao */
+            graduacao: ("sem" | "kyu6" | "kyu5" | "kyu4" | "kyu3" | "kyu2" | "kyu1" | "dan1" | "dan2" | "dan3" | "dan4" | "dan5" | "dan6" | "dan7" | "dan8" | "dan9" | "dan10") | null;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1989,8 +2014,11 @@ export interface components {
         MembroSaida: {
             /** Nome */
             nome: string;
-            /** Graduacao */
-            graduacao: string | null;
+            /**
+             * Graduacao
+             * @description Código da graduação; nulo quando não informada
+             */
+            graduacao: ("sem" | "kyu6" | "kyu5" | "kyu4" | "kyu3" | "kyu2" | "kyu1" | "dan1" | "dan2" | "dan3" | "dan4" | "dan5" | "dan6" | "dan7" | "dan8" | "dan9" | "dan10") | null;
             /**
              * Papel
              * @enum {string}
@@ -2149,6 +2177,14 @@ export interface components {
              * @enum {string}
              */
             tipo_midia: "image/jpeg" | "image/png" | "image/webp";
+        };
+        /** NovaGraduacao */
+        NovaGraduacao: {
+            /**
+             * Graduacao
+             * @description Código da graduação; nulo volta para não informada
+             */
+            graduacao: ("sem" | "kyu6" | "kyu5" | "kyu4" | "kyu3" | "kyu2" | "kyu1" | "dan1" | "dan2" | "dan3" | "dan4" | "dan5" | "dan6" | "dan7" | "dan8" | "dan9" | "dan10") | null;
         };
         /** NovaMeta */
         NovaMeta: {
@@ -2373,8 +2409,11 @@ export interface components {
             email: string;
             /** Nome */
             nome: string;
-            /** Graduacao */
-            graduacao: string | null;
+            /**
+             * Graduacao
+             * @description Código da graduação; nulo quando não informada
+             */
+            graduacao: ("sem" | "kyu6" | "kyu5" | "kyu4" | "kyu3" | "kyu2" | "kyu1" | "dan1" | "dan2" | "dan3" | "dan4" | "dan5" | "dan6" | "dan7" | "dan8" | "dan9" | "dan10") | null;
             /**
              * Data Nascimento
              * Format: date
@@ -2458,8 +2497,11 @@ export interface components {
             id: string;
             /** Nome */
             nome: string;
-            /** Graduacao */
-            graduacao: string | null;
+            /**
+             * Graduacao
+             * @description Código da graduação; nulo quando não informada
+             */
+            graduacao: ("sem" | "kyu6" | "kyu5" | "kyu4" | "kyu3" | "kyu2" | "kyu1" | "dan1" | "dan2" | "dan3" | "dan4" | "dan5" | "dan6" | "dan7" | "dan8" | "dan9" | "dan10") | null;
         };
         /** PoseSaida */
         PoseSaida: {
@@ -4429,6 +4471,78 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    atribuir_graduacao_api_v1_dojos__dojo_id__membros__usuario_id__graduacao_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dojo_id: string;
+                usuario_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NovaGraduacao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GraduacaoSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
                 };
             };
             /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */

@@ -15,7 +15,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, field
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any
+from typing import Any, get_args
 
 import httpx
 import pyotp
@@ -30,12 +30,13 @@ from sqlalchemy.orm import Session
 from senpai_backend import cli
 from senpai_backend.api.app import create_app
 from senpai_backend.api.config import Configuracao
+from senpai_backend.api.rotas.dojos import Graduacao
 from senpai_backend.dojos import plataforma
 from senpai_backend.dojos.servico import Dojos
 from senpai_backend.identidade.chaves import Chaves
 from senpai_backend.identidade.config import ConfigIdentidade
 from senpai_backend.midia.config import ConfigMidia
-from senpai_backend.models.dominio import LEGACY_DOJO_ID, VinculoDojo
+from senpai_backend.models.dominio import GRADES, LEGACY_DOJO_ID, VinculoDojo
 
 pytestmark = pytest.mark.postgres
 
@@ -567,6 +568,83 @@ def test_encerrar_vinculo(cen: Cenario) -> None:
     assert [m["papel"] for m in a.gestor.get(f"/dojos/{a.id}/membros").json()] == ["gestor"]
 
 
+# --- Graduação (#173; ADR 0014) ---------------------------------------------------------------------------------
+
+
+def _graduar(quem: Pessoa, dojo: str, alvo: uuid.UUID | str, corpo: dict[str, Any]) -> httpx.Response:
+    return quem.client.put(f"{V1}/dojos/{dojo}/membros/{alvo}/graduacao", json=corpo)
+
+
+def _alteracoes(mundo: Mundo) -> int:
+    [(n,)] = mundo.sql("SELECT count(*) FROM app.auditoria WHERE acao = 'membro.graduacao_alterada'")
+    return int(n)
+
+
+def test_lista_de_graduacoes() -> None:
+    """A API e o banco usam a mesma lista, na ordem: sem graduação, 6º a 1º Kyu, 1º a 10º Dan."""
+    assert get_args(Graduacao) == GRADES
+    assert GRADES[:2] == ("sem", "kyu6") and GRADES[6:8] == ("kyu1", "dan1") and GRADES[-1] == "dan10"
+    assert len(GRADES) == 17
+
+
+def test_graduacao_pelo_gestor_e_pelo_administrador(cen: Cenario) -> None:
+    a, m = cen.a, cen.mundo
+    # O gestor atribui a de qualquer membro, inclusive a própria; o administrador também.
+    r = _graduar(a.gestor, a.id, a.kendoca.id, {"graduacao": "dan3"})
+    assert r.status_code == 200 and r.json() == {"usuario_id": str(a.kendoca.id), "graduacao": "dan3"}
+    assert _graduar(a.gestor, a.id, a.gestor.id, {"graduacao": "dan5"}).json()["graduacao"] == "dan5"
+    assert _graduar(cen.admin, a.id, a.professor.id, {"graduacao": "kyu1"}).json()["graduacao"] == "kyu1"
+    assert a.kendoca.get("/me").json()["graduacao"] == "dan3"
+    membros = {(x["papel"], x["graduacao"]) for x in a.professor.get(f"/dojos/{a.id}/membros").json()}
+    assert membros == {("gestor", "dan5"), ("professor", "kyu1"), ("kendoca", "dan3")}
+    assert _alteracoes(m) == 3
+    # Cada código da lista vale; nulo volta para não informada; o mesmo valor não gera auditoria.
+    for codigo in GRADES:
+        assert _graduar(a.gestor, a.id, a.kendoca.id, {"graduacao": codigo}).json()["graduacao"] == codigo
+    assert _graduar(a.gestor, a.id, a.kendoca.id, {"graduacao": None}).json()["graduacao"] is None
+    assert _graduar(a.gestor, a.id, a.kendoca.id, {"graduacao": None}).status_code == 200
+    assert _alteracoes(m) == 3 + len(GRADES) + 1
+    # A auditoria leva quem fez, o alvo e o dojo; nunca o valor.
+    [linha] = m.sql(
+        "SELECT ator_id, alvo_tipo, alvo_id, dojo_id::text FROM app.auditoria "
+        "WHERE acao = 'membro.graduacao_alterada' AND alvo_id = :u",
+        u=a.professor.id,
+    )
+    assert linha == (cen.admin.id, "usuario", a.professor.id, a.id)
+
+
+def test_graduacao_recusada(cen: Cenario) -> None:
+    a, b, m = cen.a, cen.b, cen.mundo
+    kendoca = a.kendoca.id
+    # Fora da lista, ou sem o campo.
+    for invalido in ("dan11", "dan0", "kyu7", "kyu0", "3º dan", "DAN3", ""):
+        assert _codigo(_graduar(a.gestor, a.id, kendoca, {"graduacao": invalido})) == "entrada-invalida", invalido
+    assert _codigo(_graduar(a.gestor, a.id, kendoca, {})) == "entrada-invalida"
+    # Professor e kendoca do próprio dojo: sem permissão, nem para si.
+    for quem in (a.professor, a.kendoca):
+        assert _codigo(_graduar(quem, a.id, kendoca, {"graduacao": "dan1"})) == "sem-permissao"
+        assert _codigo(_graduar(quem, a.id, quem.id, {"graduacao": "dan1"})) == "sem-permissao"
+    # Gestor de outro dojo e conta sem vínculo: o dojo não aparece.
+    for quem in (b.gestor, cen.fora):
+        assert _codigo(_graduar(quem, a.id, kendoca, {"graduacao": "dan1"})) == "nao-encontrado"
+    # Quem não é membro ativo do dojo também não aparece: de outro dojo, sem vínculo, inexistente ou encerrado.
+    for alvo in (b.kendoca.id, cen.fora.id, uuid.uuid4()):
+        assert _codigo(_graduar(a.gestor, a.id, alvo, {"graduacao": "dan1"})) == "nao-encontrado"
+    assert a.gestor.delete(f"/dojos/{a.id}/vinculos/{a.vinculos['kendoca']}").status_code == 204
+    assert _codigo(_graduar(a.gestor, a.id, kendoca, {"graduacao": "dan1"})) == "nao-encontrado"
+    # Ninguém mudou de graduação; as recusas ficam na auditoria.
+    assert m.sql("SELECT count(*) FROM app.usuario WHERE graduacao IS NOT NULL") == [(0,)]
+    assert _alteracoes(m) == 0
+    [(negados,)] = m.sql(
+        "SELECT count(*) FROM app.auditoria WHERE acao = 'acesso.negado' AND alvo_tipo = 'usuario' AND dojo_id = :d",
+        d=a.id,
+    )
+    assert negados == 4
+    # O banco também recusa um valor fora da lista.
+    with pytest.raises(IntegrityError):
+        m.sql("UPDATE app.usuario SET graduacao = '3º dan' WHERE id = :u", u=kendoca)
+
+
 # --- Linha de comando (Q1 e Q2) ---------------------------------------------------------------------------------
 
 
@@ -596,6 +674,34 @@ def test_cli_administrador(conta: Pessoa, mundo: Mundo, capsys: pytest.CaptureFi
         "SELECT acao FROM app.auditoria WHERE acao LIKE 'plataforma.%' AND alvo_id = :u ORDER BY em", u=conta.id
     )
     assert acoes == [("plataforma.administrador_concedido",), ("plataforma.administrador_revogado",)]
+
+
+def test_cli_graduacao(conta: Pessoa, mundo: Mundo, capsys: pytest.CaptureFixture[str]) -> None:
+    """Para a conta sem dojo (#173; ADR 0014)."""
+
+    def rodar(*args: str) -> tuple[int, str]:
+        codigo = cli.main(["admin", "graduacao", "--email", *args])
+        saida = capsys.readouterr()
+        return codigo, saida.out + saida.err
+
+    assert rodar(conta.email.upper(), "--graduacao", "dan2") == (0, "graduação atribuída\n")
+    assert conta.get("/me").json()["graduacao"] == "dan2"
+    capsys.readouterr()  # o log da requisição
+    assert rodar(conta.email, "--graduacao", "dan2") == (0, "a graduação já era essa; nada mudou\n")
+    assert rodar(conta.email, "--graduacao", "nao-informada") == (0, "graduação atribuída\n")
+    assert conta.get("/me").json()["graduacao"] is None
+    capsys.readouterr()
+    assert rodar(conta.email) == (2, "erro de entrada: informe --graduacao\n")
+    assert rodar("ninguem@example.org", "--graduacao", "sem") == (1, "recusado: conta não encontrada\n")
+    with pytest.raises(SystemExit):
+        rodar(conta.email, "--graduacao", "dan11")
+    capsys.readouterr()
+    with pytest.raises(plataforma.PlataformaError, match="fora da lista"):
+        plataforma.atribuir_graduacao(mundo.engine, conta.email, "kyu7", datetime.now(UTC))
+    acoes = mundo.sql(
+        "SELECT acao FROM app.auditoria WHERE acao = 'plataforma.graduacao_alterada' AND alvo_id = :u", u=conta.id
+    )
+    assert len(acoes) == 2
 
 
 def test_cli_senha_app(
@@ -642,8 +748,9 @@ def test_cli_banco_inalcancavel(monkeypatch: pytest.MonkeyPatch, capsys: pytest.
     monkeypatch.setenv(plataforma.SENHA_APP_ENV, "S" * 30)
     assert cli.main(["admin", "conceder", "--email", "x@example.org"]) == 1
     assert cli.main(["banco", "senha-app"]) == 1
+    assert cli.main(["admin", "graduacao", "--email", "x@example.org", "--graduacao", "dan1"]) == 1
     saida = capsys.readouterr()
-    assert saida.err.count("erro do banco (OperationalError)") == 2
+    assert saida.err.count("erro do banco (OperationalError)") == 3
     assert senha not in saida.out + saida.err and "S" * 30 not in saida.out + saida.err
 
 

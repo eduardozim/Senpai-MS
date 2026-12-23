@@ -520,10 +520,15 @@ def test_recuperacao_sem_conta_ou_expirada(amb: Ambiente) -> None:
 
 def test_alterar_perfil(amb: Ambiente) -> None:
     amb.conta_completa()
-    r = amb.client.patch("/api/v1/me", json={"nome": "  Nome Novo ", "graduacao": "2º dan"})
-    assert (r.json()["nome"], r.json()["graduacao"]) == ("Nome Novo", "2º dan")
-    r = amb.client.patch("/api/v1/me", json={"graduacao": None})
+    r = amb.client.patch("/api/v1/me", json={"nome": "  Nome Novo "})
     assert (r.json()["nome"], r.json()["graduacao"]) == ("Nome Novo", None)
+    # A graduação vem do gestor ou do administrador (#173; ADR 0014): o perfil recusa o campo, mesmo nulo.
+    for graduacao in ("dan2", None):
+        r = amb.client.patch("/api/v1/me", json={"nome": "Outro", "graduacao": graduacao})
+        assert _codigo(r) == "entrada-invalida"
+    assert amb.client.get("/api/v1/me").json()["nome"] == "Nome Novo"
+    r = amb.client.patch("/api/v1/me", json={})
+    assert r.json()["nome"] == "Nome Novo"
     r = amb.client.patch("/api/v1/me", json={"nome": None})
     assert r.json()["nome"] == "Nome Novo"
     assert _codigo(amb.client.patch("/api/v1/me", json={"nome": "  "})) == "entrada-invalida"

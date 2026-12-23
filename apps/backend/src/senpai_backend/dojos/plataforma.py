@@ -8,6 +8,8 @@
 - **Suspensão** (F06-08b, #126; V6): suspende e reativa qualquer conta, inclusive de administradores, com o motivo da
   lista fechada. Reativa também o menor que ficou sem responsável (V7). As regras ficam em
   `administracao/suspensao.py`.
+- **Graduação** (#173; ADR 0014): para a conta sem dojo, que a tela do dojo não mostra. Fica na auditoria, sem o
+  valor.
 - **Senha do `senpai_app`** (Q2): vem de `SENPAI_APP_DB_PASSWORD`. O comando manda ao servidor só o verificador
   SCRAM-SHA-256, calculado no cliente pela libpq; a senha não aparece no SQL, em logs nem na saída.
 """
@@ -29,7 +31,7 @@ from senpai_backend.administracao import suspensao
 from senpai_backend.administracao.erros import ErroAdministracao
 from senpai_backend.identidade.erros import ErroIdentidade
 from senpai_backend.identidade.servico import idade, normalizar_email
-from senpai_backend.models.dominio import Usuario
+from senpai_backend.models.dominio import GRADES, Usuario
 from senpai_backend.models.identidade import AdministradorPlataforma
 from senpai_backend.privacidade import tutela
 
@@ -40,6 +42,8 @@ _SENHA_APP = re.compile(r"[A-Za-z0-9_-]{24,256}")
 
 Resultado = Literal["concedido", "ja-era", "revogado", "nao-era"]
 Correcao = Literal["corrigida", "igual"]
+# `nao-informada` na linha de comando é o nulo do banco.
+NAO_INFORMADA = "nao-informada"
 
 
 class PlataformaError(Exception):
@@ -108,6 +112,20 @@ def corrigir_nascimento(engine: Engine, email: str, nascimento: date, idade_mini
         if idade(nascimento, hoje) >= idade_minima:
             tutela.encerrar(db, usuario, agora, None)
         _auditar(db, "plataforma.data_nascimento_corrigida", usuario)
+    return "corrigida"
+
+
+def atribuir_graduacao(engine: Engine, email: str, graduacao: str, agora: datetime) -> Correcao:
+    valor = None if graduacao == NAO_INFORMADA else graduacao
+    if valor is not None and valor not in GRADES:
+        raise PlataformaError("graduação fora da lista")
+    with Session(engine) as db, db.begin():
+        usuario = _conta(db, email)
+        if usuario.graduacao == valor:
+            return "igual"
+        usuario.graduacao = valor
+        usuario.atualizado_em = agora
+        _auditar(db, "plataforma.graduacao_alterada", usuario)
     return "corrigida"
 
 

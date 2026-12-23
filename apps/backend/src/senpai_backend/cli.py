@@ -14,6 +14,8 @@
   (F06-07c1, #118; T9), com a idade mínima de `SENPAI_IDADE_MINIMA`. Usa o dono.
 - `python -m senpai_backend admin suspender --email <e-mail> --motivo <motivo>` e `admin reativar --email <e-mail>`:
   suspende ou reativa uma conta (F06-08b, #126; V6), inclusive de administrador. Usa o dono.
+- `python -m senpai_backend admin graduacao --email <e-mail> --graduacao <código>`: atribui a graduação da lista
+  fechada (#173; ADR 0014), ou `nao-informada`, inclusive a uma conta sem dojo. Usa o dono.
 - `python -m senpai_backend banco senha-app`: liga o login do `senpai_app` com a senha de `SENPAI_APP_DB_PASSWORD`
   (F06-04; Q2). Manda ao servidor só o verificador SCRAM.
 - `python -m senpai_backend objetos limpar [--horas-temporarios N] [--horas-pendentes N]`: expira os vídeos com envio
@@ -56,6 +58,7 @@ from senpai_backend.identidade.erros import ConfigIdentidadeError
 from senpai_backend.legado import conferencia, exportacao, fontes, importador, origem, relatorio, rollback
 from senpai_backend.midia import config as config_midia
 from senpai_backend.midia import limpeza
+from senpai_backend.models.dominio import GRADES
 from senpai_backend.models.identidade import SUSPENSION_REASONS
 from senpai_backend.preparacao.ia import provedor as provedor_ia
 
@@ -80,11 +83,12 @@ def _parser() -> argparse.ArgumentParser:
     api = sub.add_parser("openapi", help="grava ou confere o contrato OpenAPI da API, sem banco")
     api.add_argument("--conferir", action="store_true", help="só confere; sai com 1 se o arquivo divergir do código")
     api.add_argument("--arquivo", type=Path, help="padrão: apps/backend/openapi.json, numa instalação editável")
-    adm = sub.add_parser("admin", help="papel de administrador, data de nascimento e suspensão de contas")
-    adm.add_argument("acao", choices=("conceder", "revogar", "data-nascimento", "suspender", "reativar"))
+    adm = sub.add_parser("admin", help="papel de administrador, data de nascimento, graduação e suspensão de contas")
+    adm.add_argument("acao", choices=("conceder", "revogar", "data-nascimento", "graduacao", "suspender", "reativar"))
     adm.add_argument("--email", required=True, help="e-mail da conta (ativa, para conceder e revogar)")
     adm.add_argument("--data", type=date.fromisoformat, help="nova data de nascimento, AAAA-MM-DD (data-nascimento)")
     adm.add_argument("--motivo", choices=SUSPENSION_REASONS, help="motivo da suspensão (suspender)")
+    adm.add_argument("--graduacao", choices=(*GRADES, plataforma.NAO_INFORMADA), help="código da graduação (graduacao)")
     ban = sub.add_parser("banco", help="operações no banco com o usuário dono")
     ban.add_argument("acao", choices=("senha-app",), help="senha-app: liga o login do senpai_app")
     obj = sub.add_parser("objetos", help="manutenção do armazenamento de objetos (SENPAI_OBJETOS_DIR)")
@@ -122,6 +126,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _exportar(args.destino, args.origem)
     if args.comando == "admin" and args.acao == "data-nascimento":
         return _data_nascimento(args.email, args.data)
+    if args.comando == "admin" and args.acao == "graduacao":
+        return _graduacao(args.email, args.graduacao)
     if args.comando == "admin" and args.acao in ("suspender", "reativar"):
         return _suspensao(args.acao, args.email, args.motivo)
     if args.comando == "admin":
@@ -329,6 +335,25 @@ def _data_nascimento(email: str, nascimento: date | None) -> int:
     finally:
         engine.dispose()
     print({"corrigida": "data de nascimento corrigida", "igual": "a data já era essa; nada mudou"}[resultado])
+    return 0
+
+
+def _graduacao(email: str, graduacao: str | None) -> int:
+    if graduacao is None:
+        print("erro de entrada: informe --graduacao", file=sys.stderr)
+        return 2
+    engine = create_db_engine()
+    try:
+        resultado = plataforma.atribuir_graduacao(engine, email, graduacao, datetime.now(UTC))
+    except plataforma.PlataformaError as exc:
+        print(f"recusado: {exc}", file=sys.stderr)
+        return 1
+    except SQLAlchemyError as exc:
+        print(f"falhou: erro do banco ({type(exc).__name__})", file=sys.stderr)
+        return 1
+    finally:
+        engine.dispose()
+    print({"corrigida": "graduação atribuída", "igual": "a graduação já era essa; nada mudou"}[resultado])
     return 0
 
 

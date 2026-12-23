@@ -546,8 +546,6 @@ class Identidade:
         usuario = auth.usuario
         if "nome" in campos and campos["nome"] is not None:
             usuario.nome = campos["nome"]
-        if "graduacao" in campos:
-            usuario.graduacao = campos["graduacao"]
         usuario.atualizado_em = self._agora()
         self._auditar("perfil_alterado", usuario.id)
 

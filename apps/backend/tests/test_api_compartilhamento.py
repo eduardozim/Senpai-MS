@@ -68,6 +68,12 @@ def _get(pessoa: Pessoa, caminho: str, **params: str) -> httpx.Response:
     return pessoa.client.get(V1 + caminho, params=params)
 
 
+def _graduar(cen: Midia, pessoa: Pessoa, graduacao: str) -> httpx.Response:
+    """A graduação é atribuída pelo gestor do dojo (#173; ADR 0014)."""
+    caminho = f"{V1}/dojos/{cen.a.id}/membros/{pessoa.id}/graduacao"
+    return cen.a.gestor.client.put(caminho, json={"graduacao": graduacao})
+
+
 def _revisar(pessoa: Pessoa, dojo: str, evento: str, **corpo: Any) -> httpx.Response:
     return pessoa.post(f"/dojos/{dojo}/eventos/{evento}/revisoes", corpo)
 
@@ -78,7 +84,7 @@ def _revisar(pessoa: Pessoa, dojo: str, evento: str, **corpo: Any) -> httpx.Resp
 def test_fluxo(cen: Midia) -> None:
     k, p, dojo, mundo = cen.a.kendoca, cen.a.professor, cen.a.id, cen.mundo
     base = f"/dojos/{dojo}"
-    assert p.patch("/me", {"graduacao": "3º dan"}).status_code == 200
+    assert _graduar(cen, p, "dan3").status_code == 200
     luta = _luta(cen)
     ev1, ev2 = (e["id"] for e in luta.eventos)
     leituras = [
@@ -98,7 +104,7 @@ def test_fluxo(cen: Midia) -> None:
     r = _conceder(k, dojo, p)
     assert r.status_code == 201, r.text
     primeiro = r.json()
-    assert primeiro["pessoa"] == {"id": str(p.id), "nome": "Professora", "graduacao": "3º dan"}
+    assert primeiro["pessoa"] == {"id": str(p.id), "nome": "Professora", "graduacao": "dan3"}
     assert (primeiro["videos"], primeiro["revogado_em"]) == (False, None)
 
     for caminho in leituras:
@@ -133,7 +139,7 @@ def test_fluxo(cen: Midia) -> None:
     revisao = r.json()
     assert (revisao["evento_id"], revisao["analise_id"], revisao["revisor_id"]) == (ev1, luta.analise, str(p.id))
     assert (revisao["decisao"], revisao["veredito"], revisao["notas"]) == ("confirma", None, "boa postura")
-    assert (revisao["revisor_nome"], revisao["graduacao_revisor"]) == ("Professora", "3º dan")
+    assert (revisao["revisor_nome"], revisao["graduacao_revisor"]) == ("Professora", "dan3")
     assert revisao["avaliacao_id"] == luta.eventos[0]["avaliacao"]["id"]
     assert _codigo(_revisar(p, dojo, ev2, decisao="discorda")) == "revisao-invalida"
     assert _codigo(_revisar(p, dojo, ev2, decisao="confirma", veredito="VALIDO")) == "revisao-invalida"
@@ -141,14 +147,14 @@ def test_fluxo(cen: Midia) -> None:
     assert _codigo(_revisar(p, dojo, ev2, decisao="talvez")) == "entrada-invalida"
     mundo.relogio.agora += timedelta(seconds=1)
     assert _revisar(p, dojo, ev2, decisao="discorda", veredito="INCONCLUSIVO").status_code == 201
-    assert p.patch("/me", {"graduacao": "4º dan"}).status_code == 200
+    assert _graduar(cen, p, "dan4").status_code == 200
     mundo.relogio.agora += timedelta(seconds=1)
-    assert _revisar(p, dojo, ev2, decisao="falso_positivo").json()["graduacao_revisor"] == "4º dan"
+    assert _revisar(p, dojo, ev2, decisao="falso_positivo").json()["graduacao_revisor"] == "dan4"
 
     do_golpe = k.get(f"{base}/eventos/{ev2}/revisoes").json()
     assert [(r["decisao"], r["veredito"], r["graduacao_revisor"]) for r in do_golpe] == [
-        ("discorda", "INCONCLUSIVO", "3º dan"),
-        ("falso_positivo", None, "4º dan"),
+        ("discorda", "INCONCLUSIVO", "dan3"),
+        ("falso_positivo", None, "dan4"),
     ]
     assert p.get(f"{base}/eventos/{ev2}/revisoes").json() == do_golpe
     assert k.get(f"{base}/analises/{luta.analise}/eventos").json() == antes
