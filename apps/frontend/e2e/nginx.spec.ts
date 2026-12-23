@@ -86,3 +86,50 @@ test("site: cabeçalhos, noindex só na subpágina e link para o sistema", async
   await expect(page).toHaveURL(`${SISTEMA}/entrar`);
   await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
 });
+
+/** Páginas públicas do site (#184) e o título principal de cada uma. */
+const PAGINAS_SITE = [
+  { caminho: "/", titulo: "Seu Kendo, visto em detalhes.", nav: null },
+  { caminho: "/tecnologia/", titulo: "Pose no navegador, regras do kendo no resultado.", nav: "Tecnologia" },
+  { caminho: "/metodologia/", titulo: "O SenpAI apoia. O sensei ensina.", nav: "Metodologia" },
+  { caminho: "/dojo/", titulo: "A evolução do dojo, semana a semana.", nav: "Dojo" },
+] as const;
+
+// #192: um build já saiu com as páginas em branco (o React quebrava no navegador) e respostas 200 com os cabeçalhos
+// certos. Por isso o teste abre cada página no navegador e exige o título e nenhum erro de JavaScript.
+test("site: as páginas abrem renderizadas, com navegação e sem erro no navegador", async ({ page, request }) => {
+  const erros: string[] = [];
+  page.on("pageerror", (erro) => erros.push(erro.message));
+
+  for (const { caminho, titulo, nav } of PAGINAS_SITE) {
+    const resposta = await request.get(`${SITE}${caminho}`);
+    expect(resposta.status(), caminho).toBe(200);
+    expect(resposta.headers()["content-security-policy"], caminho).toContain("frame-ancestors 'none'");
+    expect(resposta.headers()["x-robots-tag"], caminho).toBeUndefined();
+
+    await page.goto(`${SITE}${caminho}`);
+    await expect(page.getByRole("heading", { level: 1 }), caminho).toHaveText(titulo);
+    const navegacao = page.getByRole("navigation", { name: "Páginas do site" });
+    for (const nome of ["Tecnologia", "Metodologia", "Dojo"]) {
+      const link = navegacao.getByRole("link", { name: nome });
+      if (nome === nav) {
+        await expect(link, caminho).toHaveAttribute("aria-current", "page");
+      } else {
+        await expect(link, caminho).not.toHaveAttribute("aria-current");
+      }
+    }
+  }
+
+  // Percorre as páginas pela navegação, a partir da inicial.
+  await page.goto(`${SITE}/`);
+  for (const { caminho, titulo, nav } of PAGINAS_SITE) {
+    if (nav === null) {
+      continue;
+    }
+    await page.getByRole("navigation", { name: "Páginas do site" }).getByRole("link", { name: nav }).click();
+    await expect(page).toHaveURL(`${SITE}${caminho}`);
+    await expect(page.getByRole("heading", { level: 1 })).toHaveText(titulo);
+  }
+
+  expect(erros).toEqual([]);
+});
