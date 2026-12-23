@@ -643,7 +643,7 @@ describe("tela de nova análise", () => {
     await processarAte(usuario);
     expect(await screen.findByText("3 quadros analisados, 2 com alguém")).toBeInTheDocument();
     expect(
-      screen.getByText("25.00 quadros por segundo, medidos no vídeo; 0 intervalos maiores que o normal"),
+      screen.getByText("25,00 quadros por segundo, medidos no vídeo; 0 intervalos maiores que o normal"),
     ).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Enviar também o vídeo" })).not.toBeChecked();
 
@@ -785,7 +785,7 @@ describe("tela de nova análise", () => {
       expect(portao.esperando()).toBe(true);
     });
     portao.liberar({ tempoMs: 500, pixels: new ArrayBuffer(32) });
-    expect(await screen.findByText("Processado 0.5 s de 2.0 s")).toBeInTheDocument();
+    expect(await screen.findByText("Processado 0,5 s de 2,0 s")).toBeInTheDocument();
     expect(screen.getByText("1 quadros analisados, 0 com alguém")).toBeInTheDocument();
     await waitFor(() => {
       expect(portao.esperando()).toBe(true);
@@ -807,7 +807,7 @@ describe("tela de nova análise", () => {
       expect(portao.esperando()).toBe(true);
     });
     portao.liberar({ tempoMs: 1500, pixels: new ArrayBuffer(32) });
-    expect(await screen.findByText("Processado 1.5 s")).toBeInTheDocument();
+    expect(await screen.findByText("Processado 1,5 s")).toBeInTheDocument();
   });
 
   it.each([

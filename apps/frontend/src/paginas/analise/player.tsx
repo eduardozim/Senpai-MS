@@ -11,6 +11,7 @@ import {
   pontosVisiveis,
   temBaixaConfianca,
 } from "../../analise/keypoints";
+import { useNumeros } from "../../numeros";
 
 /** Origem da imagem do player (decisão EE5). Sem vídeo, o esqueleto aparece sobre um fundo neutro. */
 export type Imagem = { tipo: "video"; url: string } | { tipo: "esqueleto" };
@@ -37,8 +38,6 @@ export interface PropsPlayer {
   inicioMs?: number;
   ref?: Ref<ControlePlayer>;
 }
-
-const segundos = (ms: number) => (ms / 1000).toFixed(2);
 
 /**
  * Pixels do canvas por pixel da tela. O canvas tem o tamanho do vídeo (1920 px, por exemplo) e aparece no tamanho
@@ -108,6 +107,8 @@ export function Player({
   ref,
 }: PropsPlayer) {
   const { t, i18n } = useTranslation();
+  const { decimal } = useNumeros();
+  const segundos = (ms: number) => decimal(ms / 1000, 2);
   const video = useRef<HTMLVideoElement>(null);
   const tela = useRef<HTMLCanvasElement>(null);
   const [tempoMs, setTempoEstado] = useState(inicioMs);

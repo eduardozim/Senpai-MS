@@ -62,7 +62,7 @@ O manual exige o contraste do WCAG AA: 4,5:1 para texto e 3:1 para gráficos. Os
   - Algarismos de largura fixa (`tabular-nums`) em cronômetros e medidas. **Aplicado** em tabelas e datas; nos outros números, **pendente** caso a caso.
 - **Noto Sans JP:** interface em japonês. **Aplicada**, também nos títulos, porque a Sora não tem glifos japoneses.
 - **Noto Serif JP:** só para acentos editoriais e termos japoneses de etiqueta. **Fora**, por enquanto. O handoff a carrega do Google Fonts; o projeto serve as fontes pelos próprios pacotes, sem CDN, por causa da CSP e da privacidade do visitante.
-- **Separador decimal pelo idioma:** vírgula em português, ponto em inglês (PT 94,2%, EN 94.2%). **Aplicado** no site. No sistema, **pendente**: hoje ele mostra o ponto em todos os idiomas (proposta D, separada).
+- **Separador decimal pelo idioma:** vírgula em português, ponto em inglês (PT 94,2%, EN 94.2%). **Aplicado** no site e no sistema (#189, D2). No sistema, o número sai do mesmo `toFixed` de antes e só os separadores seguem o idioma, para não mudar a precisão nem o arredondamento mostrados.
 - **Escala do site (handoff v2.1):** **aplicada.**
   - Display (título da abertura): Sora 700, `clamp(2.25rem, 4vw, 3.25rem)`, entrelinha 1,1.
   - H2 de seção: Sora 600, 28 px. H3 de cartão: Sora 600, 18 px.
