@@ -20,6 +20,7 @@ from senpai_backend.api.config import PREFIXO
 from senpai_backend.api.dependencias import ServicoCompartilhamentos, conferir_origem
 from senpai_backend.api.erros import documentar
 from senpai_backend.api.rotas.analises import Antes, Limite, erros_analises
+from senpai_backend.api.rotas.dojos import Graduacao
 from senpai_backend.compartilhamento.servico import Concedido, RevisaoFeita
 from senpai_backend.models.dominio import REVIEW_NOTES_MAX
 
@@ -37,7 +38,7 @@ class NovoCompartilhamento(BaseModel):
 class PessoaSaida(BaseModel):
     id: uuid.UUID
     nome: str
-    graduacao: str | None
+    graduacao: Graduacao | None = Field(description="Código da graduação; nulo quando não informada")
 
 
 class CompartilhamentoSaida(BaseModel):
@@ -74,7 +75,7 @@ def _compartilhamento(item: Concedido) -> CompartilhamentoSaida:
     c, p = item.compartilhamento, item.pessoa
     return CompartilhamentoSaida(
         id=c.id,
-        pessoa=PessoaSaida(id=p.id, nome=p.nome, graduacao=p.graduacao),
+        pessoa=PessoaSaida(id=p.id, nome=p.nome, graduacao=p.graduacao),  # type: ignore[arg-type]
         videos=c.videos,
         concedido_em=c.concedido_em,
         revogado_em=c.revogado_em,

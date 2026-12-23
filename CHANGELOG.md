@@ -25,6 +25,13 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Alterado
 
+- **Graduação em lista fechada (#173, ADR 0014):**
+  - **Valores:** a graduação passa a ser um código, `sem`, `kyu6` a `kyu1` ou `dan1` a `dan10`. Nulo quer dizer "não informada". As telas mostram o nome em pt, en e ja.
+  - **Quem atribui:** o gestor do dojo, para qualquer membro ativo, inclusive ele mesmo, e o administrador, na página de membros (`PUT /api/v1/dojos/{dojo_id}/membros/{usuario_id}/graduacao`).
+  - **Conta sem dojo:** `admin graduacao`, pela linha de comando.
+  - **Perfil:** a graduação aparece só para leitura, e o `PATCH /api/v1/me` recusa o campo com 422.
+  - **Auditoria:** `membro.graduacao_alterada` e `plataforma.graduacao_alterada`, sem o valor.
+  - **Migração `a24af0487aef`:** converte os textos reconhecíveis ("3º Dan", "1 kyu", "sem graduação") e deixa o resto nulo; a restrição `ck_usuario_graduacao` recusa outros valores. O downgrade devolve o nome em português.
 - **Motor do navegador nos workspaces npm (F07-05a, #147; decisão DD3):** o `packages/browser-engine` passa a usar o `package-lock.json` da raiz, sem dependência nova. O job de CI do motor instala pela raiz, e o `npm run check` da raiz verifica também o motor.
 - **Servidor de desenvolvimento do site (#144, em observação):** `optimizeDeps.include` em `apps/site/vite.config.ts`, para o Vite otimizar juntas, na partida, as dependências do site e do `@senpai/ui`. É um reforço contra a falha intermitente do teste E2E da homepage (`Invalid hook call`), que não se reproduziu sob controle; a issue continua aberta. O build não muda.
 - **Usuário de banco da API (F06-04, #110):** o `senpai_api` conecta como `senpai_app`, sujeito ao RLS, e não recebe mais a senha do dono. O `/api/v1/ready` responde 503 `banco-usuario-dono` se a API estiver conectada como dona. Num ambiente já criado: aplique a revisão `57a81cceaa61`, defina `SENPAI_APP_DB_PASSWORD` e rode `python -m senpai_backend banco senha-app` (docs/SETUP.md, seção 14).

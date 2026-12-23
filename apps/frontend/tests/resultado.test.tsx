@@ -1280,6 +1280,7 @@ describe("revisões dos golpes", () => {
           corpo: [
             revisao(),
             revisao({ id: "r2", decisao: "discorda", veredito: "INVALIDO", notas: null, graduacao_revisor: null }),
+            revisao({ id: "r3", decisao: "falso_positivo", veredito: null, notas: null, graduacao_revisor: "dan6" }),
           ],
         },
         [`GET /api/v1/dojos/${A}/eventos/${EVENTO_2}/revisoes`]: { status: 200, corpo: [] },
@@ -1290,7 +1291,9 @@ describe("revisões dos golpes", () => {
     expect(chamadas.some((c) => c.caminho.includes("/revisoes"))).toBe(false);
 
     await usuario.click(await within(golpeItem(1)).findByText("Revisões do professor"));
+    // A graduação da época em texto livre aparece como está; o código, pelo nome (#173).
     expect(await within(golpeItem(1)).findByText(/Sensei Teste \(4º dan\)/)).toBeInTheDocument();
+    expect(within(golpeItem(1)).getByText(/Sensei Teste \(6º Dan\)/)).toBeInTheDocument();
     expect(within(golpeItem(1)).getByText("Confirma a avaliação")).toBeInTheDocument();
     expect(within(golpeItem(1)).getByText("Bom zanshin.")).toBeInTheDocument();
     expect(within(golpeItem(1)).getByText(/sem graduação informada/)).toBeInTheDocument();

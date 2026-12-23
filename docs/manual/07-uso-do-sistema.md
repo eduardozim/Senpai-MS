@@ -59,7 +59,7 @@ Em "Esqueci a senha", informe o e-mail. O link do e-mail leva à nova senha, dig
 
 O item "Conta" do menu tem as abas abaixo.
 
-- **"Perfil":** nome e graduação editáveis; e-mail, data de nascimento e a situação do MFA só para leitura. Mostra as sessões ativas. Se não reconhecer uma sessão, redefina a senha por "Esqueci a senha": todas as sessões terminam.
+- **"Perfil":** só o nome é editável. A graduação, o e-mail, a data de nascimento e a situação do MFA aparecem só para leitura. A graduação é atribuída pelo gestor do dojo ou pela administração. Mostra as sessões ativas. Se não reconhecer uma sessão, redefina a senha por "Esqueci a senha": todas as sessões terminam.
 - **"Consentimentos":** por dojo em que você é kendoca. O consentimento de **serviço** é preciso para analisar e enviar vídeos e keypoints; o de **treino de modelos** só fica registrado. Revogar vale para os envios seguintes; o que já foi enviado continua guardado. Os termos são rascunho, sem validação jurídica.
 - **"Compartilhamentos":** você concede ao professor ou gestor do dojo, pelo e-mail dele, acesso às suas análises; os vídeos ficam de fora, salvo se você incluí-los. A revogação vale na hora. Professor e gestor veem aqui os compartilhamentos recebidos.
 - **"Dados e exclusão":**
@@ -72,7 +72,9 @@ O item "Conta" do menu tem as abas abaixo.
 O item "Dojo" do menu aparece para quem tem vínculo com um dojo. Com mais de um dojo, o seletor no cabeçalho troca o dojo; o navegador guarda só qual foi o último.
 
 - **"Visão geral":** os seus vínculos e "Sair do dojo". O gestor também renomeia o dojo.
-- **"Membros":** o professor vê nome e graduação. O gestor troca o papel e encerra o vínculo, sempre com confirmação.
+- **"Membros":** o professor vê nome e graduação.
+  - O gestor atribui a graduação de qualquer membro, inclusive a própria. A lista tem "Não informada", "Sem graduação", do 6º ao 1º Kyu e do 1º ao 10º Dan; escolha e use "Salvar a graduação".
+  - O gestor também troca o papel e encerra o vínculo, sempre com confirmação.
 - **"Convites":** o professor convida só kendocas. O gestor convida qualquer papel, vê os pendentes e revoga. Quem recebe o convite abre o link do e-mail, entra (ou cria a conta) e usa "Aceitar o convite". O kendoca vai em seguida para os consentimentos.
 - **"Auditoria"** (gestor): o que aconteceu no dojo, só com metadados, com filtro por período e por ação.
 

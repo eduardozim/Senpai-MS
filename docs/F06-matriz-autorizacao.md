@@ -51,6 +51,7 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 | `GET /dojos/{dojo_id}/convites` | 401 | 404 | 403 | 403 | 403 | sim | 404 | sim | 404 |
 | `DELETE /dojos/{dojo_id}/convites/{convite_id}` | 401 | 404 | 403 | 403 | 403 | sim | 404 | sim | 404 |
 | `GET /dojos/{dojo_id}/membros` | 401 | 404 | 403 | 403 | sim | sim | 404 | sim | 404 |
+| `PUT /dojos/{dojo_id}/membros/{usuario_id}/graduacao` | 401 | 404 | 403 | 403 | 403 | sim | 404 | sim | 404 |
 | `PATCH /dojos/{dojo_id}/vinculos/{vinculo_id}` | 401 | 404 | 403 | 403 | 403 | sim | 404 | sim | 404 |
 | `DELETE /dojos/{dojo_id}/vinculos/{vinculo_id}` | 401 | 404 | 403 | 403 | 403 | sim | 404 | sim | 404 |
 | `GET /dojos/{dojo_id}/auditoria` | 401 | 404 | 403 | 403 | 403 | sim | 404 | sim | 404 |

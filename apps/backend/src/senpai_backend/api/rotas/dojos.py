@@ -2,6 +2,8 @@
 
 Todas as rotas exigem a sessão completa (com MFA). Dojo de que a pessoa não participa responde 404
 (`nao-encontrado`); no próprio dojo, sem o papel, 403 (`sem-permissao`).
+
+Desde a #173 (ADR 0014), a graduação é um código de lista fechada, atribuído pelo gestor ou pelo administrador.
 """
 
 from __future__ import annotations
@@ -24,6 +26,26 @@ LIMITE_AUDITORIA_MAXIMO = 200
 Acao = Annotated[str, StringConstraints(pattern=r"^[a-z_]{1,40}(\.[a-z_]{1,40})?$")]
 NomeDojo = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 Papel = Literal["gestor", "professor", "kendoca"]
+# Mesma lista de `models.dominio.GRADES` (conferido em teste). Nulo: não informada.
+Graduacao = Literal[
+    "sem",
+    "kyu6",
+    "kyu5",
+    "kyu4",
+    "kyu3",
+    "kyu2",
+    "kyu1",
+    "dan1",
+    "dan2",
+    "dan3",
+    "dan4",
+    "dan5",
+    "dan6",
+    "dan7",
+    "dan8",
+    "dan9",
+    "dan10",
+]
 SituacaoConta = Literal[
     "pendente_email",
     "pendente_responsavel",
@@ -92,7 +114,7 @@ class MembroSaida(BaseModel):
     """
 
     nome: str
-    graduacao: str | None
+    graduacao: Graduacao | None = Field(description="Código da graduação; nulo quando não informada")
     papel: Papel
     vinculo_id: uuid.UUID | None = None
     usuario_id: uuid.UUID | None = None
@@ -104,6 +126,15 @@ class MembroSaida(BaseModel):
 
 class AlteracaoVinculo(BaseModel):
     papel: Papel
+
+
+class NovaGraduacao(BaseModel):
+    graduacao: Graduacao | None = Field(description="Código da graduação; nulo volta para não informada")
+
+
+class GraduacaoSaida(BaseModel):
+    usuario_id: uuid.UUID
+    graduacao: Graduacao | None
 
 
 class VinculoSaida(BaseModel):
@@ -205,13 +236,29 @@ def membros(dojo_id: uuid.UUID, servico: ServicoDojos) -> list[MembroSaida]:
     acesso, lista = servico.membros(dojo_id)
     saida = []
     for m in lista:
-        item = MembroSaida(nome=m.usuario.nome, graduacao=m.usuario.graduacao, papel=m.vinculo.papel)  # type: ignore[arg-type]
+        item = MembroSaida(
+            nome=m.usuario.nome,
+            graduacao=m.usuario.graduacao,  # type: ignore[arg-type]
+            papel=m.vinculo.papel,  # type: ignore[arg-type]
+        )
         if acesso.gestao:
             item.vinculo_id, item.usuario_id, item.desde = m.vinculo.id, m.usuario.id, m.vinculo.criado_em
         if acesso.administrador:
             item.conta_situacao = m.usuario.situacao  # type: ignore[assignment]
         saida.append(item)
     return saida
+
+
+@router.put(
+    "/{dojo_id}/membros/{usuario_id}/graduacao",
+    summary="Atribui a graduação de um membro ativo, inclusive a própria (gestor e administrador)",
+    responses=_erros(documentar(422, "entrada-invalida")),
+)
+def atribuir_graduacao(
+    dojo_id: uuid.UUID, usuario_id: uuid.UUID, dados: NovaGraduacao, servico: ServicoDojos
+) -> GraduacaoSaida:
+    usuario = servico.atribuir_graduacao(dojo_id, usuario_id, dados.graduacao)
+    return GraduacaoSaida(usuario_id=usuario.id, graduacao=usuario.graduacao)  # type: ignore[arg-type]
 
 
 @router.patch(

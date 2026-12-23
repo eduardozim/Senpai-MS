@@ -18,6 +18,8 @@
   `ia-leitura`, da conta, com o resultado na própria tarefa por 24 h; fotos de ficha em `preparacao_foto`, apagadas
   depois da leitura.
 - **Identidade:** `usuario` guarda o perfil; senha, MFA e sessões ficam em `models/identidade.py` (F06-03, #108).
+- **Graduação** (#173; ADR 0014): código de uma lista fechada, atribuído pelo gestor do dojo ou pelo administrador.
+  Nulo quer dizer "não informada".
 """
 
 from __future__ import annotations
@@ -84,6 +86,8 @@ USER_STATES = (
     "exclusao_pendente",
     "excluida",
 )
+# Graduação (#173; ADR 0014): sem graduação, do 6º ao 1º Kyu e do 1º ao 10º Dan. Nulo: não informada.
+GRADES = ("sem", *(f"kyu{n}" for n in range(6, 0, -1)), *(f"dan{n}" for n in range(1, 11)))
 # Fila (F06-06, #114; S1 a S5).
 # Exportação e exclusão são da conta, sem dojo (F06-07c2, #118). As de IA da preparação física também (ADR 0013).
 IA_TASK_KINDS = ("ia-ficha", "ia-leitura")
@@ -134,6 +138,7 @@ class Usuario(Base):
         UniqueConstraint("email"),
         CheckConstraint("email = lower(email)", name="email_minusculo"),
         one_of("situacao", USER_STATES, "situacao"),
+        one_of("graduacao", GRADES, "graduacao"),
         _APP,
     )
 

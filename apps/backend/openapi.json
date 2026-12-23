@@ -1036,7 +1036,7 @@
         "tags": [
           "perfil"
         ],
-        "summary": "Altera nome e graduação; graduação nula apaga",
+        "summary": "Altera o nome; a graduação não muda aqui (422)",
         "operationId": "alterar_api_v1_me_patch",
         "requestBody": {
           "content": {
@@ -1721,6 +1721,109 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dojos/{dojo_id}/membros/{usuario_id}/graduacao": {
+      "put": {
+        "tags": [
+          "dojos"
+        ],
+        "summary": "Atribui a graduação de um membro ativo, inclusive a própria (gestor e administrador)",
+        "operationId": "atribuir_graduacao_api_v1_dojos__dojo_id__membros__usuario_id__graduacao_put",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          },
+          {
+            "name": "usuario_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Usuario Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovaGraduacao"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GraduacaoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
                 }
               }
             }
@@ -8984,20 +9087,9 @@
               }
             ],
             "title": "Nome"
-          },
-          "graduacao": {
-            "anyOf": [
-              {
-                "type": "string",
-                "maxLength": 40
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Graduacao"
           }
         },
+        "additionalProperties": false,
         "type": "object",
         "title": "AlteracaoPerfil"
       },
@@ -10078,6 +10170,51 @@
         ],
         "title": "FotoSaida"
       },
+      "GraduacaoSaida": {
+        "properties": {
+          "usuario_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Usuario Id"
+          },
+          "graduacao": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sem",
+                  "kyu6",
+                  "kyu5",
+                  "kyu4",
+                  "kyu3",
+                  "kyu2",
+                  "kyu1",
+                  "dan1",
+                  "dan2",
+                  "dan3",
+                  "dan4",
+                  "dan5",
+                  "dan6",
+                  "dan7",
+                  "dan8",
+                  "dan9",
+                  "dan10"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Graduacao"
+          }
+        },
+        "type": "object",
+        "required": [
+          "usuario_id",
+          "graduacao"
+        ],
+        "title": "GraduacaoSaida"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -10259,13 +10396,33 @@
           "graduacao": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "enum": [
+                  "sem",
+                  "kyu6",
+                  "kyu5",
+                  "kyu4",
+                  "kyu3",
+                  "kyu2",
+                  "kyu1",
+                  "dan1",
+                  "dan2",
+                  "dan3",
+                  "dan4",
+                  "dan5",
+                  "dan6",
+                  "dan7",
+                  "dan8",
+                  "dan9",
+                  "dan10"
+                ]
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Graduacao"
+            "title": "Graduacao",
+            "description": "Código da graduação; nulo quando não informada"
           },
           "papel": {
             "type": "string",
@@ -10702,6 +10859,46 @@
           "tipo_midia"
         ],
         "title": "NovaFoto"
+      },
+      "NovaGraduacao": {
+        "properties": {
+          "graduacao": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sem",
+                  "kyu6",
+                  "kyu5",
+                  "kyu4",
+                  "kyu3",
+                  "kyu2",
+                  "kyu1",
+                  "dan1",
+                  "dan2",
+                  "dan3",
+                  "dan4",
+                  "dan5",
+                  "dan6",
+                  "dan7",
+                  "dan8",
+                  "dan9",
+                  "dan10"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Graduacao",
+            "description": "Código da graduação; nulo volta para não informada"
+          }
+        },
+        "type": "object",
+        "required": [
+          "graduacao"
+        ],
+        "title": "NovaGraduacao"
       },
       "NovaMeta": {
         "properties": {
@@ -11251,13 +11448,33 @@
           "graduacao": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "enum": [
+                  "sem",
+                  "kyu6",
+                  "kyu5",
+                  "kyu4",
+                  "kyu3",
+                  "kyu2",
+                  "kyu1",
+                  "dan1",
+                  "dan2",
+                  "dan3",
+                  "dan4",
+                  "dan5",
+                  "dan6",
+                  "dan7",
+                  "dan8",
+                  "dan9",
+                  "dan10"
+                ]
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Graduacao"
+            "title": "Graduacao",
+            "description": "Código da graduação; nulo quando não informada"
           },
           "data_nascimento": {
             "type": "string",
@@ -11446,13 +11663,33 @@
           "graduacao": {
             "anyOf": [
               {
-                "type": "string"
+                "type": "string",
+                "enum": [
+                  "sem",
+                  "kyu6",
+                  "kyu5",
+                  "kyu4",
+                  "kyu3",
+                  "kyu2",
+                  "kyu1",
+                  "dan1",
+                  "dan2",
+                  "dan3",
+                  "dan4",
+                  "dan5",
+                  "dan6",
+                  "dan7",
+                  "dan8",
+                  "dan9",
+                  "dan10"
+                ]
               },
               {
                 "type": "null"
               }
             ],
-            "title": "Graduacao"
+            "title": "Graduacao",
+            "description": "Código da graduação; nulo quando não informada"
           }
         },
         "type": "object",

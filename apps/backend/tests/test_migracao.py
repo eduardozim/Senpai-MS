@@ -192,3 +192,46 @@ def test_preparacao_downgrade_guard(temp_engine: Engine, alembic_config: Config)
     assert _version(temp_engine) == ["9d4b2f7a6c18"]
     command.upgrade(alembic_config, "head")
     command.downgrade(alembic_config, "base")
+
+
+def test_graduacao_conversao_e_downgrade(temp_engine: Engine, alembic_config: Config) -> None:
+    """Textos livres reconhecíveis viram código; o resto fica nulo; o downgrade devolve o nome (#173; ADR 0014)."""
+    command.upgrade(alembic_config, "8c2e5a1f9d34")
+    casos = {
+        "3º Dan": "dan3",
+        " 10 DAN ": "dan10",
+        "1o dan": "dan1",
+        "2ª  Dan": "dan2",
+        "6° kyu": "kyu6",
+        "1 Kyu": "kyu1",
+        "Sem Graduação": "sem",
+        "dan4": "dan4",
+        "11º dan": None,
+        "7º kyu": None,
+        "0 dan": None,
+        "faixa preta": None,
+        "": None,
+    }
+    with temp_engine.begin() as conn:
+        for n, texto in enumerate(casos):
+            conn.execute(
+                text(
+                    "INSERT INTO app.usuario (email, nome, data_nascimento, graduacao) "
+                    "VALUES (:e, 'x', '1990-01-01', :g)"
+                ),
+                {"e": f"g{n}@example.invalid", "g": texto},
+            )
+    command.upgrade(alembic_config, "a24af0487aef")
+    with temp_engine.begin() as conn:
+        lidos = {email: g for email, g in conn.execute(text("SELECT email, graduacao FROM app.usuario"))}
+        assert lidos == {f"g{n}@example.invalid": codigo for n, codigo in enumerate(casos.values())}
+        with pytest.raises(IntegrityError), conn.begin_nested():
+            conn.execute(text("UPDATE app.usuario SET graduacao = '3º Dan'"))
+
+    command.downgrade(alembic_config, "8c2e5a1f9d34")
+    temp_engine.dispose()
+    with temp_engine.begin() as conn:
+        nomes = {g for (g,) in conn.execute(text("SELECT graduacao FROM app.usuario"))}
+    assert nomes == {"3º Dan", "10º Dan", "1º Dan", "2º Dan", "6º Kyu", "1º Kyu", "Sem graduação", "4º Dan", None}
+    command.upgrade(alembic_config, "head")
+    command.downgrade(alembic_config, "base")

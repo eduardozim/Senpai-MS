@@ -217,7 +217,7 @@ Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o paco
 | BB1 | **Três partes**, cada uma com PR e merge próprios:<br>• F07-04a (conta): perfil, sessões, consentimentos, compartilhamentos, exportação, exclusão, área do responsável e `/responsavel/confirmar`;<br>• F07-04b (dojo): escolha do dojo, dados, membros, convites, vínculos, auditoria e `/convite`;<br>• F07-04c (ensino): atividades, metas e pareceres |
 | BB2 | **Dojo no endereço** (`/dojo/:dojoId/...`), com seletor no cabeçalho; o navegador guarda só o id do último dojo |
 | BB3 | **Menu por papel**, com a autorização no backend; a área "Menores" só aparece para quem é responsável por alguém |
-| BB4 | **Perfil:** nome e graduação editáveis, a graduação em texto livre; e-mail, nascimento e MFA só para leitura; sessões ativas |
+| BB4 | **Perfil:** nome e graduação editáveis, a graduação em texto livre; e-mail, nascimento e MFA só para leitura; sessões ativas. A graduação foi substituída pela [ADR 0014](adr/0014-graduacao-lista-fechada.md) (#173): lista fechada, atribuída pelo gestor ou pelo administrador, e só leitura no perfil |
 | BB5 | **Consentimentos** por dojo, com a versão vigente do termo e o aviso de rascunho; a revogação pede confirmação |
 | BB6 | **Compartilhamentos:** concedidos pelo e-mail do professor ou gestor, com os vídeos desligados por padrão; recebidos para professor e gestor |
 | BB7 | **Exportação e exclusão:** download por URL de 5 minutos, gerada no clique; exclusão com senha, código MFA e frase digitada |

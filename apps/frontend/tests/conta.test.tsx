@@ -133,7 +133,7 @@ describe("perfil", () => {
     expect(screen.queryByRole("link", { name: "Menores" })).toBeNull();
   });
 
-  it("salva nome e graduação; graduação em branco vai como nula", async () => {
+  it("salva o nome; a graduação só aparece, atribuída pelo gestor (#173)", async () => {
     const usuario = userEvent.setup();
     const { chamadas } = await montarSistema(
       rotas({
@@ -149,11 +149,23 @@ describe("perfil", () => {
     await usuario.type(nome, " Novo Nome ");
     await usuario.click(screen.getByRole("button", { name: "Salvar" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Confira os dados informados.");
-    await usuario.type(screen.getByLabelText("Graduação"), "   ");
+    expect(screen.queryByRole("textbox", { name: "Graduação" })).toBeNull();
+    expect(screen.getByText("Não informada")).toBeInTheDocument();
+    expect(screen.getByText("Atribuída pelo gestor do dojo ou pela administração.")).toBeInTheDocument();
     await usuario.click(screen.getByRole("button", { name: "Salvar" }));
     expect(await screen.findByText("Perfil salvo.")).toBeInTheDocument();
-    expect(chamadas.filter((c) => c.metodo === "PATCH").at(-1)?.corpo).toEqual({ nome: "Novo Nome", graduacao: null });
+    expect(chamadas.filter((c) => c.metodo === "PATCH").map((c) => c.corpo)).toEqual([
+      { nome: "Novo Nome" },
+      { nome: "Novo Nome" },
+    ]);
     expect(screen.getByText("Novo Nome")).toBeInTheDocument();
+  });
+
+  it("mostra o nome da graduação atribuída", async () => {
+    await montarSistema(rotas({ "GET /api/v1/me": { status: 200, corpo: { ...PERFIL_KENDOCA, graduacao: "dan2" } } }), {
+      historico: ["/conta"],
+    });
+    expect(await screen.findByText("2º Dan")).toBeInTheDocument();
   });
 
   it("a aba Menores aparece para o responsável", async () => {
@@ -261,7 +273,7 @@ describe("consentimentos", () => {
 describe("compartilhamentos", () => {
   const concedido = {
     id: "comp1",
-    pessoa: { id: "p1", nome: "Sensei", graduacao: "5º dan" },
+    pessoa: { id: "p1", nome: "Sensei", graduacao: "dan5" },
     videos: false,
     concedido_em: "2026-12-02T10:00:00Z",
     revogado_em: null,
@@ -299,7 +311,7 @@ describe("compartilhamentos", () => {
     );
     await usuario.click(within(alfa).getByLabelText("Incluir os vídeos"));
     await usuario.click(within(alfa).getByRole("button", { name: "Compartilhar" }));
-    expect(await within(alfa).findByText("Sensei (5º dan)")).toBeInTheDocument();
+    expect(await within(alfa).findByText("Sensei (5º Dan)")).toBeInTheDocument();
     expect(chamadas.filter((c) => c.metodo === "POST").map((c) => c.corpo)).toEqual([
       { destinatario_email: "sensei@exemplo.invalid", videos: false },
       { destinatario_email: "sensei@exemplo.invalid", videos: true },

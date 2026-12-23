@@ -15,6 +15,7 @@ export const ACOES_AUDITORIA = [
   "vinculo.criado",
   "vinculo.encerrado",
   "vinculo.papel_alterado",
+  "membro.graduacao_alterada",
   "convite.criado",
   "convite.aceito",
   "convite.revogado",

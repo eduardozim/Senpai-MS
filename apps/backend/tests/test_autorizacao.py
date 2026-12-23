@@ -395,6 +395,12 @@ def _revogar_convite(ctx: Ctx, _: Pessoa) -> Chamada:
     return Chamada({"dojo_id": ctx.dojo, "convite_id": r.json()["id"]})
 
 
+@preparo("PUT /api/v1/dojos/{dojo_id}/membros/{usuario_id}/graduacao")
+def _graduar(ctx: Ctx, _: Pessoa) -> Chamada:
+    usuario = ctx.m.sql("SELECT usuario_id FROM app.vinculo_dojo WHERE id = :v", v=ctx.vinculo_avulso())[0][0]
+    return Chamada({"dojo_id": ctx.dojo, "usuario_id": str(usuario)}, json={"graduacao": "dan1"})
+
+
 @preparo("PATCH /api/v1/dojos/{dojo_id}/vinculos/{vinculo_id}")
 def _trocar_papel(ctx: Ctx, _: Pessoa) -> Chamada:
     return Chamada({"dojo_id": ctx.dojo, "vinculo_id": ctx.vinculo_avulso()}, json={"papel": "professor"})

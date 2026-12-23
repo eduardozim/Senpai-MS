@@ -8,6 +8,7 @@ import type { Veredito } from "../../analise/documento";
 import { Confirmar } from "../../componentes/confirmar";
 import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
 import { useDatas } from "../../datas";
+import { useNomeGraduacao } from "../../graduacao";
 import { AreaDeTexto } from "../ensino/area-de-texto";
 
 const DECISOES = ["confirma", "discorda", "falso_positivo"] as const;
@@ -119,6 +120,7 @@ function Lista({ dojoId, eventoId }: { dojoId: string; eventoId: string }) {
   const { t } = useTranslation();
   const { cliente } = useSistema();
   const datas = useDatas();
+  const nomeGraduacao = useNomeGraduacao();
   const revisoes = useQuery({
     queryKey: chaveRevisoes(dojoId, eventoId),
     queryFn: ({ signal }) =>
@@ -145,7 +147,10 @@ function Lista({ dojoId, eventoId }: { dojoId: string; eventoId: string }) {
           <p className="font-medium">
             {t("resultado.revisoes.item", {
               nome: revisao.revisor_nome,
-              graduacao: revisao.graduacao_revisor ?? t("resultado.revisoes.sem_graduacao"),
+              graduacao:
+                revisao.graduacao_revisor === null
+                  ? t("resultado.revisoes.sem_graduacao")
+                  : nomeGraduacao(revisao.graduacao_revisor),
               data: datas.instante(revisao.criada_em),
             })}
           </p>

@@ -96,13 +96,17 @@ test("responsável: link sem sessão, primeiro acesso com MFA e confirmação", 
   await expect(pagina.getByText("O menor ainda não tem vínculo com um dojo.")).toBeVisible();
 });
 
-test("perfil: graduação salva e sessões ativas", async () => {
+test("perfil: nome salvo, graduação só para leitura e sessões ativas", async () => {
   await pagina.goto("/conta");
-  await pagina.getByLabel("Graduação").fill("2º dan");
+  // A graduação é atribuída pelo gestor do dojo ou pelo administrador (#173, ADR 0014).
+  await expect(pagina.getByText("Não informada")).toBeVisible();
+  await expect(pagina.getByRole("textbox", { name: "Graduação" })).toHaveCount(0);
+  // O nome é salvo de novo, sem espaços nas pontas; os testes seguintes contam com ele.
+  await pagina.getByLabel("Nome").fill(`  ${adulto.nome}  `);
   await pagina.getByRole("button", { name: "Salvar" }).click();
   await expect(pagina.getByText("Perfil salvo.")).toBeVisible();
   await pagina.reload();
-  await expect(pagina.getByLabel("Graduação")).toHaveValue("2º dan");
+  await expect(pagina.getByLabel("Nome")).toHaveValue(adulto.nome);
   await expect(pagina.getByText("esta sessão")).toBeVisible();
 });
 

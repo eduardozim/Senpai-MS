@@ -9,6 +9,8 @@
   únicos do banco garantem um dojo ativo por kendoca e um vínculo vigente por papel, também em corrida.
 - **Auditoria:** só IDs, ação e alvo; nunca e-mail, nome ou token. O gestor e o administrador consultam a trilha do
   dojo (F06-07a, #116; T4), só com esses metadados; a consulta também fica registrada.
+- **Graduação** (#173; ADR 0014): o gestor atribui a de qualquer membro ativo do dojo, inclusive a própria; o
+  administrador, a de qualquer membro. A auditoria registra só quem mudou, de quem e quando, sem o valor.
 - **Limite de convites** (F06-08a, #124; U4): por padrão, até 50 pendentes por dojo e 20 por hora por pessoa em cada dojo,
   contados nos próprios convites (o RLS mostra só os do dojo declarado). Acima disso, `limite-convites` (429).
 """
@@ -391,6 +393,25 @@ class Dojos:
         self._conferir_ultimo_gestor(vinculo)
         self._encerrar(vinculo)
         self._auditar("vinculo.encerrado", dojo_id, "vinculo", vinculo_id)
+
+    def atribuir_graduacao(self, dojo_id: uuid.UUID, usuario_id: uuid.UUID, graduacao: str | None) -> Usuario:
+        """Só o gestor e o administrador. Quem não é membro ativo do dojo responde `nao-encontrado`."""
+        self._abrir(dojo_id, GESTAO)
+        membro = self._db.scalar(
+            select(VinculoDojo.id).where(
+                VinculoDojo.dojo_id == dojo_id,
+                VinculoDojo.usuario_id == usuario_id,
+                VinculoDojo.situacao == "ativo",
+            )
+        )
+        if membro is None:
+            raise self._negar("nao-encontrado", dojo_id, "usuario", usuario_id)
+        usuario = self._db.scalars(select(Usuario).where(Usuario.id == usuario_id).with_for_update()).one()
+        if usuario.graduacao != graduacao:
+            usuario.graduacao = graduacao
+            usuario.atualizado_em = self._agora()
+            self._auditar("membro.graduacao_alterada", dojo_id, "usuario", usuario_id)
+        return usuario
 
     # --- Perfil ----------------------------------------------------------------------------------------------
 
