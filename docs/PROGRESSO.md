@@ -234,8 +234,9 @@ Itens fora do escopo da F03, registrados para desenvolvimento futuro. Cada um pr
   - diretrizes do manual v2.0 em [identidade-visual.md](identidade-visual.md); o PDF não é versionado (decisão do responsável em 2026-12-23).
 - **Site v2.1 (#184, ADR 0015, decisão 9):**
   - handoff de design v2.1 entregue em 2026-12-23; propostas A, B, C e D aprovadas no mesmo dia;
-  - primeira entrega: tokens, escala tipográfica, cabeçalho fixo, abertura em duas colunas com a ilustração do dojo e o cartão de telemetria de exemplo, e diretrizes v2.1;
-  - segunda entrega: as páginas Tecnologia, Metodologia e Dojo;
+  - primeira entrega (tokens, escala tipográfica, cabeçalho fixo, abertura com a ilustração do dojo e o cartão de exemplo, e diretrizes v2.1) incorporada pelo PR #185 (merge `2287972`);
+  - segunda entrega: as páginas Tecnologia, Metodologia e Dojo, com navegação no cabeçalho;
+  - **observado:** um build local do site, logo depois de entrarem as páginas novas, gerou páginas em branco (`Cannot read properties of null (reading 'useState')`), com o pedaço do React 65 KB maior que o normal. Cinco builds seguidos, com o mesmo código, saíram corretos e iguais entre si. A causa não foi encontrada;
   - métricas de exemplo no site permitidas pelo responsável, com o rótulo "Exemplo ilustrativo" e só com critérios medidos;
   - propostas próprias, ainda a apresentar: a linha pontilhada de baixa confiança no player (C), o aviso de privacidade no cadastro e no login e o separador decimal pelo idioma no sistema (D).
 - **Ligar e desligar o sistema (#177):** scripts `tools/dev/ligar.sh` e `desligar.sh` e o passo a passo no manual, seção 4.4; incorporado pelo PR #178 (merge `66b1c30`).

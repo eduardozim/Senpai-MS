@@ -1,10 +1,13 @@
-import { act, screen } from "@testing-library/react";
+import { act, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
 import type { Ambiente } from "../src/config";
 import { Ambientes } from "../src/paginas/ambientes";
+import { Dojo } from "../src/paginas/dojo";
 import { Inicio } from "../src/paginas/inicio";
+import { Metodologia } from "../src/paginas/metodologia";
+import { Tecnologia } from "../src/paginas/tecnologia";
 import { renderizar } from "./apoio";
 
 const nunca = () => new Promise<never>(() => undefined);
@@ -133,5 +136,108 @@ describe("subpágina de ambientes", () => {
       await Promise.resolve();
     });
     expect(screen.queryByRole("link", { name: /Teste/ })).toBeNull();
+  });
+});
+
+describe("páginas do handoff v2.1 (#184)", () => {
+  const entrada = () => Promise.resolve("https://app.exemplo/entrar");
+
+  it("a navegação leva às três páginas e marca a aberta", async () => {
+    await renderizar(<Tecnologia carregarEntrada={entrada} />);
+    const nav = screen.getByRole("navigation", { name: "Páginas do site" });
+    const links = within(nav).getAllByRole("link");
+    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/tecnologia/", "/metodologia/", "/dojo/"]);
+    expect(within(nav).getByRole("link", { name: "Tecnologia" })).toHaveAttribute("aria-current", "page");
+    expect(within(nav).getByRole("link", { name: "Dojo" })).not.toHaveAttribute("aria-current");
+    expect(await screen.findByRole("link", { name: "Entrar" })).toHaveAttribute("href", "https://app.exemplo/entrar");
+  });
+
+  it("na homepage, nenhuma página fica marcada", async () => {
+    await renderizar(<Inicio carregarEntrada={entrada} />);
+    const nav = screen.getByRole("navigation", { name: "Páginas do site" });
+    for (const link of within(nav).getAllByRole("link")) {
+      expect(link).not.toHaveAttribute("aria-current");
+    }
+  });
+
+  it("Tecnologia: player escuro com medição, avaliação e confiança separadas, marcado como exemplo", async () => {
+    await renderizar(<Tecnologia carregarEntrada={entrada} />);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Pose no navegador");
+    expect(screen.getByText("02 / Tecnologia")).toBeInTheDocument();
+    const player = screen.getByRole("region", { name: "Como um golpe aparece no player" });
+    expect(player).toHaveClass("dark");
+    expect(within(player).getByText("Exemplo ilustrativo")).toBeInTheDocument();
+    for (const titulo of ["Medição", "Avaliação", "Confiança", "Dica do SenpAI"]) {
+      expect(within(player).getByText(titulo)).toBeInTheDocument();
+    }
+    expect(player).toHaveTextContent("-33 ms");
+    expect(player).toHaveTextContent("O pé chegou 33 ms antes da mão.");
+    expect(within(player).getByText("Válido").closest("[data-estado]")).toHaveAttribute("data-estado", "sucesso");
+    expect(within(player).getByText("Baixa nas pernas").closest("[data-estado]")).toHaveAttribute(
+      "data-estado",
+      "atencao",
+    );
+    // Baixa confiança: as pernas saem tracejadas (só ilustração; no player real é a proposta C).
+    const ilustracao = within(player).getByRole("img", { name: /linha tracejada/ });
+    expect(ilustracao.querySelectorAll('line[stroke-dasharray="12 8"]').length).toBe(8);
+    expect(screen.getByRole("heading", { level: 2, name: "Por dentro" })).toBeInTheDocument();
+    expect(screen.getByText(/YOLO26 Pose roda no navegador/)).toBeInTheDocument();
+    expect(document.title).toBe("Tecnologia · SenpAI");
+  });
+
+  it("a ilustração da homepage não tem trecho tracejado", async () => {
+    await renderizar(<Inicio carregarEntrada={entrada} />);
+    const ilustracao = screen.getByRole("img", { name: /dojo tradicional/ });
+    expect(ilustracao.querySelectorAll("line[stroke-dasharray]").length).toBe(0);
+  });
+
+  it("Metodologia: critérios avaliados de um lado, o papel do sensei e do dojo do outro", async () => {
+    await renderizar(<Metodologia carregarEntrada={entrada} />);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("O SenpAI apoia. O sensei ensina.");
+    const senpai = screen.getByRole("region", { name: "Onde o SenpAI ajuda" });
+    for (const criterio of [
+      "Impacto no alvo",
+      "Sincronia do fumikomi",
+      "Postura",
+      "Zanshin físico",
+      "Hasuji",
+      "Seme",
+    ]) {
+      expect(within(senpai).getByText(criterio)).toBeInTheDocument();
+    }
+    const dojo = screen.getByRole("region", { name: "O que fica com o sensei e o dojo" });
+    expect(dojo).toHaveClass("dark");
+    for (const item of ["Maai", "Kiai", "Etiqueta", "Zanshin mental", "A decisão dos shinpans"]) {
+      expect(within(dojo).getByText(item)).toBeInTheDocument();
+    }
+    const dica = screen.getByRole("figure", { name: "Como o SenpAI fala" });
+    expect(dica).toHaveTextContent("Exemplo ilustrativo");
+    expect(document.title).toBe("Metodologia · SenpAI");
+  });
+
+  it("Dojo: resumo e gráfico marcados como exemplo, tabela para leitor de tela e faixa de privacidade", async () => {
+    await renderizar(<Dojo carregarEntrada={entrada} />);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("A evolução do dojo");
+    const resumo = screen.getByRole("region", { name: "Resumo do mês" });
+    expect(resumo).toHaveTextContent("Exemplo ilustrativo");
+    expect(resumo).toHaveTextContent("318");
+    expect(resumo).toHaveTextContent("71%");
+    expect(resumo).toHaveTextContent("9%");
+    const grafico = screen.getByRole("figure", { name: "Golpes com postura válida, por semana" });
+    expect(grafico).toHaveTextContent("Exemplo ilustrativo");
+    expect(within(grafico).getByRole("img", { name: /de 58% na semana 1 para 78% na semana 8/ })).toBeInTheDocument();
+    const tabela = within(grafico).getByRole("table");
+    expect(within(tabela).getAllByRole("row")).toHaveLength(9);
+    expect(within(tabela).getByRole("rowheader", { name: "S8" })).toBeInTheDocument();
+    const privacidade = screen.getByRole("region", { name: "Gravação no dojo e menores de idade" });
+    expect(within(privacidade).getAllByRole("listitem")).toHaveLength(4);
+    expect(document.title).toBe("Dojo · SenpAI");
+  });
+
+  it("Dojo em inglês: números com o formato do idioma", async () => {
+    await renderizar(<Dojo carregarEntrada={entrada} />);
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Idioma" }), "en");
+    expect(screen.getByRole("region", { name: "Resumo do mês" })).toHaveTextContent("318");
+    expect(screen.getByRole("figure", { name: "Golpes com postura válida, por semana" })).toHaveTextContent("78%");
   });
 });

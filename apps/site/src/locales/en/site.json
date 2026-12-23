@@ -1,5 +1,12 @@
 {
   "titulo": "",
+  "exemplo": "",
+  "nav": {
+    "rotulo": "",
+    "tecnologia": "",
+    "metodologia": "",
+    "dojo": ""
+  },
   "entrar": {
     "rotulo": "",
     "carregando": "",
@@ -16,7 +23,6 @@
     },
     "telemetria": {
       "titulo": "",
-      "exemplo": "",
       "postura": "",
       "fumikomi": "",
       "ms": ""
@@ -60,6 +66,164 @@
       "menores": "",
       "treino": "",
       "escolhas": ""
+    }
+  },
+  "tecnologia": {
+    "titulo_aba": "",
+    "etiqueta": "",
+    "titulo": "",
+    "texto": "",
+    "player": {
+      "titulo": "",
+      "ilustracao": "",
+      "alerta": "",
+      "medicao": {
+        "titulo": "",
+        "nome": "",
+        "texto": ""
+      },
+      "avaliacao": {
+        "titulo": "",
+        "estado": "",
+        "texto": ""
+      },
+      "confianca": {
+        "titulo": "",
+        "estado": "",
+        "texto": ""
+      },
+      "dica": {
+        "titulo": "",
+        "texto": ""
+      }
+    },
+    "dentro": {
+      "titulo": "",
+      "navegador": {
+        "titulo": "",
+        "texto": ""
+      },
+      "regras": {
+        "titulo": "",
+        "texto": ""
+      },
+      "explicita": {
+        "titulo": "",
+        "texto": ""
+      },
+      "confianca": {
+        "titulo": "",
+        "texto": ""
+      },
+      "tempo": {
+        "titulo": "",
+        "texto": ""
+      }
+    }
+  },
+  "metodologia": {
+    "titulo_aba": "",
+    "etiqueta": "",
+    "titulo": "",
+    "texto": "",
+    "senpai": {
+      "titulo": "",
+      "texto": "",
+      "impacto": {
+        "nome": "",
+        "texto": ""
+      },
+      "fumikomi": {
+        "nome": "",
+        "texto": ""
+      },
+      "postura": {
+        "nome": "",
+        "texto": ""
+      },
+      "zanshin": {
+        "nome": "",
+        "texto": ""
+      },
+      "hasuji": {
+        "nome": "",
+        "texto": ""
+      },
+      "seme": {
+        "nome": "",
+        "texto": ""
+      }
+    },
+    "dojo": {
+      "titulo": "",
+      "texto": "",
+      "maai": {
+        "nome": "",
+        "texto": ""
+      },
+      "kiai": {
+        "nome": "",
+        "texto": ""
+      },
+      "reigi": {
+        "nome": "",
+        "texto": ""
+      },
+      "zanshin": {
+        "nome": "",
+        "texto": ""
+      },
+      "shinpan": {
+        "nome": "",
+        "texto": ""
+      }
+    },
+    "leitura": {
+      "titulo": "",
+      "tres": {
+        "titulo": "",
+        "texto": ""
+      },
+      "inconclusivo": {
+        "titulo": "",
+        "texto": ""
+      },
+      "conversa": {
+        "titulo": "",
+        "texto": ""
+      }
+    },
+    "dica": {
+      "titulo": "",
+      "texto": ""
+    }
+  },
+  "dojo": {
+    "titulo_aba": "",
+    "etiqueta": "",
+    "titulo": "",
+    "texto": "",
+    "resumo": {
+      "titulo": "",
+      "sessoes": "",
+      "golpes": "",
+      "validos": "",
+      "inconclusivos": ""
+    },
+    "grafico": {
+      "titulo": "",
+      "descricao": "",
+      "semana": "",
+      "semana_curta": "",
+      "valor": "",
+      "leitura": ""
+    },
+    "privacidade": {
+      "titulo": "",
+      "consentimento": "",
+      "menores": "",
+      "isolamento": "",
+      "treino": ""
     }
   },
   "rodape": {

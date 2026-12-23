@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import paginaAmbientes from "../ambientes/index.html?raw";
+import paginaDojo from "../dojo/index.html?raw";
 import paginaInicio from "../index.html?raw";
+import paginaMetodologia from "../metodologia/index.html?raw";
+import paginaTecnologia from "../tecnologia/index.html?raw";
 import faviconSistema from "../../frontend/public/favicon.svg?raw";
 import favicon from "../public/favicon.svg?raw";
 import robots from "../public/robots.txt?raw";
@@ -26,21 +29,29 @@ describe("favicon (identidade visual v2.0, #175)", () => {
   });
 });
 
+/** As páginas públicas do handoff v2.1 (#184). */
+const PUBLICAS = [paginaTecnologia, paginaMetodologia, paginaDojo];
+
 describe("páginas", () => {
   it("só a subpágina de ambientes pede para não ser indexada", () => {
     expect(paginaAmbientes).toMatch(/<meta name="robots" content="noindex, nofollow" \/>/);
-    expect(paginaInicio).not.toMatch(/noindex/);
+    for (const pagina of [paginaInicio, ...PUBLICAS]) {
+      expect(pagina).not.toMatch(/noindex/);
+    }
   });
 
-  it("as duas páginas começam em PT-BR e montam #raiz", () => {
-    for (const pagina of [paginaInicio, paginaAmbientes]) {
+  it("todas as páginas começam em PT-BR, têm o favicon e montam #raiz", () => {
+    for (const pagina of [paginaInicio, ...PUBLICAS, paginaAmbientes]) {
+      expect(pagina).toMatch(/<link rel="icon" href="\/favicon.svg"/);
       expect(pagina).toMatch(/<html lang="pt-BR">/);
       expect(pagina).toMatch(/<div id="raiz"><\/div>/);
     }
   });
 
   it("nada fora da subpágina e do carregador aponta para ambientes", () => {
-    expect(paginaInicio).not.toMatch(/ambientes/);
+    for (const pagina of [paginaInicio, ...PUBLICAS]) {
+      expect(pagina).not.toMatch(/ambientes/);
+    }
     expect(robots).not.toMatch(/ambientes/i);
     for (const [arquivo, codigo] of Object.entries(fontes)) {
       if (arquivo.endsWith("/config.ts") || arquivo.endsWith("/ambientes-main.tsx") || arquivo.includes("/locales/")) {

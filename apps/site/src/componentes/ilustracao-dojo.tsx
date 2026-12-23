@@ -34,6 +34,12 @@ const LIGACOES: readonly (readonly [Ponto, Ponto])[] = [
   ["joelhoT", "tornozeloT"],
 ];
 
+/** Ligações das pernas, que o hakama encobre: na variante de baixa confiança, saem tracejadas. */
+const PERNAS = new Set(["quadril-joelhoF", "joelhoF-tornozeloF", "quadril-joelhoT", "joelhoT-tornozeloT"]);
+
+/** Traço da baixa confiança do handoff v2.1 (`6 4`), dobrado como a espessura da ilustração. */
+const TRACEJADO = "12 8";
+
 /** Tábuas do piso: linhas que convergem para o ponto de fuga, cortadas no rodapé da parede (y = 400). */
 const FUGA = { x: 180, y: 330 };
 const TABUAS = Array.from({ length: 19 }, (_, i) => -360 + i * 60).map((x) => ({
@@ -60,7 +66,19 @@ function Shoji({ x, largura }: { x: number; largura: number }) {
   );
 }
 
-export function IlustracaoDojo({ className }: { className?: string }) {
+/**
+ * `baixaConfianca` desenha as pernas tracejadas, como o handoff pede para os trechos de baixa confiança. No player real,
+ * isso ainda é uma proposta separada (C): aqui é só ilustração.
+ */
+export function IlustracaoDojo({
+  className,
+  rotulo = "inicio.hero.ilustracao",
+  baixaConfianca = false,
+}: {
+  className?: string;
+  rotulo?: string;
+  baixaConfianca?: boolean;
+}) {
   const { t } = useTranslation();
   const id = useId();
   const piso = `${id}-piso`;
@@ -69,7 +87,7 @@ export function IlustracaoDojo({ className }: { className?: string }) {
     <svg
       viewBox="0 0 360 640"
       role="img"
-      aria-label={t("inicio.hero.ilustracao")}
+      aria-label={t(rotulo)}
       className={className}
       preserveAspectRatio="xMidYMid slice"
     >
@@ -165,7 +183,8 @@ export function IlustracaoDojo({ className }: { className?: string }) {
               y2={PONTOS[para][1]}
               stroke={cor}
               strokeWidth={espessura}
-              strokeLinecap="round"
+              strokeLinecap={baixaConfianca && PERNAS.has(`${de}-${para}`) ? "butt" : "round"}
+              strokeDasharray={baixaConfianca && PERNAS.has(`${de}-${para}`) ? TRACEJADO : undefined}
             />
           ))}
           {Object.entries(PONTOS).map(([nome, [x, y]]) => (

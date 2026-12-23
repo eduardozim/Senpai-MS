@@ -26,6 +26,7 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 ### Alterado
 
 - **Site v2.1 (#184, ADR 0015, decisão 9):**
+  - páginas novas Tecnologia, Metodologia e Dojo, com navegação no cabeçalho; os números delas são exemplos rotulados;
   - cabeçalho fixo com o símbolo completo da marca;
   - abertura em duas colunas: marcador, botão "Começar agora" para o cadastro, e um celular com a ilustração de um dojo e um cartão de telemetria marcado como exemplo;
   - superfícies brancas, bordas e raios do handoff de design v2.1 no tema claro, e menu e bordas novos no escuro.
