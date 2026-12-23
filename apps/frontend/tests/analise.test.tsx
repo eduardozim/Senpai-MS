@@ -257,9 +257,14 @@ describe("envio", () => {
     });
     const cliente = criarCliente(api.buscar, "http://localhost");
     await expect(criarSessao(cliente, A, "treino")).resolves.toBe(SESSAO);
+    // O lado só vai na luta (#194); no treino, sempre nulo.
+    await criarSessao(cliente, A, "treino", "AKA");
+    await criarSessao(cliente, A, "luta", "AKA");
     await cancelarTarefa(cliente, A, TAREFA);
     expect(api.chamadas.map((c) => [c.metodo, c.corpo])).toEqual([
-      ["POST", { tipo: "treino", inicio: null }],
+      ["POST", { tipo: "treino", inicio: null, lado: null }],
+      ["POST", { tipo: "treino", inicio: null, lado: null }],
+      ["POST", { tipo: "luta", inicio: null, lado: "AKA" }],
       ["POST", undefined],
     ]);
   });
@@ -647,6 +652,9 @@ describe("tela de nova análise", () => {
     ).toBeInTheDocument();
     expect(screen.getByRole("checkbox", { name: "Enviar também o vídeo" })).not.toBeChecked();
 
+    // O lado do kendoca (#194): "Não sei" é o padrão.
+    expect(screen.getByRole("radio", { name: "Não sei" })).toBeChecked();
+    await usuario.click(screen.getByRole("radio", { name: "Shiro (branco)" }));
     await usuario.click(screen.getByRole("button", { name: "Enviar e analisar" }));
     const ws = await socket();
     ws.onopen?.();
@@ -670,7 +678,7 @@ describe("tela de nova análise", () => {
     );
 
     const sessao = chamadas.find((c) => c.caminho.endsWith("/sessoes"));
-    expect(sessao?.corpo).toEqual({ tipo: "luta", inicio: null });
+    expect(sessao?.corpo).toEqual({ tipo: "luta", inicio: null, lado: "SHIRO" });
     const poses = chamadas.find((c) => c.caminho.endsWith("/poses"));
     expect(poses?.consulta).toBeUndefined();
     const pedido = chamadas.find((c) => c.caminho.endsWith("/analises"));
@@ -719,6 +727,8 @@ describe("tela de nova análise", () => {
     expect(screen.getByText("Os termos são rascunho, sem validação jurídica.")).toBeInTheDocument();
     const enviar = screen.getByRole("button", { name: "Enviar e analisar" });
     expect(enviar).toBeDisabled();
+    // O treino não tem lado (#194).
+    expect(screen.queryByRole("radio", { name: "Não sei" })).toBeNull();
     await usuario.click(screen.getByRole("checkbox", { name: "Li e aceito a declaração (versão 1.0)" }));
     expect(enviar).toBeEnabled();
     await usuario.click(enviar);
@@ -728,7 +738,11 @@ describe("tela de nova análise", () => {
     expect(await screen.findByText("Ninguém foi acompanhado por tempo suficiente para a análise.")).toBeInTheDocument();
     expect(screen.getByText("Detalhe técnico: sem-praticantes")).toBeInTheDocument();
 
-    expect(chamadas.find((c) => c.caminho.endsWith("/sessoes"))?.corpo).toEqual({ tipo: "treino", inicio: null });
+    expect(chamadas.find((c) => c.caminho.endsWith("/sessoes"))?.corpo).toEqual({
+      tipo: "treino",
+      inicio: null,
+      lado: null,
+    });
     expect(chamadas.find((c) => c.caminho.endsWith(`/sessoes/${SESSAO}/videos`))?.corpo).toMatchObject({
       tamanho_bytes: 2,
       tipo_midia: "video/webm",

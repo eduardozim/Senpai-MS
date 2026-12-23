@@ -22,6 +22,7 @@ import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
 import { useDatas } from "../../datas";
 import { useDojo } from "../dojo/layout";
 import { caminhoResultado } from "./caminhos";
+import { useRotuloLado } from "./lado";
 import { FiltrosHistorico, inicioDoDia, lerFiltros, useMudarFiltro } from "./lista";
 
 /** Cor de cada veredito: as quatro primeiras posições da paleta categórica, validadas nos dois temas. */
@@ -66,6 +67,8 @@ export function PainelDesempenho() {
             path: { dojo_id: dojo.id },
             query: {
               limite: LIMITE_PAINEL,
+              // A análise que uma correção de Aka e Shiro substituiu não conta de novo (#194).
+              sem_substituidas: true,
               ...(filtros.desde === null ? {} : { desde: inicioDoDia(filtros.desde) }),
               ...(filtros.ate === null ? {} : { ate: inicioDoDia(filtros.ate, true) }),
               ...(filtros.aluno === null ? {} : { kendoca_id: filtros.aluno }),
@@ -153,14 +156,26 @@ function SecaoLutas({ pontos, dojoId }: { pontos: PontoLuta[]; dojoId: string })
   const curto = useDiaCurto();
   const idTitulo = useId();
   const [destaque, setDestaque] = useState<number | null>(null);
+  const rotuloLado = useRotuloLado();
   const descrever = (ponto: PontoLuta) =>
     t("painel.lutas.descricao", {
       data: datas.instante(ponto.criadaEm),
+      lados:
+        ponto.lado === null
+          ? t("painel.lutas.lado_somado")
+          : t("painel.lutas.lado_ponto", { lado: rotuloLado(ponto.lado) }),
       validos: ponto.contagem.VALIDO,
       invalidos: ponto.contagem.INVALIDO,
       inconclusivos: ponto.contagem.INCONCLUSIVO,
       indeterminados: ponto.contagem.INDETERMINADO,
     });
+  const comLado = pontos.filter((p) => p.lado !== null).length;
+  const lados =
+    comLado === 0
+      ? t("painel.lutas.lados_nenhum")
+      : comLado === pontos.length
+        ? t("painel.lutas.lados_todos")
+        : t("painel.lutas.lados_misto", { doLado: comLado, total: pontos.length });
 
   const topo = topoDoEixo(Math.max(0, ...pontos.map((p) => p.total)));
   const larguraUtil = LARGURA - MARGEM.esquerda - MARGEM.direita;
@@ -176,7 +191,7 @@ function SecaoLutas({ pontos, dojoId }: { pontos: PontoLuta[]; dojoId: string })
       <h3 id={idTitulo} className="font-medium">
         {t("painel.lutas.titulo")}
       </h3>
-      <p className="text-sm text-texto-suave">{t("painel.lutas.lados")}</p>
+      <p className="text-sm text-texto-suave">{lados}</p>
       <p className="text-sm text-texto-suave">{t("resultado.luta.nao_arbitragem")}</p>
       {pontos.length < MINIMO_PONTOS ? (
         <p className="text-sm">{t("painel.insuficiente_lutas", { n: MINIMO_PONTOS })}</p>

@@ -17,6 +17,7 @@ import {
   enviarVideo,
   pedirAnalise,
   type Analise,
+  type Lado,
   type Tarefa,
   type Tipo,
 } from "../../analise/envio";
@@ -26,6 +27,7 @@ import { abrirSocket, acompanharTarefa, type SocketLike } from "../../analise/ta
 import { SituacaoMotor } from "../../motor/situacao";
 import { useMotor } from "../../motor/use-motor";
 import { useDojo } from "../dojo/layout";
+import { EscolherLado } from "./lado";
 import { ResumoAnalise } from "./resumo";
 import { VerResultado } from "./resultado";
 import { useNumeros } from "../../numeros";
@@ -176,6 +178,7 @@ function Fluxo({ tipo, modelo }: { tipo: Tipo; modelo: ModeloConfig }) {
   const [etapa, setEtapa] = useState<Etapa>({ fase: "escolher" });
   const [comVideo, setComVideo] = useState(false);
   const [declaracao, setDeclaracao] = useState<string | null>(null);
+  const [lado, setLado] = useState<Lado | null>(null);
   const tarefaId = etapa.fase === "analisando" ? etapa.tarefa.id : null;
 
   useEffect(
@@ -301,7 +304,7 @@ function Fluxo({ tipo, modelo }: { tipo: Tipo; modelo: ModeloConfig }) {
     }
     try {
       setEtapa({ fase: "enviando", passo: "sessao", resultado });
-      const sessaoId = await criarSessao(cliente, dojo.id, tipo);
+      const sessaoId = await criarSessao(cliente, dojo.id, tipo, lado);
       let videoId: string | null = null;
       if (comVideo && declaracao !== null && resultado.fps !== null && ehTipoDeVideo(arquivo.type)) {
         setEtapa({ fase: "enviando", passo: "video", resultado });
@@ -326,6 +329,7 @@ function Fluxo({ tipo, modelo }: { tipo: Tipo; modelo: ModeloConfig }) {
 
   const recomecar = () => {
     setArquivo(null);
+    setLado(null);
     setEtapa({ fase: "escolher" });
   };
 
@@ -407,6 +411,7 @@ function Fluxo({ tipo, modelo }: { tipo: Tipo; modelo: ModeloConfig }) {
             setComVideo={setComVideo}
             setDeclaracao={setDeclaracao}
           />
+          {tipo === "luta" && <EscolherLado nome="lado-nova-luta" valor={lado} aoMudar={setLado} />}
           <div className="flex gap-2">
             <Botao
               type="button"

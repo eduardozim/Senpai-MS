@@ -349,7 +349,7 @@ function videoSaida(n: number, situacao = "disponivel") {
 }
 
 function sessao(videos: unknown[]) {
-  return { id: SESSAO, tipo: "luta", inicio: null, criado_em: "2026-12-19T10:00:00Z", videos, poses: [] };
+  return { id: SESSAO, tipo: "luta", inicio: null, lado: null, criado_em: "2026-12-19T10:00:00Z", videos, poses: [] };
 }
 
 const URL_POSE = {
@@ -826,6 +826,62 @@ describe("tela do resultado", () => {
       `/dojo/${A}/analises/${ORIGINAL}`,
     );
     expect(screen.queryByText(/perfil padrao/)).toBeNull();
+  });
+
+  it("lado do kendoca: o titular escolhe e salva; a falha vira mensagem (#194)", async () => {
+    const usuario = userEvent.setup();
+    const { chamadas } = await montarSistema(
+      {
+        ...rotasLuta(),
+        [`GET /api/v1/dojos/${A}/sessoes/${SESSAO}`]: [
+          { status: 200, corpo: sessao([]) },
+          { status: 200, corpo: { ...sessao([]), lado: "AKA" } },
+        ],
+        [`PATCH /api/v1/dojos/${A}/sessoes/${SESSAO}`]: [
+          problema(409, "sessao-nao-e-luta"),
+          { status: 200, corpo: { ...sessao([]), lado: "AKA" } },
+        ],
+      },
+      { historico: [RESULTADO] },
+    );
+    expect(await screen.findByText("Lado do kendoca nesta luta: não informado")).toBeInTheDocument();
+    const salvar = screen.getByRole("button", { name: "Salvar o lado" });
+    expect(salvar).toBeDisabled();
+    await usuario.click(screen.getByRole("radio", { name: "Aka (vermelho)" }));
+    await usuario.click(salvar);
+    expect(await screen.findByText("Só a sessão de luta tem o lado do kendoca.")).toBeInTheDocument();
+    await usuario.click(salvar);
+    expect(await screen.findByText("Lado salvo.")).toBeInTheDocument();
+    expect(await screen.findByText("Lado do kendoca nesta luta: Aka (vermelho)")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Salvar o lado" })).toBeDisabled();
+    const pedidos = chamadas.filter((c) => c.metodo === "PATCH");
+    expect(pedidos.map((c) => c.corpo)).toEqual([{ lado: "AKA" }, { lado: "AKA" }]);
+    // Voltar para "não sei" manda o nulo.
+    await usuario.click(screen.getByRole("radio", { name: "Não sei" }));
+    expect(screen.queryByText("Lado salvo.")).toBeNull();
+    expect(screen.getByRole("button", { name: "Salvar o lado" })).toBeEnabled();
+  });
+
+  it("lado do kendoca: quem tem o compartilhamento só lê; sessão que não carrega", async () => {
+    const lendo = await montarSistema(
+      {
+        ...rotasLuta(),
+        ...base("professor"),
+        [`GET /api/v1/dojos/${A}/sessoes/${SESSAO}`]: { status: 200, corpo: { ...sessao([]), lado: "SHIRO" } },
+      },
+      { historico: [RESULTADO] },
+    );
+    expect(await screen.findByText("Lado do kendoca nesta luta: Shiro (branco)")).toBeInTheDocument();
+    expect(screen.queryByRole("radio", { name: "Aka (vermelho)" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Salvar o lado" })).toBeNull();
+    lendo.unmount();
+
+    await montarSistema(
+      { ...rotasLuta(), [`GET /api/v1/dojos/${A}/sessoes/${SESSAO}`]: problema(500, "erro-interno") },
+      { historico: [RESULTADO] },
+    );
+    expect(await screen.findByRole("heading", { name: "Resultado da luta" })).toBeInTheDocument();
+    expect((await screen.findAllByRole("button", { name: "Tentar de novo" })).length).toBeGreaterThanOrEqual(1);
   });
 
   it("luta sem golpes e sem pose guardada", async () => {

@@ -103,6 +103,28 @@ describe("dados do painel", () => {
     expect(montarPainel(Array.from({ length: 100 }, (_, i) => luta(i % 28))).talvezMais).toBe(true);
   });
 
+  it("com o lado informado, conta só os golpes desse lado (#194)", () => {
+    const porLado = {
+      AKA: { VALIDO: 3, INVALIDO: 0, INCONCLUSIVO: 1, INDETERMINADO: 0 },
+      SHIRO: { VALIDO: 0, INVALIDO: 2, INCONCLUSIVO: 0, INDETERMINADO: 1 },
+    };
+    const dados = montarPainel(
+      historico(
+        { ...luta(1), lado: "AKA", contagem_por_lado: porLado },
+        { ...luta(2), lado: "SHIRO", contagem_por_lado: porLado },
+        // Sem a contagem por lado, soma os dois, mesmo com o lado.
+        { ...luta(3), lado: "AKA", contagem_por_lado: null },
+        luta(4),
+      ),
+    );
+    expect(dados.lutas.map((l) => l.lado)).toEqual(["AKA", "SHIRO", null, null]);
+    expect(dados.lutas.map((l) => l.total)).toEqual([4, 3, 4, 4]);
+    expect(dados.lutas[0]?.contagem).toEqual(porLado.AKA);
+    expect(dados.lutas[1]?.contagem).toEqual(porLado.SHIRO);
+    expect(dados.lutasComLado).toBe(2);
+    expect(dados.golpesAvaliados).toBe(4 + 2 + 3 + 3);
+  });
+
   it("trechos param no ponto sem medida; eixo com número redondo", () => {
     const serie = [70, null, 50, 60, null].map((valor, i) => ({ analiseId: id(i), criadaEm: quando(i + 1), valor }));
     expect(trechos(serie)).toEqual([
@@ -142,7 +164,7 @@ describe("tela do painel", () => {
     // O painel não filtra por tipo: o parâmetro é ignorado.
     expect(screen.queryByLabelText("Tipo")).toBeNull();
     expect(consultas(chamadas)).toEqual([
-      `limite=100&desde=${encodeURIComponent(new Date(2026, 11, 1).toISOString())}`,
+      `limite=100&sem_substituidas=true&desde=${encodeURIComponent(new Date(2026, 11, 1).toISOString())}`,
     ]);
 
     const indicadores = await screen.findByText("Lutas analisadas");
@@ -151,7 +173,7 @@ describe("tela do painel", () => {
     expect(screen.getByText("Golpes avaliados nas lutas").nextElementSibling).toHaveTextContent("9");
 
     const lutas = screen.getByRole("region", { name: "Golpes por luta, por veredito" });
-    expect(within(lutas).getByText(/o sistema não sabe qual lado é você/)).toBeInTheDocument();
+    expect(within(lutas).getByText(/nenhuma luta do período tem o lado do kendoca informado/)).toBeInTheDocument();
     expect(within(lutas).getByText(/não uma decisão de arbitragem/)).toBeInTheDocument();
     const legenda = within(lutas).getByRole("list", { name: "Legenda" });
     expect(
@@ -165,9 +187,11 @@ describe("tela do painel", () => {
     const colunas = within(grafico).getAllByLabelText(/^Luta de/);
     expect(colunas).toHaveLength(3);
     fireEvent.mouseEnter(colunas[0]);
-    expect(within(lutas).getAllByText(/2 válidos, 1 inválidos, 0 inconclusivos e 1 sem tipo determinado/)).toHaveLength(
-      1,
-    );
+    expect(
+      within(lutas).getAllByText(
+        /\(os dois lados somados\): 2 válidos, 1 inválidos, 0 inconclusivos e 1 sem tipo determinado/,
+      ),
+    ).toHaveLength(1);
     fireEvent.mouseLeave(grafico);
     fireEvent.focus(colunas[2]);
     fireEvent.blur(colunas[2]);
@@ -191,6 +215,35 @@ describe("tela do painel", () => {
     const tabelaTreinos = within(treinos).getByRole("table");
     expect(within(tabelaTreinos).getAllByRole("row")).toHaveLength(3);
     expect(within(tabelaTreinos).getAllByText("sem medida")).toHaveLength(3);
+  });
+
+  it("diz quantas lutas contam só o lado do kendoca e pede o histórico sem as substituídas (#194)", async () => {
+    const porLado = {
+      AKA: { VALIDO: 1, INVALIDO: 0, INCONCLUSIVO: 0, INDETERMINADO: 0 },
+      SHIRO: { VALIDO: 0, INVALIDO: 1, INCONCLUSIVO: 0, INDETERMINADO: 0 },
+    };
+    const comLado = (n: number): ItemHistorico => ({ ...luta(n), lado: "AKA", contagem_por_lado: porLado });
+    const misto = await montarSistema(
+      { ...base(), [`GET /api/v1/dojos/${A}/historico`]: { status: 200, corpo: historico(comLado(1), luta(2)) } },
+      { historico: [PAINEL] },
+    );
+    expect(
+      await screen.findByText(
+        "1 de 2 lutas contam só os golpes do kendoca; nas outras, sem o lado informado, os dois lados somados.",
+      ),
+    ).toBeInTheDocument();
+    const colunas = screen.getAllByLabelText(/^Luta de/);
+    expect(colunas[0]).toHaveAccessibleName(/\(golpes do kendoca, como Aka \(vermelho\)\): 1 válidos, 0 inválidos/);
+    expect(colunas[1]).toHaveAccessibleName(/\(os dois lados somados\): 2 válidos/);
+    expect(consultas(misto.chamadas)).toEqual(["limite=100&sem_substituidas=true"]);
+    misto.unmount();
+
+    await montarSistema(
+      { ...base(), [`GET /api/v1/dojos/${A}/historico`]: { status: 200, corpo: historico(comLado(1), comLado(2)) } },
+      { historico: [PAINEL] },
+    );
+    expect(await screen.findByText("Só os golpes do kendoca, pelo lado informado em cada luta.")).toBeInTheDocument();
+    expect(screen.getByText("Golpes avaliados nas lutas").nextElementSibling).toHaveTextContent("2");
   });
 
   it("dados insuficientes, nenhum treino com um praticante e aviso de página cheia", async () => {
@@ -267,6 +320,6 @@ describe("tela do painel", () => {
     expect(consultas(chamadas)).toEqual([]);
     await usuario.selectOptions(escolha, ALUNO);
     expect(await screen.findByRole("img", { name: "Golpes por luta, por veredito" })).toBeInTheDocument();
-    expect(consultas(chamadas)).toEqual([`limite=100&kendoca_id=${ALUNO}`]);
+    expect(consultas(chamadas)).toEqual([`limite=100&sem_substituidas=true&kendoca_id=${ALUNO}`]);
   });
 });

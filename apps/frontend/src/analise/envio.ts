@@ -12,6 +12,8 @@ import { hex } from "../motor/modelo";
 export type Tipo = "luta" | "treino";
 export type Tarefa = components["schemas"]["TarefaSaida"];
 export type Analise = components["schemas"]["AnaliseSaida"];
+/** Lado do kendoca na luta (#194); `null` quer dizer "não sei". */
+export type Lado = NonNullable<components["schemas"]["SessaoSaida"]["lado"]>;
 
 export const TIPOS_DE_VIDEO = ["video/mp4", "video/webm"] as const;
 export type TipoDeVideo = (typeof TIPOS_DE_VIDEO)[number];
@@ -40,11 +42,16 @@ export async function comprimir(corpo: Blob): Promise<Uint8Array<ArrayBuffer>> {
   return new Uint8Array(await new Response(fluxo.pipeThrough(new CompressionStream("gzip"))).arrayBuffer());
 }
 
-export async function criarSessao(cliente: Cliente, dojoId: string, tipo: Tipo): Promise<string> {
+export async function criarSessao(
+  cliente: Cliente,
+  dojoId: string,
+  tipo: Tipo,
+  lado: Lado | null = null,
+): Promise<string> {
   const sessao = await exigir(
     cliente.POST("/api/v1/dojos/{dojo_id}/sessoes", {
       params: { path: { dojo_id: dojoId } },
-      body: { tipo, inicio: null },
+      body: { tipo, inicio: null, lado: tipo === "luta" ? lado : null },
     }),
   );
   return sessao.id;

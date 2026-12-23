@@ -18,6 +18,7 @@ import { caminhoResultado } from "./caminhos";
 import { CorrigirLados } from "./correcao";
 import { DetalheLuta, DetalheTreino } from "./detalhe";
 import { VideosDaSessao } from "./grade";
+import { LadoDaLuta } from "./lado";
 import { Player, type ControlePlayer, type Imagem } from "./player";
 import { RevisoesDoGolpe } from "./revisoes";
 import { useNumeros } from "../../numeros";
@@ -277,6 +278,7 @@ function Tela({
               );
             }}
           />
+          <LadoDaLuta dojoId={dojoId} sessaoId={sessaoId} titular={titular} />
           {titular && poseId !== null && (
             <CorrigirLados dojoId={dojoId} analiseId={analiseId} invertida={ladosInvertidos} />
           )}
