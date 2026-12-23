@@ -193,7 +193,9 @@ ServicoExportacoes = Annotated[Exportacoes, Depends(exportacoes)]
 
 
 def administracao(request: Request, auth: Autenticado, db: SessaoDb) -> Administracao:
-    return Administracao(db, auth, request.app.state.relogio)
+    config = request.app.state.config.identidade
+    assert config is not None  # existe sempre que há uma sessão autenticada
+    return Administracao(db, auth, request.app.state.relogio, request.app.state.email, config.app_url)
 
 
 ServicoAdministracao = Annotated[Administracao, Depends(administracao)]

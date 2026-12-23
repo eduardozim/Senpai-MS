@@ -14,6 +14,9 @@
   (F06-07c1, #118; T9), com a idade mínima de `SENPAI_IDADE_MINIMA`. Usa o dono.
 - `python -m senpai_backend admin suspender --email <e-mail> --motivo <motivo>` e `admin reativar --email <e-mail>`:
   suspende ou reativa uma conta (F06-08b, #126; V6), inclusive de administrador. Usa o dono.
+- `python -m senpai_backend admin reiniciar-mfa --email <e-mail>`: reinicia o MFA de uma conta, inclusive de
+  administrador, e avisa a pessoa por e-mail (MFA-2, #164). Usa o dono, a `SENPAI_CHAVE_SEGREDOS` e a
+  `SENPAI_EMAIL_DIR`.
 - `python -m senpai_backend admin graduacao --email <e-mail> --graduacao <código>`: atribui a graduação da lista
   fechada (#173; ADR 0014), ou `nao-informada`, inclusive a uma conta sem dojo. Usa o dono.
 - `python -m senpai_backend banco senha-app`: liga o login do `senpai_app` com a senha de `SENPAI_APP_DB_PASSWORD`
@@ -54,6 +57,7 @@ from senpai_backend.armazenamento.local import ArmazenamentoLocal
 from senpai_backend.db import DatabaseConfigError, create_db_engine, database_url, safe_url, server_version
 from senpai_backend.dojos import contexto, plataforma
 from senpai_backend.identidade import config as config_identidade
+from senpai_backend.identidade.email import EmailEmPasta
 from senpai_backend.identidade.erros import ConfigIdentidadeError
 from senpai_backend.legado import conferencia, exportacao, fontes, importador, origem, relatorio, rollback
 from senpai_backend.midia import config as config_midia
@@ -83,8 +87,13 @@ def _parser() -> argparse.ArgumentParser:
     api = sub.add_parser("openapi", help="grava ou confere o contrato OpenAPI da API, sem banco")
     api.add_argument("--conferir", action="store_true", help="só confere; sai com 1 se o arquivo divergir do código")
     api.add_argument("--arquivo", type=Path, help="padrão: apps/backend/openapi.json, numa instalação editável")
-    adm = sub.add_parser("admin", help="papel de administrador, data de nascimento, graduação e suspensão de contas")
-    adm.add_argument("acao", choices=("conceder", "revogar", "data-nascimento", "graduacao", "suspender", "reativar"))
+    adm = sub.add_parser(
+        "admin", help="papel de administrador, data de nascimento, graduação, suspensão de contas e reinício do MFA"
+    )
+    adm.add_argument(
+        "acao",
+        choices=("conceder", "revogar", "data-nascimento", "graduacao", "suspender", "reativar", "reiniciar-mfa"),
+    )
     adm.add_argument("--email", required=True, help="e-mail da conta (ativa, para conceder e revogar)")
     adm.add_argument("--data", type=date.fromisoformat, help="nova data de nascimento, AAAA-MM-DD (data-nascimento)")
     adm.add_argument("--motivo", choices=SUSPENSION_REASONS, help="motivo da suspensão (suspender)")
@@ -130,6 +139,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _graduacao(args.email, args.graduacao)
     if args.comando == "admin" and args.acao in ("suspender", "reativar"):
         return _suspensao(args.acao, args.email, args.motivo)
+    if args.comando == "admin" and args.acao == "reiniciar-mfa":
+        return _reiniciar_mfa(args.email)
     if args.comando == "admin":
         return _admin(args.acao, args.email)
     if args.comando == "banco":
@@ -376,6 +387,30 @@ def _suspensao(acao: str, email: str, motivo: str | None) -> int:
     finally:
         engine.dispose()
     print("conta suspensa; as sessões terminaram" if acao == "suspender" else "conta reativada")
+    return 0
+
+
+def _reiniciar_mfa(email: str) -> int:
+    try:
+        config = config_identidade.carregar(os.environ)
+        if config is None:
+            raise ConfigIdentidadeError("o aviso por e-mail precisa da chave dos segredos e da pasta de e-mails")
+        enviador = EmailEmPasta(config.email_dir)
+    except ConfigIdentidadeError as exc:
+        print(f"erro de configuração: {exc}", file=sys.stderr)
+        return 2
+    engine = create_db_engine()
+    try:
+        plataforma.reiniciar_mfa(engine, email, datetime.now(UTC), enviador, config.app_url)
+    except plataforma.PlataformaError as exc:
+        print(f"recusado: {exc}", file=sys.stderr)
+        return 1
+    except SQLAlchemyError as exc:
+        print(f"falhou: erro do banco ({type(exc).__name__})", file=sys.stderr)
+        return 1
+    finally:
+        engine.dispose()
+    print("MFA reiniciado; as sessões terminaram e a pessoa foi avisada por e-mail")
     return 0
 
 

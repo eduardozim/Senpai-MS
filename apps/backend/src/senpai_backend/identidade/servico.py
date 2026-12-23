@@ -20,6 +20,8 @@
   requisições da mesma sessão não esperam umas pelas outras. A inatividade conta com até `INTERVALO_USO` de folga, e
   uma revogação gravada durante uma requisição já autenticada vale a partir da seguinte. A pré-sessão do MFA continua
   com lock: ele protege o contador de tentativas e a troca pela sessão completa.
+- **Reinício do MFA** (MFA-2, #164): a própria pessoa reinicia com a senha e o MFA de novo, como na exclusão; a regra
+  comum fica em `mfa.py`.
 """
 
 from __future__ import annotations
@@ -39,7 +41,7 @@ from sqlalchemy.orm.attributes import set_committed_value
 
 from senpai_backend import auditoria
 from senpai_backend.dojos import contexto
-from senpai_backend.identidade import senhas, tokens, totp
+from senpai_backend.identidade import mfa, senhas, tokens, totp
 from senpai_backend.identidade.config import ConfigIdentidade
 from senpai_backend.identidade.email import EnviadorEmail, Mensagem
 from senpai_backend.identidade.erros import ErroIdentidade
@@ -548,6 +550,15 @@ class Identidade:
             usuario.nome = campos["nome"]
         usuario.atualizado_em = self._agora()
         self._auditar("perfil_alterado", usuario.id)
+
+    def reiniciar_mfa(self, auth: Autenticacao, senha: str, codigo: str) -> None:
+        """A própria pessoa reinicia o MFA (MFA-2, #164): senha e código de novo; as sessões terminam."""
+        if not self.mfa_ativo(auth.usuario):
+            raise ErroIdentidade("mfa-nao-configurado")
+        self._reautenticar(auth, senha, codigo)
+        mfa.reiniciar(self._db, auth.usuario, self._agora())
+        self._auditar("mfa_reiniciado", auth.usuario.id)
+        self._email.enviar(mfa.aviso(auth.usuario, self._config.app_url))
 
     # --- Exclusão da conta (F06-07c2, #118; T10) -------------------------------------------------------------
 

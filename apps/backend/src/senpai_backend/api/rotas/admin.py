@@ -3,7 +3,7 @@
 Só o administrador da plataforma, com a sessão completa (com MFA); qualquer outra conta recebe 403
 (`sem-permissao`). A lista de dojos traz só metadados e contagens. A suspensão e a reativação usam o ID da conta, que
 o administrador vê na lista de membros de cada dojo; ninguém suspende a si mesmo nem outro administrador pela API
-(isso só pela linha de comando).
+(isso só pela linha de comando). O reinício do MFA (MFA-2, #164) segue as mesmas recusas.
 """
 
 from __future__ import annotations
@@ -91,3 +91,13 @@ def suspender(usuario_id: uuid.UUID, dados: NovaSuspensao, servico: ServicoAdmin
 )
 def reativar(usuario_id: uuid.UUID, servico: ServicoAdministracao) -> ContaSaida:
     return _conta(servico.reativar(usuario_id))
+
+
+@router.post(
+    "/usuarios/{usuario_id}/mfa/reiniciar",
+    status_code=204,
+    summary="Reinicia o MFA de uma conta e encerra as sessões dela; a pessoa configura de novo (administrador)",
+    responses=_erros(documentar(404, "nao-encontrado"), documentar(409, "mfa-nao-configurado")),
+)
+def reiniciar_mfa(usuario_id: uuid.UUID, servico: ServicoAdministracao) -> None:
+    servico.reiniciar_mfa(usuario_id)

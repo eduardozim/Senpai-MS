@@ -670,6 +670,52 @@ def _excluir_menor(ctx: Ctx, pessoa: Pessoa) -> Chamada:
     return Chamada({"menor_id": str(ctx.menor.id)}, json={"senha": SENHA, "codigo": codigo})
 
 
+@preparo("POST /api/v1/me/mfa/reiniciar")
+def _reiniciar_mfa(ctx: Ctx, pessoa: Pessoa) -> Chamada:
+    """Numa sessão a mais, com um código de recuperação; depois, o MFA e as sessões da persona voltam."""
+    if pessoa is ctx.pessoas["anonimo"]:
+        return Chamada(json={"senha": SENHA, "codigo": TOKEN_FICTICIO})
+    cliente = ctx.outra_sessao(pessoa)
+    codigo = ctx.codigo(pessoa)
+    [mfa] = ctx.m.sql(
+        "SELECT mfa_segredo_cifrado, mfa_ativado_em, mfa_ultimo_passo FROM app.credencial WHERE usuario_id = :u",
+        u=pessoa.id,
+    )
+    abertas = [
+        s
+        for (s,) in ctx.m.sql(
+            "SELECT id FROM app.sessao_usuario WHERE usuario_id = :u AND revogada_em IS NULL", u=pessoa.id
+        )
+    ]
+
+    def restaurar(resposta: httpx.Response) -> None:
+        if resposta.status_code != 204:
+            return
+        ctx.m.sql(
+            "UPDATE app.credencial SET mfa_segredo_cifrado = :s, mfa_ativado_em = :a, mfa_ultimo_passo = :p "
+            "WHERE usuario_id = :u",
+            s=mfa[0],
+            a=mfa[1],
+            p=mfa[2],
+            u=pessoa.id,
+        )
+        ctx.m.sql("UPDATE app.sessao_usuario SET revogada_em = NULL WHERE id = ANY(:ids)", ids=abertas)
+        ctx.codigos.pop(pessoa.id, None)  # o reinício apagou os códigos de recuperação
+
+    return Chamada(json={"senha": SENHA, "codigo": codigo}, cliente=cliente, depois=restaurar)
+
+
+@preparo("POST /api/v1/admin/usuarios/{usuario_id}/mfa/reiniciar")
+def _reiniciar_mfa_de_outro(ctx: Ctx, _: Pessoa) -> Chamada:
+    usuario = ctx.conta_avulsa()
+    ctx.m.sql(
+        "INSERT INTO app.credencial (usuario_id, senha_hash, mfa_segredo_cifrado, mfa_ativado_em) "
+        "VALUES (:u, 'sem-senha', '\\x00', now())",
+        u=usuario,
+    )
+    return Chamada({"usuario_id": str(usuario)})
+
+
 @preparo("POST /api/v1/admin/usuarios/{usuario_id}/suspender")
 def _suspender(ctx: Ctx, _: Pessoa) -> Chamada:
     return Chamada({"usuario_id": str(ctx.conta_avulsa())}, json={"motivo": "seguranca"})

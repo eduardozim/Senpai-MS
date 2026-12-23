@@ -4,6 +4,8 @@
   `incluir_midia`, também os vídeos e os keypoints), acompanha e baixa por uma URL de 5 minutos. O arquivo vale 7 dias.
 - `POST /api/v1/me/exclusao`: com a senha e o código do MFA de novo, agenda a exclusão da conta para daqui a 7 dias. A
   conta fica bloqueada na hora e a sessão termina; o link do e-mail cancela (`POST /api/v1/auth/exclusao/cancelar`).
+- `POST /api/v1/me/mfa/reiniciar` (MFA-2, #164): com a senha e o código do MFA de novo, apaga o segredo e os códigos
+  de recuperação e encerra as sessões; no próximo login a pessoa configura o MFA outra vez.
 - `/api/v1/responsaveis/menores/{id}/...`: o responsável faz o mesmo pelo menor, com a própria senha e o próprio MFA.
 
 Menor que não é da pessoa responde 404 (`nao-encontrado`). Quem é o único gestor ativo de um dojo não pede a exclusão
@@ -93,6 +95,14 @@ _EXCLUSAO = erros_analises(
     documentar(409, "exclusao-em-andamento", "ultimo-gestor"),
     documentar(429, "muitas-tentativas"),
 )
+_MFA = {
+    **documentar(401, "nao-autenticado", "sessao-expirada"),
+    **documentar(403, "reautenticacao-invalida", "conta-suspensa", "origem-recusada"),
+    **documentar(409, "mfa-nao-configurado"),
+    **documentar(422, "entrada-invalida"),
+    **documentar(429, "muitas-tentativas"),
+    **documentar(503, "identidade-nao-configurada", "banco-nao-configurado"),
+}
 
 
 # --- A própria conta ---------------------------------------------------------------------------------------------
@@ -133,6 +143,17 @@ def excluir(dados: Reautenticacao, response: Response, auth: Autenticado, identi
     executar_em = identidade.pedir_exclusao(auth, dados.senha, dados.codigo, auth.usuario)
     apagar_cookie(response)
     return ExclusaoAgendada(status="exclusao-agendada", executar_em=executar_em)
+
+
+@router.post(
+    "/me/mfa/reiniciar",
+    status_code=204,
+    summary="Reinicia o próprio MFA; exige senha e MFA, encerra as sessões e pede nova configuração no próximo login",
+    responses=_MFA,
+)
+def reiniciar_mfa(dados: Reautenticacao, response: Response, auth: Autenticado, identidade: Servico) -> None:
+    identidade.reiniciar_mfa(auth, dados.senha, dados.codigo)
+    apagar_cookie(response)
 
 
 # --- Pelo menor --------------------------------------------------------------------------------------------------

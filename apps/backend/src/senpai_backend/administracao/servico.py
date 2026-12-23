@@ -6,6 +6,8 @@
   legado fica de fora. Paginação por `criado_em` e `id`, do mais novo para o mais antigo.
 - **Suspensão** (V2 a V5): pela API, ninguém suspende a si mesmo nem outro administrador (`sem-permissao`); isso só
   pela linha de comando (V6). As regras ficam em `suspensao.py`.
+- **Reinício do MFA** (MFA-2, #164; D2): só o administrador reinicia o MFA de outra conta, com as mesmas recusas da
+  suspensão. A regra fica em `identidade/mfa.py`; a auditoria é `plataforma.mfa_reiniciado`.
 """
 
 from __future__ import annotations
@@ -21,6 +23,8 @@ from sqlalchemy.orm import Session
 from senpai_backend import auditoria
 from senpai_backend.administracao import suspensao
 from senpai_backend.administracao.erros import ErroAdministracao
+from senpai_backend.identidade import mfa
+from senpai_backend.identidade.email import EnviadorEmail
 from senpai_backend.identidade.servico import Autenticacao
 from senpai_backend.models.dominio import Usuario
 from senpai_backend.models.identidade import AdministradorPlataforma
@@ -40,10 +44,19 @@ class DojoPlataforma:
 
 
 class Administracao:
-    def __init__(self, db: Session, auth: Autenticacao, agora: Callable[[], datetime]) -> None:
+    def __init__(
+        self,
+        db: Session,
+        auth: Autenticacao,
+        agora: Callable[[], datetime],
+        email: EnviadorEmail,
+        app_url: str,
+    ) -> None:
         self._db = db
         self._eu = auth.usuario
         self._agora = agora
+        self._email = email
+        self._app_url = app_url
 
     def _negar(self, alvo_tipo: str, alvo_id: uuid.UUID | None) -> ErroAdministracao:
         auditoria.registrar(self._db, "acesso.negado", ator_id=self._eu.id, alvo_tipo=alvo_tipo, alvo_id=alvo_id)
@@ -82,3 +95,11 @@ class Administracao:
         usuario = self._alvo(usuario_id)
         suspensao.reativar(self._db, usuario, self._eu.id, self._agora())
         return usuario
+
+    def reiniciar_mfa(self, usuario_id: uuid.UUID) -> None:
+        usuario = self._alvo(usuario_id)
+        mfa.reiniciar(self._db, usuario, self._agora())
+        auditoria.registrar(
+            self._db, "plataforma.mfa_reiniciado", ator_id=self._eu.id, alvo_tipo="usuario", alvo_id=usuario.id
+        )
+        self._email.enviar(mfa.aviso(usuario, self._app_url))
