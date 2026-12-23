@@ -16,12 +16,26 @@ Este registro resume onde o projeto está e o que vem a seguir. Ele não substit
 | F05 Banco e migração | **Aceita em 2026-12-14** (#85). Etapas F05-01 a F05-05 incorporadas (PRs #87, #89, #91, #95 e #97), com o banco e o contêiner `senpai_db` (PRs #93 e #99). Legado importado (6.255 registros, sem duplicatas), rollback, restauração e exportações demonstrados. Pendências transferidas para F06 (object storage, RLS e L8), F10/F12 (criptografia do backup) e o ADR de retenção | [F05-relatorio-aceite.md](F05-relatorio-aceite.md), [ADR 0009](adr/0009-banco-e-migracao-do-legado.md), [F05-banco-migracao.md](F05-banco-migracao.md), [F05-erd.md](F05-erd.md) |
 | F06 Backend e APIs | **Aceita** em 2026-12-16 (#103), com pendências transferidas ([relatório de aceite](F06-relatorio-aceite.md), seção 12). F06-01 incorporada (PR #105): decisões N1 a N10, mapa de endpoints e matriz de permissões. F06-02 incorporada (PR #107): esqueleto da API e serviço `senpai_api`. F06-03 incorporada (PR #109): identidade. F06-04 incorporada (PR #111): dojos, convites, vínculos e RLS. F06-05 incorporada (PR #113): armazenamento de objetos cifrado, vídeos e keypoints. F06-06 incorporada (PR #115): fila, tarefas, WebSocket e análises. F06-07 aprovada em 3 partes; F06-07a incorporada (PR #119): compartilhamento, revisão de eventos e auditoria do dojo. F06-07b incorporada (PR #120): atividades, metas e pareceres. F06-07c1 incorporada (PR #121): consentimentos, declaração sobre terceiros e responsável pelo menor. F06-07c2 incorporada (PR #122): exportação e exclusão da conta. F06-08 aprovada em 3 partes; F06-08a incorporada (PR #125): segurança. F06-08b incorporada (PR #127): administração e autorização em massa. F06-08c incorporada (PR #129): carga básica e relatório de aceite | [F06-backend-apis.md](F06-backend-apis.md) |
 | F07 Frontend e experiência | **Aceita** em 2026-12-23 (#133), com pendências transferidas ([relatório de aceite](F07-relatorio-aceite.md), seção 10). Recomendações Y1 a Y12 aprovadas em 2026-12-16: site institucional com homepage e subpágina de ambientes, sistema com tela de acesso e configuração por ambiente, design system compartilhado. F07-01 incorporada (#134, PR #135): plano. F07-02 incorporada (#136, PR #137): design system, site institucional e CI do frontend. F07-03 incorporada (#138, PRs #139 e #140): base do sistema, acesso, cadastro, recuperação e links dos e-mails, recomendações AA1 a AA12. F07-04 incorporada (#141, PRs #142, #143 e #146): conta, dojo e ensino, recomendações BB1 a BB12. F07-05 incorporada (#147, PRs #148 e #149): motor no sistema, nova luta e novo treino, recomendações DD1 a DD12. F07-06 incorporada (#150, PRs #151, #152 e #153): resultado da análise, player, revisões, correção de Aka e Shiro e grade, recomendações EE1 a EE12. F07-07 (#154): recomendações FF1 a FF12 aprovadas em 2026-12-20; F07-07a e F07-07b incorporadas (PRs #155 e #156): filtros do histórico, notas do treino, histórico com filtros e exportação; F07-07c incorporada (PR #157): painel de desempenho; F07-07d incorporada (PR #161): administração; F07-07 completa. F07-08 (#162): recomendações HH1 a HH10 aprovadas em 2026-12-21; F07-08a incorporada (PR #163): site e sistema no Compose. MFA-1 incorporado (PR #166): `SENPAI_MFA_OBRIGATORIO=0` só em teste local, para os testes gerais (adendo do ADR 0010; a administração do MFA por usuário fica na #164). F07-08b incorporada (PR #167): E2E completos e no CI. F07-08c incorporada (PR #169): manual de uso, guia administrativo e relatório de aceite | [F07-frontend.md](F07-frontend.md) |
-| F08–F12 | Não iniciadas | [ROADMAP.md](ROADMAP.md) |
+| F08 Streaming e multicâmera | **Em andamento** (#206). Recomendações II1 a II9 aprovadas em 2026-12-23: sessões gravadas com vários vídeos antes das fontes ao vivo, porte da fusão do legado, deslocamento e lado por vídeo com correção humana, webcam, USB e OBS no navegador, smartphone como fonte, RTSP só com aprovação própria e desempenho medido sem promessa. F08-01 (#207): plano. Conjunto de referência pendente (II1) | [F08-streaming-multicamera.md](F08-streaming-multicamera.md) |
+| F09–F12 | Não iniciadas | [ROADMAP.md](ROADMAP.md) |
 
 ## Checklist das etapas
 
 Uma caixa marcada quer dizer que o PR da parte foi incorporado na `main`; o aceite da fase é um item à parte. As fases
-F08 a F12 só ganham partes quando a proposta de cada uma for aprovada.
+F09 a F12 só ganham partes quando a proposta de cada uma for aprovada.
+
+### F08 Streaming e multicâmera (#206): 0 de 10 itens
+
+- [ ] F08-01 Plano, decisões II1 a II9 (#207)
+- [ ] F08-02 Fusão: porte do `MultiCameraFusionEngine`
+- [ ] F08-03 Sessão com vários vídeos (backend)
+- [ ] F08-04 Sincronia e associação na tela
+- [ ] F08-05 Análise fundida
+- [ ] F08-06 Fontes ao vivo no navegador
+- [ ] F08-07 Smartphone como fonte
+- [ ] F08-08 RTSP pelo gateway (só com a II8 aprovada)
+- [ ] F08-09 Medições e relatório de aceite
+- [ ] Aceite da F08 pelo responsável
 
 ### F07 Frontend e experiência (#133): 22 de 22 itens
 
@@ -58,7 +72,6 @@ F08 a F12 só ganham partes quando a proposta de cada uma for aprovada.
 ### Outras fases
 
 - [ ] F01 Baseline com YOLO26 em vídeo de Kendo autorizado (#24, aguarda os vídeos)
-- [ ] F08 Fontes de vídeo, tracking e fusão multicâmera
 - [ ] F09 Laboratório, datasets e publicação controlada
 - [ ] F10 SaaS, quotas, privacidade e auditoria
 - [ ] F11 Homologação, carga, regressão e restauração
@@ -242,6 +255,7 @@ Itens fora do escopo da F03, registrados para desenvolvimento futuro. Cada um pr
   - proposta C incorporada pelo PR #188 (merge `86c39aa`); #187 fechada;
   - proposta D (#189) incorporada pelos PRs #190 (D1, aviso de privacidade no cadastro e no login; merge `d577b64`) e #191 (D2, separador decimal pelo idioma; merge `d7a0e42`).
 - **Lado do kendoca na luta (#194):** proposta aprovada em 2026-12-23, com o painel deixando de fora as análises substituídas por uma correção. Pendência do aceite da F07 (FF9). Entra em dois PRs: o backend (coluna, API, histórico e migração `5d8e2b7c4a19`) e o frontend (escolha na nova luta, troca no resultado e painel por lado). A migração no banco local espera aprovação própria, depois do merge.
-- **Reinício do MFA por usuário (MFA-2, #164):** proposta e decisões D1 (sem dispensa por usuário) e D2 (só o administrador da plataforma reinicia o MFA de outra conta) aprovadas em 2026-12-23; adendo no ADR 0010. Entra em dois PRs: o backend (rotas da própria conta e da administração, linha de comando, sem migração; incorporado pelo PR #202, merge `a6b128c`) e o frontend (formulário em Conta e ação na página de membros, com E2E).
+- **Reinício do MFA por usuário (MFA-2, #164, fechada):** proposta e decisões D1 (sem dispensa por usuário) e D2 (só o administrador da plataforma reinicia o MFA de outra conta) aprovadas em 2026-12-23; adendo no ADR 0010. Entra em dois PRs: o backend (rotas da própria conta e da administração, linha de comando, sem migração; incorporado pelo PR #202, merge `a6b128c`) e o frontend (formulário em Conta e ação na página de membros, com E2E; incorporado pelo PR #203, merge `381f4a8`). A #204 (segundo fator só com o MFA ativado) foi corrigida pelo PR #205 (merge `7caec89`).
+- **Fase F08 (#206):** proposta aprovada em 2026-12-23, com as recomendações II1 a II9 ([F08-streaming-multicamera.md](F08-streaming-multicamera.md)). O conjunto de referência depende de gravações do responsável (II1); até lá, os testes usam poses sintéticas e o aceite fica condicional.
 - **Ligar e desligar o sistema (#177):** scripts `tools/dev/ligar.sh` e `desligar.sh` e o passo a passo no manual, seção 4.4; incorporado pelo PR #178 (merge `66b1c30`).
-- **Próxima alteração proposta:** depois do merge da F07-07c, a F07-07d (administração). A busca de contas pela administração pede proposta própria. A lista de modalidades do treino pede proposta própria do backend. A liberação do WebAssembly na CSP do build pede proposta própria, junto da #5. A #144 segue em observação. O fluxo de novo responsável para o menor suspenso pede proposta própria. Os achados S1 a S7 da revisão e o check obrigatório do job de segurança pedem propostas próprias. Mudar o contrato `pose.v1` para tirar `cuda` dos valores de `runtime` também exige proposta própria.
+- **Próxima alteração proposta:** depois do merge da F08-01, a proposta da F08-02 (porte da fusão). A busca de contas pela administração pede proposta própria. A lista de modalidades do treino pede proposta própria do backend. A liberação do WebAssembly na CSP do build pede proposta própria, junto da #5. A #144 segue em observação. O fluxo de novo responsável para o menor suspenso pede proposta própria. Os achados S1 a S7 da revisão e o check obrigatório do job de segurança pedem propostas próprias. Mudar o contrato `pose.v1` para tirar `cuda` dos valores de `runtime` também exige proposta própria.
