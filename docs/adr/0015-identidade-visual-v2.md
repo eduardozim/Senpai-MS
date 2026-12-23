@@ -5,7 +5,7 @@
 - **Decisão de:** responsável pelo produto.
 - **Issue:** [#175](https://github.com/eduardozim/Senpai-MS/issues/175).
 - **Substitui:** a paleta e as fontes da decisão Z2 da F07 (sumi, washi, aka e ai; Inter e Noto Sans JP). O resto da Z2 (tema claro, escuro ou do sistema; componentes escritos à mão) continua valendo.
-- **Fonte:** *Plano de Identidade Visual SenpAI*, v2.0, de 2026-12-20 (PDF entregue pelo responsável).
+- **Fonte:** *Plano de Identidade Visual SenpAI*, v2.0, de 2026-12-20 (PDF entregue pelo responsável e não versionado; as diretrizes estão em [identidade-visual.md](../identidade-visual.md)).
 
 ## Contexto
 

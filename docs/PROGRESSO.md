@@ -15,7 +15,7 @@ Este registro resume onde o projeto está e o que vem a seguir. Ele não substit
 | F04 POC no navegador | **Aceita em 2026-12-14.** WebGPU com fallback para CPU, sem servidor (ADR 0006). ONNX exportado e validado (PR #70); motor do navegador (PR #72); página da POC (PR #75); benchmark em Chrome, Edge e Firefox, com a pose dentro das tolerâncias (PR #77); ADR 0008 e CI do motor do navegador (PR #79). Pendências transferidas para #24, #74, #5, o frontend e a F08 | [F04-relatorio-aceite.md](F04-relatorio-aceite.md), [F04-poc-navegador.md](F04-poc-navegador.md), [ADR 0008](adr/0008-roteamento-fallback-e-tolerancias-da-pose.md) |
 | F05 Banco e migração | **Aceita em 2026-12-14** (#85). Etapas F05-01 a F05-05 incorporadas (PRs #87, #89, #91, #95 e #97), com o banco e o contêiner `senpai_db` (PRs #93 e #99). Legado importado (6.255 registros, sem duplicatas), rollback, restauração e exportações demonstrados. Pendências transferidas para F06 (object storage, RLS e L8), F10/F12 (criptografia do backup) e o ADR de retenção | [F05-relatorio-aceite.md](F05-relatorio-aceite.md), [ADR 0009](adr/0009-banco-e-migracao-do-legado.md), [F05-banco-migracao.md](F05-banco-migracao.md), [F05-erd.md](F05-erd.md) |
 | F06 Backend e APIs | **Aceita** em 2026-12-16 (#103), com pendências transferidas ([relatório de aceite](F06-relatorio-aceite.md), seção 12). F06-01 incorporada (PR #105): decisões N1 a N10, mapa de endpoints e matriz de permissões. F06-02 incorporada (PR #107): esqueleto da API e serviço `senpai_api`. F06-03 incorporada (PR #109): identidade. F06-04 incorporada (PR #111): dojos, convites, vínculos e RLS. F06-05 incorporada (PR #113): armazenamento de objetos cifrado, vídeos e keypoints. F06-06 incorporada (PR #115): fila, tarefas, WebSocket e análises. F06-07 aprovada em 3 partes; F06-07a incorporada (PR #119): compartilhamento, revisão de eventos e auditoria do dojo. F06-07b incorporada (PR #120): atividades, metas e pareceres. F06-07c1 incorporada (PR #121): consentimentos, declaração sobre terceiros e responsável pelo menor. F06-07c2 incorporada (PR #122): exportação e exclusão da conta. F06-08 aprovada em 3 partes; F06-08a incorporada (PR #125): segurança. F06-08b incorporada (PR #127): administração e autorização em massa. F06-08c incorporada (PR #129): carga básica e relatório de aceite | [F06-backend-apis.md](F06-backend-apis.md) |
-| F07 Frontend e experiência | **Em andamento** (#133). Recomendações Y1 a Y12 aprovadas em 2026-12-16: site institucional com homepage e subpágina de ambientes, sistema com tela de acesso e configuração por ambiente, design system compartilhado. F07-01 incorporada (#134, PR #135): plano. F07-02 incorporada (#136, PR #137): design system, site institucional e CI do frontend. F07-03 incorporada (#138, PRs #139 e #140): base do sistema, acesso, cadastro, recuperação e links dos e-mails, recomendações AA1 a AA12. F07-04 incorporada (#141, PRs #142, #143 e #146): conta, dojo e ensino, recomendações BB1 a BB12. F07-05 incorporada (#147, PRs #148 e #149): motor no sistema, nova luta e novo treino, recomendações DD1 a DD12. F07-06 incorporada (#150, PRs #151, #152 e #153): resultado da análise, player, revisões, correção de Aka e Shiro e grade, recomendações EE1 a EE12. F07-07 (#154): recomendações FF1 a FF12 aprovadas em 2026-12-20; F07-07a e F07-07b incorporadas (PRs #155 e #156): filtros do histórico, notas do treino, histórico com filtros e exportação; F07-07c incorporada (PR #157): painel de desempenho; F07-07d incorporada (PR #161): administração; F07-07 completa. F07-08 (#162): recomendações HH1 a HH10 aprovadas em 2026-12-21; F07-08a incorporada (PR #163): site e sistema no Compose. MFA-1 incorporado (PR #166): `SENPAI_MFA_OBRIGATORIO=0` só em teste local, para os testes gerais (adendo do ADR 0010; a administração do MFA por usuário fica na #164). F07-08b incorporada (PR #167): E2E completos e no CI. F07-08c em revisão: manual de uso, guia administrativo e [relatório de aceite](F07-relatorio-aceite.md) | [F07-frontend.md](F07-frontend.md) |
+| F07 Frontend e experiência | **Aceita** em 2026-12-23 (#133), com pendências transferidas ([relatório de aceite](F07-relatorio-aceite.md), seção 10). Recomendações Y1 a Y12 aprovadas em 2026-12-16: site institucional com homepage e subpágina de ambientes, sistema com tela de acesso e configuração por ambiente, design system compartilhado. F07-01 incorporada (#134, PR #135): plano. F07-02 incorporada (#136, PR #137): design system, site institucional e CI do frontend. F07-03 incorporada (#138, PRs #139 e #140): base do sistema, acesso, cadastro, recuperação e links dos e-mails, recomendações AA1 a AA12. F07-04 incorporada (#141, PRs #142, #143 e #146): conta, dojo e ensino, recomendações BB1 a BB12. F07-05 incorporada (#147, PRs #148 e #149): motor no sistema, nova luta e novo treino, recomendações DD1 a DD12. F07-06 incorporada (#150, PRs #151, #152 e #153): resultado da análise, player, revisões, correção de Aka e Shiro e grade, recomendações EE1 a EE12. F07-07 (#154): recomendações FF1 a FF12 aprovadas em 2026-12-20; F07-07a e F07-07b incorporadas (PRs #155 e #156): filtros do histórico, notas do treino, histórico com filtros e exportação; F07-07c incorporada (PR #157): painel de desempenho; F07-07d incorporada (PR #161): administração; F07-07 completa. F07-08 (#162): recomendações HH1 a HH10 aprovadas em 2026-12-21; F07-08a incorporada (PR #163): site e sistema no Compose. MFA-1 incorporado (PR #166): `SENPAI_MFA_OBRIGATORIO=0` só em teste local, para os testes gerais (adendo do ADR 0010; a administração do MFA por usuário fica na #164). F07-08b incorporada (PR #167): E2E completos e no CI. F07-08c incorporada (PR #169): manual de uso, guia administrativo e relatório de aceite | [F07-frontend.md](F07-frontend.md) |
 | F08–F12 | Não iniciadas | [ROADMAP.md](ROADMAP.md) |
 
 ## Checklist das etapas
@@ -23,7 +23,7 @@ Este registro resume onde o projeto está e o que vem a seguir. Ele não substit
 Uma caixa marcada quer dizer que o PR da parte foi incorporado na `main`; o aceite da fase é um item à parte. As fases
 F08 a F12 só ganham partes quando a proposta de cada uma for aprovada.
 
-### F07 Frontend e experiência (#133): 17 de 22 itens
+### F07 Frontend e experiência (#133): 22 de 22 itens
 
 - [x] F07-01 Plano, decisões Y1 a Y12 (PR #135)
 - [x] F07-02 Design system, site institucional e CI do frontend (PR #137)
@@ -50,10 +50,10 @@ F08 a F12 só ganham partes quando a proposta de cada uma for aprovada.
   - [x] E2E completos e no CI (PR #167)
   - [x] `senpai_site` e `senpai_web` no Compose (PR #163)
   - [x] MFA opcional só em ambiente local, para os testes gerais (MFA-1, PR #166)
-  - [ ] Manual de uso inicial (F07-08c, em revisão)
-  - [ ] Guia administrativo (F07-08c, em revisão)
-  - [ ] Relatório de aceite (F07-08c, em revisão)
-  - [ ] Aceite da F07 pelo responsável
+  - [x] Manual de uso inicial (F07-08c, PR #169)
+  - [x] Guia administrativo (F07-08c, PR #169)
+  - [x] Relatório de aceite (F07-08c, PR #169)
+  - [x] Aceite da F07 pelo responsável (2026-12-23)
 
 ### Outras fases
 
@@ -218,6 +218,7 @@ Itens fora do escopo da F03, registrados para desenvolvimento futuro. Cada um pr
 - **F07-07b (#154):** histórico com filtros de tipo e período, escolha do aluno para professor e gestor e exportação do resultado em JSON e Markdown no navegador; incorporada pelo PR #156 (merge `a8f4c73`).
 - **F07-07c (#154, em revisão):** painel `/dojo/:dojoId/desempenho` com indicadores, golpes por luta e notas dos treinos em SVG próprio, na branch `f07-07c-painel`.
 - **Teste da homepage no E2E (#144, reforço incorporado pelo PR #145, em observação):** falha intermitente, sem reprodução sob controle. O reforço CC1 foi aplicado (opção recomendada e aprovada em 2026-12-18), e a issue fica aberta até haver execuções completas sem a falha. Diagnóstico no plano.
+- **Aceite da F07 em 2026-12-23:** registrado pelo responsável, com as pendências da seção 10 do [relatório](F07-relatorio-aceite.md) transferidas; #133 e #162 fechadas.
 - **Graduação em lista fechada (#173, ADR 0014):**
   - aprovada em 2026-12-22 e incorporada pelo PR #174 (merge `baeffb9`);
   - o gestor atribui a graduação de todos os membros do dojo, inclusive a própria, e o administrador a de qualquer membro;
@@ -227,7 +228,9 @@ Itens fora do escopo da F03, registrados para desenvolvimento futuro. Cada um pr
   - recomendações aprovadas em 2026-12-22, sem a linha pontilhada de baixa confiança por enquanto;
   - três partes: a) paleta, estados e fontes; b) marca, que espera os SVGs originais; c) overlay e site;
   - parte a incorporada pelo PR #176 (merge `7f995d4`);
-  - parte b espera os SVGs;
-  - parte c (overlay do esqueleto e abertura do site, com título e assinatura em inglês e japonês) em revisão, na branch `identidade-visual-c`.
+  - parte b: os ícones em SVG, sem o selo hanko, foram entregues em 2026-12-23, fora do repositório; a proposta vem a seguir;
+  - parte c (overlay do esqueleto e abertura do site, com título e assinatura em inglês e japonês) incorporada pelo PR #179 (merge `b19354e`);
+  - **pendente:** a revisão das traduções em inglês e japonês da abertura do site, que o responsável vai providenciar;
+  - diretrizes do manual v2.0 em [identidade-visual.md](identidade-visual.md); o PDF não é versionado (decisão do responsável em 2026-12-23).
 - **Ligar e desligar o sistema (#177):** scripts `tools/dev/ligar.sh` e `desligar.sh` e o passo a passo no manual, seção 4.4; incorporado pelo PR #178 (merge `66b1c30`).
 - **Próxima alteração proposta:** depois do merge da F07-07c, a F07-07d (administração). O lado do kendoca na luta e a busca de contas pela administração pedem propostas próprias. A lista de modalidades do treino pede proposta própria do backend. A liberação do WebAssembly na CSP do build pede proposta própria, junto da #5. A #144 segue em observação. O fluxo de novo responsável para o menor suspenso pede proposta própria. Os achados S1 a S7 da revisão e o check obrigatório do job de segurança pedem propostas próprias. Mudar o contrato `pose.v1` para tirar `cuda` dos valores de `runtime` também exige proposta própria.
