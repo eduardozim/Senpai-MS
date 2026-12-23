@@ -67,6 +67,16 @@ describe.each([":root", ".dark"])("contraste AA em %s", (seletor) => {
   });
 });
 
+describe.each([":root", ".dark"])("símbolo da marca em %s", (seletor) => {
+  it("o círculo passa de 3:1 (gráfico) sobre o fundo e a superfície", () => {
+    const paleta = cores(seletor);
+    expect(paleta.marca).toMatch(/^#/);
+    for (const fundo of ["fundo", "superficie"]) {
+      expect(contraste(paleta.marca, paleta[fundo] ?? ""), fundo).toBeGreaterThanOrEqual(3);
+    }
+  });
+});
+
 describe("overlay de pose (ADR 0015, decisão 7)", () => {
   it("a linha passa de 3:1 (gráfico) sobre o fundo do vídeo", () => {
     expect(contraste(OVERLAY.linha, cores(":root").video)).toBeGreaterThanOrEqual(3);

@@ -73,7 +73,12 @@ describe("Estado", () => {
 describe("Marca", () => {
   it("sem link, mostra só o nome", () => {
     comI18n(<Marca />);
-    expect(screen.getByText(MARCA)).toBeInTheDocument();
+    const nome = document.querySelector('[data-marca="nome"]');
+    expect(nome).toHaveTextContent(MARCA);
+    // "AI" em Bambu (identidade visual v2.0): o nome inteiro continua sendo lido como "SenpAI".
+    expect(screen.getByText("AI")).toHaveClass("text-secundaria");
+    expect(document.querySelector('[data-marca="simbolo"]')).toHaveAttribute("aria-hidden", "true");
+    expect(document.querySelector('[data-marca="simbolo"] g')).toHaveAttribute("fill", "var(--marca)");
     expect(screen.queryByRole("link")).toBeNull();
   });
 

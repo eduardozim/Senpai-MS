@@ -25,6 +25,8 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Alterado
 
+- **Identidade visual v2.0, parte b (#175, ADR 0015, decisão 8):** símbolo da marca (pincelada circular e shinai, sem o selo hanko) no cabeçalho do site e do sistema, com o "AI" do nome em Bambu; favicon novo, que se adapta ao tema escuro da aba.
+
 - **Identidade visual v2.0, parte c (#175, ADR 0015, decisão 7):**
   - **Overlay do esqueleto:** Bambu Shinai com contorno escuro, com a espessura medida na tela. Antes, num vídeo maior que o player, a linha ficava com cerca de 1 px.
   - **Abertura do site:** "Seu Kendo, visto em detalhes.", com a assinatura "Evolua no seu tempo.". Título e assinatura também em inglês e japonês; o resto do site nesses idiomas continua em português.
