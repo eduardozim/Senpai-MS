@@ -36,6 +36,7 @@ export function Inicio({ carregarEntrada }: { carregarEntrada?: () => Promise<st
               {t("inicio.hero.titulo")}
             </h1>
             <p className="text-lg text-texto-suave">{t("inicio.hero.texto")}</p>
+            <p className="font-titulo text-xl font-semibold text-secundaria">{t("inicio.hero.assinatura")}</p>
           </div>
           <IlustracaoPose className="mx-auto w-full max-w-xs" />
         </section>

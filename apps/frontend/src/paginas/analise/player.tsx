@@ -1,5 +1,5 @@
 import type { PoseFrameV1 } from "@senpai/browser-engine";
-import { Botao, cn } from "@senpai/ui";
+import { Botao, cn, OVERLAY } from "@senpai/ui";
 import { useCallback, useEffect, useImperativeHandle, useRef, useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -34,22 +34,35 @@ export interface PropsPlayer {
 
 const segundos = (ms: number) => (ms / 1000).toFixed(2);
 
-/** Desenha os esqueletos do quadro (COCO 17) em cor neutra, com contorno escuro para aparecer sobre qualquer fundo. */
+/**
+ * Pixels do canvas por pixel da tela. O canvas tem o tamanho do vídeo (1920 px, por exemplo) e aparece no tamanho
+ * do player; sem essa escala, uma linha de 2,5 px no canvas fica com cerca de 1 px na tela.
+ */
+export function escalaDoCanvas(larguraCanvas: number, larguraNaTela: number): number {
+  return larguraCanvas > 0 && larguraNaTela > 0 ? larguraCanvas / larguraNaTela : 1;
+}
+
+/**
+ * Desenha os esqueletos do quadro (COCO 17) no estilo do overlay (ADR 0015): Bambu Shinai com contorno escuro, para
+ * aparecer sobre qualquer fundo, com as espessuras medidas na tela.
+ */
 function desenhar(
   contexto: CanvasRenderingContext2D,
   quadro: PoseFrameV1 | undefined,
   largura: number,
   altura: number,
+  escala: number,
 ) {
   contexto.clearRect(0, 0, largura, altura);
   if (quadro === undefined) {
     return;
   }
   for (const pontos of pontosVisiveis(quadro)) {
-    for (const [cor, espessura] of [
-      ["rgba(20, 19, 18, 0.8)", 5],
-      ["#f2ece1", 2.5],
+    for (const [cor, espessuraNaTela] of [
+      [OVERLAY.contorno, OVERLAY.espessuraContorno],
+      [OVERLAY.linha, OVERLAY.espessuraLinha],
     ] as const) {
+      const espessura = espessuraNaTela * escala;
       contexto.strokeStyle = cor;
       contexto.fillStyle = cor;
       contexto.lineWidth = espessura;
@@ -94,6 +107,7 @@ export function Player({
   const tela = useRef<HTMLCanvasElement>(null);
   const [tempoMs, setTempoEstado] = useState(inicioMs);
   const [tocando, setTocando] = useState(false);
+  const [escala, setEscala] = useState(1);
   // O instante também fica num ref, para o relógio e os atalhos lerem o valor atual fora da renderização.
   const tempoAtual = useRef(inicioMs);
   const setTempoMs = useCallback((valor: number) => {
@@ -119,14 +133,34 @@ export function Player({
 
   useImperativeHandle(ref, () => ({ irPara }), [irPara]);
 
+  // Escala entre o canvas e a tela, medida de novo quando o player muda de tamanho.
+  useEffect(() => {
+    const elemento = tela.current;
+    if (elemento === null) {
+      return;
+    }
+    const medir = () => {
+      setEscala(escalaDoCanvas(largura, elemento.clientWidth));
+    };
+    medir();
+    if (typeof ResizeObserver === "undefined") {
+      return;
+    }
+    const observador = new ResizeObserver(medir);
+    observador.observe(elemento);
+    return () => {
+      observador.disconnect();
+    };
+  }, [largura]);
+
   // Desenho do quadro mais próximo do instante atual.
   useEffect(() => {
     const contexto = tela.current?.getContext("2d") ?? null;
     if (contexto === null || quadros === null) {
       return;
     }
-    desenhar(contexto, quadros[indiceMaisProximo(quadros, tempoMs)], largura, altura);
-  }, [quadros, tempoMs, largura, altura]);
+    desenhar(contexto, quadros[indiceMaisProximo(quadros, tempoMs)], largura, altura, escala);
+  }, [quadros, tempoMs, largura, altura, escala]);
 
   // Relógio enquanto toca: com vídeo, segue o vídeo; sem vídeo, avança pelo tempo real até o fim.
   useEffect(() => {

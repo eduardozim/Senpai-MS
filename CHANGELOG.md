@@ -25,6 +25,11 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Alterado
 
+- **Identidade visual v2.0, parte c (#175, ADR 0015, decisão 7):**
+  - **Overlay do esqueleto:** Bambu Shinai com contorno escuro, com a espessura medida na tela. Antes, num vídeo maior que o player, a linha ficava com cerca de 1 px.
+  - **Abertura do site:** "Seu Kendo, visto em detalhes.", com a assinatura "Evolua no seu tempo.". Título e assinatura também em inglês e japonês; o resto do site nesses idiomas continua em português.
+  - **Ilustração do site:** no mesmo estilo do overlay.
+
 - **Identidade visual v2.0, parte a (#175, ADR 0015):**
   - **Paleta:** Washi, Sumi, Índigo e Bambu nos dois temas do site e do sistema. O índigo (claro) e o Bambu Shinai (escuro) passam a ser a cor das ações; o Hanko fica para o AKA e para os erros.
   - **Contraste:** os tons do manual que falhavam em AA foram ajustados na mesma família. O teste confere 63 pares nos dois temas.

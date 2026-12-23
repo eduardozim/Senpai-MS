@@ -13,12 +13,16 @@ describe("homepage", () => {
   it("tem as seções, o aviso dos shinpans e Entrar levando à produção", async () => {
     await renderizar(<Inicio carregarEntrada={() => Promise.resolve("https://app.exemplo/entrar")} />);
     expect(await screen.findByRole("link", { name: "Entrar" })).toHaveAttribute("href", "https://app.exemplo/entrar");
-    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Análise de técnica de kendo");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Seu Kendo, visto em detalhes.");
+    expect(screen.getByText("Evolua no seu tempo.")).toBeInTheDocument();
+    expect(screen.getByText(/mostra o que foi medido e o que não deu para medir/)).toBeInTheDocument();
     for (const titulo of ["O que o SenpAI faz", "Como funciona", "Privacidade por padrão"]) {
       expect(screen.getByRole("heading", { level: 2, name: titulo })).toBeInTheDocument();
     }
     expect(screen.getAllByRole("listitem").length).toBeGreaterThanOrEqual(10);
-    expect(screen.getByRole("img", { name: /Esqueleto de pose/ })).toBeInTheDocument();
+    const ilustracao = screen.getByRole("img", { name: /Esqueleto de pose/ });
+    // Estilo do overlay do player (ADR 0015): contorno escuro por baixo, Bambu Shinai por cima.
+    expect([...ilustracao.querySelectorAll("g")].map((g) => g.dataset.traco)).toEqual(["contorno", "linha"]);
     expect(screen.getByText("O SenpAI apoia o treino e não substitui a decisão dos shinpans.")).toBeInTheDocument();
     expect(document.title).toBe("SenpAI: análise de técnica de kendo");
   });

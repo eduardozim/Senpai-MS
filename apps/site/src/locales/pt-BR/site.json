@@ -7,8 +7,9 @@
   },
   "inicio": {
     "hero": {
-      "titulo": "Análise de técnica de kendo, com o que foi medido e o que não deu para medir",
-      "texto": "O SenpAI estima a postura do kendoka no vídeo do treino e avalia os critérios técnicos de cada golpe, para sensei e aluno conversarem com base no que o vídeo mostra.",
+      "titulo": "Seu Kendo, visto em detalhes.",
+      "texto": "O SenpAI estima a postura do kendoka no vídeo do treino, avalia os critérios técnicos de cada golpe e mostra o que foi medido e o que não deu para medir, para sensei e aluno conversarem com base no que o vídeo mostra.",
+      "assinatura": "Evolua no seu tempo.",
       "ilustracao": "Esqueleto de pose de um kendoka em kamae, desenhado com pontos e linhas"
     },
     "faz": {

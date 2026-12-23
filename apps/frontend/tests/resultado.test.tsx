@@ -1,5 +1,5 @@
 import type { PoseFrameV1 } from "@senpai/browser-engine";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -19,6 +19,7 @@ import { Cancelado, type FonteDeQuadros } from "../src/analise/processar";
 import type { SocketLike } from "../src/analise/tarefa";
 import { iniciarI18nSistema } from "../src/i18n";
 import { inicioDoDia, lerFiltros } from "../src/paginas/analise/lista";
+import { escalaDoCanvas } from "../src/paginas/analise/player";
 import { apiFalsa, montarSistema, PERFIL, problema, type Chamada } from "./apoio";
 
 /** Fonte de quadros falsa para medir o outro ângulo (o jsdom não decodifica vídeo). */
@@ -352,22 +353,23 @@ const urlVideo = (n: number) => ({
 });
 const RESULTADO = `/dojo/${A}/analises/${ANALISE}`;
 
-/** Contexto 2D falso: o jsdom não desenha. Guarda as linhas traçadas. */
+/** Contexto 2D falso: o jsdom não desenha. Guarda as linhas traçadas e a cor e a espessura de cada traço. */
 function contextoFalso() {
   const linhas: number[] = [];
+  const tracos: [string, number][] = [];
   const contexto = {
     clearRect: vi.fn(),
     beginPath: vi.fn(),
     moveTo: vi.fn(),
     lineTo: vi.fn(() => linhas.push(1)),
-    stroke: vi.fn(),
+    stroke: vi.fn(() => tracos.push([contexto.strokeStyle, contexto.lineWidth])),
     arc: vi.fn(),
     fill: vi.fn(),
     strokeStyle: "",
     fillStyle: "",
     lineWidth: 0,
   };
-  return { contexto, linhas };
+  return { contexto, linhas, tracos };
 }
 
 let desenho: ReturnType<typeof contextoFalso>;
@@ -389,6 +391,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
 });
 
 // ---------------------------------------------------------------------------------------------------------------
@@ -425,6 +428,15 @@ describe("documento", () => {
       AKA: { VALIDO: 1, INVALIDO: 0, INCONCLUSIVO: 0, INDETERMINADO: 0 },
       SHIRO: { VALIDO: 0, INVALIDO: 1, INCONCLUSIVO: 0, INDETERMINADO: 1 },
     });
+  });
+});
+
+describe("escala do overlay", () => {
+  it("pixels do canvas por pixel da tela; sem medida, 1", () => {
+    expect(escalaDoCanvas(1920, 800)).toBe(2.4);
+    expect(escalaDoCanvas(640, 1280)).toBe(0.5);
+    expect(escalaDoCanvas(1920, 0)).toBe(1);
+    expect(escalaDoCanvas(0, 800)).toBe(1);
   });
 });
 
@@ -531,6 +543,38 @@ describe("tela do resultado", () => {
     expect(screen.getByText("não deu para determinar o tipo do golpe")).toBeInTheDocument();
     expect(screen.getByText("5 quadros na análise. Só os quadros observados entram na avaliação.")).toBeInTheDocument();
     expect(screen.getByText(/não foram encontrados: a análise cobre o vídeo inteiro/)).toBeInTheDocument();
+  });
+
+  it("overlay no estilo da ADR 0015, com a espessura medida na tela", async () => {
+    // O canvas tem a largura do vídeo e aparece com a metade dela: a escala dobra as espessuras.
+    let observado: (() => void) | null = null;
+    vi.stubGlobal(
+      "ResizeObserver",
+      class {
+        constructor(medir: () => void) {
+          observado = medir;
+        }
+        observe() {}
+        disconnect() {
+          observado = null;
+        }
+      },
+    );
+    let naTela = 640;
+    vi.spyOn(HTMLCanvasElement.prototype, "clientWidth", "get").mockImplementation(function (this: HTMLCanvasElement) {
+      return this.width > 0 ? naTela : 0;
+    });
+    await montarSistema(rotasLuta(), { historico: [RESULTADO] });
+    expect(await screen.findByText(/quadro 1 de 5/)).toBeInTheDocument();
+    const canvas = document.querySelector("canvas");
+    naTela = (canvas?.width ?? 0) / 2;
+    desenho.tracos.length = 0;
+    act(() => observado?.());
+    await waitFor(() => {
+      expect(desenho.tracos).toContainEqual(["rgba(16, 24, 39, 0.6)", 10]);
+    });
+    expect(desenho.tracos).toContainEqual(["#c8a97e", 5]);
+    expect(new Set(desenho.tracos.map(([cor]) => cor))).toEqual(new Set(["rgba(16, 24, 39, 0.6)", "#c8a97e"]));
   });
 
   it("sem vídeo enviado: esqueleto sobre fundo neutro, linha do tempo e quadro a quadro", async () => {

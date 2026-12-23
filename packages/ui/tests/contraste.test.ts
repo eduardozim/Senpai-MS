@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import css from "../src/estilos.css?raw";
+import { OVERLAY } from "../src/overlay";
 
 /** Lê as variáveis de cor de um bloco (`:root` ou `.dark`) do CSS. */
 function cores(seletor: string): Record<string, string> {
@@ -63,6 +64,17 @@ describe.each([":root", ".dark"])("contraste AA em %s", (seletor) => {
 
   it.each(PARES)("%s sobre %s ≥ 4,5:1", (frente, fundo) => {
     expect(contraste(paleta[frente] ?? "", paleta[fundo] ?? "")).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe("overlay de pose (ADR 0015, decisão 7)", () => {
+  it("a linha passa de 3:1 (gráfico) sobre o fundo do vídeo", () => {
+    expect(contraste(OVERLAY.linha, cores(":root").video)).toBeGreaterThanOrEqual(3);
+  });
+
+  it("a linha tem ao menos 2 px na tela, e o contorno é mais largo", () => {
+    expect(OVERLAY.espessuraLinha).toBeGreaterThanOrEqual(2);
+    expect(OVERLAY.espessuraContorno).toBeGreaterThan(OVERLAY.espessuraLinha);
   });
 });
 

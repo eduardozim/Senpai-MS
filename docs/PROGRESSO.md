@@ -227,6 +227,7 @@ Itens fora do escopo da F03, registrados para desenvolvimento futuro. Cada um pr
   - recomendações aprovadas em 2026-12-22, sem a linha pontilhada de baixa confiança por enquanto;
   - três partes: a) paleta, estados e fontes; b) marca, que espera os SVGs originais; c) overlay e site;
   - parte a incorporada pelo PR #176 (merge `7f995d4`);
-  - parte b espera os SVGs; parte c a seguir.
-- **Ligar e desligar o sistema (#177, em revisão):** scripts `tools/dev/ligar.sh` e `desligar.sh` e o passo a passo no manual, seção 4.4, na branch `manual-ligar-177`.
+  - parte b espera os SVGs;
+  - parte c (overlay do esqueleto e abertura do site, com título e assinatura em inglês e japonês) em revisão, na branch `identidade-visual-c`.
+- **Ligar e desligar o sistema (#177):** scripts `tools/dev/ligar.sh` e `desligar.sh` e o passo a passo no manual, seção 4.4; incorporado pelo PR #178 (merge `66b1c30`).
 - **Próxima alteração proposta:** depois do merge da F07-07c, a F07-07d (administração). O lado do kendoca na luta e a busca de contas pela administração pedem propostas próprias. A lista de modalidades do treino pede proposta própria do backend. A liberação do WebAssembly na CSP do build pede proposta própria, junto da #5. A #144 segue em observação. O fluxo de novo responsável para o menor suspenso pede proposta própria. Os achados S1 a S7 da revisão e o check obrigatório do job de segurança pedem propostas próprias. Mudar o contrato `pose.v1` para tirar `cuda` dos valores de `runtime` também exige proposta própria.

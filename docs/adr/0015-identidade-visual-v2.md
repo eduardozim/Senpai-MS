@@ -55,11 +55,20 @@ O Bambu Shinai `#C8A97E` sobre Washi dá 1,96: no tema claro, ele serve só para
    - Sora não tem glifos japoneses: em japonês, os títulos ficam na Noto Sans JP.
    - Tabelas, `<time>` e `<data>` usam algarismos de largura fixa (`tabular-nums`).
 6. **Séries dos gráficos.** As quatro cores das séries do painel (F07-07c) não mudam. No tema escuro, conferidas de novo contra a superfície nova `#1B2A4A`, passaram em todas as verificações do validador de paleta: faixa de luminosidade, croma, separação para daltonismo, visão normal e contraste de 3:1.
+7. **Overlay do esqueleto e abertura do site (parte c, aprovada em 2026-12-23).**
+   - **Overlay:** linhas e pontos em Bambu Shinai `#C8A97E`, sobre um contorno `#101827` a 60%, iguais nos dois temas. As cores e as espessuras ficam num lugar só, `packages/ui/src/overlay.ts`, usado pelo player e pela ilustração do site.
+   - **Espessura na tela:** a linha tem 2,5 px e o contorno 5 px, medidos na tela. O canvas do player tem o tamanho do vídeo e aparece em outro tamanho. Antes, a linha de 2,5 px de um vídeo de 1920 px exibido com 800 px ficava com cerca de 1 px. Agora a espessura é multiplicada pela escala entre o canvas e a tela, medida de novo quando o player muda de tamanho.
+   - **Não muda:** quais pontos aparecem, o limiar de confiança e as ligações entre os pontos.
+   - **Abertura do site:**
+     - o título passa a ser "Seu Kendo, visto em detalhes.";
+     - o parágrafo passa a incluir a mensagem do título antigo, "mostra o que foi medido e o que não deu para medir";
+     - a assinatura "Evolua no seu tempo." vem logo abaixo, na cor `secundaria`, em Sora.
+   - **Inglês e japonês:** só o título e a assinatura da abertura foram traduzidos: "See your Kendo in detail." / "Evolve at your own pace." e 「あなたの剣道を、細部まで。」/「自分のペースで上達しよう。」. O resto do site nesses idiomas continua em branco e cai no português (decisão Z3). As traduções precisam da revisão de alguém fluente.
+   - **Teste:** o Bambu Shinai sobre o fundo do vídeo dá 7,98:1, acima do mínimo de 3:1 para gráficos.
 
 ## Fora desta decisão
 
 - **Marca (parte b):** logo, favicon e o wordmark "Senp**AI**". Usam as versões **sem** o selo hanko até alguém com leitura fluente validar o kanji. Dependem dos arquivos SVG originais.
-- **Overlay e site (parte c):** as cores das linhas do esqueleto e o novo texto da apresentação do site.
 - **Linha pontilhada de baixa confiança no overlay:** fica fora, por enquanto.
 - **Métricas dos mockups** (94,2% de Alinhamento, 78° de Postura, 9,8 m/s): não são métricas do produto e não entram.
 - **Registro no INPI.**
