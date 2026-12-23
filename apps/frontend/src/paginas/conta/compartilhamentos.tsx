@@ -13,18 +13,23 @@ import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
 import { useDatas } from "../../datas";
 import { dojosDoPerfil, type DojoDoPerfil } from "../../dojos";
 import { campo, useEnvio } from "../../formulario";
+import { useNomeGraduacao } from "../../graduacao";
 
 type Compartilhamento = components["schemas"]["CompartilhamentoSaida"];
 
 function Pessoa({ item }: { item: Compartilhamento }) {
   const { t } = useTranslation();
   const datas = useDatas();
+  const nomeGraduacao = useNomeGraduacao();
   return (
     <>
       <p className="font-medium">
         {item.pessoa.graduacao === null
           ? item.pessoa.nome
-          : t("conta.compartilhamentos.pessoa", { nome: item.pessoa.nome, graduacao: item.pessoa.graduacao })}
+          : t("conta.compartilhamentos.pessoa", {
+              nome: item.pessoa.nome,
+              graduacao: nomeGraduacao(item.pessoa.graduacao),
+            })}
       </p>
       <p className="text-texto-suave">
         {t(item.videos ? "conta.compartilhamentos.com_videos" : "conta.compartilhamentos.sem_videos", {

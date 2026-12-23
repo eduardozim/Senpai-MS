@@ -452,11 +452,15 @@ Decisões Q1 a Q8 em [F06-backend-apis.md](F06-backend-apis.md). Rotas em `/api/
    .venv-baseline\Scripts\python.exe -m senpai_backend admin conceder --email <e-mail de uma conta ativa>
    .venv-baseline\Scripts\python.exe -m senpai_backend admin revogar --email <e-mail>
    ```
+   **Graduação** de uma conta sem dojo (#173, ADR 0014), também com a URL do dono. O código é `sem`, `kyu6` a `kyu1`, `dan1` a `dan10` ou `nao-informada`:
+   ```
+   .venv-baseline\Scripts\python.exe -m senpai_backend admin graduacao --email <e-mail> --graduacao dan3
+   ```
 3. **Fluxo** (sessão completa, com MFA):
    1. O administrador cria o dojo com `POST /dojos` (`nome` e `gestor_email`); o gestor recebe um convite por e-mail.
    2. `POST /convites/aceitar` com o `token` do link, na conta do e-mail convidado. O vínculo nasce ativo.
    3. O gestor convida com `POST /dojos/{id}/convites` (`email` e `papel`: `gestor`, `professor` ou `kendoca`); o professor convida só kendocas. Convites valem 7 dias.
-   4. `GET /dojos/{id}`, `PATCH /dojos/{id}` (nome), `GET /dojos/{id}/convites`, `DELETE /dojos/{id}/convites/{convite_id}`, `GET /dojos/{id}/membros`, `PATCH /dojos/{id}/vinculos/{vinculo_id}` (papel) e `DELETE /dojos/{id}/vinculos/{vinculo_id}`.
+   4. `GET /dojos/{id}`, `PATCH /dojos/{id}` (nome), `GET /dojos/{id}/convites`, `DELETE /dojos/{id}/convites/{convite_id}`, `GET /dojos/{id}/membros`, `PUT /dojos/{id}/membros/{usuario_id}/graduacao` (gestor e administrador, desde a #173), `PATCH /dojos/{id}/vinculos/{vinculo_id}` (papel) e `DELETE /dojos/{id}/vinculos/{vinculo_id}`.
    5. O `GET /me` mostra `administrador` e os `vinculos` ativos.
 4. **Respostas negadas:** dojo de que a pessoa não participa responde 404 (`nao-encontrado`); no próprio dojo, sem o papel, 403 (`sem-permissao`). Conflitos respondem 409: `kendoca-ja-vinculado`, `ja-vinculado`, `ultimo-gestor` e `convite-encerrado`.
 5. **RLS:** a API declara, em cada transação, o usuário e o dojo da operação. Conectado como dono, o RLS não vale; por isso o `/ready` recusa o dono. Migrações e importação do legado continuam com o `senpai`.

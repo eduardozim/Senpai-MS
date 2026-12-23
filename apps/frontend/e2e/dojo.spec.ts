@@ -8,6 +8,8 @@
  * kendoca na página de membros antes de trocar o papel.
  *
  * F07-08b (#162; HH6): durante a suspensão, a sessão aberta do kendoca cai e o acesso dele é recusado.
+ *
+ * #173 (ADR 0014): o gestor atribui o 3º Dan ao kendoca, que vê a graduação no perfil, só para leitura.
  */
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
@@ -94,6 +96,17 @@ test("o kendoca aceita pelo link sem sessão e concede o consentimento de servi�
   await expect(painel.getByText(/Concedido em/)).toBeVisible();
 });
 
+test("o gestor atribui a graduação, e o kendoca a vê no perfil", async () => {
+  await paginaGestor.goto(`/dojo/${dojoId}/membros`);
+  const item = paginaGestor.getByRole("listitem").filter({ hasText: aluno.nome });
+  await item.getByLabel(`Graduação de ${aluno.nome}`).selectOption("dan3");
+  await item.getByRole("button", { name: "Salvar a graduação" }).click();
+  await expect(item.getByText(`Graduação de ${aluno.nome} salva.`)).toBeVisible();
+  await expect(item.getByText(`${aluno.nome} (3º Dan)`)).toBeVisible();
+  await paginaAluno.goto("/conta");
+  await expect(paginaAluno.getByText("3º Dan")).toBeVisible();
+});
+
 test("o gestor troca o papel do kendoca, encerra o vínculo e vê a auditoria", async () => {
   await paginaGestor.goto(`/dojo/${dojoId}/membros`);
   const item = paginaGestor.getByRole("listitem").filter({ hasText: aluno.nome });
@@ -127,6 +140,7 @@ test("o gestor troca o papel do kendoca, encerra o vínculo e vê a auditoria", 
   // Os registros ficam em itens de lista; o filtro de ação tem opções com os mesmos textos.
   const registros = paginaGestor.getByRole("main").getByRole("listitem");
   await expect(registros.filter({ hasText: "Papel trocado" }).first()).toBeVisible();
+  await expect(registros.filter({ hasText: "Graduação atribuída" }).first()).toBeVisible();
   await expect(registros.filter({ hasText: "Vínculo encerrado" }).first()).toBeVisible();
   await expect(registros.filter({ hasText: "Convite aceito" }).first()).toBeVisible();
 });

@@ -168,13 +168,14 @@ describe("membros", () => {
         [`GET /api/v1/dojos/${A}`]: dojo(A, "Dojo Alfa", ["professor"]),
         [`GET /api/v1/dojos/${A}/membros`]: {
           status: 200,
-          corpo: [membro("Aluno", "kendoca", { vinculo_id: null, usuario_id: null, desde: null, graduacao: "1º kyu" })],
+          corpo: [membro("Aluno", "kendoca", { vinculo_id: null, usuario_id: null, desde: null, graduacao: "kyu1" })],
         },
       },
       { historico: [`/dojo/${A}/membros`] },
     );
-    expect(await screen.findByText("Aluno (1º kyu)")).toBeInTheDocument();
+    expect(await screen.findByText("Aluno (1º Kyu)")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Trocar o papel" })).toBeNull();
+    expect(screen.queryByLabelText("Graduação de Aluno")).toBeNull();
     expect(screen.queryByRole("link", { name: "Auditoria" })).toBeNull();
   });
 
@@ -213,6 +214,77 @@ describe("membros", () => {
     expect(chamadas.filter((c) => c.metodo === "PATCH").map((c) => c.corpo)).toEqual([
       { papel: "professor" },
       { papel: "professor" },
+    ]);
+  });
+
+  it("o gestor atribui a graduação, inclusive a própria, com a recusa e a volta para não informada (#173)", async () => {
+    const usuario = userEvent.setup();
+    const { chamadas } = await montarSistema(
+      {
+        "GET /api/v1/me": ME(GESTOR),
+        [`GET /api/v1/dojos/${A}`]: dojo(A, "Dojo Alfa", ["gestor"]),
+        [`GET /api/v1/dojos/${A}/membros`]: {
+          status: 200,
+          corpo: [
+            membro("Ana", "kendoca"),
+            membro("Gil", "gestor", { usuario_id: "u-Gil", graduacao: "dan2" }),
+            membro("Gil", "professor", { vinculo_id: "vm-Gil-2", usuario_id: "u-Gil", graduacao: "dan2" }),
+          ],
+        },
+        [`PUT /api/v1/dojos/${A}/membros/u-Ana/graduacao`]: [
+          problema(403, "sem-permissao"),
+          { status: 200, corpo: { usuario_id: "u-Ana", graduacao: "dan3" } },
+        ],
+        [`PUT /api/v1/dojos/${A}/membros/u-Gil/graduacao`]: {
+          status: 200,
+          corpo: { usuario_id: "u-Gil", graduacao: null },
+        },
+      },
+      { historico: [`/dojo/${A}/membros`] },
+    );
+    const ana = await screen.findByLabelText("Graduação de Ana");
+    // A lista fechada: não informada, sem graduação, 6º a 1º Kyu e 1º a 10º Dan.
+    expect(
+      within(ana)
+        .getAllByRole("option")
+        .map((opcao) => opcao.textContent),
+    ).toEqual([
+      "Não informada",
+      "Sem graduação",
+      "6º Kyu",
+      "5º Kyu",
+      "4º Kyu",
+      "3º Kyu",
+      "2º Kyu",
+      "1º Kyu",
+      "1º Dan",
+      "2º Dan",
+      "3º Dan",
+      "4º Dan",
+      "5º Dan",
+      "6º Dan",
+      "7º Dan",
+      "8º Dan",
+      "9º Dan",
+      "10º Dan",
+    ]);
+    // Uma pessoa com dois papéis tem um seletor só.
+    expect(screen.getAllByLabelText("Graduação de Gil")).toHaveLength(1);
+    expect(screen.getAllByText("Gil (2º Dan)")).toHaveLength(2);
+    const [salvarAna, salvarGil] = screen.getAllByRole("button", { name: "Salvar a graduação" });
+    expect(salvarAna).toBeDisabled();
+    await usuario.selectOptions(ana, "dan3");
+    await usuario.click(salvarAna);
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    await usuario.click(salvarAna);
+    expect(await screen.findByText("Graduação de Ana salva.")).toBeInTheDocument();
+    await usuario.selectOptions(screen.getByLabelText("Graduação de Gil"), "");
+    await usuario.click(salvarGil);
+    expect(await screen.findByText("Graduação de Gil salva.")).toBeInTheDocument();
+    expect(chamadas.filter((c) => c.metodo === "PUT").map((c) => c.corpo)).toEqual([
+      { graduacao: "dan3" },
+      { graduacao: "dan3" },
+      { graduacao: null },
     ]);
   });
 

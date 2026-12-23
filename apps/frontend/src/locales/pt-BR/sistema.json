@@ -37,6 +37,26 @@
     "professor": "Professor",
     "kendoca": "Kendoca"
   },
+  "graduacoes": {
+    "nao_informada": "Não informada",
+    "sem": "Sem graduação",
+    "kyu6": "6º Kyu",
+    "kyu5": "5º Kyu",
+    "kyu4": "4º Kyu",
+    "kyu3": "3º Kyu",
+    "kyu2": "2º Kyu",
+    "kyu1": "1º Kyu",
+    "dan1": "1º Dan",
+    "dan2": "2º Dan",
+    "dan3": "3º Dan",
+    "dan4": "4º Dan",
+    "dan5": "5º Dan",
+    "dan6": "6º Dan",
+    "dan7": "7º Dan",
+    "dan8": "8º Dan",
+    "dan9": "9º Dan",
+    "dan10": "10º Dan"
+  },
   "inicio": {
     "titulo": "Início",
     "ola": "Olá, {{nome}}",
@@ -246,7 +266,7 @@
     "perfil": {
       "titulo": "Perfil",
       "graduacao": "Graduação",
-      "dica_graduacao": "Opcional. Escreva como preferir, por exemplo 2º dan. Em branco, a graduação é apagada.",
+      "dica_graduacao": "Atribuída pelo gestor do dojo ou pela administração.",
       "salvo": "Perfil salvo.",
       "dados": "Dados da conta",
       "mfa": "Verificação em duas etapas",
@@ -388,6 +408,9 @@
     },
     "membros": {
       "vazio": "Nenhum membro ativo.",
+      "graduacao": "Graduação de {{nome}}",
+      "salvar_graduacao": "Salvar a graduação",
+      "graduacao_salva": "Graduação de {{nome}} salva.",
       "novo_papel": "Novo papel de {{nome}}",
       "trocar": "Trocar o papel",
       "trocar_titulo": "Trocar o papel de {{nome}} para {{papel}}?",
@@ -451,6 +474,7 @@
         "vinculo.criado": "Vínculo criado",
         "vinculo.encerrado": "Vínculo encerrado",
         "vinculo.papel_alterado": "Papel trocado",
+        "membro.graduacao_alterada": "Graduação atribuída",
         "convite.criado": "Convite enviado",
         "convite.aceito": "Convite aceito",
         "convite.revogado": "Convite revogado",

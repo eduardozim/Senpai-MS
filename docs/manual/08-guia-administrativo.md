@@ -50,6 +50,7 @@ O job de E2E do CI faz os passos 1 a 3 e 5 num banco descartável a cada execuç
 ## 8.5 Administrador da plataforma
 
 - **Conceder ou revogar o papel:** só pela linha de comando, com a URL do dono no ambiente do processo e o e-mail de uma conta ativa: `python -m senpai_backend admin conceder --email ...` e `admin revogar --email ...` (SETUP, seção 14, "Dojos e RLS"). Não há tela para isso.
+- **Graduação** (#173, ADR 0014): o administrador atribui a de qualquer membro na página "Membros" do dojo, como o gestor. Para uma conta sem dojo, use `python -m senpai_backend admin graduacao --email ... --graduacao <código>` (SETUP, seção 14, "Dojos e RLS").
 - **Na interface** (item "Administração"):
   - **"Criar dojo":** nome e e-mail do primeiro gestor, com confirmação. O gestor recebe o convite por e-mail.
   - **Lista de dojos:** nome, data e contagens de gestores, professores, kendocas e convites pendentes, em páginas de 50. Não mostra nomes nem e-mails de pessoas.

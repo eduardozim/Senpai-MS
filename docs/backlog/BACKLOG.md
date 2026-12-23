@@ -93,3 +93,4 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | — | [#144](https://github.com/eduardozim/Senpai-MS/issues/144) | E2E: a homepage do site falha com o servidor de desenvolvimento frio | tipo:bug, fase:F04+ | open |
 | MFA-2 | [#164](https://github.com/eduardozim/Senpai-MS/issues/164) | Administração do MFA por usuário: ativar, desativar e reiniciar | tipo:melhoria, seguranca | open |
 | — | [#171](https://github.com/eduardozim/Senpai-MS/issues/171) | E2E: primeiro acesso no ensino.spec.ts falha às vezes no CI (a tela de MFA não aparece) | tipo:bug, fase:F04+ | open |
+| — | [#173](https://github.com/eduardozim/Senpai-MS/issues/173) | Graduação em lista fechada, atribuída pelo gestor do dojo e pelo administrador | tipo:melhoria, seguranca, fase:F04+ | open |

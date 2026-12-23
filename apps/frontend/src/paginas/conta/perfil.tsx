@@ -10,16 +10,19 @@ import { Alerta, Campo } from "../../componentes/campo";
 import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
 import { useDatas } from "../../datas";
 import { campo, useEnvio } from "../../formulario";
+import { useNomeGraduacao } from "../../graduacao";
 
 /**
- * Perfil (decisão BB4): nome e graduação editáveis; a graduação é texto livre, como na API (lista de graduações seria
- * regra de Kendo). E-mail, nascimento e MFA só para leitura. As sessões ativas, com a atual marcada.
+ * Perfil: só o nome é editável. A graduação vem da lista fechada e é atribuída pelo gestor do dojo ou pelo
+ * administrador (#173, ADR 0014); aqui ela aparece só para leitura, com e-mail, nascimento e MFA. As sessões ativas,
+ * com a atual marcada.
  */
 export function PerfilConta() {
   const { t } = useTranslation();
   const { cliente } = useSistema();
   const consultas = useQueryClient();
   const datas = useDatas();
+  const nomeGraduacao = useNomeGraduacao();
   const { data: perfil } = usePerfil();
   const { erro, enviando, enviar } = useEnvio();
   const [salvo, setSalvo] = useState(false);
@@ -34,12 +37,7 @@ export function PerfilConta() {
 
   const salvar = async (dados: FormData) => {
     setSalvo(false);
-    const graduacao = campo(dados, "graduacao").trim();
-    const novo = await exigir(
-      cliente.PATCH("/api/v1/me", {
-        body: { nome: campo(dados, "nome").trim(), graduacao: graduacao === "" ? null : graduacao },
-      }),
-    );
+    const novo = await exigir(cliente.PATCH("/api/v1/me", { body: { nome: campo(dados, "nome").trim() } }));
     consultas.setQueryData(CHAVE_PERFIL, novo);
     setSalvo(true);
   };
@@ -56,16 +54,6 @@ export function PerfilConta() {
           defaultValue={perfil.nome}
           autoComplete="name"
         />
-        <Campo
-          rotulo={t("conta.perfil.graduacao")}
-          name="graduacao"
-          maxLength={40}
-          defaultValue={perfil.graduacao ?? ""}
-          aria-describedby="dica-graduacao"
-        />
-        <p id="dica-graduacao" className="-mt-2 text-sm text-texto-suave">
-          {t("conta.perfil.dica_graduacao")}
-        </p>
         <Alerta>{erro}</Alerta>
         {salvo && (
           <p role="status" className="text-sm">
@@ -84,6 +72,11 @@ export function PerfilConta() {
           {t("conta.perfil.dados")}
         </h2>
         <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+          <dt className="text-texto-suave">{t("conta.perfil.graduacao")}</dt>
+          <dd>
+            {nomeGraduacao(perfil.graduacao)}
+            <span className="block text-texto-suave">{t("conta.perfil.dica_graduacao")}</span>
+          </dd>
           <dt className="text-texto-suave">{t("entrar.email")}</dt>
           <dd>{perfil.email}</dd>
           <dt className="text-texto-suave">{t("cadastro.nascimento")}</dt>
