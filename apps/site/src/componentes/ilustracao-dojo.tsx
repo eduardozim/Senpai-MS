@@ -37,8 +37,8 @@ const LIGACOES: readonly (readonly [Ponto, Ponto])[] = [
 /** Ligações das pernas, que o hakama encobre: na variante de baixa confiança, saem tracejadas. */
 const PERNAS = new Set(["quadril-joelhoF", "joelhoF-tornozeloF", "quadril-joelhoT", "joelhoT-tornozeloT"]);
 
-/** Traço da baixa confiança do handoff v2.1 (`6 4`), dobrado como a espessura da ilustração. */
-const TRACEJADO = "12 8";
+/** Traço da baixa confiança (`OVERLAY.tracejado`, o mesmo do player), dobrado como a espessura da ilustração. */
+const TRACEJADO = OVERLAY.tracejado.map((medida) => medida * 2).join(" ");
 
 /** Tábuas do piso: linhas que convergem para o ponto de fuga, cortadas no rodapé da parede (y = 400). */
 const FUGA = { x: 180, y: 330 };
@@ -67,8 +67,8 @@ function Shoji({ x, largura }: { x: number; largura: number }) {
 }
 
 /**
- * `baixaConfianca` desenha as pernas tracejadas, como o handoff pede para os trechos de baixa confiança. No player real,
- * isso ainda é uma proposta separada (C): aqui é só ilustração.
+ * `baixaConfianca` desenha as pernas tracejadas, como o player faz com os trechos de baixa confiança (#187). Aqui é
+ * só ilustração.
  */
 export function IlustracaoDojo({
   className,

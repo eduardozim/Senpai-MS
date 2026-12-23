@@ -25,6 +25,8 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Alterado
 
+- **Baixa confiança no player (#187, ADR 0015, decisão 10):** o trecho do esqueleto com um ponto de confiança entre 0,20 e 0,50 sai tracejado; nesses quadros aparece o aviso "Baixa confiança em parte do esqueleto", e uma legenda explica a linha. A análise e o modelo não mudam.
+
 - **Site v2.1 (#184, ADR 0015, decisão 9):**
   - páginas novas Tecnologia, Metodologia e Dojo, com navegação no cabeçalho; os números delas são exemplos rotulados;
   - cabeçalho fixo com o símbolo completo da marca;

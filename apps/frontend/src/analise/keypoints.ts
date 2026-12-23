@@ -16,6 +16,12 @@ type Buscar = (endereco: string, init?: RequestInit) => Promise<Response>;
 export const CONFIANCA_MINIMA = 0.2;
 const CANTO_PX = 3;
 
+/**
+ * Só para o desenho (#187; ADR 0015, decisão 10): a ligação com um ponto de confiança abaixo deste valor sai tracejada.
+ * Não muda a análise nem o modelo. Provisório: calibrar com vídeos reais autorizados (#24).
+ */
+export const CONFIANCA_BAIXA = 0.5;
+
 /** Ligações do esqueleto COCO 17, pelos nomes dos pontos. */
 export const LIGACOES: readonly (readonly [string, string])[] = [
   ["LEFT_SHOULDER", "RIGHT_SHOULDER"],
@@ -39,9 +45,17 @@ export const LIGACOES: readonly (readonly [string, string])[] = [
 export interface Ponto {
   x: number;
   y: number;
+  conf: number;
 }
 
-/** Pontos visíveis de cada pessoa do quadro, em coordenadas normalizadas. */
+export interface Ligacao {
+  de: Ponto;
+  para: Ponto;
+  /** Um dos dois pontos tem confiança abaixo de `CONFIANCA_BAIXA`: o trecho sai tracejado. */
+  baixa: boolean;
+}
+
+/** Pontos visíveis de cada pessoa do quadro, em coordenadas normalizadas, com a confiança. */
 export function pontosVisiveis(quadro: PoseFrameV1): Map<string, Ponto>[] {
   const { width, height } = quadro.image;
   return quadro.persons.map((pessoa) => {
@@ -49,11 +63,32 @@ export function pontosVisiveis(quadro: PoseFrameV1): Map<string, Ponto>[] {
     for (const ponto of pessoa.keypoints) {
       const canto = ponto.x * width <= CANTO_PX && ponto.y * height <= CANTO_PX;
       if (ponto.conf >= CONFIANCA_MINIMA && !canto) {
-        pontos.set(ponto.name, { x: ponto.x, y: ponto.y });
+        pontos.set(ponto.name, { x: ponto.x, y: ponto.y, conf: ponto.conf });
       }
     }
     return pontos;
   });
+}
+
+/** Ligações desenháveis de uma pessoa: só as que têm os dois pontos visíveis. */
+export function ligacoesVisiveis(pontos: ReadonlyMap<string, Ponto>): Ligacao[] {
+  const ligacoes: Ligacao[] = [];
+  for (const [a, b] of LIGACOES) {
+    const de = pontos.get(a);
+    const para = pontos.get(b);
+    if (de !== undefined && para !== undefined) {
+      ligacoes.push({ de, para, baixa: Math.min(de.conf, para.conf) < CONFIANCA_BAIXA });
+    }
+  }
+  return ligacoes;
+}
+
+/** O quadro tem algum trecho tracejado (de qualquer pessoa)? É o que liga o aviso de baixa confiança do player. */
+export function temBaixaConfianca(quadro: PoseFrameV1 | undefined): boolean {
+  return (
+    quadro !== undefined &&
+    pontosVisiveis(quadro).some((pontos) => ligacoesVisiveis(pontos).some((ligacao) => ligacao.baixa))
+  );
 }
 
 /** Lê o NDJSON; linhas em branco são ignoradas. Os quadros saem em ordem de tempo. */

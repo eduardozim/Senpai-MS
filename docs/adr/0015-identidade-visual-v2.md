@@ -92,10 +92,17 @@ O Bambu Shinai `#C8A97E` sobre Washi dá 1,96: no tema claro, ele serve só para
      - **Cores:** os tons ajustados para AA da decisão 4 continuam valendo onde o handoff repete os tons do manual.
      - **Tema escuro:** continua pela classe `.dark`, já usada pelo seletor de tema e pelo sistema, e não por `data-theme`.
 
+10. **Linha tracejada de baixa confiança no player (aprovada em 2026-12-23, #187).**
+    - **Limiar só de exibição:** `CONFIANCA_BAIXA = 0.5`, em `apps/frontend/src/analise/keypoints.ts`. A ligação sai tracejada quando um dos dois pontos tem confiança abaixo dele.
+    - **Não muda:** a `CONFIANCA_MINIMA` de 0,20 (regra do legado e do ai-engine), abaixo da qual o ponto não aparece; a análise; o modelo e os parâmetros de predição.
+    - **Traço:** `OVERLAY.tracejado` (`6 4`), medido na tela como as espessuras, e usado também pela ilustração do site.
+    - **Aviso:** nos quadros com trecho tracejado, o estado de atenção (cor, ícone e texto) aparece sobre o vídeo, com o tom do tema escuro. Uma legenda fixa abaixo do player explica a linha e lembra que a confiança não é a qualidade do golpe.
+    - **Provisório:** o 0,50 não tem base empírica ainda. A calibração depende de vídeos reais autorizados (#24).
+    - **Fora:** sinalizar vários praticantes no quadro, outra causa citada pelo manual.
+
 ## Fora desta decisão
 
 - **Selo hanko:** fica fora até alguém com leitura fluente validar o kanji e a legibilidade ser testada em 16, 24 e 32 px.
-- **Linha pontilhada de baixa confiança no player:** proposta separada, porque depende do limiar de confiança, que é parâmetro do modelo.
 - **Aviso de privacidade no cadastro e no login, e separador decimal pelo idioma no sistema:** propostas separadas.
 - **Métricas dos mockups nos resultados do sistema** (94,2% de Alinhamento, 78° de Postura, 9,8 m/s): não são métricas do produto. No site, só como exemplo rotulado (decisão 9).
 - **Registro no INPI.**
