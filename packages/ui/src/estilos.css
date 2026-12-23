@@ -44,6 +44,8 @@
   --info: #286d89;
   --processamento: #38568a;
   --neutro: #646c77;
+  /* Círculo do símbolo da marca: Índigo no claro, Washi no escuro. */
+  --marca: #1b2a4a;
   /* Fundo do vídeo e dos rótulos sobre ele: escuro nos dois temas. */
   --video: #101827;
   --video-texto: #f4f0e8;
@@ -69,6 +71,7 @@
   --info: #54aacd;
   --processamento: #87a1ce;
   --neutro: #9aa1aa;
+  --marca: #f4f0e8;
   color-scheme: dark;
 }
 

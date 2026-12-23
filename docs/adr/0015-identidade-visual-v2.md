@@ -66,9 +66,17 @@ O Bambu Shinai `#C8A97E` sobre Washi dá 1,96: no tema claro, ele serve só para
    - **Inglês e japonês:** só o título e a assinatura da abertura foram traduzidos: "See your Kendo in detail." / "Evolve at your own pace." e 「あなたの剣道を、細部まで。」/「自分のペースで上達しよう。」. O resto do site nesses idiomas continua em branco e cai no português (decisão Z3). As traduções precisam da revisão de alguém fluente.
    - **Teste:** o Bambu Shinai sobre o fundo do vídeo dá 7,98:1, acima do mínimo de 3:1 para gráficos.
 
+8. **Marca (parte b, aprovada em 2026-12-23).**
+   - **Arquivos:** os ícones SVG entregues pelo responsável (`SenpAI_Icones_SVG.zip`: claro, escuro, transparente e micro). Nenhum tem o selo hanko, script ou referência externa.
+   - **Cabeçalho do site e do sistema:** o componente `Marca` usa a versão micro (pincelada circular e shinai), com 32 px. Os nós e as cruzes da versão completa não se leem nesse tamanho. O círculo usa o token `--marca` (Índigo `#1B2A4A` no claro, Washi `#F4F0E8` no escuro), conferido acima de 3:1 sobre o fundo e a superfície. O shinai fica em Bambu Shinai com os detalhes em Índigo, como no arquivo.
+   - **Nome:** "Senp" na cor do texto e "AI" em `secundaria` (Bambu), em Sora. O texto continua sendo `SenpAI`.
+   - **Favicon:** a versão micro, igual no site e no sistema, com o círculo em Washi quando a aba do navegador está no tema escuro (`prefers-color-scheme`).
+   - **Observado nas capturas:** em 16 px, o círculo fica fino e o shinai vira um traço; o símbolo é reconhecível, mas com pouca definição. No cabeçalho escuro, os detalhes Índigo do shinai somem no fundo Índigo, e o Bambu continua visível. Uma versão micro simplificada para 16 px pede um arquivo novo do responsável (item crítico do plano de validação do manual).
+   - **Ícones de 512 px (claro e escuro):** não entram no site, que não tem ícone de app instalável. Ficam para o app SenpAI Mobile, combinado com a trilha mobile.
+
 ## Fora desta decisão
 
-- **Marca (parte b):** logo, favicon e o wordmark "Senp**AI**". Usam as versões **sem** o selo hanko até alguém com leitura fluente validar o kanji. Dependem dos arquivos SVG originais.
+- **Selo hanko:** fica fora até alguém com leitura fluente validar o kanji e a legibilidade ser testada em 16, 24 e 32 px.
 - **Linha pontilhada de baixa confiança no overlay:** fica fora, por enquanto.
 - **Métricas dos mockups** (94,2% de Alinhamento, 78° de Postura, 9,8 m/s): não são métricas do produto e não entram.
 - **Registro no INPI.**
