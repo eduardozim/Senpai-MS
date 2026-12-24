@@ -144,16 +144,19 @@ class NotaTreino(BaseModel):
 class HistoricoItem(BaseModel):
     analise_id: uuid.UUID
     sessao_id: uuid.UUID
-    esquema: Literal["match-analysis.v1", "training-analysis.v1"]
+    esquema: Literal["match-analysis.v1", "training-analysis.v1", "fused-match-analysis.v1"]
     perfil: PerfilSaida | None
     criada_em: datetime
     avisos: list[str] = Field(description="Ressalvas (`flags`) do documento, como `sem_imagem`")
     contagem: dict[str, int] | None = Field(description="Golpes por veredito (só luta)")
     lado: Lado | None = Field(description="O lado do kendoca na luta, se ele disse (#194)")
     contagem_por_lado: dict[Lado, dict[str, int]] | None = Field(
-        description="Golpes por veredito de cada lado, pelo `attacker_id` (só luta; #194)"
+        description="Golpes por veredito de cada lado, pelo `attacker_id` (só luta, inclusive a fundida; #194)"
     )
     treino: list[NotaTreino] | None = Field(description="Notas de 0 a 100 de cada kenshi (só treino; F07-07a, FF3)")
+    angulos: int | None = Field(
+        default=None, description="Quantos ângulos a análise fundida juntou (só fundida; F08-05b)"
+    )
 
 
 def tarefa_saida(tarefa: Tarefa) -> TarefaSaida:
@@ -224,10 +227,39 @@ def _historico(detalhe: DetalheAnalise) -> HistoricoItem:
         criada_em=a.criada_em,
         avisos=list(a.documento.get("flags", [])),
         contagem=a.documento.get("counts"),
-        lado=detalhe.lado if a.esquema == "match-analysis.v1" else None,  # type: ignore[arg-type]
-        contagem_por_lado=contagem_por_lado(a.documento) if a.esquema == "match-analysis.v1" else None,
+        lado=detalhe.lado if a.esquema in LUTA else None,  # type: ignore[arg-type]
+        contagem_por_lado=_contagem_por_lado(a.esquema, a.documento),
         treino=_notas_treino(a.documento) if a.esquema == "training-analysis.v1" else None,
+        angulos=len(a.documento["cameras"]) if a.esquema == "fused-match-analysis.v1" else None,
     )
+
+
+LUTA = ("match-analysis.v1", "fused-match-analysis.v1")
+
+
+def _contagem_por_lado(esquema: str, documento: dict[str, Any]) -> dict[Lado, dict[str, int]] | None:
+    if esquema == "match-analysis.v1":
+        return contagem_por_lado(documento)
+    if esquema == "fused-match-analysis.v1":
+        return contagem_por_lado_fundida(documento)
+    return None
+
+
+def contagem_por_lado_fundida(documento: dict[str, Any]) -> dict[Lado, dict[str, int]]:
+    """O mesmo da luta, na fundida: cada golpe fundido traz `attacker_id` e `status` (F08-05b, R4).
+
+    A fundida não tem golpe de tipo indeterminado à parte: o candidato sem tipo entra no golpe como câmera
+    inconclusiva. `INDETERMINADO` fica 0, com as mesmas chaves da luta.
+    """
+    lados: dict[Lado, dict[str, int]] = {
+        "AKA": {"VALIDO": 0, "INVALIDO": 0, "INCONCLUSIVO": 0, "INDETERMINADO": 0},
+        "SHIRO": {"VALIDO": 0, "INVALIDO": 0, "INCONCLUSIVO": 0, "INDETERMINADO": 0},
+    }
+    for golpe in documento.get("strikes", []):
+        lado, situacao = golpe.get("attacker_id"), golpe.get("status")
+        if lado in lados and situacao in lados[lado]:
+            lados[lado][situacao] += 1
+    return lados
 
 
 def contagem_por_lado(documento: dict[str, Any]) -> dict[Lado, dict[str, int]]:
@@ -259,8 +291,12 @@ def _notas_treino(documento: dict[str, Any]) -> list[NotaTreino]:
 Limite = Annotated[int, Query(ge=1, le=LIMITE_MAXIMO)]
 Antes = Annotated[datetime | None, Query(description="Pagina: só itens criados antes deste instante")]
 Esquema = Annotated[
-    Literal["match-analysis.v1", "training-analysis.v1"] | None,
-    Query(description="Só lutas (`match-analysis.v1`) ou só treinos (`training-analysis.v1`)"),
+    Literal["match-analysis.v1", "training-analysis.v1", "fused-match-analysis.v1"] | None,
+    Query(description="Só um esquema; para luta com e sem fusão, use `tipo`"),
+]
+Tipo = Annotated[
+    Literal["luta", "treino"] | None,
+    Query(description="Só lutas (a de um ângulo e a fundida; F08-05b) ou só treinos"),
 ]
 KendocaId = Annotated[
     uuid.UUID | None,
@@ -422,14 +458,16 @@ def historico(
         uuid.UUID | None, Query(description="Pagina: o `analise_id` do último item; desempata o mesmo instante")
     ] = None,
     esquema: Esquema = None,
+    tipo: Tipo = None,
     desde: Annotated[datetime | None, Query(description="Desde este instante, inclusive")] = None,
     ate: Annotated[datetime | None, Query(description="Até este instante, exclusive")] = None,
     sem_substituidas: Annotated[
         bool,
         Query(
             description=(
-                "Deixa de fora a análise que uma correção substituiu (#194) e as de sessões com "
-                "análises de 2 ou mais vídeos diferentes (F08-03), para a mesma luta não contar duas vezes no painel"
+                "Deixa de fora a análise que uma correção substituiu (#194) e as de cada ângulo de sessões com "
+                "análises de 2 ou mais vídeos diferentes (F08-03), para a mesma luta não contar duas vezes no painel; "
+                "essa luta conta pela análise fundida vigente (F08-05b)"
             )
         ),
     ] = False,
@@ -441,6 +479,7 @@ def historico(
         kendoca_id,
         antes_id=antes_id,
         esquema=esquema,
+        tipo=tipo,
         desde=desde,
         ate=ate,
         sem_substituidas=sem_substituidas,

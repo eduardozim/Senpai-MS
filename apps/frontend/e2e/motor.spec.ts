@@ -10,9 +10,16 @@
  * API e a tarefa é acompanhada até o fim. O vídeo não tem ninguém: a análise pode concluir com dados insuficientes ou
  * falhar com o código da tarefa; o teste aceita os dois e registra qual foi.
  *
+ * F08-05b (#221; decisão E1): os dois ângulos da luta com o vídeo enviado recebem pela API os pontos de uma luta
+ * sintética (a cena dos testes do ai-engine, gerada por `e2e/luta_sintetica.py`) e são analisados; a fusão é pedida e
+ * lida pela tela. Sem SENPAI_E2E_PYTHON, essa parte é pulada.
+ *
  * Uma conta demo só, para não passar do limite de cadastros por IP. Sem o `.onnx` local (decisão D3 da F04), tudo é
  * pulado sem criar conta; sem SENPAI_E2E_PYTHON e SENPAI_DATABASE_URL, só a parte da análise é pulada.
  */
+import { execFileSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
+
 import { expect, test, type Browser, type Page } from "@playwright/test";
 
 import { semAdministrador, tornarAdministrador } from "./administrador.mjs";
@@ -24,6 +31,9 @@ const nomeDojo = `Dojo Demo F07 Analise ${sufixo}`;
 let pagina: Page;
 let dojoId = "";
 let comModelo = false;
+let pesosDoModelo = "";
+/** O resultado da luta com o vídeo enviado, cuja sessão ganha o segundo ângulo (F08-05b). */
+let resultadoComAngulos = "";
 
 test.describe.configure({ mode: "serial" });
 test.setTimeout(180_000);
@@ -34,6 +44,7 @@ test.beforeAll(async ({ browser }: { browser: Browser }) => {
   if (!comModelo) {
     return;
   }
+  pesosDoModelo = String((config.modelo as Record<string, unknown>).sha256);
   await criarConta(conta);
   if (semAdministrador() === null) {
     await tornarAdministrador(conta.email);
@@ -234,6 +245,7 @@ test.describe("análise de um vídeo", () => {
     await esperarFim(pagina, "luta com vídeo");
 
     await abrirResultado(pagina, dojoId);
+    resultadoComAngulos = pagina.url();
     await expect(pagina.getByRole("radio", { name: "Vídeo enviado" })).toBeChecked();
     const video = pagina.getByLabel("Vídeo analisado");
     await expect(video).toHaveAttribute("src", /^\/api\/v1\/objetos\//);
@@ -345,4 +357,116 @@ test.describe("análise de um vídeo", () => {
     // O treino sintético não tem ninguém em cena e não gera análise.
     await expect(pagina.getByText("Nenhum treino com um só praticante no período.")).toBeVisible();
   });
+
+  test("análise fundida dos ângulos: pedida na grade, lida na tela, no histórico e no painel (F08-05b)", async () => {
+    const python = process.env.SENPAI_E2E_PYTHON;
+    test.skip(!python, "defina SENPAI_E2E_PYTHON (o Python do .venv-baseline) para gerar a luta sintética");
+    test.skip(resultadoComAngulos === "", "a luta com o vídeo enviado não chegou ao resultado");
+    const antes = await lutasNoPainel(pagina, dojoId);
+    const analise = resultadoComAngulos.split("/").at(-1) ?? "";
+    expect(await analisarAngulosPelaApi(pagina, dojoId, analise, python ?? "")).toBe(2);
+
+    await pagina.goto(resultadoComAngulos);
+    const grade = pagina.getByRole("region", { name: "Vídeos da sessão" });
+    await expect(grade.getByText(/conta no painel pela análise fundida/)).toBeVisible();
+    await grade.getByRole("button", { name: "Analisar a luta com todos os ângulos" }).click();
+    await grade.getByRole("link", { name: "Ver a análise fundida dos ângulos" }).click({ timeout: 120_000 });
+    await expect(pagina.getByRole("heading", { name: "Resultado da luta com 2 ângulos" })).toBeVisible();
+    await expect(pagina.getByRole("table", { name: "Golpes por lado e veredito" })).toBeVisible();
+    await expect(pagina.getByRole("region", { name: "Ângulos usados" }).getByText("Ângulo 2")).toBeVisible();
+
+    const golpes = pagina.getByRole("region", { name: "Golpes da luta" });
+    const ver = golpes.getByRole("button", { name: /^Ver nos vídeos/ });
+    const quantos = await ver.count();
+    test.info().annotations.push({ type: "golpes fundidos", description: String(quantos) });
+    if (quantos > 0) {
+      await expect(golpes.getByText(/ângulos confirmaram; quórum \d/).first()).toBeVisible();
+      const instante = pagina.getByRole("region", { name: "Vídeos da sessão" }).getByText(/ s de \d+,\d{2} s$/);
+      await expect(instante).toBeVisible();
+      const inicial = await instante.textContent();
+      await ver.first().click();
+      await expect(instante).not.toHaveText(inicial ?? "");
+    } else {
+      await expect(golpes.getByText("Nenhum golpe foi encontrado nos ângulos.")).toBeVisible();
+    }
+    await expect(
+      pagina.getByRole("region", { name: "Vídeos da sessão" }).getByText("Esta é a análise fundida vigente."),
+    ).toBeVisible();
+
+    // Histórico: a fundida aparece como luta; no painel, a luta de vários ângulos continua contando uma vez (R4).
+    await pagina.goto(`/dojo/${dojoId}/analises`);
+    await expect(pagina.getByRole("link", { name: /^Luta com 2 ângulos de/ })).toBeVisible();
+    expect(await lutasNoPainel(pagina, dojoId)).toBe(antes);
+  });
 });
+
+/** Os pontos da luta sintética, nas dimensões do vídeo, com os pesos aprovados (decisão E1). */
+function lutaSintetica(python: string, largura: number, altura: number): string {
+  const script = fileURLToPath(new URL("./luta_sintetica.py", import.meta.url));
+  return execFileSync(
+    python,
+    ["-I", script, "--pesos", pesosDoModelo, "--largura", String(largura), "--altura", String(altura)],
+    { encoding: "utf8", maxBuffer: 64 * 1024 * 1024 },
+  );
+}
+
+/** Pede pela API, na própria página (mesmo cookie e mesma origem), a análise de cada ângulo com os pontos dados. */
+async function analisarAngulosPelaApi(page: Page, dojo: string, analise: string, python: string): Promise<number> {
+  const sessao = await page.evaluate(
+    async ([d, a]) => {
+      const lida = (await (await fetch(`/api/v1/dojos/${d}/analises/${a}`)).json()) as { sessao_id: string };
+      const detalhe = (await (await fetch(`/api/v1/dojos/${d}/sessoes/${lida.sessao_id}`)).json()) as {
+        id: string;
+        videos: { id: string; situacao: string; largura: number; altura: number }[];
+      };
+      return { id: detalhe.id, videos: detalhe.videos.filter((v) => v.situacao === "disponivel") };
+    },
+    [dojo, analise] as const,
+  );
+  for (const video of sessao.videos) {
+    const texto = lutaSintetica(python, video.largura, video.altura);
+    const tarefa = await page.evaluate(
+      async ([d, s, v, corpo]) => {
+        const gzip = new Blob([corpo]).stream().pipeThrough(new CompressionStream("gzip"));
+        const pose = await fetch(`/api/v1/dojos/${d}/sessoes/${s}/poses?video_id=${v}`, {
+          method: "POST",
+          headers: { "Content-Type": "application/x-ndjson", "Content-Encoding": "gzip" },
+          body: await new Response(gzip).arrayBuffer(),
+        });
+        if (!pose.ok) {
+          throw new Error(`poses: ${String(pose.status)} ${await pose.text()}`);
+        }
+        const { id } = (await pose.json()) as { id: string };
+        const pedido = await fetch(`/api/v1/dojos/${d}/sessoes/${s}/analises`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "Idempotency-Key": crypto.randomUUID() },
+          body: JSON.stringify({ pose_id: id, perfil: null, modalidade: null, trechos_ms: null }),
+        });
+        if (!pedido.ok) {
+          throw new Error(`análise: ${String(pedido.status)} ${await pedido.text()}`);
+        }
+        return ((await pedido.json()) as { id: string }).id;
+      },
+      [dojo, sessao.id, video.id, texto] as const,
+    );
+    await expect
+      .poll(
+        () =>
+          page.evaluate(
+            async ([d, t]) =>
+              ((await (await fetch(`/api/v1/dojos/${d}/tarefas/${t}`)).json()) as { situacao: string }).situacao,
+            [dojo, tarefa] as const,
+          ),
+        { timeout: 120_000 },
+      )
+      .toBe("concluida");
+  }
+  return sessao.videos.length;
+}
+
+async function lutasNoPainel(page: Page, dojo: string): Promise<string> {
+  await page.goto(`/dojo/${dojo}/desempenho`);
+  const valor = page.getByText("Lutas analisadas").locator("xpath=following-sibling::dd");
+  await expect(valor).toHaveText(/^\d+$/);
+  return (await valor.textContent()) ?? "";
+}

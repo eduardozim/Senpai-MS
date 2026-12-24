@@ -1,7 +1,8 @@
 /**
  * Leitura dos documentos da análise (F07-06b, #150; decisões EE8 e EE9): os tipos seguem os esquemas
- * `match-analysis.v1`, `strike-evaluation.v2` e `training-analysis.v1` (packages/schemas). A API valida o documento
- * antes de guardar; aqui só se confere a versão do esquema, para a tela não ler um documento de outro formato.
+ * `match-analysis.v1`, `strike-evaluation.v2`, `training-analysis.v1` e `fused-match-analysis.v1` (packages/schemas;
+ * a fundida desde a F08-05b, #221). A API valida o documento antes de guardar; aqui só se confere a versão do esquema,
+ * para a tela não ler um documento de outro formato.
  */
 
 export const PILARES_GOLPE = ["target_impact", "fumikomi_sync", "posture", "zanshin", "hasuji", "seme"] as const;
@@ -193,6 +194,107 @@ export function contagemPorLado(documento: DocumentoLuta): Record<Lado, Record<V
   }
   for (const golpe of documento.undetermined) {
     saida[golpe.attacker_id].INDETERMINADO += 1;
+  }
+  return saida;
+}
+
+/** Os 4 pilares medidos em cada câmera da análise fundida (o legado multicâmera não mede hasuji nem seme). */
+export const PILARES_FUNDIDA = ["target_impact", "fumikomi_sync", "posture", "zanshin"] as const;
+export type PilarFundida = (typeof PILARES_FUNDIDA)[number];
+export type Tecnica = "MEN" | "KOTE" | "DO" | "TSUKI";
+
+export interface CameraFundida {
+  camera_id: string;
+  label: string;
+  analysis_id: string | null;
+  video_sha256: string | null;
+  fps: number;
+  offset_ms: number;
+  frames: number;
+  sides_swapped: boolean;
+}
+
+export interface CandidatoFundido {
+  camera_id: string;
+  attacker_id: Lado;
+  strike_type: Tecnica | null;
+  frame: number;
+  time_ms: number;
+  within_bounds: boolean;
+}
+
+export interface AvaliacaoFundida {
+  status: Veredito;
+  failed: string[];
+  total_score: number | null;
+  unmeasured: string[];
+  strike_type: string | null;
+}
+
+export interface VereditoDaCamera {
+  camera_id: string;
+  status: Veredito;
+  reason: string | null;
+  window: [number, number] | null;
+  observed_frames: number;
+  impact_frame: number | null;
+  impact_ms: number | null;
+  peak_velocity: number;
+  velocity_threshold: number;
+  technique: Tecnica | null;
+  technique_reason: string | null;
+  technique_matches: boolean | null;
+  pillars: Record<PilarFundida, { value: number | null; reason: string | null; approximation: boolean } | null>;
+  evaluation: AvaliacaoFundida | null;
+  pillars_valid: boolean;
+}
+
+export interface GolpeFundido {
+  status: Veredito;
+  reason: string | null;
+  /** Instante do impacto no tempo comum da grade (o vídeo vai a `impact_ms − deslocamento`). */
+  impact_ms: number;
+  attacker_id: Lado;
+  reference_technique: Tecnica | null;
+  technique: Tecnica | null;
+  technique_reason: string | null;
+  trigger: CandidatoFundido;
+  absorbed: CandidatoFundido[];
+  num_cameras: number;
+  required_quorum: number;
+  valid_cameras: number;
+  inconclusive_cameras: number;
+  pillars: Record<PilarFundida, number | null>;
+  fumikomi_offset_ms: number | null;
+  joint_evaluation: AvaliacaoFundida | null;
+  joint_score: number | null;
+  pillars_valid: boolean;
+  cameras: VereditoDaCamera[];
+}
+
+/** Análise fundida dos ângulos da luta (`fused-match-analysis.v1`; F08-05a, #219). */
+export interface DocumentoFundido {
+  schema_version: "fused-match-analysis.v1";
+  profile: { key: string; version: number; approved_at: string };
+  rules_version: string;
+  flags: string[];
+  fusion: { profile_name: string; window_ms: number; cooldown_ms: number; velocity_threshold: number };
+  cameras: CameraFundida[];
+  strikes: GolpeFundido[];
+  counts: Record<Veredito, number>;
+}
+
+/** O documento da análise fundida, se a versão for a conhecida; `null` nos outros casos. */
+export function lerFundido(documento: Record<string, unknown>): DocumentoFundido | null {
+  return documento.schema_version === "fused-match-analysis.v1" ? (documento as unknown as DocumentoFundido) : null;
+}
+
+/** Golpes fundidos por lado e veredito (V10: contagem, não placar). */
+export function contagemFundidaPorLado(documento: DocumentoFundido): Record<Lado, Record<Veredito, number>> {
+  const vazio = () => ({ VALIDO: 0, INVALIDO: 0, INCONCLUSIVO: 0 });
+  const saida: Record<Lado, Record<Veredito, number>> = { AKA: vazio(), SHIRO: vazio() };
+  for (const golpe of documento.strikes) {
+    saida[golpe.attacker_id][golpe.status] += 1;
   }
   return saida;
 }

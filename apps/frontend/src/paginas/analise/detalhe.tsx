@@ -14,14 +14,15 @@ import {
 } from "../../analise/documento";
 import { useNumeros } from "../../numeros";
 
-type IrPara = (tempoMs: number) => void;
+export type IrPara = (tempoMs: number) => void;
 
-const porcento = (valor: number) => `${String(Math.round(valor * 100))}%`;
+export const porcento = (valor: number) => `${String(Math.round(valor * 100))}%`;
 const COLUNAS = ["VALIDO", "INVALIDO", "INCONCLUSIVO", "INDETERMINADO"] as const;
+type Coluna = (typeof COLUNAS)[number];
 const ORIGENS = ["observed", "persisted", "interpolated", "absent"] as const;
 
 /** Botão que leva o player ao instante. */
-function Momento({ tempoMs, irPara, rotulo }: { tempoMs: number; irPara: IrPara; rotulo?: string }) {
+export function Momento({ tempoMs, irPara, rotulo }: { tempoMs: number; irPara: IrPara; rotulo?: string }) {
   const { t } = useTranslation();
   const { decimal } = useNumeros();
   const segundos = decimal(tempoMs / 1000, 2);
@@ -39,7 +40,7 @@ function Momento({ tempoMs, irPara, rotulo }: { tempoMs: number; irPara: IrPara;
   );
 }
 
-function MarcaLado({ lado }: { lado: string }) {
+export function MarcaLado({ lado }: { lado: string }) {
   const { t } = useTranslation();
   return (
     <span
@@ -54,7 +55,7 @@ function MarcaLado({ lado }: { lado: string }) {
 }
 
 /** Motivo de um pilar não medido: traduzido quando conhecido, senão o código como veio (nunca uma nota). */
-function useMotivo() {
+export function useMotivo() {
   const { t } = useTranslation();
   return (codigo: string) =>
     t(`resultado.motivos.${codigo}`, { defaultValue: t("resultado.motivo_codigo", { codigo }) });
@@ -155,6 +156,52 @@ function GolpeAvaliado({
   );
 }
 
+/** Tabela dos golpes por lado e veredito (V10: não é placar), com o aviso de que não é arbitragem. */
+export function TabelaContagem({
+  contagem,
+  colunas,
+}: {
+  contagem: Record<Lado, Partial<Record<Coluna, number>>>;
+  colunas: readonly Coluna[];
+}) {
+  const { t } = useTranslation();
+  const lados: Lado[] = ["AKA", "SHIRO"];
+  return (
+    <section className="flex flex-col gap-2" aria-labelledby="resultado-contagem">
+      <h3 id="resultado-contagem" className="font-medium">
+        {t("resultado.luta.contagem")}
+      </h3>
+      <table className="w-full text-left text-sm" aria-labelledby="resultado-contagem">
+        <thead>
+          <tr className="border-b border-borda">
+            <th scope="col">{t("resultado.luta.lado")}</th>
+            {colunas.map((coluna) => (
+              <th key={coluna} scope="col">
+                {t(`resultado.vereditos.${coluna}`)}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {lados.map((lado) => (
+            <tr key={lado} className="border-b border-borda">
+              <th scope="row">
+                <MarcaLado lado={lado} />
+              </th>
+              {colunas.map((coluna) => (
+                <td key={coluna} className="tabular-nums">
+                  {contagem[lado][coluna] ?? 0}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <p className="text-sm text-texto-suave">{t("resultado.luta.nao_arbitragem")}</p>
+    </section>
+  );
+}
+
 /** Luta (decisão EE8): contagens por lado e veredito (V10: não é placar), golpes com os 6 pilares e o contexto. */
 export function DetalheLuta({
   documento,
@@ -171,38 +218,7 @@ export function DetalheLuta({
   const lados: Lado[] = ["AKA", "SHIRO"];
   return (
     <div className="flex flex-col gap-4">
-      <section className="flex flex-col gap-2" aria-labelledby="resultado-contagem">
-        <h3 id="resultado-contagem" className="font-medium">
-          {t("resultado.luta.contagem")}
-        </h3>
-        <table className="w-full text-left text-sm" aria-labelledby="resultado-contagem">
-          <thead>
-            <tr className="border-b border-borda">
-              <th scope="col">{t("resultado.luta.lado")}</th>
-              {COLUNAS.map((coluna) => (
-                <th key={coluna} scope="col">
-                  {t(`resultado.vereditos.${coluna}`)}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {lados.map((lado) => (
-              <tr key={lado} className="border-b border-borda">
-                <th scope="row">
-                  <MarcaLado lado={lado} />
-                </th>
-                {COLUNAS.map((coluna) => (
-                  <td key={coluna} className="tabular-nums">
-                    {contagem[lado][coluna]}
-                  </td>
-                ))}
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <p className="text-sm text-texto-suave">{t("resultado.luta.nao_arbitragem")}</p>
-      </section>
+      <TabelaContagem contagem={contagem} colunas={COLUNAS} />
 
       <section className="flex flex-col gap-2" aria-labelledby="resultado-golpes">
         <h3 id="resultado-golpes" className="font-medium">

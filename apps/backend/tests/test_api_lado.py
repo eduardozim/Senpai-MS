@@ -20,7 +20,7 @@ from test_api_dojos import V1, Pessoa, _codigo
 from test_api_midia import Midia, _acoes, _sessao
 from test_api_resultado import _analisada, _corrigir
 
-from senpai_backend.api.rotas.analises import contagem_por_lado
+from senpai_backend.api.rotas.analises import contagem_por_lado, contagem_por_lado_fundida
 
 mundo = test_api_analises.mundo
 cen = test_api_analises.cen
@@ -60,6 +60,25 @@ def test_contagem_por_lado() -> None:
         "SHIRO": {**ZERO, "INVALIDO": 1, "INCONCLUSIVO": 1, "INDETERMINADO": 1},
     }
     assert contagem_por_lado({}) == {"AKA": ZERO, "SHIRO": ZERO}
+
+
+def test_contagem_por_lado_da_fundida() -> None:
+    """Na fundida, `attacker_id` e `status` ficam no próprio golpe; não há indeterminado à parte (F08-05b, R4)."""
+    documento = {
+        "strikes": [
+            {"attacker_id": "AKA", "status": "VALIDO"},
+            {"attacker_id": "SHIRO", "status": "INCONCLUSIVO"},
+            {"attacker_id": "SHIRO", "status": "INVALIDO"},
+            {"attacker_id": "OUTRO", "status": "VALIDO"},
+            {"attacker_id": "AKA", "status": "INDETERMINADO"},
+            {},
+        ]
+    }
+    assert contagem_por_lado_fundida(documento) == {
+        "AKA": {**ZERO, "VALIDO": 1, "INDETERMINADO": 1},
+        "SHIRO": {**ZERO, "INVALIDO": 1, "INCONCLUSIVO": 1},
+    }
+    assert contagem_por_lado_fundida({}) == {"AKA": ZERO, "SHIRO": ZERO}
 
 
 # --- Sessão ------------------------------------------------------------------------------------------------------

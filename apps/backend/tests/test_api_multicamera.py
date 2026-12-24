@@ -236,7 +236,7 @@ def test_painel_conta_so_videos_com_analise(cen: Midia) -> None:
     pendente = _declarar(k, dojo, sessao, mp4(2_000))["video"]["id"]
     assert k.delete(f"/dojos/{dojo}/videos/{pendente}").status_code == 204
     assert _painel(k, dojo) == [analise]
-    # Com a análise de um segundo vídeo, a luta sai até a análise fundida (F08-05).
+    # Com a análise de um segundo vídeo, a luta sai até a análise fundida (F08-05; ver test_api_fusao).
     segundo = _video_pronto(k, dojo, sessao)
     _analise_do_video(cen, sessao, segundo, "cam1")
     assert _painel(k, dojo) == []

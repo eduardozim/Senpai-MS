@@ -4,10 +4,13 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import {
+  contagemFundidaPorLado,
   contagemPorLado,
   lerDocumento,
+  lerFundido,
   marcadores,
   type Documento,
+  type DocumentoFundido,
   type DocumentoLuta,
 } from "../src/analise/documento";
 import { nomeArquivo, paraJson, paraMarkdown } from "../src/analise/exportar";
@@ -26,6 +29,7 @@ import { medirVideo } from "../src/analise/medir-video";
 import { Cancelado, type FonteDeQuadros } from "../src/analise/processar";
 import type { SocketLike } from "../src/analise/tarefa";
 import { iniciarI18nSistema } from "../src/i18n";
+import { fundidaDesatualizada, fundidaVigente } from "../src/paginas/analise/fusao";
 import { inicioDoDia, lerFiltros } from "../src/paginas/analise/lista";
 import { formatadorDecimal } from "../src/numeros";
 import { escalaDoCanvas } from "../src/paginas/analise/player";
@@ -1126,12 +1130,12 @@ describe("histórico das análises", () => {
     expect(screen.getByLabelText("Até")).toHaveValue("2026-12-10");
     const desde = encodeURIComponent(new Date(2026, 11, 1).toISOString());
     const ate = encodeURIComponent(new Date(2026, 11, 11).toISOString());
-    expect(consultasHistorico(chamadas)[0]).toBe(`limite=20&esquema=match-analysis.v1&desde=${desde}&ate=${ate}`);
+    expect(consultasHistorico(chamadas)[0]).toBe(`limite=20&tipo=luta&desde=${desde}&ate=${ate}`);
 
     await usuario.selectOptions(screen.getByLabelText("Tipo"), "treino");
     expect(await screen.findByText("Nenhuma análise com esses filtros.")).toBeInTheDocument();
     expect(roteador.state.location.search).toContain("tipo=treino");
-    expect(consultasHistorico(chamadas)[1]).toBe(`limite=20&esquema=training-analysis.v1&desde=${desde}&ate=${ate}`);
+    expect(consultasHistorico(chamadas)[1]).toBe(`limite=20&tipo=treino&desde=${desde}&ate=${ate}`);
 
     await usuario.click(screen.getByRole("button", { name: "Limpar os filtros" }));
     expect(await screen.findByRole("link", { name: /^Treino de/ })).toBeInTheDocument();
@@ -1743,21 +1747,6 @@ describe("vídeos da sessão", () => {
     expect(await within(grade).findByText(/O vídeo enviado não abriu/)).toBeInTheDocument();
   });
 
-  it("análise fundida aberta pelo endereço: título da luta e aviso de formato ainda não lido (F08-05a)", async () => {
-    await montarSistema(
-      {
-        ...rotasLuta(),
-        [`GET /api/v1/dojos/${A}/analises/${ANALISE}`]: analise(
-          { schema_version: "fused-match-analysis.v1" },
-          { esquema: "fused-match-analysis.v1", video_id: null, pose_id: null },
-        ),
-      },
-      { historico: [RESULTADO] },
-    );
-    expect(await screen.findByRole("heading", { name: "Resultado da luta" })).toBeInTheDocument();
-    expect(screen.getByRole("alert")).toHaveTextContent("(fused-match-analysis.v1)");
-  });
-
   it("sessão sem vídeo, e sessão que não carrega", async () => {
     const { unmount } = await montarSistema(rotasLuta(), { historico: [RESULTADO] });
     expect(await screen.findByText("Nenhum vídeo desta sessão foi enviado.")).toBeInTheDocument();
@@ -2177,7 +2166,7 @@ describe("análise por ângulo da luta (F08-04b)", () => {
     // A correção da análise aberta fica acima da grade; na grade, só a do outro ângulo.
     expect(within(grade).getAllByRole("button", { name: "Corrigir Aka e Shiro" })).toHaveLength(1);
     expect(within(grade).getByText("Este ângulo ainda não foi analisado.")).toBeInTheDocument();
-    expect(within(grade).getByText(/sai do painel até a análise fundida/)).toBeInTheDocument();
+    expect(within(grade).getByText(/conta no painel pela análise fundida/)).toBeInTheDocument();
 
     // Abrir e fechar o painel do ângulo sem analisar; enquanto aberto, os outros ângulos esperam.
     const analisarEste = within(grade).getByRole("button", { name: "Analisar este ângulo" });
@@ -2257,7 +2246,7 @@ describe("análise por ângulo da luta (F08-04b)", () => {
       "href",
       `/dojo/${A}/analises/${NOVA}`,
     );
-    expect(within(grade).getByText(/sai do painel até a análise fundida/)).toBeInTheDocument();
+    expect(within(grade).getByText(/conta no painel pela análise fundida/)).toBeInTheDocument();
   });
 
   it("logo depois de enviar outro ângulo, analisa com o mesmo arquivo, sem escolher de novo", async () => {
@@ -2340,6 +2329,344 @@ describe("análise por ângulo da luta (F08-04b)", () => {
     const painel = within(grade).getByRole("group", { name: "Analisar o ângulo 2" });
     expect(within(painel).getByRole("alert")).toBeInTheDocument();
     expect(within(painel).queryByRole("button", { name: "Analisar" })).toBeNull();
+  });
+});
+
+describe("análise fundida dos ângulos (F08-05b)", () => {
+  const FUNDIDA = "60000000-0000-0000-0000-0000000000f1";
+  const V1 = videoSaida(1);
+  const V2 = videoSaida(2, "disponivel", 500);
+  const medida = (value: number | null, reason: string | null = null) => ({ value, reason, approximation: false });
+  const daCamera = (camera_id: string, status: string, reason: string | null) => ({
+    camera_id,
+    status,
+    reason,
+    window: [10, 30],
+    observed_frames: 18,
+    impact_frame: 20,
+    impact_ms: 1166.7,
+    peak_velocity: 0.4,
+    velocity_threshold: 0.2,
+    technique: status === "VALIDO" ? "MEN" : null,
+    technique_reason: null,
+    technique_matches: status === "VALIDO" ? true : null,
+    pillars: {
+      target_impact: medida(0.8),
+      fumikomi_sync: medida(null, "codigo_novo"),
+      posture: medida(0.7),
+      zanshin: null,
+    },
+    evaluation: null,
+    pillars_valid: status === "VALIDO",
+  });
+  const candidato = (camera_id: string, time_ms: number) => ({
+    camera_id,
+    attacker_id: "AKA",
+    strike_type: "MEN",
+    frame: 20,
+    time_ms,
+    within_bounds: true,
+  });
+  const golpeFundido = (status: string, lado: string, impact_ms: number, extra: Record<string, unknown> = {}) => ({
+    status,
+    reason: null,
+    impact_ms,
+    attacker_id: lado,
+    reference_technique: "MEN",
+    technique: "MEN",
+    technique_reason: null,
+    trigger: candidato(V1.id, impact_ms),
+    absorbed: [candidato(V2.id, impact_ms + 30)],
+    num_cameras: 2,
+    required_quorum: 2,
+    valid_cameras: status === "VALIDO" ? 2 : 1,
+    inconclusive_cameras: 0,
+    pillars: { target_impact: 0.8, fumikomi_sync: null, posture: 0.75, zanshin: 0.6 },
+    fumikomi_offset_ms: 40,
+    joint_evaluation: null,
+    joint_score: status === "VALIDO" ? 0.71 : null,
+    pillars_valid: status === "VALIDO",
+    cameras: [daCamera(V1.id, "VALIDO", null), daCamera(V2.id, status, status === "VALIDO" ? null : "oclusao")],
+    ...extra,
+  });
+  const documentoFundido = (extra: Record<string, unknown> = {}) => ({
+    schema_version: "fused-match-analysis.v1",
+    profile: { key: "normal", version: 1, approved_at: "2026-12-01" },
+    rules_version: "legado",
+    flags: ["sem_imagem"],
+    fusion: { profile_name: "normal", window_ms: 333.3, cooldown_ms: 666.7, velocity_threshold: 0.2 },
+    cameras: [
+      {
+        camera_id: V1.id,
+        label: "1",
+        analysis_id: ANALISE,
+        video_sha256: SHA,
+        fps: 30,
+        offset_ms: 0,
+        frames: 60,
+        sides_swapped: false,
+      },
+      {
+        camera_id: V2.id,
+        label: "2",
+        analysis_id: ORIGINAL,
+        video_sha256: SHA,
+        fps: 30,
+        offset_ms: 500,
+        frames: 60,
+        sides_swapped: true,
+      },
+    ],
+    strikes: [
+      golpeFundido("VALIDO", "AKA", 1200),
+      golpeFundido("INCONCLUSIVO", "SHIRO", 2100, {
+        reason: "quorum_depende_de_inconclusivas",
+        technique: null,
+        technique_reason: "empate_de_tecnica",
+        inconclusive_cameras: 1,
+      }),
+    ],
+    counts: { VALIDO: 1, INVALIDO: 0, INCONCLUSIVO: 1 },
+    ...extra,
+  });
+  const daSessao = (id: string, n: number | null, extra: Record<string, unknown> = {}) => ({
+    id,
+    video_id: n === null ? null : videoSaida(n).id,
+    pose_id: n === null ? null : `40000000-0000-0000-0000-00000000000${String(n)}`,
+    esquema: n === null ? "fused-match-analysis.v1" : "match-analysis.v1",
+    substitui_id: null,
+    lados_invertidos: false,
+    criada_em: `2026-12-19T11:0${String(n ?? 5)}:00Z`,
+    ...extra,
+  });
+  const ANGULOS = [daSessao(ANALISE, 1), daSessao(ORIGINAL, 2)];
+  const rotasFundida = (corpos: unknown[], extra: Record<string, unknown> = {}, papel = "kendoca") => {
+    const rotas: Record<string, unknown> = {
+      ...base(papel),
+      [`GET /api/v1/dojos/${A}/analises/${FUNDIDA}`]: analise(documentoFundido(), {
+        id: FUNDIDA,
+        esquema: "fused-match-analysis.v1",
+        video_id: null,
+        pose_id: null,
+      }),
+      [`GET /api/v1/dojos/${A}/analises/${ANALISE}`]: analise(documentoLuta()),
+      [`GET /api/v1/dojos/${A}/sessoes/${SESSAO}`]: corpos.map((corpo) => ({ status: 200, corpo })),
+      ...extra,
+    };
+    for (const n of [1, 2]) {
+      rotas[`GET /api/v1/dojos/${A}/videos/${videoSaida(n).id}/url`] = urlVideo(n * 10);
+    }
+    return rotas as Parameters<typeof montarSistema>[0];
+  };
+  const comDuracao = (video: HTMLElement, segundos: number) => {
+    Object.defineProperty(video, "duration", { value: segundos, configurable: true });
+    fireEvent.loadedMetadata(video);
+  };
+
+  const rolar = vi.fn();
+
+  beforeEach(() => {
+    SocketFalso.criados = [];
+    vi.stubGlobal("WebSocket", SocketFalso);
+    Element.prototype.scrollIntoView = rolar;
+  });
+
+  it("lê a fundida, conta por lado e acha a vigente e a desatualizada", () => {
+    const documento = lerFundido(documentoFundido());
+    expect(documento?.cameras).toHaveLength(2);
+    expect(lerFundido(documentoLuta())).toBeNull();
+    expect(lerDocumento(documentoFundido())).toBeNull();
+    expect(contagemFundidaPorLado(documento as DocumentoFundido)).toEqual({
+      AKA: { VALIDO: 1, INVALIDO: 0, INCONCLUSIVO: 0 },
+      SHIRO: { VALIDO: 0, INVALIDO: 0, INCONCLUSIVO: 1 },
+    });
+
+    const antiga = daSessao("f0", null);
+    const nova = daSessao(FUNDIDA, null, { substitui_id: "f0" });
+    type Item = Parameters<typeof fundidaVigente>[0][number];
+    const lista = [...ANGULOS, antiga, nova] as Item[];
+    expect(fundidaVigente(lista)?.id).toBe(FUNDIDA);
+    expect(fundidaVigente(ANGULOS as Item[])).toBeUndefined();
+
+    const vigentes = new Map(lista.slice(0, 2).map((a) => [a.video_id ?? "", a]));
+    const doc = documento as DocumentoFundido;
+    type Video = Parameters<typeof fundidaDesatualizada>[2][number];
+    expect(fundidaDesatualizada(doc, vigentes, [V1, V2] as Video[])).toBe(false);
+    // Outro deslocamento salvo, outra análise vigente ou outro número de ângulos.
+    expect(fundidaDesatualizada(doc, vigentes, [V1, { ...V2, deslocamento_ms: 600 }] as Video[])).toBe(true);
+    const outraVigente = new Map(vigentes).set(V2.id, { ...(vigentes.get(V2.id) as Item), id: NOVA });
+    expect(fundidaDesatualizada(doc, outraVigente, [V1, V2] as Video[])).toBe(true);
+    expect(fundidaDesatualizada(doc, new Map([...vigentes].slice(0, 1)), [V1, V2] as Video[])).toBe(true);
+  });
+
+  it("tela da fundida: contagem, ângulos, golpes com o quórum e os motivos, e Ver nos vídeos", async () => {
+    const usuario = userEvent.setup();
+    await montarSistema(rotasFundida([sessao([V1, V2], [...ANGULOS, daSessao(FUNDIDA, null)])]), {
+      historico: [`/dojo/${A}/analises/${FUNDIDA}`],
+    });
+    expect(await screen.findByRole("heading", { name: "Resultado da luta com 2 ângulos" })).toBeInTheDocument();
+    expect(screen.getByText(/A análise usou só os pontos da pose/)).toBeInTheDocument();
+    expect(screen.getByText(/não uma decisão de arbitragem\.$/)).toBeInTheDocument();
+    // Sem exportação nem player de esqueleto nesta etapa (R5; F6).
+    expect(screen.queryByRole("button", { name: /JSON/ })).toBeNull();
+    expect(screen.queryByRole("group", { name: "Imagem do player" })).toBeNull();
+
+    const contagem = screen.getByRole("table", { name: "Golpes por lado e veredito" });
+    expect(
+      within(contagem)
+        .getAllByRole("columnheader")
+        .map((c) => c.textContent),
+    ).toEqual(["Lado", "Válido", "Inválido", "Inconclusivo"]);
+    expect(within(contagem).getAllByRole("row")[1]).toHaveTextContent("Aka100");
+
+    const angulos = screen.getByRole("region", { name: "Ângulos usados" });
+    expect(within(angulos).getByText("deslocamento 500 ms")).toBeInTheDocument();
+    expect(within(angulos).getByText("Aka e Shiro trocados pela correção")).toBeInTheDocument();
+    expect(within(angulos).getAllByRole("link", { name: "Ver a análise deste ângulo" })[1]).toHaveAttribute(
+      "href",
+      `/dojo/${A}/analises/${ORIGINAL}`,
+    );
+
+    const golpes = screen.getByRole("region", { name: "Golpes da luta" });
+    expect(within(golpes).getByText("Golpe 1: Men")).toBeInTheDocument();
+    expect(within(golpes).getByText("Golpe 2: tipo não determinado")).toBeInTheDocument();
+    expect(within(golpes).getByText("2 de 2 ângulos confirmaram; quórum 2")).toBeInTheDocument();
+    expect(
+      within(golpes).getByText("1 de 2 ângulos confirmaram; quórum 2 · 1 ângulos inconclusivos"),
+    ).toBeInTheDocument();
+    expect(within(golpes).getByText("Motivo: o quórum depende de ângulos inconclusivos")).toBeInTheDocument();
+    expect(within(golpes).getByText("Técnica: os ângulos se dividiram entre técnicas")).toBeInTheDocument();
+    expect(within(golpes).getAllByText("Nota conjunta 0,71")).toHaveLength(1);
+    expect(within(golpes).getAllByText("Ângulo 2: Inconclusivo")).toHaveLength(1);
+    expect(within(golpes).getAllByText("Motivo: o lutador ficou encoberto neste ângulo")).toHaveLength(1);
+    // Motivo de pilar sem texto conhecido aparece como código, nunca como nota.
+    expect(within(golpes).getAllByText(/motivo técnico: codigo_novo/).length).toBeGreaterThan(0);
+
+    // Ver nos vídeos leva a grade ao instante comum do golpe.
+    const grade = screen.getByRole("region", { name: "Vídeos da sessão" });
+    comDuracao(await within(grade).findByLabelText("Ângulo 1"), 3);
+    comDuracao(await within(grade).findByLabelText("Ângulo 2"), 3);
+    expect(within(grade).getByText("0,00 s de 3,50 s")).toBeInTheDocument();
+    await usuario.click(within(golpes).getByRole("button", { name: "Ver nos vídeos · 2,10 s" }));
+    expect(within(grade).getByText("2,10 s de 3,50 s")).toBeInTheDocument();
+    expect(rolar).toHaveBeenCalled();
+    expect(within(grade).getByText("Esta é a análise fundida vigente.")).toBeInTheDocument();
+    expect(within(grade).queryByText(/não reflete a grade atual/)).toBeNull();
+    expect(within(grade).queryByRole("button", { name: /Analisar/ })).toBeNull();
+  });
+
+  it("o titular pede a fusão na grade, acompanha a tarefa e vê o link; a falha vira mensagem", async () => {
+    const usuario = userEvent.setup();
+    const antes = sessao([V1, V2], ANGULOS);
+    const depois = sessao([V1, V2], [...ANGULOS, daSessao(FUNDIDA, null)]);
+    const { chamadas } = await montarSistema(
+      rotasFundida([antes, depois], {
+        ...rotasLuta(),
+        [`GET /api/v1/dojos/${A}/sessoes/${SESSAO}`]: [antes, depois].map((corpo) => ({ status: 200, corpo })),
+        [`POST /api/v1/dojos/${A}/sessoes/${SESSAO}/analise-fundida`]: [
+          { status: 202, corpo: tarefa({ pose_id: null, total: 120 }) },
+          problema(409, "angulos-insuficientes"),
+        ],
+        [`GET /api/v1/dojos/${A}/tarefas/${TAREFA}`]: { status: 200, corpo: tarefa({ pose_id: null }) },
+      }),
+      { historico: [RESULTADO] },
+    );
+    const grade = await screen.findByRole("region", { name: "Vídeos da sessão" });
+    expect(await within(grade).findByText(/conta no painel pela análise fundida/)).toBeInTheDocument();
+    await usuario.click(within(grade).getByRole("button", { name: "Analisar a luta com todos os ângulos" }));
+    await waitFor(() => {
+      expect(SocketFalso.criados).toHaveLength(1);
+    });
+    const pedido = chamadas.find((c) => c.metodo === "POST" && c.caminho.endsWith("/analise-fundida"));
+    expect(pedido?.corpo).toEqual({ perfil: null });
+    expect(within(grade).getByRole("button", { name: "Analisar a luta com todos os ângulos" })).toBeDisabled();
+    SocketFalso.criados[0].receber({
+      tipo: "tarefa",
+      tarefa: tarefa({ situacao: "executando", progresso: 30, total: 120 }),
+    });
+    expect(await within(grade).findByText("30 de 120 quadros")).toBeInTheDocument();
+    SocketFalso.criados[0].receber({ tipo: "tarefa", tarefa: tarefa({ situacao: "concluida", analise_id: FUNDIDA }) });
+    expect(await within(grade).findByText("Análise fundida concluída.")).toBeInTheDocument();
+    expect(await within(grade).findByRole("link", { name: "Ver a análise fundida dos ângulos" })).toHaveAttribute(
+      "href",
+      `/dojo/${A}/analises/${FUNDIDA}`,
+    );
+    expect(within(grade).queryByRole("button", { name: /Analisar a luta/ })).toBeNull();
+  });
+
+  it("fundida desatualizada: aviso e Analisar de novo para o titular; a recusa vira mensagem", async () => {
+    const usuario = userEvent.setup();
+    const movido = { ...V2, deslocamento_ms: 800 };
+    const corpo = sessao([V1, movido], [...ANGULOS, daSessao(FUNDIDA, null)]);
+    const { unmount } = await montarSistema(
+      rotasFundida([corpo], {
+        [`POST /api/v1/dojos/${A}/sessoes/${SESSAO}/analise-fundida`]: problema(409, "angulos-insuficientes"),
+      }),
+      { historico: [`/dojo/${A}/analises/${FUNDIDA}`] },
+    );
+    const grade = await screen.findByRole("region", { name: "Vídeos da sessão" });
+    expect(await within(grade).findByText(/não reflete a grade atual/)).toBeInTheDocument();
+    await usuario.click(within(grade).getByRole("button", { name: "Analisar de novo" }));
+    expect(
+      await within(grade).findByText("A análise fundida precisa de 2 ou mais ângulos com análise."),
+    ).toBeInTheDocument();
+    unmount();
+
+    // Quem tem o compartilhamento vê o aviso, sem pedir.
+    await montarSistema(rotasFundida([corpo], {}, "professor"), { historico: [`/dojo/${A}/analises/${FUNDIDA}`] });
+    const gradeProfessor = await screen.findByRole("region", { name: "Vídeos da sessão" });
+    expect(await within(gradeProfessor).findByText(/não reflete a grade atual/)).toBeInTheDocument();
+    expect(within(gradeProfessor).queryByRole("button", { name: "Analisar de novo" })).toBeNull();
+  });
+
+  it("a lista mostra a fundida como luta com os ângulos", async () => {
+    await montarSistema(
+      {
+        ...base(),
+        [`GET /api/v1/dojos/${A}/historico`]: {
+          status: 200,
+          corpo: [{ ...item(1), esquema: "fused-match-analysis.v1", angulos: 3 }, item(2)],
+        },
+      },
+      { historico: [`/dojo/${A}/analises`] },
+    );
+    expect(await screen.findByRole("link", { name: /^Luta com 3 ângulos de/ })).toHaveAttribute(
+      "href",
+      `/dojo/${A}/analises/${item(1).analise_id}`,
+    );
+    expect(screen.getByRole("link", { name: /^Luta de/ })).toBeInTheDocument();
+  });
+
+  it("tarefa da fusão que falha ou é cancelada vira mensagem", async () => {
+    const usuario = userEvent.setup();
+    await montarSistema(
+      rotasFundida([sessao([V1, V2], ANGULOS)], {
+        ...rotasLuta(),
+        [`GET /api/v1/dojos/${A}/sessoes/${SESSAO}`]: { status: 200, corpo: sessao([V1, V2], ANGULOS) },
+        [`POST /api/v1/dojos/${A}/sessoes/${SESSAO}/analise-fundida`]: { status: 202, corpo: tarefa() },
+        [`GET /api/v1/dojos/${A}/tarefas/${TAREFA}`]: { status: 200, corpo: tarefa() },
+      }),
+      { historico: [RESULTADO] },
+    );
+    const grade = await screen.findByRole("region", { name: "Vídeos da sessão" });
+    await usuario.click(await within(grade).findByRole("button", { name: "Analisar a luta com todos os ângulos" }));
+    await waitFor(() => {
+      expect(SocketFalso.criados).toHaveLength(1);
+    });
+    SocketFalso.criados[0].receber({ tipo: "tarefa", tarefa: tarefa({ situacao: "executando", total: null }) });
+    expect(await within(grade).findByText("Analisando.")).toBeInTheDocument();
+    SocketFalso.criados[0].receber({
+      tipo: "tarefa",
+      tarefa: tarefa({ situacao: "falhou", erro: "keypoints-indisponiveis" }),
+    });
+    expect(await within(grade).findByText("Os pontos da pose não estão mais disponíveis.")).toBeInTheDocument();
+    // Pedir de novo acompanha a nova tarefa; a cancelada também vira mensagem.
+    await usuario.click(within(grade).getByRole("button", { name: "Analisar a luta com todos os ângulos" }));
+    await waitFor(() => {
+      expect(SocketFalso.criados).toHaveLength(2);
+    });
+    SocketFalso.criados[1].receber({ tipo: "tarefa", tarefa: tarefa({ situacao: "cancelada" }) });
+    expect(await within(grade).findByText("A análise foi cancelada.")).toBeInTheDocument();
   });
 });
 

@@ -235,3 +235,50 @@ def test_graduacao_conversao_e_downgrade(temp_engine: Engine, alembic_config: Co
     assert nomes == {"3º Dan", "10º Dan", "1º Dan", "2º Dan", "6º Kyu", "1º Kyu", "Sem graduação", "4º Dan", None}
     command.upgrade(alembic_config, "head")
     command.downgrade(alembic_config, "base")
+
+
+def test_analise_fundida_downgrade_guard(temp_engine: Engine, alembic_config: Config) -> None:
+    """Com análise fundida ou tarefa de fusão, o downgrade da F08-05a recusa; sem elas, sai e volta (#219, #221)."""
+    command.upgrade(alembic_config, "head")
+    with temp_engine.begin() as conn:
+        dojo = conn.execute(text("INSERT INTO app.dojo (nome, tipo) VALUES ('d', 'real') RETURNING id")).scalar_one()
+        sessao = conn.execute(
+            text("INSERT INTO app.sessao_analise (dojo_id, tipo) VALUES (:d, 'luta') RETURNING id"), {"d": dojo}
+        ).scalar_one()
+        conn.execute(
+            text(
+                "INSERT INTO app.analise (dojo_id, sessao_id, esquema, documento) "
+                "VALUES (:d, :s, 'fused-match-analysis.v1', '{}')"
+            ),
+            {"d": dojo, "s": sessao},
+        )
+    with pytest.raises(Exception, match="há análises fundidas"):
+        command.downgrade(alembic_config, "7f3a9c2e5b18")
+    temp_engine.dispose()
+
+    with temp_engine.begin() as conn:
+        conn.execute(text("DELETE FROM app.analise"))
+        usuario = conn.execute(
+            text(
+                "INSERT INTO app.usuario (email, nome, data_nascimento) "
+                "VALUES ('x@example.invalid', 'x', '1990-01-01') RETURNING id"
+            )
+        ).scalar_one()
+        conn.execute(
+            text(
+                "INSERT INTO app.tarefa (dojo_id, solicitante_id, tipo, chave_idempotencia, pedido_sha256, "
+                "parametros) VALUES (:d, :u, 'analise', 'c1', :h, '{\"fundida\": true}')"
+            ),
+            {"d": dojo, "u": usuario, "h": "0" * 64},
+        )
+    with pytest.raises(Exception, match="há análises fundidas"):
+        command.downgrade(alembic_config, "7f3a9c2e5b18")
+    temp_engine.dispose()
+
+    with temp_engine.begin() as conn:
+        conn.execute(text("DELETE FROM app.tarefa"))
+    command.downgrade(alembic_config, "7f3a9c2e5b18")
+    temp_engine.dispose()
+    assert _version(temp_engine) == ["7f3a9c2e5b18"]
+    command.upgrade(alembic_config, "head")
+    command.downgrade(alembic_config, "base")
