@@ -43,6 +43,21 @@
 | II8 | **RTSP:** fica por último e só entra com aprovação própria. Pede um gateway (por exemplo, o MediaMTX), que é uma dependência e um serviço novos, com licença a conferir. Sem uso de câmeras IP, pode ficar fora da F08 |
 | II9 | **Desempenho:** nada de prometer tempo real com 4 câmeras. A fase mede latência e fps por fonte e declara o resultado, como a F04 |
 
+## Decisões da fusão (F08-02, #209, aprovadas em 2026-12-23)
+
+O porte fiel (`services/ai-engine/fusion/legacy.py`) reproduz o legado, inclusive os achados MC1 a MC7 descritos em [F03-desacoplamento.md](F03-desacoplamento.md#achados-da-fusão-entre-câmeras-2026-12-23-f08-02-209). O modo explícito (`fusion/measured.py`) segue estas decisões:
+
+| # | Decisão |
+| --- | --- |
+| FU1 | **Tempo em vez de frame:** cada câmera tem o seu fps e um deslocamento em ms (II4). A janela (333 ms), o intervalo ao vivo (666 ms) e as outras janelas do legado são convertidos para o fps de cada câmera, e o limiar de velocidade do perfil é convertido pela duração do frame. Com cerca de 30 fps, os frames são os mesmos do legado |
+| FU2 | **Só pontos observados:** os pilares são medidos como na F03 (`measured.py`), e a oclusão conta só frames com pose observada, com o mesmo limite do legado, `max(2, tamanho // 3)` |
+| FU3 | **Veredito por câmera:** VALIDO se a câmera confirma o golpe; INVALIDO por falha medida (sem movimento acima do limiar, pilares reprovados ou técnica divergente com alvo medido); INCONCLUSIVO por oclusão, falta de pulso observado, tipo indeterminado ou pilar exigido não medido |
+| FU4 | **Veredito conjunto:** VALIDO se as câmeras com VALIDO atingem o quórum (fórmula do legado); INVALIDO se nem com todas as inconclusivas o quórum seria atingido; INCONCLUSIVO nos demais casos |
+| FU5 | **Técnica e médias:** a técnica é a da maioria das câmeras com VALIDO (empate: sem tipo, com motivo); as médias dos pilares usam só as câmeras que os mediram |
+| FU6 | **Sem Ippon:** `pillars_valid` em vez de `is_ippon`. Pilares válidos e quórum não substituem o julgamento dos árbitros |
+
+Quórum, janela, intervalo e limiares não mudam (II3). O modo explícito não gera texto de diagnóstico nem "confiança".
+
 ## Etapas
 
 Cada etapa tem proposta, issue, PR e merge próprios. A proposta de cada uma traz os detalhes (arquivos, contratos, migrações e testes) para aprovação.

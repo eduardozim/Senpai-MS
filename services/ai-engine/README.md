@@ -17,6 +17,7 @@ A inferência roda só no navegador (ADR 0006). O antigo carregador em CUDA (`po
 | `multimodal` | Colisão shinai-bogu, Hasuji, Seme, contra-ataque, ângulo da câmera e Maai | numpy (extra `vision`) |
 | `training` | Análise do modo treino: modalidade (informada pelo usuário ou sugerida), trechos, blocos, pilares por praticante, repetições e diagnóstico pedagógico (achados, pontos fortes, exercícios do catálogo, plano e metas); documento `training-analysis.v1` | extra `vision`; `analyze_training_video` também usa o `video-engine` (extra `video`) |
 | `pipeline` | Análise de luta de ponta a ponta: pose, rastreamento, Sonkyō, golpes, multimodal, pilares e veredito; documento `match-analysis.v1` | extra `vision`; `analyze_video` também usa o `video-engine` (extra `video`) |
+| `fusion` | Fusão e consenso entre câmeras: quórum por perfil, evidência por câmera e veredito conjunto (F08-02) | numpy (extra `vision`) |
 
 ## Carregamento do modelo
 
@@ -45,6 +46,7 @@ Saiu do motor em #83 (ADR 0006). A referência PyTorch de `tools/model/torch_pos
 | `src/analytics/training_analyzer.py`, `training_feedback.measure_kikentai`, `src/pipeline.py:1214-1270` (`_finish_training_analysis`) | `training.legacy` (composição idêntica) e `training.measured` (modo explícito) | contra o `TrainingAnalyzer` do legado, tolerância 0: 30 cenas sintéticas de treino (1 a 3 praticantes), vídeo de mais de 6 minutos, bordas das janelas automáticas, modalidade e trechos informados, metadados, casos vazios e as funções isoladas (regra fixa em todos os ramos, Ki-Ken-Tai-Ichi, pilares) |
 | `src/analytics/training_feedback.py` (`build_diagnosis`, `legacy_lists`, `validate_exercise`, `catalog_coverage`) e `config/exercise_catalog.json` | `training.diagnosis` (composição idêntica e `diagnose`, no modo explícito) e `training/data/exercise_catalog.v1.json` (cópia idêntica) | tolerância 0: 600 combinações aleatórias de pilares, repetições, modalidades e catálogos, e a composição completa do treino com o diagnóstico verdadeiro do legado |
 | `src/vision/shinai_tracker.py` | `tracking.ShinaiTracker` | diferencial com tolerância 0, inclusive imagens com linhas cor de bambu e respostas raras do HoughLinesP |
+| `src/analytics/multi_camera_fusion.py` e `src/engine/reporter.py` (`DiagnosticReporter`) | `fusion.legacy` e `fusion.reporter` (porte fiel); `fusion.measured` (modo explícito) | diferencial com tolerância 0: 150 cenas de 1 a 4 câmeras nos três perfis, 12 sequências ao vivo comparadas frame a frame, 40 textos de diagnóstico e o quórum de 0 a 7 câmeras |
 
 ## Limitações do legado preservadas (precisam de decisão para mudar)
 
@@ -440,3 +442,16 @@ Regras aprovadas em 2026-12-10 e registradas no adendo do [ADR 0001](../../docs/
 - **Linha inalcançável (D7):** o limite de 4 exercícios no laço de reforço nunca age, porque antes dele há no máximo 3 corretivos. Ela fica na transcrição, marcada para a cobertura.
 
 **Limitação:** referências, gravidades, doses e o próprio catálogo não foram validados por um sensei nem calibrados com Kendo real (#24).
+
+## Fusão entre câmeras (`fusion`)
+
+Porte do `MultiCameraFusionEngine` do legado (F08-02, #209).
+- `fusion.legacy` reproduz o legado, com os achados MC1 a MC7 preservados. Usa `motion`, `strikes.EventSpotter` e `kendo-rules`. O perfil de calibração entra como parâmetro, e nada é lido nem gravado em disco.
+- `fusion.reporter` é o texto do diagnóstico do legado. Só o porte fiel o usa.
+- `fusion.measured` aplica as decisões FU1 a FU6, aprovadas em 2026-12-23:
+  - `CameraTrack`: poses observadas, fps e deslocamento em ms por câmera;
+  - `evaluate_camera`: veredito de uma câmera;
+  - `fuse`: veredito conjunto pelo quórum;
+  - `LiveFusion`: passo ao vivo, com intervalo de 666 ms.
+
+Os achados e as decisões estão em [docs/F03-desacoplamento.md](../../docs/F03-desacoplamento.md) e [docs/F08-streaming-multicamera.md](../../docs/F08-streaming-multicamera.md). Quórum, janela, intervalo e limiares são os do legado; mudá-los pede aprovação (II3).
