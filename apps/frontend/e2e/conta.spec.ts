@@ -47,10 +47,26 @@ async function codigoNovo(): Promise<string> {
   return totp(segredo, passoUsado);
 }
 
+/**
+ * Preenche e envia o acesso, esperando a resposta do login. Um clique durante a troca de rota que leva a /entrar pode
+ * não enviar o formulário (#235): sem resposta em 5 s, clica uma vez mais e registra a repetição.
+ */
 async function credenciais(page: Page) {
   await page.getByLabel("E-mail").fill(adulto.email);
   await page.getByLabel("Senha").fill(adulto.senha);
+  const login = (tempo: number) =>
+    page.waitForResponse(
+      (resposta) => resposta.request().method() === "POST" && resposta.url().endsWith("/api/v1/auth/login"),
+      { timeout: tempo },
+    );
+  const primeira = login(5_000);
   await page.getByRole("button", { name: "Entrar" }).click();
+  if ((await primeira.catch(() => null)) === null) {
+    console.warn("e2e/conta.spec.ts: o login não respondeu ao primeiro clique; clicando de novo (#235)");
+    const segunda = login(10_000);
+    await page.getByRole("button", { name: "Entrar" }).click();
+    await segunda;
+  }
 }
 
 test.beforeAll(async ({ browser }: { browser: Browser }) => {
