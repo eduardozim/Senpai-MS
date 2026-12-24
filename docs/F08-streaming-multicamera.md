@@ -68,6 +68,16 @@ Quórum, janela, intervalo e limiares não mudam (II3). O modo explícito não g
 
 Cada vídeo guarda o seu deslocamento em ms (`deslocamento_ms`, entre −600.000 e 600.000; o instante t do vídeo vale t + deslocamento no relógio comum da sessão) e a data da gravação, se o navegador a leu do arquivo (`gravado_em`, não conferida). Só o titular muda o deslocamento (`PATCH /api/v1/dojos/{id}/videos/{video_id}`), com a auditoria `video.deslocamento_alterado`.
 
+## Decisões da sincronia na tela (F08-04a, #215, aprovadas em 2026-12-23)
+
+| ID | Decisão |
+| --- | --- |
+| S1 | **Divisão:** a F08-04 tem duas partes. A F08-04a é a sincronia na grade, só no frontend. A F08-04b analisa cada ângulo no navegador e corrige Aka e Shiro por vídeo; tem proposta própria, porque pede uma mudança no backend |
+| S2 | **Deriva:** a grade toca numa linha do tempo comum, e cada vídeo vai a `t − deslocamento`. O vídeo que se afasta mais de 100 ms da posição esperada é reposicionado. É um parâmetro da tela, não uma regra de Kendo |
+| S3 | **Data da gravação:** não é lida do arquivo nesta etapa. O deslocamento começa em 0 e a pessoa o ajusta. A leitura do cabeçalho do MP4 fica para uma proposta própria |
+
+Na grade, os controles do navegador dão lugar a controles comuns: tocar e pausar, uma linha do tempo e avançar ou voltar 1 quadro (pelo fps medido). O vídeo fora do seu trecho fica parado, com um aviso. O titular ajusta o deslocamento de cada vídeo com botões de −1 s a +1 s ou com um campo em ms, e a grade já toca com o valor novo. "Salvar" envia `PATCH /videos/{id}`, e "Desfazer" volta ao valor salvo. Quem tem o compartilhamento vê os vídeos sincronizados, sem o ajuste. "Adicionar outro ângulo" some quando a sessão chega a 4 vídeos. Não há E2E nesta etapa: a sincronia com vídeos reais é conferida à mão e medida na F08-09.
+
 ## Etapas
 
 Cada etapa tem proposta, issue, PR e merge próprios. A proposta de cada uma traz os detalhes (arquivos, contratos, migrações e testes) para aprovação.

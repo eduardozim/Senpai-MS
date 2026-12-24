@@ -90,7 +90,8 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | F08-01 | [#207](https://github.com/eduardozim/Senpai-MS/issues/207) | Plano da F08, decisões II1 a II9, etapas, métricas e testes | tipo:decisao, fase:F04+ | closed |
 | F08-02 | [#209](https://github.com/eduardozim/Senpai-MS/issues/209) | Porte da fusão multicâmera | tipo:melhoria, fase:F04+ | closed |
 | F08-03 | [#211](https://github.com/eduardozim/Senpai-MS/issues/211) | Sessão com vários vídeos (backend) | tipo:melhoria, fase:F04+ | closed |
-| F08-03 | [#213](https://github.com/eduardozim/Senpai-MS/issues/213) | Correção: outro ângulo no treino e painel com ângulos sem análise | tipo:bug, fase:F04+ | open |
+| F08-03 | [#213](https://github.com/eduardozim/Senpai-MS/issues/213) | Correção: outro ângulo no treino e painel com ângulos sem análise | tipo:bug, fase:F04+ | closed |
+| F08-04a | [#215](https://github.com/eduardozim/Senpai-MS/issues/215) | Sincronia dos vídeos na grade | tipo:melhoria, fase:F04+ | open |
 | MOB-A1 | [Senpai_Mobile_Android#1](https://github.com/eduardozim/Senpai_Mobile_Android/issues/1) | Autenticação do cliente móvel (SenpAI Mobile): sessão por Authorization: Bearer | tipo:melhoria, seguranca, fase:F04+ | open |
 | MOB-A2 | [Senpai_Mobile_Android#2](https://github.com/eduardozim/Senpai_Mobile_Android/issues/2) | Preparação física do usuário (SenpAI Mobile): consentimento pessoal e backup na nuvem | tipo:melhoria, seguranca, dados, fase:F04+ | open |
 | MOB-A3A4 | [Senpai_Mobile_Android#3](https://github.com/eduardozim/Senpai_Mobile_Android/issues/3) | Preparação física: tarefas, fotos e IA por adaptador com provedor falso (SenpAI Mobile A3 + A4) | tipo:melhoria, seguranca, dados, fase:F04+ | open |

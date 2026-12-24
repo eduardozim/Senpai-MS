@@ -329,7 +329,7 @@ const TERMOS = [
   { chave: "terceiros", publico: "titular", versao: "1.0", titulo: "Terceiros", texto: "Texto", rascunho: false },
 ];
 
-function videoSaida(n: number, situacao = "disponivel") {
+function videoSaida(n: number, situacao = "disponivel", deslocamento_ms = 0) {
   return {
     id: `70000000-0000-0000-0000-00000000000${String(n)}`,
     sessao_id: SESSAO,
@@ -342,6 +342,8 @@ function videoSaida(n: number, situacao = "disponivel") {
     fps: 30,
     consentimento_id: null,
     versao_declaracao_terceiros: "1.0",
+    deslocamento_ms,
+    gravado_em: null,
     criado_em: `2026-12-19T10:0${String(n)}:00Z`,
     enviado_em: null,
     descartado_em: null,
@@ -1668,7 +1670,7 @@ describe("correção de Aka e Shiro", () => {
 });
 
 describe("vídeos da sessão", () => {
-  it("até 4 vídeos disponíveis, sem sincronia, cada um pela URL temporária, renovada uma vez", async () => {
+  it("até 4 vídeos disponíveis, sincronizados, cada um pela URL temporária, renovada uma vez", async () => {
     const videos = [
       videoSaida(5),
       videoSaida(1),
@@ -1697,8 +1699,11 @@ describe("vídeos da sessão", () => {
     expect(
       within(grade).getByText("Mais 1 vídeos nesta sessão não cabem na grade, que mostra até 4."),
     ).toBeInTheDocument();
-    expect(within(grade).getByText(/a sincronização entre ângulos ainda não existe/)).toBeInTheDocument();
+    expect(within(grade).getByText(/Os vídeos tocam juntos/)).toBeInTheDocument();
     expect(within(grade).queryByRole("group", { name: "Adicionar outro ângulo à sessão" })).toBeNull();
+    // Quem tem o compartilhamento vê os vídeos sincronizados, sem o ajuste do deslocamento (F08-04a).
+    expect(within(grade).getByRole("group", { name: "Controles dos vídeos da sessão" })).toBeInTheDocument();
+    expect(within(grade).queryByRole("group", { name: /Deslocamento do ângulo/ })).toBeNull();
 
     fireEvent.error(primeiro);
     await waitFor(() => {
@@ -1719,6 +1724,225 @@ describe("vídeos da sessão", () => {
     const grade = await screen.findByRole("region", { name: "Vídeos da sessão" });
     expect(await within(grade).findByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
     expect(within(grade).queryByRole("group", { name: "Adicionar outro ângulo à sessão" })).toBeNull();
+  });
+});
+
+describe("sincronia dos vídeos da sessão (F08-04a)", () => {
+  const DOIS = [videoSaida(1), videoSaida(2, "disponivel", 500)];
+  const rotasGrade = (videos: unknown[], extra: Record<string, unknown> = {}) => {
+    const rotas: Record<string, unknown> = {
+      ...rotasLuta(documentoLuta(), { pose_id: null }),
+      [`GET /api/v1/dojos/${A}/sessoes/${SESSAO}`]: { status: 200, corpo: sessao(videos) },
+      ...extra,
+    };
+    for (const n of [1, 2, 3, 4]) {
+      rotas[`GET /api/v1/dojos/${A}/videos/${videoSaida(n).id}/url`] = urlVideo(n * 10);
+    }
+    return rotas as Parameters<typeof montarSistema>[0];
+  };
+  const comDuracao = (video: HTMLElement, segundos: number) => {
+    Object.defineProperty(video, "duration", { value: segundos, configurable: true });
+    fireEvent.loadedMetadata(video);
+  };
+
+  it("toca os vídeos juntos, cada um pelo seu deslocamento, e mostra quem está fora do trecho", async () => {
+    const usuario = userEvent.setup();
+    let relogio = 0;
+    const pedidos: FrameRequestCallback[] = [];
+    vi.spyOn(performance, "now").mockImplementation(() => relogio);
+    vi.stubGlobal("requestAnimationFrame", (passo: FrameRequestCallback) => pedidos.push(passo));
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
+    const tocar = vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(() => Promise.resolve());
+    await montarSistema(rotasGrade(DOIS), { historico: [RESULTADO] });
+    const grade = await screen.findByRole("region", { name: "Vídeos da sessão" });
+    const primeiro = await within(grade).findByLabelText<HTMLVideoElement>("Ângulo 1");
+    const segundo = await within(grade).findByLabelText<HTMLVideoElement>("Ângulo 2");
+    comDuracao(primeiro, 2);
+    comDuracao(segundo, 2);
+    // A linha vai de 0 (começo do primeiro) a 2,5 s (fim do segundo, que começa 500 ms depois).
+    expect(within(grade).getByText("0,00 s de 2,50 s")).toBeInTheDocument();
+    expect(within(grade).getByText("Fora do trecho deste vídeo.")).toBeInTheDocument();
+    expect(within(grade).getByText(/deslocamento de 500 ms/)).toBeInTheDocument();
+
+    await usuario.click(within(grade).getByRole("button", { name: "Tocar os vídeos" }));
+    await waitFor(() => {
+      expect(pedidos.length).toBeGreaterThan(0);
+    });
+    relogio += 1000;
+    pedidos.shift()?.(relogio);
+    await waitFor(() => {
+      expect(within(grade).getByText("1,00 s de 2,50 s")).toBeInTheDocument();
+    });
+    // O primeiro estava em 0 e o segundo entrou no trecho: os dois foram reposicionados e tocam.
+    expect(primeiro.currentTime).toBeCloseTo(1, 3);
+    expect(segundo.currentTime).toBeCloseTo(0.5, 3);
+    expect(tocar).toHaveBeenCalled();
+    expect(within(grade).queryByText("Fora do trecho deste vídeo.")).toBeNull();
+    // Dentro da deriva tolerada (100 ms), o vídeo não é mexido.
+    segundo.currentTime = 0.55;
+    relogio += 50;
+    pedidos.shift()?.(relogio);
+    expect(segundo.currentTime).toBeCloseTo(0.55, 3);
+    // Acima dela, é reposicionado.
+    segundo.currentTime = 0.2;
+    relogio += 50;
+    pedidos.shift()?.(relogio);
+    expect(segundo.currentTime).toBeCloseTo(0.6, 3);
+
+    await usuario.click(within(grade).getByRole("button", { name: "Pausar os vídeos" }));
+    expect(within(grade).getByRole("button", { name: "Tocar os vídeos" })).toBeInTheDocument();
+    // A linha leva os vídeos ao instante; depois do fim do primeiro, ele fica fora do trecho.
+    fireEvent.change(within(grade).getByRole("slider", { name: "Linha do tempo dos vídeos" }), {
+      target: { value: "2400" },
+    });
+    expect(within(grade).getByText("2,40 s de 2,50 s")).toBeInTheDocument();
+    expect(segundo.currentTime).toBeCloseTo(1.9, 3);
+    expect(within(grade).getByText("Fora do trecho deste vídeo.")).toBeInTheDocument();
+    // Quadro a quadro, pelo fps medido (30 fps: 33,3 ms); a linha não passa do fim.
+    await usuario.click(within(grade).getByRole("button", { name: "Quadro anterior dos vídeos" }));
+    expect(segundo.currentTime).toBeCloseTo(1.9 - 1 / 30, 3);
+    await usuario.click(within(grade).getByRole("button", { name: "Quadro seguinte dos vídeos" }));
+    await usuario.click(within(grade).getByRole("button", { name: "Quadro seguinte dos vídeos" }));
+    await usuario.click(within(grade).getByRole("button", { name: "Quadro seguinte dos vídeos" }));
+    await usuario.click(within(grade).getByRole("button", { name: "Quadro seguinte dos vídeos" }));
+    expect(within(grade).getByText("2,50 s de 2,50 s")).toBeInTheDocument();
+  });
+
+  it("pausa o vídeo que toca fora do trecho ou com a grade parada; play recusado e duração infinita", async () => {
+    const usuario = userEvent.setup();
+    const pedidos: FrameRequestCallback[] = [];
+    let relogio = 0;
+    vi.spyOn(performance, "now").mockImplementation(() => relogio);
+    vi.stubGlobal("requestAnimationFrame", (passo: FrameRequestCallback) => pedidos.push(passo));
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(() => Promise.reject(new Error("bloqueado")));
+    const pausar = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
+    await montarSistema(rotasGrade(DOIS), { historico: [RESULTADO] });
+    const grade = await screen.findByRole("region", { name: "Vídeos da sessão" });
+    const primeiro = await within(grade).findByLabelText<HTMLVideoElement>("Ângulo 1");
+    const segundo = await within(grade).findByLabelText<HTMLVideoElement>("Ângulo 2");
+    // Duração infinita (transmissão): fica desconhecida, e o vídeo marca só o começo.
+    comDuracao(primeiro, Number.POSITIVE_INFINITY);
+    comDuracao(segundo, 1);
+    expect(within(grade).getByText("0,00 s de 1,50 s")).toBeInTheDocument();
+    Object.defineProperty(primeiro, "paused", { value: false, configurable: true });
+    Object.defineProperty(segundo, "paused", { value: false, configurable: true });
+    pausar.mockClear();
+    // Parada, a grade pausa os vídeos que estiverem tocando; o segundo, fora do trecho, também.
+    fireEvent.change(within(grade).getByRole("slider", { name: "Linha do tempo dos vídeos" }), {
+      target: { value: "200" },
+    });
+    expect(pausar.mock.contexts).toEqual(expect.arrayContaining([primeiro, segundo]));
+    // O play recusado pelo navegador não derruba a grade.
+    Object.defineProperty(primeiro, "paused", { value: true, configurable: true });
+    await usuario.click(within(grade).getByRole("button", { name: "Tocar os vídeos" }));
+    await waitFor(() => {
+      expect(pedidos.length).toBeGreaterThan(0);
+    });
+    relogio += 100;
+    pedidos.shift()?.(relogio);
+    expect(within(grade).getByRole("button", { name: "Pausar os vídeos" })).toBeInTheDocument();
+  });
+
+  it("toca até o fim e recomeça do começo da linha", async () => {
+    const usuario = userEvent.setup();
+    let relogio = 0;
+    const pedidos: FrameRequestCallback[] = [];
+    vi.spyOn(performance, "now").mockImplementation(() => relogio);
+    vi.stubGlobal("requestAnimationFrame", (passo: FrameRequestCallback) => pedidos.push(passo));
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
+    await montarSistema(rotasGrade([videoSaida(1, "disponivel", -300)]), { historico: [RESULTADO] });
+    const grade = await screen.findByRole("region", { name: "Vídeos da sessão" });
+    comDuracao(await within(grade).findByLabelText("Ângulo 1"), 1);
+    expect(within(grade).getByText("-0,30 s de 0,70 s")).toBeInTheDocument();
+    await usuario.click(within(grade).getByRole("button", { name: "Tocar os vídeos" }));
+    await waitFor(() => {
+      expect(pedidos.length).toBeGreaterThan(0);
+    });
+    relogio += 5000;
+    pedidos.shift()?.(relogio);
+    await waitFor(() => {
+      expect(within(grade).getByRole("button", { name: "Tocar os vídeos" })).toBeInTheDocument();
+    });
+    expect(within(grade).getByText("0,70 s de 0,70 s")).toBeInTheDocument();
+    await usuario.click(within(grade).getByRole("button", { name: "Tocar os vídeos" }));
+    expect(within(grade).getByText("-0,30 s de 0,70 s")).toBeInTheDocument();
+  });
+
+  it("o titular ajusta, desfaz e salva o deslocamento; valor inválido e falha da API", async () => {
+    const usuario = userEvent.setup();
+    const { chamadas } = await montarSistema(
+      rotasGrade(DOIS, {
+        [`GET /api/v1/dojos/${A}/sessoes/${SESSAO}`]: [
+          { status: 200, corpo: sessao(DOIS) },
+          { status: 200, corpo: sessao([videoSaida(1), videoSaida(2, "disponivel", 566.667)]) },
+        ],
+        [`PATCH /api/v1/dojos/${A}/videos/${videoSaida(2).id}`]: [
+          problema(409, "video-indisponivel"),
+          { status: 200, corpo: videoSaida(2, "disponivel", 566.667) },
+        ],
+      }),
+      { historico: [RESULTADO] },
+    );
+    const grade = await screen.findByRole("region", { name: "Vídeos da sessão" });
+    const ajuste = await within(grade).findByRole("group", { name: "Deslocamento do ângulo 2" });
+    const campo = within(ajuste).getByLabelText("Deslocamento, em ms");
+    const salvar = within(ajuste).getByRole("button", { name: "Salvar o deslocamento" });
+    expect(campo).toHaveValue("500");
+    expect(salvar).toBeDisabled();
+    await usuario.click(within(ajuste).getByRole("button", { name: "+100 ms" }));
+    await usuario.click(within(ajuste).getByRole("button", { name: "−1 quadro" }));
+    expect(campo).toHaveValue("566.667");
+    expect(within(grade).getByText(/deslocamento de 567 ms/)).toBeInTheDocument();
+    await usuario.click(within(ajuste).getByRole("button", { name: "Desfazer" }));
+    expect(campo).toHaveValue("500");
+    // Fora dos 10 minutos: a tela recusa sem chamar a API.
+    await usuario.clear(campo);
+    await usuario.type(campo, "700000");
+    expect(within(ajuste).getByRole("alert")).toHaveTextContent("Use um número entre −600.000 e 600.000 ms.");
+    expect(salvar).toBeDisabled();
+    await usuario.clear(campo);
+    await usuario.type(campo, "566,667");
+    await usuario.click(salvar);
+    expect(await within(ajuste).findByText("O vídeo não está na situação exigida.")).toBeInTheDocument();
+    await usuario.click(salvar);
+    expect(await within(grade).findByText("Deslocamento salvo.")).toBeInTheDocument();
+    const pedidos = chamadas.filter((c) => c.metodo === "PATCH");
+    expect(pedidos.map((c) => c.corpo)).toEqual([{ deslocamento_ms: 566.667 }, { deslocamento_ms: 566.667 }]);
+    // Os botões não passam do limite de 10 minutos.
+    const primeiro = within(grade).getByRole("group", { name: "Deslocamento do ângulo 1" });
+    const campo1 = within(primeiro).getByLabelText("Deslocamento, em ms");
+    await usuario.clear(campo1);
+    await usuario.type(campo1, "599500");
+    await usuario.click(within(primeiro).getByRole("button", { name: "+1 s" }));
+    expect(campo1).toHaveValue("600000");
+    await usuario.click(within(primeiro).getByRole("button", { name: "−1 s" }));
+    await usuario.click(within(primeiro).getByRole("button", { name: "−100 ms" }));
+    await usuario.click(within(primeiro).getByRole("button", { name: "+1 quadro" }));
+    expect(campo1).toHaveValue("598933.333");
+  });
+
+  it("com 4 vídeos (o descartado conta), o titular não vê o adicionar; no treino também", async () => {
+    const quatro = [videoSaida(1), videoSaida(2), videoSaida(3, "descartado"), videoSaida(4)];
+    const { unmount } = await montarSistema(rotasGrade(quatro), { historico: [RESULTADO] });
+    const grade = await screen.findByRole("region", { name: "Vídeos da sessão" });
+    expect(await within(grade).findByText("A sessão já tem o máximo de 4 vídeos.")).toBeInTheDocument();
+    expect(within(grade).queryByRole("group", { name: "Adicionar outro ângulo à sessão" })).toBeNull();
+    unmount();
+    // O expirado não conta: ainda cabe outro ângulo.
+    const comExpirado = [videoSaida(1), videoSaida(2), videoSaida(3, "expirado"), videoSaida(4)];
+    await montarSistema(
+      rotasGrade(comExpirado, {
+        [`GET /api/v1/dojos/${A}/sessoes/${SESSAO}`]: {
+          status: 200,
+          corpo: { ...sessao(comExpirado), tipo: "treino" },
+        },
+      }),
+      { historico: [RESULTADO] },
+    );
+    const outra = await screen.findByRole("region", { name: "Vídeos da sessão" });
+    expect(await within(outra).findByRole("group", { name: "Adicionar outro ângulo à sessão" })).toBeInTheDocument();
+    expect(within(outra).queryByText("A sessão já tem o máximo de 4 vídeos.")).toBeNull();
   });
 });
 
