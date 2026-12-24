@@ -9603,6 +9603,305 @@
           }
         }
       }
+    },
+    "/api/v1/dojos/{dojo_id}/sessoes/{sessao_id}/transmissoes": {
+      "post": {
+        "tags": [
+          "transmissoes"
+        ],
+        "summary": "Abre a transmissão ao vivo dos keypoints de uma câmera (só o titular; até 4 abertas por sessão); exige o consentimento de serviço vigente",
+        "operationId": "abrir_transmissao_api_v1_dojos__dojo_id__sessoes__sessao_id__transmissoes_post",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          },
+          {
+            "name": "sessao_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Sessao Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransmissaoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Falta o consentimento vigente para esta finalidade (`consentimento-ausente`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`); Pesos aprovados do modelo de pose não configurados (`pose-nao-configurada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A sessão já tem o máximo de 4 transmissões abertas (`limite-transmissoes`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dojos/{dojo_id}/transmissoes/{transmissao_id}": {
+      "get": {
+        "tags": [
+          "transmissoes"
+        ],
+        "summary": "A própria transmissão ao vivo, com a situação e as métricas",
+        "operationId": "ver_transmissao_api_v1_dojos__dojo_id__transmissoes__transmissao_id__get",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          },
+          {
+            "name": "transmissao_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Transmissao Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransmissaoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dojos/{dojo_id}/transmissoes/{transmissao_id}/cancelar": {
+      "post": {
+        "tags": [
+          "transmissoes"
+        ],
+        "summary": "Cancela a própria transmissão aberta e apaga os quadros recebidos",
+        "operationId": "cancelar_transmissao_api_v1_dojos__dojo_id__transmissoes__transmissao_id__cancelar_post",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          },
+          {
+            "name": "transmissao_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Transmissao Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransmissaoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A transmissão já foi concluída, cancelada, abandonada ou falhou (`transmissao-encerrada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -11392,6 +11691,77 @@
           "encerrada_em"
         ],
         "title": "MetaSaida"
+      },
+      "MetricasSaida": {
+        "properties": {
+          "recebidos": {
+            "type": "integer",
+            "title": "Recebidos",
+            "description": "Quadros aceitos"
+          },
+          "descartados": {
+            "type": "integer",
+            "title": "Descartados",
+            "description": "Quadros descartados pelo buffer do navegador"
+          },
+          "pulados": {
+            "type": "integer",
+            "title": "Pulados",
+            "description": "Quadros que o motor de pose pulou"
+          },
+          "reconexoes": {
+            "type": "integer",
+            "title": "Reconexoes"
+          },
+          "latencia_p50_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latencia P50 Ms",
+            "description": "Latência da captura à chegada, mediana, em faixas de 10 ms"
+          },
+          "latencia_p95_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Latencia P95 Ms",
+            "description": "Latência da captura à chegada, percentil 95"
+          },
+          "fps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fps",
+            "description": "Quadros por segundo, pelos `timestamp_ms` recebidos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "recebidos",
+          "descartados",
+          "pulados",
+          "reconexoes",
+          "latencia_p50_ms",
+          "latencia_p95_ms",
+          "fps"
+        ],
+        "title": "MetricasSaida",
+        "description": "Métricas da câmera (L7), no relógio do servidor; nenhuma imagem."
       },
       "MudarDeslocamento": {
         "properties": {
@@ -13295,6 +13665,135 @@
           "token"
         ],
         "title": "TokenResponsavel"
+      },
+      "TransmissaoSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "sessao_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sessao Id"
+          },
+          "situacao": {
+            "type": "string",
+            "enum": [
+              "aberta",
+              "concluida",
+              "cancelada",
+              "abandonada",
+              "falhou"
+            ],
+            "title": "Situacao"
+          },
+          "erro": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Erro",
+            "description": "Código da falha, se falhou"
+          },
+          "video_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Id",
+            "description": "Vídeo gravado junto, dito no fim (L6)"
+          },
+          "pose_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pose Id",
+            "description": "Keypoints criados no fim"
+          },
+          "ultimo_quadro": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultimo Quadro",
+            "description": "`frame_index` do último quadro aceito"
+          },
+          "inicio_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inicio Em",
+            "description": "Instante do `timestamp_ms` zero da câmera, no relógio do servidor"
+          },
+          "metricas": {
+            "$ref": "#/components/schemas/MetricasSaida"
+          },
+          "criada_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criada Em"
+          },
+          "atualizada_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Atualizada Em"
+          },
+          "encerrada_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Encerrada Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "sessao_id",
+          "situacao",
+          "erro",
+          "video_id",
+          "pose_id",
+          "ultimo_quadro",
+          "inicio_em",
+          "metricas",
+          "criada_em",
+          "atualizada_em",
+          "encerrada_em"
+        ],
+        "title": "TransmissaoSaida"
       },
       "Trecho": {
         "properties": {

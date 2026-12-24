@@ -89,6 +89,8 @@ TITULOS: dict[str, str] = {
     "limite-videos": "A sessão já tem o máximo de 4 vídeos",
     "pose-invalida": "Keypoints fora do contrato pose.v1",
     "pose-modelo-nao-aprovado": "Keypoints de um modelo não aprovado",
+    "limite-transmissoes": "A sessão já tem o máximo de 4 transmissões abertas",
+    "transmissao-encerrada": "A transmissão já foi concluída, cancelada, abandonada ou falhou",
     # Análises e tarefas (F06-06, #114): os status estão em senpai_backend.analises.erros.
     "chave-idempotencia-ausente": "Cabeçalho Idempotency-Key obrigatório",
     "idempotencia-conflito": "Idempotency-Key já usada com outro pedido",

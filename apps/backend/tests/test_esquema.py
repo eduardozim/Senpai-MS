@@ -62,6 +62,7 @@ IDENTITY_TABLES = {
     "suspensao",  # F06-08b, #126: suspensão pela plataforma, da conta
     "preparacao_backup",  # A2, Senpai_Mobile_Android#2: backup da preparação física do app, da conta (RLS pelo dono)
     "preparacao_foto",  # A3, Senpai_Mobile_Android#3: foto de ficha para a leitura com IA, da conta (RLS pelo dono)
+    "transmissao",  # F08-06a, #223: transmissão ao vivo dos pontos de uma câmera (RLS por dojo)
 }
 APP_TABLES |= IDENTITY_TABLES
 LEGADO_TABLES = {

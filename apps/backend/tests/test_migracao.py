@@ -282,3 +282,37 @@ def test_analise_fundida_downgrade_guard(temp_engine: Engine, alembic_config: Co
     assert _version(temp_engine) == ["7f3a9c2e5b18"]
     command.upgrade(alembic_config, "head")
     command.downgrade(alembic_config, "base")
+
+
+def test_transmissao_downgrade_guard(temp_engine: Engine, alembic_config: Config) -> None:
+    """Com transmissão ao vivo, o downgrade da F08-06a recusa; sem ela, sai e volta (#223)."""
+    command.upgrade(alembic_config, "head")
+    with temp_engine.begin() as conn:
+        dojo = conn.execute(text("INSERT INTO app.dojo (nome, tipo) VALUES ('d', 'real') RETURNING id")).scalar_one()
+        usuario = conn.execute(
+            text(
+                "INSERT INTO app.usuario (email, nome, data_nascimento) "
+                "VALUES ('x@example.invalid', 'x', '1990-01-01') RETURNING id"
+            )
+        ).scalar_one()
+        sessao = conn.execute(
+            text("INSERT INTO app.sessao_analise (dojo_id, tipo, criada_por) VALUES (:d, 'luta', :u) RETURNING id"),
+            {"d": dojo, "u": usuario},
+        ).scalar_one()
+        conn.execute(
+            text(
+                "INSERT INTO app.transmissao (dojo_id, sessao_id, criada_por, atualizada_em) VALUES (:d, :s, :u, now())"
+            ),
+            {"d": dojo, "s": sessao, "u": usuario},
+        )
+    with pytest.raises(Exception, match="há transmissões ao vivo"):
+        command.downgrade(alembic_config, "9b4d2f6e8a31")
+    temp_engine.dispose()
+
+    with temp_engine.begin() as conn:
+        conn.execute(text("DELETE FROM app.transmissao"))
+    command.downgrade(alembic_config, "9b4d2f6e8a31")
+    temp_engine.dispose()
+    assert _version(temp_engine) == ["9b4d2f6e8a31"]
+    command.upgrade(alembic_config, "head")
+    command.downgrade(alembic_config, "base")

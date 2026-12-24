@@ -80,6 +80,28 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Adicionado
 
+- **Transmissão ao vivo dos pontos de cada câmera (F08-06a, #223), backend:**
+  - **HTTP:** `POST /api/v1/dojos/{id}/sessoes/{sessao_id}/transmissoes` abre a transmissão (L3 e L4):
+    - só o titular, com os pesos configurados e o consentimento de serviço vigente;
+    - até 4 abertas por sessão; acima disso, 409 `limite-transmissoes`.
+
+    `GET /api/v1/dojos/{id}/transmissoes/{id}` mostra a situação e as métricas (L7). `POST .../cancelar` apaga os quadros recebidos; numa transmissão já encerrada, responde 409 `transmissao-encerrada`.
+  - **WebSocket** `/api/v1/ws/transmissoes/{id}?dojo_id=...`:
+    - recebe lotes numerados de quadros `pose.v1`, validados como no envio do arquivo;
+    - quadros repetidos depois de uma reconexão são ignorados;
+    - confirma o último quadro aceito;
+    - faz a troca de relógio (L5), dá o estado para retomar, conclui e cancela.
+
+    Quadro inválido encerra a transmissão como `falhou`. Dez minutos sem mensagem fecham a conexão.
+  - **Fim (L2, L6 e L8):** os pedaços guardados viram a pose pelo mesmo caminho do envio do arquivo. Com o vídeo gravado junto, a pose aponta o vídeo, e o deslocamento dele passa a ser a diferença de início para a primeira câmera da sessão.
+  - **Limpeza:** abandona as transmissões paradas há mais de 10 minutos e apaga os pedaços.
+  - **Dados do titular:** a exclusão da conta apaga as transmissões e os pedaços; a exportação traz `transmissoes.json`.
+  - **Migração `4c7a2e9d1b58`:**
+    - tabela `transmissao`, com RLS por dojo;
+    - `app.arquivos_do_titular` e `app.excluir_titular` atualizadas;
+    - o downgrade recusa enquanto houver transmissões.
+
+  Sem a tela (F08-06b). Nenhuma regra de Kendo muda.
 - **Análise fundida dos ângulos da luta (F08-05b, #221), tela, histórico, painel e E2E:**
   - **Grade da luta (R1 e R3):** com 2 ou mais ângulos com análise vigente, o titular pede "Analisar a luta com todos os ângulos" e acompanha a tarefa; a grade mostra o link para a fundida vigente e avisa quando ela não reflete mais a grade (outra análise vigente ou outro deslocamento salvo), com "Analisar de novo" para o titular.
   - **Tela do resultado fundido (R2):** "Resultado da luta com N ângulos", golpes por lado e veredito (sem placar), os ângulos usados com o deslocamento e o link de cada análise, e cada golpe com o veredito, o quórum ("V de N ângulos confirmaram; quórum Q"), os motivos traduzidos, as médias dos pilares e, num bloco recolhido, o que cada ângulo viu. "Ver nos vídeos" leva a linha do tempo da grade ao instante do golpe. Sem player de esqueleto, exportação nem revisão dos golpes fundidos (R5).

@@ -175,3 +175,21 @@ def test_gzip_vazio_e_zlib_cru() -> None:
 
 def test_corpo_gzip_de_teste() -> None:
     assert gzip.decompress(ndjson_gzip([quadro(0)])) == ndjson([quadro(0)])
+
+
+def test_retomar_depois_do_estado() -> None:
+    """Transmissão ao vivo (F08-06a, #223): o estado guardado deixa a validação continuar, sem os keypoints."""
+    primeiro = poses.ValidadorPoses(frozenset({PESOS}), None)
+    assert primeiro.estado() is None
+    for i in range(3):
+        primeiro.linha(json.dumps(quadro(i)).encode())
+    estado = primeiro.estado()
+    assert estado is not None and "persons" not in estado["primeiro"]
+    assert estado["anterior"] == {"frame_index": 2, "timestamp_ms": 2 * 33.3}
+    segundo = poses.ValidadorPoses.retomar(frozenset({PESOS}), None, estado, primeiro.quadros)
+    with pytest.raises(ErroMidia) as repetido:
+        segundo.linha(json.dumps(quadro(2)).encode())
+    assert (repetido.value.motivo, repetido.value.quadro) == ("ordem", 3)
+    assert segundo.linha(json.dumps(quadro(3)).encode()) is not None
+    assert segundo.fim() == PESOS and segundo.quadros == 4
+    assert poses.ValidadorPoses.retomar(frozenset({PESOS}), None, None, 0).linha(b" ") is None

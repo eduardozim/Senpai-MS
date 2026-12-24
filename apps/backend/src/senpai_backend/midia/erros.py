@@ -20,6 +20,9 @@ STATUS: dict[str, int] = {
     "video-indisponivel": 409,
     "sessao-nao-e-luta": 409,
     "limite-videos": 409,
+    # Transmissão ao vivo (F08-06a, #223).
+    "limite-transmissoes": 409,
+    "transmissao-encerrada": 409,
     "pose-invalida": 422,
     "pose-modelo-nao-aprovado": 422,
 }

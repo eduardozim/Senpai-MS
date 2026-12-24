@@ -57,6 +57,7 @@ from senpai_backend.models.dominio import (
     Revisao,
     SessaoAnalise,
     Tarefa,
+    Transmissao,
     Usuario,
     Video,
     VinculoDojo,
@@ -88,6 +89,7 @@ TABELAS = (
     "preparacao_backup",
     "preparacao_tarefas_ia",
     "preparacao_fotos",
+    "transmissoes",
 )
 
 
@@ -161,6 +163,8 @@ def coletar(db: Session, titular_id: uuid.UUID, incluir_midia: bool) -> Conteudo
         ids_sessoes = [s.id for s in sessoes]
         videos = _todas(db, select(Video).where(Video.sessao_id.in_(ids_sessoes)))
         poses = _todas(db, select(PoseRef).where(PoseRef.sessao_id.in_(ids_sessoes)))
+        # Transmissões ao vivo (F08-06a, #223): a posição e as métricas; os pedaços ainda abertos não vão no arquivo.
+        transmissoes = _todas(db, select(Transmissao).where(Transmissao.sessao_id.in_(ids_sessoes)))
         analises = _todas(db, select(Analise).where(Analise.sessao_id.in_(ids_sessoes)))
         eventos = _todas(db, select(Evento).where(Evento.analise_id.in_([a.id for a in analises])))
         avaliacoes = _todas(db, select(Avaliacao).where(Avaliacao.evento_id.in_([e.id for e in eventos])))
@@ -171,6 +175,7 @@ def coletar(db: Session, titular_id: uuid.UUID, incluir_midia: bool) -> Conteudo
             ("sessoes", sessoes),
             ("videos", videos),
             ("poses", poses),
+            ("transmissoes", transmissoes),
             ("analises", analises),
             ("eventos", eventos),
             ("avaliacoes", avaliacoes),

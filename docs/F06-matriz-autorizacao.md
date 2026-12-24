@@ -62,6 +62,9 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 | `PATCH /dojos/{dojo_id}/sessoes/{sessao_id}` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
 | `POST /dojos/{dojo_id}/sessoes/{sessao_id}/videos` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
 | `POST /dojos/{dojo_id}/sessoes/{sessao_id}/poses` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
+| `POST /dojos/{dojo_id}/sessoes/{sessao_id}/transmissoes` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
+| `GET /dojos/{dojo_id}/transmissoes/{transmissao_id}` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
+| `POST /dojos/{dojo_id}/transmissoes/{transmissao_id}/cancelar` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
 | `PATCH /dojos/{dojo_id}/videos/{video_id}` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
 | `POST /dojos/{dojo_id}/videos/{video_id}/concluir` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
 | `GET /dojos/{dojo_id}/videos/{video_id}/url` | 401 | 404 | sim | 403 | sim | 403 | 404 | 404 | 404 |
@@ -170,4 +173,4 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 - O teste confere a barreira de autorização de cada operação, não o conteúdo das respostas permitidas: o filtro das listas e o isolamento entre dojos têm testes próprios em cada etapa.
 - As rotas públicas recebem um corpo inválido, para não gastar os limites por IP nem criar contas.
 - Os recursos são os do kendoca do dojo A e os do menor; uma persona com outros recursos (por exemplo, o outro kendoca com as próprias sessões) é coberta pelos testes de cada etapa.
-- O WebSocket do progresso (`/api/v1/ws`) não está no OpenAPI e fica fora desta tabela; tem teste próprio.
+- Os WebSockets do progresso (`/api/v1/ws`) e da transmissão ao vivo (`/api/v1/ws/transmissoes/{id}`) não estão no OpenAPI e ficam fora desta tabela; têm testes próprios.

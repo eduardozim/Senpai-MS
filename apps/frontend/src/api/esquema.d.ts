@@ -1446,6 +1446,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dojos/{dojo_id}/sessoes/{sessao_id}/transmissoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Abre a transmissão ao vivo dos keypoints de uma câmera (só o titular; até 4 abertas por sessão); exige o consentimento de serviço vigente */
+        post: operations["abrir_transmissao_api_v1_dojos__dojo_id__sessoes__sessao_id__transmissoes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dojos/{dojo_id}/transmissoes/{transmissao_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** A própria transmissão ao vivo, com a situação e as métricas */
+        get: operations["ver_transmissao_api_v1_dojos__dojo_id__transmissoes__transmissao_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dojos/{dojo_id}/transmissoes/{transmissao_id}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancela a própria transmissão aberta e apaga os quadros recebidos */
+        post: operations["cancelar_transmissao_api_v1_dojos__dojo_id__transmissoes__transmissao_id__cancelar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2226,6 +2277,44 @@ export interface components {
             /** Encerrada Em */
             encerrada_em: string | null;
         };
+        /**
+         * MetricasSaida
+         * @description Métricas da câmera (L7), no relógio do servidor; nenhuma imagem.
+         */
+        MetricasSaida: {
+            /**
+             * Recebidos
+             * @description Quadros aceitos
+             */
+            recebidos: number;
+            /**
+             * Descartados
+             * @description Quadros descartados pelo buffer do navegador
+             */
+            descartados: number;
+            /**
+             * Pulados
+             * @description Quadros que o motor de pose pulou
+             */
+            pulados: number;
+            /** Reconexoes */
+            reconexoes: number;
+            /**
+             * Latencia P50 Ms
+             * @description Latência da captura à chegada, mediana, em faixas de 10 ms
+             */
+            latencia_p50_ms: number | null;
+            /**
+             * Latencia P95 Ms
+             * @description Latência da captura à chegada, percentil 95
+             */
+            latencia_p95_ms: number | null;
+            /**
+             * Fps
+             * @description Quadros por segundo, pelos `timestamp_ms` recebidos
+             */
+            fps: number | null;
+        };
         /** MudarDeslocamento */
         MudarDeslocamento: {
             /**
@@ -2985,6 +3074,62 @@ export interface components {
         TokenResponsavel: {
             /** Token */
             token: string;
+        };
+        /** TransmissaoSaida */
+        TransmissaoSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Sessao Id
+             * Format: uuid
+             */
+            sessao_id: string;
+            /**
+             * Situacao
+             * @enum {string}
+             */
+            situacao: "aberta" | "concluida" | "cancelada" | "abandonada" | "falhou";
+            /**
+             * Erro
+             * @description Código da falha, se falhou
+             */
+            erro: string | null;
+            /**
+             * Video Id
+             * @description Vídeo gravado junto, dito no fim (L6)
+             */
+            video_id: string | null;
+            /**
+             * Pose Id
+             * @description Keypoints criados no fim
+             */
+            pose_id: string | null;
+            /**
+             * Ultimo Quadro
+             * @description `frame_index` do último quadro aceito
+             */
+            ultimo_quadro: number | null;
+            /**
+             * Inicio Em
+             * @description Instante do `timestamp_ms` zero da câmera, no relógio do servidor
+             */
+            inicio_em: string | null;
+            metricas: components["schemas"]["MetricasSaida"];
+            /**
+             * Criada Em
+             * Format: date-time
+             */
+            criada_em: string;
+            /**
+             * Atualizada Em
+             * Format: date-time
+             */
+            atualizada_em: string;
+            /** Encerrada Em */
+            encerrada_em: string | null;
         };
         /** Trecho */
         Trecho: {
@@ -10395,6 +10540,228 @@ export interface operations {
                 };
             };
             /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    abrir_transmissao_api_v1_dojos__dojo_id__sessoes__sessao_id__transmissoes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dojo_id: string;
+                sessao_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransmissaoSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Falta o consentimento vigente para esta finalidade (`consentimento-ausente`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description A sessão já tem o máximo de 4 transmissões abertas (`limite-transmissoes`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`); Pesos aprovados do modelo de pose não configurados (`pose-nao-configurada`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    ver_transmissao_api_v1_dojos__dojo_id__transmissoes__transmissao_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dojo_id: string;
+                transmissao_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransmissaoSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    cancelar_transmissao_api_v1_dojos__dojo_id__transmissoes__transmissao_id__cancelar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dojo_id: string;
+                transmissao_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransmissaoSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description A transmissão já foi concluída, cancelada, abandonada ou falhou (`transmissao-encerrada`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`) */
             503: {
                 headers: {
                     [name: string]: unknown;

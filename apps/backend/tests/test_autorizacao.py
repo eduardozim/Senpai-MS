@@ -441,6 +441,27 @@ def _enviar_poses(ctx: Ctx, _: Pessoa) -> Chamada:
     )
 
 
+def _transmissao(ctx: Ctx) -> str:
+    """Uma transmissão aberta do kendoca, numa sessão nova: o limite é de 4 abertas por sessão (F08-06a, #223)."""
+    sessao = ctx.k.post(f"/dojos/{ctx.dojo}/sessoes", {"tipo": "luta"}).json()["id"]
+    r = ctx.k.post(f"/dojos/{ctx.dojo}/sessoes/{sessao}/transmissoes")
+    assert r.status_code == 201, r.text
+    transmissao: str = r.json()["id"]
+    return transmissao
+
+
+@preparo("POST /api/v1/dojos/{dojo_id}/sessoes/{sessao_id}/transmissoes")
+def _abrir_transmissao(ctx: Ctx, _: Pessoa) -> Chamada:
+    sessao = ctx.k.post(f"/dojos/{ctx.dojo}/sessoes", {"tipo": "luta"}).json()["id"]
+    return Chamada({"dojo_id": ctx.dojo, "sessao_id": sessao})
+
+
+preparo(
+    "GET /api/v1/dojos/{dojo_id}/transmissoes/{transmissao_id}",
+    "POST /api/v1/dojos/{dojo_id}/transmissoes/{transmissao_id}/cancelar",
+)(_simples(dojo_id=_dojo, transmissao_id=_transmissao))
+
+
 @preparo("POST /api/v1/dojos/{dojo_id}/videos/{video_id}/concluir")
 def _concluir_video(ctx: Ctx, _: Pessoa) -> Chamada:
     envio = ctx.video_declarado()

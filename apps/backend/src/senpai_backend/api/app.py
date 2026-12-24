@@ -59,6 +59,7 @@ from senpai_backend.api.rotas import (
     privacidade,
     sessoes,
     sistema,
+    transmissoes,
     videos,
     ws,
 )
@@ -149,6 +150,7 @@ def create_app(config: Configuracao | None = None, relogio: Callable[[], datetim
     app.state.urls = None if config.identidade is None else Urls(config.identidade.chaves)
     app.state.armazenamento = None
     app.state.ws_intervalo = ws.INTERVALO
+    app.state.ws_inatividade = transmissoes.INATIVIDADE
     if config.identidade is not None and config.midia is not None:
         app.state.armazenamento = ArmazenamentoLocal(config.midia.objetos_dir, config.identidade.chaves)
     erros.registrar(app)
@@ -172,5 +174,7 @@ def create_app(config: Configuracao | None = None, relogio: Callable[[], datetim
     app.include_router(preparacao_ia.router)
     app.include_router(admin.router)
     app.include_router(ws.router)
+    app.include_router(transmissoes.router)
+    app.include_router(transmissoes.ws_router)
     app.openapi = lambda: _openapi(app)  # type: ignore[method-assign]
     return app
