@@ -1223,6 +1223,24 @@
       "sem-camera": "",
       "camera-negada": "",
       "camera-indisponivel": ""
-    }
+    },
+    "rtsp": {
+      "titulo": "",
+      "texto": "",
+      "endereco": "",
+      "adicionar": "",
+      "remover": "",
+      "rotulo": "",
+      "formato": "",
+      "sem_criptografia": "",
+      "ao_comecar": "",
+      "perdida": ""
+    },
+    "erros_rtsp": {
+      "whep-recusado": "",
+      "whep-indisponivel": "",
+      "sem-video": ""
+    },
+    "falha_fonte": ""
   }
 }

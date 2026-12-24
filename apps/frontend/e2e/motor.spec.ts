@@ -20,10 +20,15 @@
  * análise pode concluir ou falhar; o teste aceita os dois e registra qual foi. Fica neste arquivo, e não num próprio,
  * para usar a mesma conta (o limite de cadastros por IP); por isso as opções da câmera falsa valem para o arquivo todo.
  *
+ * F08-08c (#237; decisão W10): a luta ao vivo com o celular falso como a única câmera, pelo gateway (WHEP), com a
+ * recusa de um endereço fora da rede. Só com SENPAI_E2E_RTSP_ARQUIVO (tools/dev/celular-falso.sh); no CI, é pulado.
+ * Fica neste arquivo pelo mesmo motivo da luta ao vivo: a mesma conta e o mesmo dojo.
+ *
  * Uma conta demo só, para não passar do limite de cadastros por IP. Sem o `.onnx` local (decisão D3 da F04), tudo é
  * pulado sem criar conta; sem SENPAI_E2E_PYTHON e SENPAI_DATABASE_URL, só a parte da análise é pulada.
  */
 import { execFileSync } from "node:child_process";
+import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
 import { expect, test, type Browser, type Page } from "@playwright/test";
@@ -470,6 +475,57 @@ test.describe("análise de um vídeo", () => {
         .allTextContents();
       test.info().annotations.push({ type: "luta ao vivo", description: motivos.join(" | ") });
     }
+  });
+
+  test("luta ao vivo com o celular falso pelo gateway: recusa o endereço fora da rede, transmite e para (F08-08c)", async () => {
+    // Pré-requisitos (docs/SETUP.md, seção 18): tools/dev/celular-falso.sh e o gateway com a rede do Compose.
+    const arquivo = process.env.SENPAI_E2E_RTSP_ARQUIVO;
+    test.skip(!arquivo || !existsSync(arquivo), "defina SENPAI_E2E_RTSP_ARQUIVO (tools/dev/celular-falso.sh)");
+    test.setTimeout(300_000);
+    const endereco = readFileSync(arquivo ?? "", "utf8").trim();
+
+    /** Abre a tela, cadastra a fonte RTSP como a única câmera e prepara o motor. */
+    async function prepararComFonte(rtsp: string) {
+      await pagina.goto(`/dojo/${dojoId}/lutas/ao-vivo`);
+      await pagina.getByLabel("Endereço RTSP").fill(rtsp);
+      await pagina.getByRole("button", { name: "Adicionar" }).click();
+      await expect(pagina.getByLabel("Endereço RTSP")).toHaveValue("");
+      const fonte = pagina.getByRole("region", { name: "Câmera 1: Celular ou câmera IP 1" });
+      await expect(fonte.getByText("O vídeo aparece ao começar.")).toBeVisible();
+      await expect(fonte.getByText(/sem criptografia pelo Wi-Fi/)).toBeVisible();
+      await prepararMotor(pagina);
+      return fonte;
+    }
+
+    // Um IP fora das redes do gateway: o backend recusa, sem repetir o endereço.
+    await prepararComFonte("rtsp://teste:teste@10.255.255.1:8554/live");
+    await pagina.getByRole("button", { name: "Começar a luta ao vivo" }).click();
+    await expect(
+      pagina.getByRole("alert").filter({ hasText: /^Celular ou câmera IP 1: Endereço RTSP recusado/ }),
+    ).toBeVisible({
+      timeout: 30_000,
+    });
+    expect(await pagina.content()).not.toContain("10.255.255.1");
+
+    const fonte = await prepararComFonte(endereco);
+    await pagina.getByRole("button", { name: "Começar a luta ao vivo" }).click();
+    await expect(pagina.getByRole("region", { name: /^Câmera \d/ })).toHaveCount(1);
+    await expect(fonte.getByLabel("Imagem da câmera Celular ou câmera IP 1")).toBeVisible({ timeout: 60_000 });
+    await expect(fonte.getByRole("status").first()).toHaveText("ao vivo", { timeout: 30_000 });
+    await expect(fonte.getByText(/^[1-9]\d* no servidor/)).toBeVisible({ timeout: 60_000 });
+    expect(await pagina.content()).not.toContain(endereco);
+    await pagina.waitForTimeout(5000);
+    const dados = (await fonte.locator("dl").textContent()) ?? "";
+    test.info().annotations.push({ type: "celular falso", description: dados.replace(/\s+/g, " ") });
+
+    await pagina.getByRole("button", { name: "Parar" }).click();
+    const resultado = pagina.getByRole("heading", { name: "Resultado da luta" });
+    const nenhuma = pagina.getByRole("alert").filter({ hasText: "Nenhuma análise foi concluída." });
+    await expect(resultado.or(nenhuma)).toBeVisible({ timeout: 240_000 });
+    test.info().annotations.push({
+      type: "luta ao vivo com o celular",
+      description: (await resultado.isVisible()) ? "concluída" : "nenhuma análise concluída (imagem sem pessoa)",
+    });
   });
 });
 

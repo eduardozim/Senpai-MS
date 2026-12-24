@@ -142,6 +142,7 @@ services:
     ports:
       - "${SENPAI_GATEWAY_IP:-127.0.0.1}:8889:8889"
       - "${SENPAI_GATEWAY_IP:-127.0.0.1}:8189:8189/udp"
+      - "${SENPAI_GATEWAY_IP:-127.0.0.1}:8189:8189/tcp"
     depends_on:
       api:
         condition: service_healthy

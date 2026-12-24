@@ -9,6 +9,7 @@ import { exigir } from "../../api/cliente";
 import { useSistema } from "../../api/contexto";
 import type { components } from "../../api/esquema";
 import type { ModeloConfig } from "../../config";
+import { Alerta, Campo } from "../../componentes/campo";
 import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
 import { mensagemErro } from "../../erros";
 import {
@@ -49,6 +50,7 @@ import {
   type SocketVivo,
   type Transmissao,
 } from "../../analise/transmissao";
+import { ErroWhep, lerWhep, type LeituraWhep } from "../../analise/whep";
 import { baixarModelo, ErroModelo } from "../../motor/modelo";
 import { abrirMotor, type MotorAberto } from "../../motor/motor";
 import { SituacaoMotor } from "../../motor/situacao";
@@ -61,6 +63,10 @@ import { EscolherLado } from "./lado";
 
 /** Até 4 câmeras por luta (o limite de transmissões abertas por sessão, F08-06a). */
 export const CAMERAS_MAXIMAS = 4;
+
+/** Prefixo do identificador das fontes RTSP pelo gateway (F08-08c, #237), para separá-las das câmeras do navegador. */
+const PREFIXO_RTSP = "rtsp-";
+const ehRtsp = (id: string) => id.startsWith(PREFIXO_RTSP);
 
 type TransmissaoSaida = components["schemas"]["TransmissaoSaida"];
 type Metricas = TransmissaoSaida["metricas"];
@@ -166,12 +172,15 @@ function CartaoCamera({
   painel,
   fluxo,
   registrar,
+  rtsp = false,
 }: {
   numero: number;
   camera: CameraDisponivel;
   painel: Painel;
   fluxo: MediaStream | undefined;
   registrar: (elemento: HTMLVideoElement | null) => void;
+  /** Fonte RTSP pelo gateway: sem prévia antes de começar e com o aviso de vídeo sem criptografia (W2 e W7). */
+  rtsp?: boolean;
 }) {
   const { t } = useTranslation();
   const { decimal } = useNumeros();
@@ -183,6 +192,12 @@ function CartaoCamera({
     >
       <h3 className="font-medium">{t("ao_vivo.camera", { n: numero, camera: camera.rotulo })}</h3>
       {fluxo !== undefined && <PreviaCamera rotulo={camera.rotulo} fluxo={fluxo} registrar={registrar} />}
+      {rtsp && fluxo === undefined && <p className="text-sm text-texto-suave">{t("ao_vivo.rtsp.ao_comecar")}</p>}
+      {rtsp && (
+        <p role="note" className="text-sm">
+          {t("ao_vivo.rtsp.sem_criptografia")}
+        </p>
+      )}
       <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 text-sm">
         {estado !== null && (
           <>
@@ -326,6 +341,61 @@ function OpcaoGravacao({
   );
 }
 
+/**
+ * Cadastro de um celular (app SenpAI Camera) ou de uma câmera IP (F08-08c, #237; W1 e W7). O endereço, que leva a
+ * senha da fonte, fica só no campo até ser adicionado; depois, só na memória da tela, até o começo da luta.
+ */
+function AdicionarFonteRtsp({
+  desabilitado,
+  aoAdicionar,
+}: {
+  desabilitado: boolean;
+  aoAdicionar: (endereco: string) => void;
+}) {
+  const { t } = useTranslation();
+  const [endereco, setEndereco] = useState("");
+  const [invalido, setInvalido] = useState(false);
+  return (
+    <form
+      className="flex flex-col gap-2 rounded-md border border-borda p-3"
+      onSubmit={(evento) => {
+        evento.preventDefault();
+        const texto = endereco.trim();
+        if (!/^rtsp:\/\//i.test(texto)) {
+          setInvalido(true);
+          return;
+        }
+        setInvalido(false);
+        setEndereco("");
+        aoAdicionar(texto);
+      }}
+    >
+      <h3 className="font-medium">{t("ao_vivo.rtsp.titulo")}</h3>
+      <p className="text-sm text-texto-suave">{t("ao_vivo.rtsp.texto")}</p>
+      <Campo
+        rotulo={t("ao_vivo.rtsp.endereco")}
+        type="password"
+        autoComplete="off"
+        spellCheck={false}
+        value={endereco}
+        disabled={desabilitado}
+        onChange={(evento) => {
+          setEndereco(evento.target.value);
+        }}
+      />
+      <Alerta>{invalido ? t("ao_vivo.rtsp.formato") : null}</Alerta>
+      <p role="note" className="text-sm">
+        {t("ao_vivo.rtsp.sem_criptografia")}
+      </p>
+      <div>
+        <Botao type="submit" disabled={desabilitado || endereco.trim() === ""}>
+          {t("ao_vivo.rtsp.adicionar")}
+        </Botao>
+      </div>
+    </form>
+  );
+}
+
 function Fluxo({ modelo }: { modelo: ModeloConfig }) {
   const { t } = useTranslation();
   const { cliente } = useSistema();
@@ -333,6 +403,7 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
   const navegar = useNavigate();
 
   const [cameras, setCameras] = useState<CameraDisponivel[] | null>(null);
+  const [fontes, setFontes] = useState<CameraDisponivel[]>([]);
   const [erroCameras, setErroCameras] = useState<string | null>(null);
   const [escolhidas, setEscolhidas] = useState<string[]>([]);
   const [fluxos, setFluxos] = useState<Record<string, MediaStream>>({});
@@ -353,6 +424,10 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
   const fluxosAbertos = useRef(new Map<string, MediaStream>());
   const tarefas = useRef<{ cameraId: string; tarefa: Tarefa }[]>([]);
   const capturas = useRef(new Map<string, () => void>());
+  // Fontes RTSP (W1 a W3): o endereço só até o começo; a leitura WHEP enquanto a luta dura.
+  const enderecos = useRef(new Map<string, string>());
+  const leituras = useRef(new Map<string, LeituraWhep>());
+  const numeroFonte = useRef(0);
 
   const pararCaptura = useCallback((id: string) => {
     capturas.current.get(id)?.();
@@ -382,6 +457,14 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
     }
   }, []);
 
+  /** Fecha as leituras WHEP; as fontes no gateway saem com o fim ou o cancelamento de cada transmissão (B3). */
+  const fecharLeituras = useCallback(() => {
+    for (const leitura of leituras.current.values()) {
+      void leitura.fechar();
+    }
+    leituras.current.clear();
+  }, []);
+
   const pararTudo = useCallback(() => {
     for (const ativa of ativas.current) {
       pararCaptura(ativa.camera.id);
@@ -392,7 +475,9 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
       fecharCamera(fluxo);
     }
     fluxosAbertos.current.clear();
-  }, [pararCaptura]);
+    fecharLeituras();
+    enderecos.current.clear();
+  }, [pararCaptura, fecharLeituras]);
 
   // Ao sair da tela: para as câmeras, fecha os WebSockets (sem avisar o servidor) e encerra os motores.
   useEffect(
@@ -472,6 +557,40 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
     }
   };
 
+  /** O número de motores depende do número de câmeras: mudou, prepara de novo. */
+  const recomecarMotores = () => {
+    if (motores.current.length > 0) {
+      fecharMotores();
+      setMotor({ fase: "parado" });
+      setAbertos(null);
+    }
+  };
+
+  const adicionarFonte = (endereco: string) => {
+    recomecarMotores();
+    numeroFonte.current += 1;
+    const fonte = {
+      id: `${PREFIXO_RTSP}${crypto.randomUUID()}`,
+      rotulo: t("ao_vivo.rtsp.rotulo", { n: numeroFonte.current }),
+    };
+    enderecos.current.set(fonte.id, endereco);
+    setFontes((atual) => [...atual, fonte]);
+    setEscolhidas((atual) => [...atual, fonte.id]);
+  };
+
+  const removerFonte = (id: string) => {
+    recomecarMotores();
+    enderecos.current.delete(id);
+    setFontes((atual) => atual.filter((fonte) => fonte.id !== id));
+    setEscolhidas((atual) => atual.filter((escolhida) => escolhida !== id));
+  };
+
+  /** A fonte RTSP caiu depois de pronta (W6): a captura dessa câmera para, e as outras continuam. */
+  const perderFonte = (id: string) => {
+    pararCaptura(id);
+    avisar(id, t("ao_vivo.rtsp.perdida"));
+  };
+
   // --- Motores -------------------------------------------------------------------------------------------------
 
   const aoEvento = useCallback((evento: EngineEvent) => {
@@ -547,7 +666,42 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
 
   // --- Início --------------------------------------------------------------------------------------------------
 
-  const camerasEscolhidas = (cameras ?? []).filter((c) => escolhidas.includes(c.id));
+  const camerasEscolhidas = [...(cameras ?? []), ...fontes].filter((c) => escolhidas.includes(c.id));
+
+  /** O elemento de vídeo do cartão, que pode montar logo depois da troca de etapa. */
+  const videoDa = async (id: string): Promise<HTMLVideoElement | undefined> => {
+    for (let tentativa = 0; tentativa < 50; tentativa += 1) {
+      const video = videos.current.get(id);
+      if (video?.isConnected === true) {
+        return video;
+      }
+      await new Promise((fim) => setTimeout(fim, 40));
+    }
+    return undefined;
+  };
+
+  /** Cadastra a fonte no gateway e espera o vídeo dela pelo WHEP (W2 e W3). */
+  const abrirFonte = async (camera: CameraDisponivel, transmissaoId: string): Promise<MediaStream> => {
+    const endereco = enderecos.current.get(camera.id) ?? "";
+    enderecos.current.delete(camera.id);
+    const fonte = await exigir(
+      cliente.PUT("/api/v1/dojos/{dojo_id}/transmissoes/{transmissao_id}/fonte-rtsp", {
+        params: { path: { dojo_id: dojo.id, transmissao_id: transmissaoId } },
+        body: { endereco },
+      }),
+    );
+    const leitura = await lerWhep({
+      url: fonte.whep_url,
+      token: fonte.token,
+      aoPerder: () => {
+        perderFonte(camera.id);
+      },
+    });
+    leituras.current.set(camera.id, leitura);
+    fluxosAbertos.current.set(camera.id, leitura.fluxo);
+    setFluxos((atual) => ({ ...atual, [camera.id]: leitura.fluxo }));
+    return leitura.fluxo;
+  };
 
   const iniciar = async () => {
     const tipo = comGravacao ? tipoDeGravacao() : null;
@@ -555,11 +709,14 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
     setPaineis({});
     let sessaoId: string;
     const abertas: { camera: CameraDisponivel; fluxo: MediaStream; id: string }[] = [];
+    const criadas: string[] = [];
+    let fonteAtual: CameraDisponivel | null = null;
     try {
       sessaoId = await criarSessao(cliente, dojo.id, "luta", lado);
       for (const camera of camerasEscolhidas) {
-        const fluxo = fluxosAbertos.current.get(camera.id);
-        if (fluxo === undefined) {
+        const rtsp = ehRtsp(camera.id);
+        const local = fluxosAbertos.current.get(camera.id);
+        if (!rtsp && local === undefined) {
           continue;
         }
         const saida = await exigir(
@@ -567,13 +724,28 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
             params: { path: { dojo_id: dojo.id, sessao_id: sessaoId } },
           }),
         );
+        criadas.push(saida.id);
+        fonteAtual = rtsp ? camera : null;
+        const fluxo = local ?? (await abrirFonte(camera, saida.id));
+        fonteAtual = null;
         abertas.push({ camera, fluxo, id: saida.id });
       }
     } catch (erro) {
-      for (const aberta of abertas) {
-        void cancelarPorHttp(aberta.id);
+      // O cancelamento de cada transmissão também tira a fonte RTSP do gateway (B3).
+      for (const id of criadas) {
+        void cancelarPorHttp(id);
       }
-      setEtapa({ fase: "falha", mensagem: mensagemErro(t, erro), detalhe: null });
+      for (const id of leituras.current.keys()) {
+        fluxosAbertos.current.delete(id);
+      }
+      fecharLeituras();
+      setFluxos((atual) => Object.fromEntries(Object.entries(atual).filter(([id]) => !ehRtsp(id))));
+      const motivo = erro instanceof ErroWhep ? t(`ao_vivo.erros_rtsp.${erro.motivo}`) : mensagemErro(t, erro);
+      setEtapa({
+        fase: "falha",
+        mensagem: fonteAtual === null ? motivo : t("ao_vivo.falha_fonte", { camera: fonteAtual.rotulo, motivo }),
+        detalhe: null,
+      });
       return;
     }
 
@@ -634,15 +806,21 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
     }
     try {
       for (const ativa of lista) {
-        const video = videos.current.get(ativa.camera.id);
+        const video = await videoDa(ativa.camera.id);
         if (video === undefined) {
           throw new ErroCamera("camera-indisponivel");
         }
         capturas.current.set(
           ativa.camera.id,
-          await capturar(video, ativa.fluxo, (quadro) => {
-            ativa.captura.aoQuadro(quadro);
-          }),
+          await capturar(
+            video,
+            ativa.fluxo,
+            (quadro) => {
+              ativa.captura.aoQuadro(quadro);
+            },
+            // A fonte RTSP usa a chegada ao navegador (W4, G8).
+            ehRtsp(ativa.camera.id) ? "chegada" : "captura",
+          ),
         );
       }
     } catch (erro) {
@@ -786,6 +964,7 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
       fecharCamera(fluxo);
     }
     fluxosAbertos.current.clear();
+    fecharLeituras();
     setFluxos({});
     fecharMotores();
     tarefas.current = lista.flatMap((ativa, i) => {
@@ -907,7 +1086,7 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
   const prontoParaIniciar =
     motor.fase === "pronto" &&
     escolhidas.length > 0 &&
-    escolhidas.every((id) => id in fluxos) &&
+    escolhidas.every((id) => id in fluxos || ehRtsp(id)) &&
     (!comGravacao || declaracao !== null);
   const compartilhado = abertos !== null && abertos.motores < escolhidas.length;
 
@@ -949,6 +1128,25 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
               {t(`ao_vivo.erros_camera.${erroCameras}`)}
             </p>
           )}
+          <AdicionarFonteRtsp desabilitado={escolhidas.length >= CAMERAS_MAXIMAS} aoAdicionar={adicionarFonte} />
+          {fontes.length > 0 && (
+            <ul className="flex flex-col gap-1">
+              {fontes.map((fonte) => (
+                <li key={fonte.id} className="flex items-center gap-2 text-sm">
+                  <span>{fonte.rotulo}</span>
+                  <Botao
+                    type="button"
+                    variante="contorno"
+                    onClick={() => {
+                      removerFonte(fonte.id);
+                    }}
+                  >
+                    {t("ao_vivo.rtsp.remover", { camera: fonte.rotulo })}
+                  </Botao>
+                </li>
+              ))}
+            </ul>
+          )}
           {camerasEscolhidas.length > 0 && (
             <div className="grid gap-3 sm:grid-cols-2">
               {camerasEscolhidas.map((camera, i) => (
@@ -959,6 +1157,7 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
                   painel={PAINEL_VAZIO}
                   fluxo={fluxos[camera.id]}
                   registrar={registrar(camera.id)}
+                  rtsp={ehRtsp(camera.id)}
                 />
               ))}
             </div>
@@ -1031,6 +1230,7 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
               painel={paineis[camera.id] ?? PAINEL_VAZIO}
               fluxo={fluxos[camera.id]}
               registrar={registrar(camera.id)}
+              rtsp={ehRtsp(camera.id)}
             />
           ))}
         </div>

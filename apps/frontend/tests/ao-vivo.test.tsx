@@ -32,7 +32,32 @@ const roteiro = vi.hoisted(() => ({
   modo: "cpu",
   falhaNoQuadro: false,
   recusarVideo: false,
+  instantes: [] as string[],
+  // Fonte RTSP pelo gateway (F08-08c): o erro da leitura WHEP e as leituras abertas.
+  erroWhep: null as null | string,
+  leituras: [] as { url: string; token: string; aoPerder?: () => void; fechada: boolean }[],
 }));
+
+vi.mock("../src/analise/whep", async (original) => {
+  const real = await original<typeof import("../src/analise/whep")>();
+  return {
+    ...real,
+    lerWhep: (opcoes: { url: string; token: string; aoPerder?: () => void }) => {
+      if (roteiro.erroWhep !== null) {
+        return Promise.reject(new real.ErroWhep(roteiro.erroWhep as "sem-video"));
+      }
+      const leitura = { ...opcoes, fechada: false };
+      roteiro.leituras.push(leitura);
+      return Promise.resolve({
+        fluxo: { id: "whep" } as unknown as MediaStream,
+        fechar: () => {
+          leitura.fechada = true;
+          return Promise.resolve();
+        },
+      });
+    },
+  };
+});
 
 vi.mock("../src/analise/camera", async (original) => {
   const real = await original<typeof import("../src/analise/camera")>();
@@ -53,10 +78,11 @@ vi.mock("../src/analise/camera", async (original) => {
       roteiro.gravacoes += 1;
       return { parar: () => Promise.resolve(new Blob([new Uint8Array([1, 2, 3])], { type: "video/webm" })) };
     },
-    capturar: (_video: unknown, _fluxo: unknown, aoQuadro: (quadro: unknown) => void) => {
+    capturar: (_video: unknown, _fluxo: unknown, aoQuadro: (quadro: unknown) => void, instante = "captura") => {
       if (roteiro.erroCaptura) {
         return Promise.reject(new Error("sem vídeo"));
       }
+      roteiro.instantes.push(instante);
       const captura = { aoQuadro, parada: false };
       roteiro.capturas.push(captura);
       return Promise.resolve(() => {
@@ -325,6 +351,9 @@ describe("luta ao vivo", () => {
     roteiro.modo = "webgpu";
     roteiro.falhaNoQuadro = false;
     roteiro.recusarVideo = false;
+    roteiro.instantes = [];
+    roteiro.erroWhep = null;
+    roteiro.leituras = [];
     WsFalso.criados = [];
     WsFalso.tarefaFinal = (id) => tarefa(id, "", { situacao: "concluida", analise_id: ANALISE });
     envios = [];
@@ -580,5 +609,135 @@ describe("luta ao vivo", () => {
     await usuario.click(await screen.findByLabelText("Câmera Falsa 1"));
     await usuario.click(screen.getByRole("button", { name: "Preparar o motor" }));
     expect(await screen.findByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
+  });
+
+  // --- Celular ou câmera IP pelo gateway (F08-08c, #237) ---------------------------------------------------------
+
+  const ENDERECO = "rtsp://u1234567:SenhaDeTeste12345678@192.168.50.20:8554/live";
+  const FONTE = `/api/v1/dojos/${A}/transmissoes/${TR[1]}/fonte-rtsp`;
+  const fonteSaida = {
+    status: 200,
+    corpo: {
+      whep_url: `http://127.0.0.1:8889/t-${TR[1]}-1/whep`,
+      token: "token-de-leitura",
+      token_expira_em: "2026-12-24T10:15:00Z",
+      fonte_expira_em: "2026-12-24T12:00:00Z",
+    },
+  };
+
+  async function adicionarCelular(usuario: ReturnType<typeof userEvent.setup>, endereco = ENDERECO) {
+    await usuario.type(screen.getByLabelText("Endereço RTSP"), endereco);
+    await usuario.click(screen.getByRole("button", { name: "Adicionar" }));
+  }
+
+  /** Uma câmera do navegador e o celular, com o motor pronto. */
+  async function prepararComCelular(usuario: ReturnType<typeof userEvent.setup>) {
+    await usuario.click(await screen.findByRole("button", { name: "Procurar câmeras" }));
+    await usuario.click(await screen.findByLabelText("Câmera Falsa 1"));
+    await adicionarCelular(usuario);
+    await usuario.click(screen.getByRole("button", { name: "Preparar o motor" }));
+    expect(await screen.findByText(/^\d motores? para 2 câmeras$/)).toBeInTheDocument();
+  }
+
+  it("celular: cadastra sem prévia, conecta pelo gateway ao começar, usa a chegada como instante e para", async () => {
+    const usuario = userEvent.setup();
+    const { chamadas, roteador } = await montarSistema(
+      { ...base(), ...LUTA, [`PUT ${FONTE}`]: fonteSaida },
+      { historico: [CAMINHO], config: CONFIG },
+    );
+    await prepararComCelular(usuario);
+    expect(screen.getByLabelText("Endereço RTSP")).toHaveValue("");
+    const cartao = camera(2);
+    expect(cartao).toHaveAccessibleName("Câmera 2: Celular ou câmera IP 1");
+    expect(within(cartao).getByText("O vídeo aparece ao começar.")).toBeInTheDocument();
+    expect(within(cartao).getByText(/sem criptografia pelo Wi-Fi/)).toBeInTheDocument();
+    expect(document.body.textContent).not.toContain("SenhaDeTeste");
+
+    await usuario.click(screen.getByRole("button", { name: "Começar a luta ao vivo" }));
+    await waitFor(() => {
+      expect(roteiro.capturas).toHaveLength(2);
+    });
+    expect(chamadas.find((c) => c.metodo === "PUT" && c.caminho === FONTE)?.corpo).toEqual({ endereco: ENDERECO });
+    expect(roteiro.leituras.map(({ url, token }) => ({ url, token }))).toEqual([
+      { url: fonteSaida.corpo.whep_url, token: "token-de-leitura" },
+    ]);
+    expect(roteiro.instantes).toEqual(["captura", "chegada"]);
+    expect(within(camera(2)).getByLabelText("Imagem da câmera Celular ou câmera IP 1")).toBeInTheDocument();
+
+    await quadros(2);
+    expect(await within(camera(2)).findByText("2 no servidor, 0 esperando", {}, { timeout: 2000 })).toBeVisible();
+    await usuario.click(screen.getByRole("button", { name: "Parar" }));
+    await waitFor(() => {
+      expect(local(roteador)).toBe(`/dojo/${A}/analises/${ANALISE}`);
+    });
+    expect(roteiro.leituras[0]?.fechada).toBe(true);
+  });
+
+  it("endereço sem rtsp:// é recusado na tela; remover tira a fonte; o limite de 4 vale também para ela", async () => {
+    const usuario = userEvent.setup();
+    await montarSistema({ ...base(), ...LUTA }, { historico: [CAMINHO], config: CONFIG });
+    await usuario.click(await screen.findByRole("button", { name: "Procurar câmeras" }));
+    await adicionarCelular(usuario, "http://192.168.50.20/live");
+    expect(screen.getByRole("alert")).toHaveTextContent("O endereço começa com rtsp://.");
+    expect(screen.queryByText("Celular ou câmera IP 1")).toBeNull();
+
+    await usuario.clear(screen.getByLabelText("Endereço RTSP"));
+    for (let i = 0; i < 2; i += 1) {
+      await adicionarCelular(usuario);
+    }
+    await usuario.click(screen.getByLabelText("Câmera Falsa 1"));
+    await usuario.click(screen.getByLabelText("Câmera Falsa 2"));
+    expect(screen.getByLabelText("Endereço RTSP")).toBeDisabled();
+
+    await usuario.click(screen.getByRole("button", { name: "Remover Celular ou câmera IP 1" }));
+    expect(screen.queryByRole("region", { name: /Celular ou câmera IP 1$/ })).toBeNull();
+    expect(screen.getByRole("region", { name: "Câmera 3: Celular ou câmera IP 2" })).toBeInTheDocument();
+    expect(screen.getByLabelText("Endereço RTSP")).toBeEnabled();
+  });
+
+  it("endereço recusado pelo backend: mostra o motivo com o nome da fonte e cancela as transmissões", async () => {
+    const usuario = userEvent.setup();
+    const { chamadas } = await montarSistema(
+      { ...base(), ...LUTA, [`PUT ${FONTE}`]: problema(422, "endereco-recusado") },
+      { historico: [CAMINHO], config: CONFIG },
+    );
+    await prepararComCelular(usuario);
+    await usuario.click(screen.getByRole("button", { name: "Começar a luta ao vivo" }));
+    expect(await screen.findByText(/^Celular ou câmera IP 1: Endereço RTSP recusado/)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(chamadas.filter((c) => c.caminho.endsWith("/cancelar")).map((c) => c.caminho)).toEqual([
+        `/api/v1/dojos/${A}/transmissoes/${TR[0]}/cancelar`,
+        `/api/v1/dojos/${A}/transmissoes/${TR[1]}/cancelar`,
+      ]);
+    });
+    expect(roteiro.capturas).toHaveLength(0);
+  });
+
+  it("sem vídeo do gateway: a mensagem diz o que conferir", async () => {
+    roteiro.erroWhep = "sem-video";
+    const usuario = userEvent.setup();
+    await montarSistema({ ...base(), ...LUTA, [`PUT ${FONTE}`]: fonteSaida }, { historico: [CAMINHO], config: CONFIG });
+    await prepararComCelular(usuario);
+    await usuario.click(screen.getByRole("button", { name: "Começar a luta ao vivo" }));
+    expect(
+      await screen.findByText(
+        "Celular ou câmera IP 1: A fonte não mandou vídeo em 20 s. Confira o endereço e se o app está transmitindo.",
+      ),
+    ).toBeInTheDocument();
+    expect(roteiro.capturas).toHaveLength(0);
+  });
+
+  it("fonte perdida durante a luta: avisa no cartão e para só a captura dela", async () => {
+    const usuario = userEvent.setup();
+    await montarSistema({ ...base(), ...LUTA, [`PUT ${FONTE}`]: fonteSaida }, { historico: [CAMINHO], config: CONFIG });
+    await prepararComCelular(usuario);
+    await usuario.click(screen.getByRole("button", { name: "Começar a luta ao vivo" }));
+    await waitFor(() => {
+      expect(roteiro.capturas).toHaveLength(2);
+    });
+    roteiro.leituras[0]?.aoPerder?.();
+    expect(await within(camera(2)).findByText(/^Conexão com a fonte perdida/)).toBeInTheDocument();
+    expect(roteiro.capturas[1]?.parada).toBe(true);
+    expect(roteiro.capturas[0]?.parada).toBe(false);
   });
 });

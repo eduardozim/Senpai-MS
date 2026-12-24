@@ -7,9 +7,10 @@
 #   --construir  reconstrói as imagens antes de subir (depois de atualizar o código)
 #   --sem-mfa    só para testes locais: MFA opcional (MFA-1, ADR 0010), só neste processo, nunca no .env
 #   --gateway    liga também o gateway RTSP (MediaMTX; F08-08b, #233; ADR 0016), para o celular como fonte da luta
-#                ao vivo. Pede SENPAI_GATEWAY_REDES no .env (a rede Wi-Fi do celular, como 192.168.1.0/24) e gera
-#                um segredo novo a cada partida, só neste processo. Com SENPAI_GATEWAY_IP no ambiente, o WebRTC
-#                fica nesse IP, para um navegador em outro computador; sem ela, só em 127.0.0.1.
+#                ao vivo. Pede SENPAI_GATEWAY_REDES no .env (a rede Wi-Fi do celular, como 192.168.1.0/24) ou no
+#                ambiente deste processo, que prevalece, e gera um segredo novo a cada partida, só neste processo.
+#                Com SENPAI_GATEWAY_IP no ambiente, o WebRTC fica nesse IP, para um navegador em outro computador;
+#                sem ela, só em 127.0.0.1. Com o Docker no WSL em modo NAT, o SENPAI_GATEWAY_IP não funciona.
 #
 # Não apaga volumes, não altera o .env e não imprime segredos. A primeira vez (.env, senha do usuário da API e
 # administrador) está no manual, seção 4.4.
@@ -46,10 +47,17 @@ VARS+=" SENPAI_APP_URL=http://localhost:8091"
 [ "$SEM_MFA" = 1 ] && VARS+=" SENPAI_MFA_OBRIGATORIO=0"
 PERFIS="--profile core --profile web"
 if [ "$GATEWAY" = 1 ]; then
-  grep -Eq '^SENPAI_GATEWAY_REDES=.+' .env || {
+  # As redes vêm do .env ou, para o E2E local com o celular falso (F08-08c, #237; W9), do ambiente deste processo.
+  if [ -n "${SENPAI_GATEWAY_REDES:-}" ]; then
+    [[ "$SENPAI_GATEWAY_REDES" =~ ^[0-9./,]+$ ]] || {
+      echo "SENPAI_GATEWAY_REDES aceita só redes IPv4 separadas por vírgula" >&2
+      exit 2
+    }
+    VARS+=" SENPAI_GATEWAY_REDES=$SENPAI_GATEWAY_REDES"
+  elif ! grep -Eq '^SENPAI_GATEWAY_REDES=.+' .env; then
     echo "falta SENPAI_GATEWAY_REDES no .env (a rede Wi-Fi do celular): veja o manual, seção 4.4" >&2
     exit 2
-  }
+  fi
   # Segredo compartilhado entre a API e o gateway, novo a cada partida: nunca vai para o .env nem para a tela.
   SEGREDO=$("$PYTHON" -I -c "import secrets; print(secrets.token_urlsafe(32))")
   VARS+=" SENPAI_GATEWAY_API=http://gateway:9997 SENPAI_GATEWAY_SEGREDO=$SEGREDO"
