@@ -153,7 +153,7 @@ async function abrirResultado(page: Page, dojo: string) {
   await expect(page.getByText(/não uma decisão de arbitragem/)).toBeVisible();
   // Os keypoints vêm pela URL temporária: o player mostra o primeiro quadro e passa ao seguinte.
   await expect(page.getByText(/quadro 1 de \d+/)).toBeVisible({ timeout: 30_000 });
-  await page.getByRole("button", { name: "Quadro seguinte" }).click();
+  await page.getByRole("button", { name: "Quadro seguinte", exact: true }).click();
   await expect(page.getByText(/quadro 2 de \d+/)).toBeVisible();
 }
 
