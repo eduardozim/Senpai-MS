@@ -39,8 +39,8 @@
 | II4 | **Sincronia do gravado:** um deslocamento por vídeo, em milissegundos, ajustado pela pessoa na grade, com reprodução sincronizada. O ponto de partida é o horário de gravação, quando o arquivo o tiver. O alinhamento automático por áudio ou por movimento é um algoritmo novo e fica para proposta própria |
 | II5 | **Associação entre câmeras:** Aka e Shiro em cada vídeo, vindos do tracking que já existe, com correção humana por vídeo, estendendo o lado da #194. Sem reconhecimento facial |
 | II6 | **Fontes ao vivo no navegador:** webcam e câmera USB pela API de mídia do navegador. O OBS entra pela câmera virtual dele, que o navegador já enxerga, sem gateway. Os pontos da pose vão ao backend por WebSocket, com buffer limitado, descarte dos quadros mais velhos quando o buffer enche, reconexão e cancelamento |
-| II7 | **Smartphone:** o celular abre o sistema no próprio navegador e roda a pose nele, como mais uma fonte da sessão, com o relógio sincronizado pelo servidor. Não há servidor de mídia. O desempenho no celular não foi medido; a fase mede e informa |
-| II8 | **RTSP:** fica por último e só entra com aprovação própria. Pede um gateway (por exemplo, o MediaMTX), que é uma dependência e um serviço novos, com licença a conferir. Sem uso de câmeras IP, pode ficar fora da F08 |
+| II7 | **Smartphone:** o celular abre o sistema no próprio navegador e roda a pose nele, como mais uma fonte da sessão, com o relógio sincronizado pelo servidor. Não há servidor de mídia. O desempenho no celular não foi medido; a fase mede e informa. **Revista em 2026-12-24 ([ADR 0016](adr/0016-gateway-rtsp-webrtc.md), #231):** o smartphone entra pelo app SenpAI Mobile, que transmite RTSP. O gateway da II8 repassa o vídeo ao navegador do computador, que roda a pose. A página da fonte no navegador do celular sai do plano e pode voltar numa proposta própria |
+| II8 | **RTSP:** fica por último e só entra com aprovação própria. Pede um gateway (por exemplo, o MediaMTX), que é uma dependência e um serviço novos, com licença a conferir. Sem uso de câmeras IP, pode ficar fora da F08. **Aprovada em 2026-12-24** com as decisões G1 a G10 (abaixo e no [ADR 0016](adr/0016-gateway-rtsp-webrtc.md), #231): MediaMTX 1.23.0, licença MIT, só na rede local |
 | II9 | **Desempenho:** nada de prometer tempo real com 4 câmeras. A fase mede latência e fps por fonte e declara o resultado, como a F04 |
 
 ## Decisões da fusão (F08-02, #209, aprovadas em 2026-12-23)
@@ -212,6 +212,31 @@ O legado só funde ao vivo (`evaluate_live_step`). A orquestração dos vídeos 
     - o atraso tem o piso do envio em lotes a cada 500 ms (V5); a latência é medida em faixas de 10 ms.
   - **Limites:** câmera real e WebGPU dão outros números, e a amostra é pequena. A medição com câmeras reais e de 1 a 4 fontes fica para a F08-09.
 
+## Decisões do gateway RTSP (F08-08, #231, aprovadas em 2026-12-24)
+
+O smartphone e as câmeras IP entram pelo mesmo caminho:
+- o app SenpAI Mobile (ou a câmera IP) serve RTSP na rede local;
+- um gateway, o MediaMTX, puxa esse vídeo e o repassa por WebRTC;
+- o navegador do computador roda a pose com o motor que já existe.
+
+O servidor não roda o modelo (decisão 4 do [ADR 0006](adr/0006-inferencia-somente-no-navegador.md)). Os detalhes, as alternativas descartadas e as consequências estão no [ADR 0016](adr/0016-gateway-rtsp-webrtc.md).
+
+| # | Decisão |
+| --- | --- |
+| G1 | **Escopo:** gateway só na rede local, na máquina de desenvolvimento ou num computador do dojo. Ele **puxa** o vídeo do celular. Gateway na nuvem e celular **enviando** o vídeo pedem proposta própria |
+| G2 | **Componente:** MediaMTX 1.23.0 (MIT), imagem fixada por digest, sem a variante `-ffmpeg`. Serviço `gateway` no Compose, no perfil `stream`, ligado só por `ligar.sh --gateway` |
+| G3 | **Função única:** repassar RTSP para WebRTC. Sem gravação, HLS, RTMP, SRT nem publicação no gateway; sem conversão de formato e sem pose. A gravação continua no navegador, pelo `MediaRecorder`, seguindo a escolha e a declaração sobre terceiros da luta ao vivo |
+| G4 | **Cadastro da fonte:** o titular informa `rtsp://usuario:senha@IP:porta/caminho` na luta ao vivo. O backend só aceita o esquema `rtsp`, IPv4 privado fora de loopback e da rede do Compose, sem nome de host, e com usuário e senha preenchidos. Conta no limite de 4 por sessão. O endereço e a senha não vão para o banco nem para os logs: só existem no caminho do gateway, chamado pelo ID da transmissão e apagado no fim, no cancelamento, na expiração (2 h) e na partida do sistema |
+| G5 | **Quem assiste:** um token de leitura por transmissão, de vida curta, guardado só como hash. O MediaMTX consulta o backend a cada pedido. Só passa `action=read` com `protocol=webrtc` no caminho daquela transmissão, com a transmissão ativa e a pessoa ainda com permissão no dojo. O gancho é uma rota interna, só na rede do Compose, com o segredo `SENPAI_GATEWAY_SEGREDO` vindo do ambiente. O nginx não a encaminha |
+| G6 | **API de controle do gateway:** só na rede do Compose, autenticada pelo mesmo gancho com o segredo |
+| G7 | **Rede:** WHEP (8889/TCP) e mídia (8189/UDP) abertos na máquina; `webrtcAdditionalHosts` com o IP da rede local vindo do ambiente do processo (`SENPAI_GATEWAY_IP`); RTSP puxado por TCP; WHEP aceito só das origens do SenpAI |
+| G8 | **No navegador:** WHEP por `RTCPeerConnection`, sem dependência nova. O vídeo entra no mesmo `capturar`, no motor e na gravação das câmeras locais; o áudio é ignorado. O instante de cada quadro é o da chegada ao navegador. A fusão usa o deslocamento por vídeo com correção humana (F08-04a), e o atraso é medido na F08-08d |
+| G9 | **Coordenação com o SenpAI Mobile,** feita pela trilha Mobile no repositório dela: <ul><li>M1: autenticação no RTSP, com usuário e senha gerados a cada transmissão;</li><li>M2: modo só vídeo, sem pedir o microfone;</li><li>M3: correção do `a=rtrmap` do SDP, se o teste confirmar o problema;</li><li>M4: H.264 sem quadros B;</li><li>M5: endereço completo para copiar.</li></ul> Sem a M1, o vídeo do celular fica aberto a qualquer aparelho do Wi-Fi, e a tela avisa disso |
+| G10 | **Testes:** <ul><li>pytest da validação, do gancho, do token, da limpeza e do cliente da API de controle contra um servidor falso;</li><li>Vitest do WHEP com um `RTCPeerConnection` falso;</li><li>E2E local com o MediaMTX e uma fonte de teste do `ffmpeg`, pulado no CI sem o gateway;</li><li>medição com um celular real (F08-08d): atraso, fps, quadros perdidos e reconexão, sem meta</li></ul> |
+
+- **Observado no app, em 2026-12-24, só leitura:** a SenpAI Camera serve H.264 de 1280×720 a 30 fps em `rtsp://<IP>:8554/live`, sem autenticação, com áudio AAC.
+- **Pendente de conferência na F08-08b:** as rotas da API de controle do MediaMTX para criar e apagar caminhos, e a rede do Docker Desktop no Windows para o UDP do WebRTC.
+
 ## Etapas
 
 Cada etapa tem proposta, issue, PR e merge próprios. A proposta de cada uma traz os detalhes (arquivos, contratos, migrações e testes) para aprovação.
@@ -224,8 +249,8 @@ Cada etapa tem proposta, issue, PR e merge próprios. A proposta de cada uma tra
 | F08-04 | **Sincronia e associação na tela:** reprodução sincronizada na grade, ajuste do deslocamento e correção de Aka e Shiro por vídeo | F08-03 |
 | F08-05 | **Análise fundida:** o backend junta as análises dos vídeos com a fusão da F08-02. O resultado traz as evidências de cada câmera e nenhum golpe duplicado. Nova versão do contrato de análise, sem quebrar as análises já gravadas. A correção gera uma análise nova, sem sobrescrever | F08-02, F08-03 |
 | F08-06 | **Fontes ao vivo no navegador:** webcam, USB e OBS; pontos por WebSocket com backpressure, reconexão e cancelamento; relógio sincronizado com o servidor | F08-05 |
-| F08-07 | **Smartphone como fonte** | F08-06 |
-| F08-08 | **RTSP pelo gateway:** só com a II8 aprovada numa proposta própria | F08-06 |
+| F08-07 | **Smartphone como fonte:** incorporada à F08-08, pelo app SenpAI Mobile (II7 revista) | F08-06 |
+| F08-08 | **RTSP pelo gateway** (II8, G1 a G10): <ul><li>08a: decisões e ADR 0016;</li><li>08b: gateway no Compose e backend;</li><li>08c: tela da luta ao vivo e E2E local;</li><li>08d: medição com um celular real.</li></ul> Em paralelo, a trilha Mobile faz os ajustes M1 a M5 no app | F08-06 |
 | F08-09 | **Medições e aceite:** testes de 1 a 4 fontes, métricas do gate, relatório de aceite | todas |
 
 ## Métricas do gate
@@ -271,7 +296,8 @@ Cada métrica é medida e declarada com o número de amostras. Nenhuma tem meta 
 | Assunto | Onde |
 | --- | --- |
 | Alinhamento automático por áudio ou por movimento | proposta própria (II4) |
-| RTSP, se a II8 não for aprovada | fora da fase |
+| Gateway na nuvem e celular enviando o vídeo (G1) | proposta própria |
+| Página da fonte no navegador do celular, inclusive para o iPhone (II7 revista) | proposta própria |
 | Mudança no quórum, na janela ou no intervalo da fusão | proposta própria (II3) |
 | Reconhecimento facial | não entra |
 | Inferência no servidor | não entra (ADR 0006) |
