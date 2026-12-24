@@ -329,7 +329,7 @@ def test_urls_temporarias(cen: Midia) -> None:
 
 def test_envio_recusado(cen: Midia) -> None:
     k, dojo = cen.a.kendoca, cen.a.id
-    sessao = _sessao(k, dojo)
+    sessao = _sessao(k, dojo, "luta")  # mais de um vídeo: só a luta (F08-03)
     dados = mp4()
     url = _declarar(k, dojo, sessao, dados)["envio"]["url"]
     assert _codigo(_enviar(k, url, dados + b"x")) == "objeto-grande"
@@ -361,7 +361,7 @@ def test_envio_recusado(cen: Midia) -> None:
 
 def test_conclusao(cen: Midia) -> None:
     k, dojo = cen.a.kendoca, cen.a.id
-    sessao = _sessao(k, dojo)
+    sessao = _sessao(k, dojo, "luta")  # mais de um vídeo: só a luta (F08-03)
     dados = mp4()
     envio = _declarar(k, dojo, sessao, dados)
     concluir = f"/dojos/{dojo}/videos/{envio['video']['id']}/concluir"
@@ -479,7 +479,7 @@ def test_ready_confere_a_pasta(cen: Midia) -> None:
 
 def test_limpeza(cen: Midia, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture[str]) -> None:
     k, dojo = cen.a.kendoca, cen.a.id
-    sessao = _sessao(k, dojo)
+    sessao = _sessao(k, dojo, "luta")  # mais de um vídeo: só a luta (F08-03)
     velho_dados, novo_dados = mp4(), mp4()
     velho = _declarar(k, dojo, sessao, velho_dados)
     novo = _declarar(k, dojo, sessao, novo_dados)

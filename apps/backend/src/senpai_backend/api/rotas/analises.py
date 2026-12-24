@@ -385,7 +385,13 @@ def historico(
     desde: Annotated[datetime | None, Query(description="Desde este instante, inclusive")] = None,
     ate: Annotated[datetime | None, Query(description="Até este instante, exclusive")] = None,
     sem_substituidas: Annotated[
-        bool, Query(description="Deixa de fora a análise que uma correção substituiu (painel; #194)")
+        bool,
+        Query(
+            description=(
+                "Deixa de fora a análise que uma correção substituiu (#194) e as análises por vídeo de sessões com "
+                "2 ou mais vídeos enviados (F08-03), para a mesma luta não contar duas vezes no painel"
+            )
+        ),
     ] = False,
 ) -> list[HistoricoItem]:
     detalhes = servico.historico(

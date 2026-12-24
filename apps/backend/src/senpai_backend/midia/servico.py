@@ -12,6 +12,10 @@
   2. `receber_video`: a URL recebe o arquivo, sem tocar no banco, e confere tamanho, tipo e SHA-256 enquanto grava;
   3. `concluir_video`: decifra o temporário, confere de novo e move para o lugar definitivo.
 - **Treino:** todo vídeo enviado aqui é `proprio`, com treino bloqueado.
+- **Vários vídeos** (F08-03, #211; D1): a luta aceita até 4 vídeos, um por câmera, e o treino 1. O vídeo expirado não
+  conta; o descartado conta, porque pode já ter análise. A sessão fica travada (`FOR UPDATE`) enquanto o vídeo é
+  criado, para dois envios ao mesmo tempo não passarem do limite. Cada vídeo tem o seu deslocamento em ms (II4), que
+  só o titular muda, e a data da gravação, se o navegador a leu do arquivo.
 - **Consentimento** (F06-07c1, #118; T6): criar o vídeo exige o consentimento de serviço vigente do kendoca no dojo
   (do menor, concedido pelo responsável) e a declaração, na versão vigente, de que os terceiros filmados autorizaram o
   uso. O vídeo guarda os dois. Os keypoints ainda não exigem o consentimento: fica para decisão.
@@ -30,7 +34,7 @@ from dataclasses import dataclass
 from datetime import datetime, timedelta
 from decimal import Decimal
 
-from sqlalchemy import select
+from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from senpai_backend.armazenamento.cifra import ObjetoCorrompido
@@ -48,7 +52,7 @@ from senpai_backend.dojos.servico import TODOS, Acesso, Dojos
 from senpai_backend.midia import poses
 from senpai_backend.midia.config import ConfigMidia
 from senpai_backend.midia.erros import ErroMidia
-from senpai_backend.models.dominio import PoseRef, SessaoAnalise, Video
+from senpai_backend.models.dominio import VIDEOS_PER_SESSION, PoseRef, SessaoAnalise, Video
 from senpai_backend.privacidade import termos
 from senpai_backend.privacidade.erros import ErroPrivacidade
 from senpai_backend.privacidade.servico import vigente as consentimento_vigente
@@ -219,6 +223,8 @@ class Midia:
         altura: int,
         fps: Decimal,
         declaracao_terceiros: str,
+        deslocamento_ms: Decimal = Decimal(0),
+        gravado_em: datetime | None = None,
     ) -> Envio:
         sessao = self._sessao(self._abrir(dojo_id, KENDOCA), sessao_id)
         if declaracao_terceiros != termos.vigente("terceiros", "titular").versao:
@@ -228,6 +234,13 @@ class Midia:
             raise ErroPrivacidade("consentimento-ausente")
         if tamanho > self._config.video_max_bytes:
             raise ErroMidia("objeto-grande")
+        # Trava a sessão até o fim da transação: o segundo envio simultâneo espera e conta o vídeo do primeiro.
+        self._db.execute(select(SessaoAnalise.id).where(SessaoAnalise.id == sessao.id).with_for_update())
+        ocupados = self._db.scalar(
+            select(func.count()).select_from(Video).where(Video.sessao_id == sessao.id, Video.situacao != "expirado")
+        )
+        if (ocupados or 0) >= VIDEOS_PER_SESSION[sessao.tipo]:
+            raise ErroMidia("limite-videos")
         video = Video(
             id=uuid.uuid4(),
             dojo_id=dojo_id,
@@ -244,6 +257,8 @@ class Midia:
             bloqueado_treino=True,
             consentimento_id=consentimento.id,
             versao_declaracao_terceiros=declaracao_terceiros,
+            deslocamento_ms=deslocamento_ms,
+            gravado_em=gravado_em,
         )
         self._db.add(video)
         self._db.flush()
@@ -283,6 +298,16 @@ class Midia:
         video.situacao = "disponivel"
         video.enviado_em = self._agora()
         self._dojos.auditar("video.enviado", dojo_id, "video", video.id)
+        return video
+
+    def mudar_deslocamento(self, dojo_id: uuid.UUID, video_id: uuid.UUID, deslocamento_ms: Decimal) -> Video:
+        """O titular ajusta a sincronia do vídeo na sessão (F08-03, #211; II4). Quem tem o compartilhamento, não."""
+        video = self._video(self._abrir(dojo_id, KENDOCA), video_id)
+        if video.situacao == "expirado":
+            raise ErroMidia("video-indisponivel")
+        video.deslocamento_ms = deslocamento_ms
+        self._db.flush()
+        self._dojos.auditar("video.deslocamento_alterado", dojo_id, "video", video.id)
         return video
 
     def url_video(self, dojo_id: uuid.UUID, video_id: uuid.UUID) -> UrlTemporaria:

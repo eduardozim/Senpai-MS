@@ -2760,7 +2760,7 @@
         "tags": [
           "sessoes"
         ],
-        "summary": "Declara um vídeo e devolve a URL de envio (PUT, 15 minutos); exige o consentimento de serviço vigente",
+        "summary": "Declara um vídeo e devolve a URL de envio (PUT, 15 minutos); exige o consentimento de serviço vigente. Até 4 vídeos na luta e 1 no treino",
         "operationId": "criar_video_api_v1_dojos__dojo_id__sessoes__sessao_id__videos_post",
         "parameters": [
           {
@@ -2846,7 +2846,7 @@
             }
           },
           "409": {
-            "description": "A versão do termo não é a vigente (`termo-desatualizado`)",
+            "description": "A versão do termo não é a vigente (`termo-desatualizado`); A sessão já tem o máximo de vídeos: 4 na luta e 1 no treino (`limite-videos`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3026,6 +3026,213 @@
               "schema": {
                 "type": "string",
                 "format": "binary"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dojos/{dojo_id}/videos/{video_id}": {
+      "patch": {
+        "tags": [
+          "videos"
+        ],
+        "summary": "Ajusta o deslocamento de sincronia do vídeo na sessão (só o titular; F08-03)",
+        "operationId": "mudar_deslocamento_api_v1_dojos__dojo_id__videos__video_id__patch",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          },
+          {
+            "name": "video_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Video Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MudarDeslocamento"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O vídeo não está na situação exigida (`video-indisponivel`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "videos"
+        ],
+        "summary": "Descarta o vídeo: apaga o arquivo e mantém o registro, com o hash e a data",
+        "operationId": "descartar_api_v1_dojos__dojo_id__videos__video_id__delete",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          },
+          {
+            "name": "video_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Video Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O vídeo não está na situação exigida (`video-indisponivel`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
               }
             }
           }
@@ -3310,102 +3517,6 @@
           },
           "503": {
             "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problema"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/dojos/{dojo_id}/videos/{video_id}": {
-      "delete": {
-        "tags": [
-          "videos"
-        ],
-        "summary": "Descarta o vídeo: apaga o arquivo e mantém o registro, com o hash e a data",
-        "operationId": "descartar_api_v1_dojos__dojo_id__videos__video_id__delete",
-        "parameters": [
-          {
-            "name": "dojo_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Dojo Id"
-            }
-          },
-          {
-            "name": "video_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Video Id"
-            }
-          }
-        ],
-        "responses": {
-          "204": {
-            "description": "Successful Response"
-          },
-          "401": {
-            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problema"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problema"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Recurso não encontrado (`nao-encontrado`)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problema"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problema"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "O vídeo não está na situação exigida (`video-indisponivel`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -4465,11 +4576,11 @@
             "required": false,
             "schema": {
               "type": "boolean",
-              "description": "Deixa de fora a análise que uma correção substituiu (painel; #194)",
+              "description": "Deixa de fora a análise que uma correção substituiu (#194) e as análises por vídeo de sessões com 2 ou mais vídeos enviados (F08-03), para a mesma luta não contar duas vezes no painel",
               "default": false,
               "title": "Sem Substituidas"
             },
-            "description": "Deixa de fora a análise que uma correção substituiu (painel; #194)"
+            "description": "Deixa de fora a análise que uma correção substituiu (#194) e as análises por vídeo de sessões com 2 ou mais vídeos enviados (F08-03), para a mesma luta não contar duas vezes no painel"
           }
         ],
         "responses": {
@@ -11015,6 +11126,29 @@
         ],
         "title": "MetaSaida"
       },
+      "MudarDeslocamento": {
+        "properties": {
+          "deslocamento_ms": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 600000.0,
+                "minimum": -600000.0
+              },
+              {
+                "type": "string"
+              }
+            ],
+            "title": "Deslocamento Ms",
+            "description": "Deslocamento do vídeo no relógio comum da sessão, em ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "deslocamento_ms"
+        ],
+        "title": "MudarDeslocamento"
+      },
       "MudarLado": {
         "properties": {
           "lado": {
@@ -11624,6 +11758,40 @@
             "maxLength": 40,
             "minLength": 1,
             "title": "Declaracao Terceiros"
+          },
+          "deslocamento_ms": {
+            "anyOf": [
+              {
+                "anyOf": [
+                  {
+                    "type": "number",
+                    "maximum": 600000.0,
+                    "minimum": -600000.0
+                  },
+                  {
+                    "type": "string"
+                  }
+                ],
+                "description": "Deslocamento do vídeo no relógio comum da sessão, em ms"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Deslocamento Ms"
+          },
+          "gravado_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gravado Em",
+            "description": "Data e hora da gravação, se lidas do arquivo; o servidor não as confere"
           }
         },
         "type": "object",
@@ -13034,6 +13202,24 @@
             ],
             "title": "Versao Declaracao Terceiros"
           },
+          "deslocamento_ms": {
+            "type": "number",
+            "title": "Deslocamento Ms",
+            "description": "Deslocamento do vídeo no relógio comum da sessão, em ms (F08-03)"
+          },
+          "gravado_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Gravado Em",
+            "description": "Data da gravação informada pelo navegador; não conferida"
+          },
           "criado_em": {
             "type": "string",
             "format": "date-time",
@@ -13077,6 +13263,8 @@
           "fps",
           "consentimento_id",
           "versao_declaracao_terceiros",
+          "deslocamento_ms",
+          "gravado_em",
           "criado_em",
           "enviado_em",
           "descartado_em"
