@@ -18,6 +18,9 @@ STATUS: dict[str, int] = {
     "parametros-invalidos": 422,
     "tarefa-encerrada": 409,
     "correcao-indisponivel": 409,
+    # Análise fundida (F08-05a, #219).
+    "sessao-nao-e-luta": 409,
+    "angulos-insuficientes": 409,
 }
 
 # Falhas gravadas em `tarefa.erro`, com a descrição para a documentação.

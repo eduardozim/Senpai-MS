@@ -75,6 +75,7 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 | `GET /dojos/{dojo_id}/analises/{analise_id}` | 401 | 404 | sim | 403 | sim | 403 | 404 | 404 | 404 |
 | `GET /dojos/{dojo_id}/analises/{analise_id}/eventos` | 401 | 404 | sim | 403 | sim | 403 | 404 | 404 | 404 |
 | `POST /dojos/{dojo_id}/analises/{analise_id}/correcoes` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
+| `POST /dojos/{dojo_id}/sessoes/{sessao_id}/analise-fundida` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
 | `GET /dojos/{dojo_id}/historico` | 401 | 404 | sim | sim | sim | sim | 404 | 404 | 404 |
 | `POST /dojos/{dojo_id}/compartilhamentos` | 401 | 404 | sim | sim | 403 | 403 | 404 | 404 | 404 |
 | `GET /dojos/{dojo_id}/compartilhamentos` | 401 | 404 | sim | sim | sim | sim | 404 | 404 | 404 |

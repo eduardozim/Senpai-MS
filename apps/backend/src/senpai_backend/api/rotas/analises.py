@@ -7,6 +7,9 @@ recurso de outra pessoa sem o compartilhamento, ou sem o papel, 403 (`sem-permis
 
 A correção de Aka e Shiro (`POST /analises/{id}/correcoes`, F07-06a, #150; EE3) é uma análise nova, pedida pelo titular
 como as outras, com `Idempotency-Key`; a original fica como está.
+
+A análise fundida dos ângulos da luta (`POST /sessoes/{id}/analise-fundida`, F08-05a, #219) também é pedida pelo
+titular, com `Idempotency-Key`; a tarefa não tem `pose_id`, porque usa os keypoints de cada ângulo.
 """
 
 from __future__ import annotations
@@ -64,6 +67,12 @@ class NovaAnalise(BaseModel):
     trechos_ms: list[Trecho] | None = Field(default=None, min_length=1, max_length=100)
 
 
+class NovaFusao(BaseModel):
+    """`perfil` opcional (padrão: `normal`): o nome escolhe também o quórum e o limiar da fusão (F7)."""
+
+    perfil: NomePerfil | None = None
+
+
 class PerfilSaida(BaseModel):
     """Perfil aprovado usado na análise. Quem aprovou fica na governança (ADR 0001)."""
 
@@ -76,11 +85,11 @@ class TarefaSaida(BaseModel):
     id: uuid.UUID
     situacao: Situacao
     sessao_id: uuid.UUID
-    pose_id: uuid.UUID
+    pose_id: uuid.UUID | None = Field(description="Os keypoints analisados; nulo na análise fundida (F08-05a)")
     perfil: str | None
     modalidade: str | None
     progresso: int = Field(description="Quadros processados")
-    total: int | None = Field(description="Quadros dos keypoints")
+    total: int | None = Field(description="Quadros dos keypoints (na análise fundida, a soma dos ângulos)")
     tentativas: int
     erro: str | None = Field(description=f"Código da falha, quando `falhou`: {_FALHAS}")
     analise_id: uuid.UUID | None
@@ -95,13 +104,15 @@ class AnaliseSaida(BaseModel):
     sessao_id: uuid.UUID
     video_id: uuid.UUID | None
     pose_id: uuid.UUID | None
-    esquema: Literal["match-analysis.v1", "training-analysis.v1"]
+    esquema: Literal["match-analysis.v1", "training-analysis.v1", "fused-match-analysis.v1"]
     perfil: PerfilSaida | None
     modelo_sha256: str | None
     criada_em: datetime
     substitui_id: uuid.UUID | None = Field(description="A análise que esta corrige (correção de Aka e Shiro)")
     lados_invertidos: bool = Field(description="Aka e Shiro trocados em relação ao que o rastreamento decidiu")
-    documento: dict[str, Any] = Field(description="match-analysis.v1 ou training-analysis.v1 (packages/schemas)")
+    documento: dict[str, Any] = Field(
+        description="match-analysis.v1, training-analysis.v1 ou fused-match-analysis.v1 (packages/schemas)"
+    )
 
 
 class AvaliacaoSaida(BaseModel):
@@ -151,7 +162,7 @@ def tarefa_saida(tarefa: Tarefa) -> TarefaSaida:
         id=tarefa.id,
         situacao=tarefa.situacao,  # type: ignore[arg-type]
         sessao_id=uuid.UUID(parametros["sessao_id"]),
-        pose_id=uuid.UUID(parametros["pose_id"]),
+        pose_id=None if parametros.get("pose_id") is None else uuid.UUID(parametros["pose_id"]),
         perfil=parametros.get("perfil"),
         modalidade=parametros.get("modalidade"),
         progresso=tarefa.progresso,
@@ -297,6 +308,35 @@ def pedir_analise(
     trechos = None if dados.trechos_ms is None else [(t.inicio_ms, t.fim_ms, t.modalidade) for t in dados.trechos_ms]
     pedido = Pedido(dados.pose_id, dados.perfil, dados.modalidade, trechos)
     tarefa, criada = servico.pedir_analise(dojo_id, sessao_id, chave, pedido)
+    if not criada:
+        response.status_code = 200
+    return tarefa_saida(tarefa)
+
+
+@router.post(
+    "/{dojo_id}/sessoes/{sessao_id}/analise-fundida",
+    status_code=202,
+    summary="Pede a análise fundida dos ângulos da luta (só o titular; exige Idempotency-Key e 2 ou mais ângulos "
+    "com análise)",
+    responses=erros_analises(
+        {200: {"description": "Pedido repetido: a mesma tarefa de antes"}},
+        documentar(409, "idempotencia-conflito", "sessao-nao-e-luta", "angulos-insuficientes"),
+        documentar(422, "perfil-nao-encontrado", "entrada-invalida"),
+        documentar(428, "chave-idempotencia-ausente"),
+        documentar(429, "fila-cheia"),
+    ),
+)
+def pedir_fusao(
+    dojo_id: uuid.UUID,
+    sessao_id: uuid.UUID,
+    dados: NovaFusao,
+    servico: ServicoAnalises,
+    response: Response,
+    chave: Annotated[Chave | None, Header(alias="Idempotency-Key")] = None,
+) -> TarefaSaida:
+    if chave is None:
+        raise ErroAnalise("chave-idempotencia-ausente")
+    tarefa, criada = servico.pedir_fusao(dojo_id, sessao_id, chave, dados.perfil)
     if not criada:
         response.status_code = 200
     return tarefa_saida(tarefa)

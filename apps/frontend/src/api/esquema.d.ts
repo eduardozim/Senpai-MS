@@ -590,6 +590,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dojos/{dojo_id}/sessoes/{sessao_id}/analise-fundida": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Pede a análise fundida dos ângulos da luta (só o titular; exige Idempotency-Key e 2 ou mais ângulos com análise) */
+        post: operations["pedir_fusao_api_v1_dojos__dojo_id__sessoes__sessao_id__analise_fundida_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dojos/{dojo_id}/tarefas/{tarefa_id}": {
         parameters: {
             query?: never;
@@ -1486,7 +1503,7 @@ export interface components {
              * Esquema
              * @enum {string}
              */
-            esquema: "match-analysis.v1" | "training-analysis.v1";
+            esquema: "match-analysis.v1" | "training-analysis.v1" | "fused-match-analysis.v1";
             /**
              * Substitui Id
              * @description A análise que esta corrige (correção de Aka e Shiro)
@@ -1523,7 +1540,7 @@ export interface components {
              * Esquema
              * @enum {string}
              */
-            esquema: "match-analysis.v1" | "training-analysis.v1";
+            esquema: "match-analysis.v1" | "training-analysis.v1" | "fused-match-analysis.v1";
             perfil: components["schemas"]["PerfilSaida"] | null;
             /** Modelo Sha256 */
             modelo_sha256: string | null;
@@ -1544,7 +1561,7 @@ export interface components {
             lados_invertidos: boolean;
             /**
              * Documento
-             * @description match-analysis.v1 ou training-analysis.v1 (packages/schemas)
+             * @description match-analysis.v1, training-analysis.v1 ou fused-match-analysis.v1 (packages/schemas)
              */
             documento: {
                 [key: string]: unknown;
@@ -2280,6 +2297,14 @@ export interface components {
              */
             tipo_midia: "image/jpeg" | "image/png" | "image/webp";
         };
+        /**
+         * NovaFusao
+         * @description `perfil` opcional (padrão: `normal`): o nome escolhe também o quórum e o limiar da fusão (F7).
+         */
+        NovaFusao: {
+            /** Perfil */
+            perfil?: string | null;
+        };
         /** NovaGraduacao */
         NovaGraduacao: {
             /**
@@ -2884,9 +2909,9 @@ export interface components {
             sessao_id: string;
             /**
              * Pose Id
-             * Format: uuid
+             * @description Os keypoints analisados; nulo na análise fundida (F08-05a)
              */
-            pose_id: string;
+            pose_id: string | null;
             /** Perfil */
             perfil: string | null;
             /** Modalidade */
@@ -2898,7 +2923,7 @@ export interface components {
             progresso: number;
             /**
              * Total
-             * @description Quadros dos keypoints
+             * @description Quadros dos keypoints (na análise fundida, a soma dos ângulos)
              */
             total: number | null;
             /** Tentativas */
@@ -5272,7 +5297,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problema"];
                 };
             };
-            /** @description Só a sessão de luta tem o lado do kendoca (`sessao-nao-e-luta`) */
+            /** @description Só a sessão de luta aceita este pedido (`sessao-nao-e-luta`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6094,6 +6119,114 @@ export interface operations {
                 };
             };
             /** @description Perfil de regras sem versão aprovada (`perfil-nao-encontrado`); Parâmetros que não valem para o tipo da sessão (`parametros-invalidos`); Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Cabeçalho Idempotency-Key obrigatório (`chave-idempotencia-ausente`) */
+            428: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Muitas tarefas abertas; aguarde uma terminar (`fila-cheia`) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    pedir_fusao_api_v1_dojos__dojo_id__sessoes__sessao_id__analise_fundida_post: {
+        parameters: {
+            query?: never;
+            header?: {
+                "Idempotency-Key"?: string | null;
+            };
+            path: {
+                dojo_id: string;
+                sessao_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NovaFusao"];
+            };
+        };
+        responses: {
+            /** @description Pedido repetido: a mesma tarefa de antes */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TarefaSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Idempotency-Key já usada com outro pedido (`idempotencia-conflito`); Só a sessão de luta aceita este pedido (`sessao-nao-e-luta`); A análise fundida exige 2 ou mais ângulos com análise (`angulos-insuficientes`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Perfil de regras sem versão aprovada (`perfil-nao-encontrado`); Entrada inválida (`entrada-invalida`) */
             422: {
                 headers: {
                     [name: string]: unknown;

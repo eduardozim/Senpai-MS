@@ -14,6 +14,10 @@
   keypoints e a mesma versão do perfil, e os dois lados trocados logo depois do rastreamento. A original fica como
   está; a nova aponta para ela (`substitui_id`, o reprocessamento sem sobrescrita da F05). Corrigir de novo desfaz a
   troca. A troca fica nos parâmetros da tarefa (`inverter_lados`); não há migração.
+- **Análise fundida** (F08-05a, #219; F2, F3 e F7): o titular pede a fusão dos ângulos da luta; exige 2 ou mais vídeos
+  com análise vigente (A3: a mais recente que nenhuma correção substituiu). A tarefa guarda, no pedido, a análise, a
+  pose, o deslocamento e a troca de lados de cada vídeo; pedir de novo cria uma análise nova que aponta a fundida
+  anterior. O histórico deixa a análise fundida de fora até a tela dela (F08-05b).
 """
 
 from __future__ import annotations
@@ -36,6 +40,7 @@ from senpai_backend.analises.erros import ErroAnalise
 from senpai_backend.compartilhamento import acesso as leitura
 from senpai_backend.dojos.servico import TODOS, Acesso, Dojos
 from senpai_backend.models.dominio import (
+    FUSED_MATCH_SCHEMA,
     TASK_FINAL_STATES,
     Analise,
     Avaliacao,
@@ -44,6 +49,7 @@ from senpai_backend.models.dominio import (
     PoseRef,
     SessaoAnalise,
     Tarefa,
+    Video,
 )
 
 KENDOCA = frozenset({"kendoca"})
@@ -85,6 +91,10 @@ def resumo_pedido(sessao_id: uuid.UUID, pedido: Pedido) -> str:
         "trechos_ms": None if pedido.trechos_ms is None else [list(t) for t in pedido.trechos_ms],
     }
     return _resumo(canonico)
+
+
+def resumo_fusao(sessao_id: uuid.UUID, perfil: str | None) -> str:
+    return _resumo({"fusao": str(sessao_id), "perfil": perfil})
 
 
 def resumo_correcao(analise_id: uuid.UUID) -> str:
@@ -215,6 +225,79 @@ class Analises:
         }
         return self._enfileirar(dojo_id, chave, resumo, parametros, pose.quadros, "analise.correcao_solicitada"), True
 
+    def pedir_fusao(
+        self, dojo_id: uuid.UUID, sessao_id: uuid.UUID, chave: str, perfil_nome: str | None
+    ) -> tuple[Tarefa, bool]:
+        """Pede a análise fundida dos ângulos da luta (F2). Devolve a tarefa e se ela foi criada agora."""
+        acesso = self._abrir(dojo_id, KENDOCA)
+        sessao = self._sessao(acesso, sessao_id)
+        resumo = resumo_fusao(sessao.id, perfil_nome)
+        anterior = self._repetida(chave, resumo)
+        if anterior is not None:
+            return anterior, False
+        if sessao.tipo != "luta":
+            raise ErroAnalise("sessao-nao-e-luta")
+        perfil = perfis.vigente(self._db, perfil_nome or perfis.PADRAO)
+        if perfil is None:
+            raise ErroAnalise("perfil-nao-encontrado")
+        vigentes = self._vigentes_por_video(sessao.id)
+        if len(vigentes) < 2:
+            raise ErroAnalise("angulos-insuficientes")
+        fontes = []
+        total = 0
+        for video, analise, pose in vigentes:
+            fontes.append(
+                {
+                    "video_id": str(video.id),
+                    "analise_id": str(analise.id),
+                    "pose_id": str(pose.id),
+                    "deslocamento_ms": float(video.deslocamento_ms),
+                    "inverter_lados": self.lados_invertidos(analise),
+                }
+            )
+            total += pose.quadros
+        nova = aliased(Analise)
+        fundida_anterior = self._db.scalar(
+            select(Analise.id)
+            .where(
+                Analise.sessao_id == sessao.id,
+                Analise.esquema == FUSED_MATCH_SCHEMA,
+                ~select(nova.id).where(nova.substitui_id == Analise.id).exists(),
+            )
+            .order_by(Analise.criada_em.desc(), Analise.id.desc())
+            .limit(1)
+        )
+        parametros = {
+            "sessao_id": str(sessao.id),
+            "fundida": True,
+            "perfil": perfil.nome,
+            "perfil_id": str(perfil.id),
+            "perfil_versao": perfil.versao,
+            "fontes": fontes,
+            "substitui_id": None if fundida_anterior is None else str(fundida_anterior),
+        }
+        return self._enfileirar(dojo_id, chave, resumo, parametros, total, "analise.fusao_solicitada"), True
+
+    def _vigentes_por_video(self, sessao_id: uuid.UUID) -> list[tuple[Video, Analise, PoseRef]]:
+        """A análise vigente de cada vídeo da luta (A3), com os keypoints, na ordem dos vídeos na grade."""
+        linhas = self._db.execute(
+            select(Analise, Video, PoseRef)
+            .join(Video, Video.id == Analise.video_id)
+            .join(PoseRef, PoseRef.id == Analise.pose_id)
+            .where(Analise.sessao_id == sessao_id, Analise.esquema == "match-analysis.v1")
+            .order_by(Analise.criada_em, Analise.id)
+        ).all()
+        substituidas = set(
+            self._db.scalars(
+                select(Analise.substitui_id).where(Analise.sessao_id == sessao_id, Analise.substitui_id.is_not(None))
+            )
+        )
+        por_video: dict[uuid.UUID, tuple[Video, Analise, PoseRef]] = {}
+        for analise, video, pose in linhas:
+            if analise.id not in substituidas:
+                por_video[video.id] = (video, analise, pose)
+        return sorted(por_video.values(), key=lambda item: (item[0].criado_em, item[0].id))
+
     def lados_invertidos(self, analise: Analise) -> bool:
         """Se a análise saiu com Aka e Shiro trocados, pelos parâmetros da tarefa que a criou."""
         parametros = self._db.scalar(select(Tarefa.parametros).where(Tarefa.analise_id == analise.id))
@@ -331,7 +414,10 @@ class Analises:
             select(Analise, PerfilRegraVersao, SessaoAnalise.lado)
             .join(SessaoAnalise, SessaoAnalise.id == Analise.sessao_id)
             .outerjoin(PerfilRegraVersao, PerfilRegraVersao.id == Analise.perfil_id)
-            .where(Analise.dojo_id == dojo_id, SessaoAnalise.criada_por == titular)
+            # A análise fundida fica fora até a tela dela (F08-05b).
+            .where(
+                Analise.dojo_id == dojo_id, SessaoAnalise.criada_por == titular, Analise.esquema != FUSED_MATCH_SCHEMA
+            )
         )
         if esquema is not None:
             consulta = consulta.where(Analise.esquema == esquema)

@@ -2642,7 +2642,7 @@
             }
           },
           "409": {
-            "description": "Só a sessão de luta tem o lado do kendoca (`sessao-nao-e-luta`)",
+            "description": "Só a sessão de luta aceita este pedido (`sessao-nao-e-luta`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3853,6 +3853,159 @@
           },
           "409": {
             "description": "Idempotency-Key já usada com outro pedido (`idempotencia-conflito`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "428": {
+            "description": "Cabeçalho Idempotency-Key obrigatório (`chave-idempotencia-ausente`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Muitas tarefas abertas; aguarde uma terminar (`fila-cheia`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dojos/{dojo_id}/sessoes/{sessao_id}/analise-fundida": {
+      "post": {
+        "tags": [
+          "analises"
+        ],
+        "summary": "Pede a análise fundida dos ângulos da luta (só o titular; exige Idempotency-Key e 2 ou mais ângulos com análise)",
+        "operationId": "pedir_fusao_api_v1_dojos__dojo_id__sessoes__sessao_id__analise_fundida_post",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          },
+          {
+            "name": "sessao_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Sessao Id"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[A-Za-z0-9_.:-]{1,200}$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Idempotency-Key"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovaFusao"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TarefaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Perfil de regras sem versão aprovada (`perfil-nao-encontrado`); Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "200": {
+            "description": "Pedido repetido: a mesma tarefa de antes"
+          },
+          "409": {
+            "description": "Idempotency-Key já usada com outro pedido (`idempotencia-conflito`); Só a sessão de luta aceita este pedido (`sessao-nao-e-luta`); A análise fundida exige 2 ou mais ângulos com análise (`angulos-insuficientes`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9550,7 +9703,8 @@
             "type": "string",
             "enum": [
               "match-analysis.v1",
-              "training-analysis.v1"
+              "training-analysis.v1",
+              "fused-match-analysis.v1"
             ],
             "title": "Esquema"
           },
@@ -9631,7 +9785,8 @@
             "type": "string",
             "enum": [
               "match-analysis.v1",
-              "training-analysis.v1"
+              "training-analysis.v1",
+              "fused-match-analysis.v1"
             ],
             "title": "Esquema"
           },
@@ -9683,7 +9838,7 @@
             "additionalProperties": true,
             "type": "object",
             "title": "Documento",
-            "description": "match-analysis.v1 ou training-analysis.v1 (packages/schemas)"
+            "description": "match-analysis.v1, training-analysis.v1 ou fused-match-analysis.v1 (packages/schemas)"
           }
         },
         "type": "object",
@@ -11430,6 +11585,25 @@
         ],
         "title": "NovaFoto"
       },
+      "NovaFusao": {
+        "properties": {
+          "perfil": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[a-z_]{1,40}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Perfil"
+          }
+        },
+        "type": "object",
+        "title": "NovaFusao",
+        "description": "`perfil` opcional (padrão: `normal`): o nome escolhe também o quórum e o limiar da fusão (F7)."
+      },
       "NovaGraduacao": {
         "properties": {
           "graduacao": {
@@ -12864,9 +13038,17 @@
             "title": "Sessao Id"
           },
           "pose_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Pose Id"
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pose Id",
+            "description": "Os keypoints analisados; nulo na análise fundida (F08-05a)"
           },
           "perfil": {
             "anyOf": [
@@ -12905,7 +13087,7 @@
               }
             ],
             "title": "Total",
-            "description": "Quadros dos keypoints"
+            "description": "Quadros dos keypoints (na análise fundida, a soma dos ângulos)"
           },
           "tentativas": {
             "type": "integer",

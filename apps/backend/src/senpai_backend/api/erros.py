@@ -85,7 +85,7 @@ TITULOS: dict[str, str] = {
     "objeto-divergente": "Arquivo diferente do declarado",
     "video-nao-enviado": "O arquivo do vídeo ainda não foi enviado",
     "video-indisponivel": "O vídeo não está na situação exigida",
-    "sessao-nao-e-luta": "Só a sessão de luta tem o lado do kendoca",
+    "sessao-nao-e-luta": "Só a sessão de luta aceita este pedido",
     "limite-videos": "A sessão já tem o máximo de 4 vídeos",
     "pose-invalida": "Keypoints fora do contrato pose.v1",
     "pose-modelo-nao-aprovado": "Keypoints de um modelo não aprovado",
@@ -97,6 +97,7 @@ TITULOS: dict[str, str] = {
     "parametros-invalidos": "Parâmetros que não valem para o tipo da sessão",
     "tarefa-encerrada": "A tarefa já terminou",
     "correcao-indisponivel": "Só análises de luta com keypoints podem ter Aka e Shiro corrigidos",
+    "angulos-insuficientes": "A análise fundida exige 2 ou mais ângulos com análise",
     # Compartilhamento e revisões (F06-07a, #116): os status estão em senpai_backend.compartilhamento.erros.
     "destinatario-invalido": "A pessoa não é professor nem gestor ativo deste dojo",
     "compartilhamento-encerrado": "O compartilhamento já foi revogado",

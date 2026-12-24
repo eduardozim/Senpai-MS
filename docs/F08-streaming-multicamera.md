@@ -89,6 +89,22 @@ Na grade, os controles do navegador dão lugar a controles comuns: tocar e pausa
 
 O detalhe da sessão (`GET /api/v1/dojos/{id}/sessoes/{sessao_id}`) passa a listar as análises da sessão (`analises`: id, vídeo, pose, esquema, `substitui_id`, `lados_invertidos` e data), na ordem em que foram criadas; a autorização é a mesma do detalhe. Na grade da luta, cada vídeo mostra a sua análise vigente e se Aka e Shiro estão como o rastreamento decidiu ou trocados pela correção, com o link para a análise e, para o titular, a correção de Aka e Shiro daquele vídeo. O ângulo sem análise mostra "Analisar este ângulo" ao titular: a pose roda neste navegador com o mesmo processamento da nova análise, os pontos vão para a API ligados ao vídeo (`video_id`), e a análise é pedida e acompanhada como as outras. Um ângulo por vez. Com análises de 2 ou mais ângulos, a tela avisa que a luta sai do painel até a análise fundida (D3). Nada muda no modelo, nos parâmetros nem nas regras de Kendo. Sem E2E nesta etapa: o fluxo com vídeos reais fica para a F08-05.
 
+## Decisões da análise fundida (F08-05, #219, aprovadas em 2026-12-24)
+
+O legado só funde ao vivo (`evaluate_live_step`). A orquestração dos vídeos gravados é nova, e por isso foi decidida aqui.
+
+| ID | Decisão |
+| --- | --- |
+| F1 | **Divisão:** a F08-05a é o backend (contrato, tarefa, rota, migração e testes). A F08-05b é a tela do resultado fundido, a volta da luta ao histórico e ao painel e o E2E com vários vídeos |
+| F2 | **Disparo:** o titular pede a fusão de propósito. Exige 2 ou mais vídeos com análise vigente (A3). Pedir de novo cria uma análise nova que aponta a fundida anterior (`substitui_id`); nada é sobrescrito. A correção de Aka e Shiro continua por vídeo (D2), e depois dela a pessoa pede a fusão outra vez |
+| F3 | **Retrato:** a tarefa guarda, no pedido, a análise vigente, a pose, o deslocamento e a troca de lados de cada vídeo. Mudar o deslocamento depois não muda a fusão pedida; o documento registra os valores usados |
+| F4 | **Candidatos e duplicação:** cada ângulo é analisado de novo pelo caminho da luta, com a troca de lados aplicada. Os golpes detectados em cada ângulo, inclusive os indeterminados, viram candidatos no tempo comum (posição do quadro, fps medido e deslocamento). Em ordem de tempo, o primeiro dispara `fuse` com as trilhas do mesmo lado em todos os ângulos; um candidato a menos de 666 ms da última fusão é absorvido por ela, de qualquer lado. É o intervalo do modo ao vivo do legado: dois golpes de Aka e Shiro nesse intervalo (aiuchi) viram um golpe fundido só. Um intervalo por lado seria mudança de regra |
+| F5 | **Contrato:** esquema novo `fused-match-analysis.v1`. O `match-analysis.v1` não muda, e as análises gravadas continuam legíveis. O documento traz as câmeras (vídeo, análise, fps, deslocamento, troca de lados e SHA-256), o perfil, os parâmetros da fusão e, por golpe, o veredito com o motivo, o instante no tempo comum, a técnica, o atacante, o gatilho e os candidatos absorvidos, o quórum, as médias dos pilares, `pillars_valid` e o veredito de cada câmera. Sem Ippon e sem "confiança" (FU6) |
+| F6 | **Eventos e revisão:** a análise fundida não grava `evento` nem `avaliacao` nesta etapa. A revisão humana continua nas análises de cada ângulo; revisar os golpes fundidos pede proposta própria |
+| F7 | **Perfil:** o perfil pedido (padrão `normal`), na versão aprovada; o nome dele escolhe o quórum e o limiar da fusão. Quórum, janela, intervalo e limiares não mudam (II3) |
+
+`POST /api/v1/dojos/{id}/sessoes/{sessao_id}/analise-fundida` responde 202 com a tarefa (só o titular, com `Idempotency-Key`). Recusas: 409 `sessao-nao-e-luta` e `angulos-insuficientes`, 422 `perfil-nao-encontrado`. A tarefa da fusão é uma tarefa `analise` com `parametros.fundida`, sem `pose_id` e com o total de quadros de todos os ângulos. A análise fundida não tem vídeo nem pose próprios. Ela aparece no detalhe da sessão e em `GET /analises/{id}`, mas o histórico a deixa de fora até a F08-05b. Migração `9b4d2f6e8a31`: `ck_analise_esquema` aceita o esquema novo; o downgrade recusa enquanto houver análise fundida ou tarefa de fusão. O tempo máximo da tarefa (30 min) vale para a fusão inteira, com até 4 ângulos.
+
 ## Etapas
 
 Cada etapa tem proposta, issue, PR e merge próprios. A proposta de cada uma traz os detalhes (arquivos, contratos, migrações e testes) para aprovação.

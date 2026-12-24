@@ -319,7 +319,8 @@ export function ResultadoAnalise() {
   }
   const analise = consulta.data;
   const documento = lerDocumento(analise.documento);
-  const tipo = analise.esquema === "match-analysis.v1" ? "luta" : "treino";
+  // A análise fundida (F08-05a, #219) é de luta; a tela dela chega na F08-05b.
+  const tipo = analise.esquema === "training-analysis.v1" ? "treino" : "luta";
   const ressalvas = documento?.flags ?? [];
 
   return (

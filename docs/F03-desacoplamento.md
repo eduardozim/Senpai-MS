@@ -286,5 +286,5 @@ As decisões FU1 a FU6 foram aprovadas pelo responsável em 2026-12-23. O porte 
 Os limites da janela (±10 frames), da oclusão (7 e 6 poses em 21 frames), do quórum e do intervalo (19 e 20 frames) têm testes próprios.
 
 **Pendências:**
-- **F08-05:** a análise fundida usa o modo explícito e define o contrato.
+- **F08-05:** a análise fundida usa o modo explícito e define o contrato. Na F08-05a (#219), `fusion.match` orquestra os vídeos gravados (decisões F1 a F7) e gera o `fused-match-analysis.v1`.
 - **II1:** a validação em Kendo real depende do conjunto de referência.

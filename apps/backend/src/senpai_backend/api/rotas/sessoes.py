@@ -126,7 +126,7 @@ class AnaliseDaSessaoSaida(BaseModel):
     id: uuid.UUID
     video_id: uuid.UUID | None
     pose_id: uuid.UUID | None
-    esquema: Literal["match-analysis.v1", "training-analysis.v1"]
+    esquema: Literal["match-analysis.v1", "training-analysis.v1", "fused-match-analysis.v1"]
     substitui_id: uuid.UUID | None = Field(description="A análise que esta corrige (correção de Aka e Shiro)")
     lados_invertidos: bool = Field(description="Aka e Shiro trocados em relação ao que o rastreamento decidiu")
     criada_em: datetime

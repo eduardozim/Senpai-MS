@@ -193,6 +193,7 @@
     "generico": "Não foi possível concluir. Tente de novo.",
     "sem-conexao": "Sem conexão com o servidor. Confira a internet e tente de novo.",
     "correcao-indisponivel": "Só análises de luta com os pontos da pose podem ter Aka e Shiro corrigidos.",
+    "angulos-insuficientes": "A análise fundida precisa de 2 ou mais ângulos com análise.",
     "keypoints-indisponiveis": "Os pontos da pose não estão disponíveis.",
     "keypoints-ilegiveis": "Os pontos da pose guardados não puderam ser lidos."
   },

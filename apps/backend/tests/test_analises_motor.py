@@ -94,6 +94,51 @@ def test_luta_recusa(quadros: list[Any], perfil: kr.ProfileVersion, monkeypatch:
     monkeypatch.setattr(motor, "analyze_tracks", analisar_rastreado)
 
 
+def _angulo(quadros: list[Any], numero: int, deslocamento: float = 0.0, inverter: bool = False) -> motor.Angulo:
+    return motor.Angulo(
+        quadros=quadros,
+        video_id=f"video-{numero}",
+        analise_id=f"analise-{numero}",
+        numero=numero,
+        fps_declarado=30.0,
+        video_sha256="e" * 64,
+        deslocamento_ms=deslocamento,
+        inverter_lados=inverter,
+    )
+
+
+def test_fusao_de_dois_angulos_iguais(quadros: list[Any], perfil: kr.ProfileVersion) -> None:
+    """F08-05a (#219): a mesma luta em dois ângulos dá cada golpe uma vez só, com as duas câmeras."""
+    controle = Contador()
+    doc = motor.fundir_luta([_angulo(quadros, 1), _angulo(quadros, 2, 0.0, inverter=False)], perfil, controle=controle)
+    assert doc["schema_version"] == "fused-match-analysis.v1" and doc["flags"] == ["sem_imagem"]
+    um = motor.analisar_luta(quadros, perfil, fps_declarado=30.0, video_sha256=None)
+    assert len(doc["strikes"]) == len(um["strikes"]) + len(um["undetermined"])
+    assert all(len(s["absorbed"]) == 1 and s["num_cameras"] == 2 for s in doc["strikes"])
+    assert [c["camera_id"] for c in doc["cameras"]] == ["video-1", "video-2"]
+    assert [c["label"] for c in doc["cameras"]] == ["1", "2"]
+    # O progresso soma os quadros dos dois ângulos.
+    lotes = list(range(0, len(quadros), motor.LOTE))
+    assert controle.chamadas == lotes + [len(quadros) + n for n in lotes]
+    # Sem controle, o mesmo resultado; com o segundo ângulo deslocado, os golpes deixam de coincidir.
+    assert motor.fundir_luta([_angulo(quadros, 1), _angulo(quadros, 2)], perfil)["strikes"] == doc["strikes"]
+    deslocado = motor.fundir_luta([_angulo(quadros, 1), _angulo(quadros, 2, 5_000.0)], perfil)
+    assert len(deslocado["strikes"]) > len(doc["strikes"])
+    assert deslocado["cameras"][1]["offset_ms"] == 5_000.0
+
+
+def test_fusao_recusa(quadros: list[Any], perfil: kr.ProfileVersion) -> None:
+    ruim = kr.ProfileVersion("normal", 1, {**perfil.config, "min_total_score": 2}, "x", "y", "2026-12-15")
+    with pytest.raises(ErroAnalise, match="perfil-invalido"):
+        motor.fundir_luta([_angulo(quadros, 1), _angulo(quadros, 2)], ruim)
+    # Perfil aprovado sem quórum de fusão (só permissivo, normal e rigido têm).
+    outro = kr.ProfileVersion("outro", 1, perfil.config, "x", "y", "2026-12-15")
+    with pytest.raises(ErroAnalise, match="perfil-invalido"):
+        motor.fundir_luta([_angulo(quadros, 1), _angulo(quadros, 2)], outro)
+    with pytest.raises(ErroAnalise, match="sem-quadros"):
+        motor.fundir_luta([_angulo(quadros, 1), _angulo([], 2)], perfil)
+
+
 def test_treino(quadros: list[Any]) -> None:
     controle = Contador()
     trechos = [(0.0, 4000.0, "kihon"), (4000.0, 9000.0, "suburi")]
