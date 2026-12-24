@@ -1878,6 +1878,31 @@ describe("sincronia dos vídeos da sessão (F08-04a)", () => {
     expect(within(grade).getByRole("button", { name: "Pausar os vídeos" })).toBeInTheDocument();
   });
 
+  it("WebM do MediaRecorder sem duração: salta ao fim, mede e volta ao zero (#228)", async () => {
+    await montarSistema(rotasGrade(DOIS), { historico: [RESULTADO] });
+    const grade = await screen.findByRole("region", { name: "Vídeos da sessão" });
+    const primeiro = await within(grade).findByLabelText<HTMLVideoElement>("Ângulo 1");
+    const segundo = await within(grade).findByLabelText<HTMLVideoElement>("Ângulo 2");
+    comDuracao(primeiro, Number.POSITIVE_INFINITY);
+    comDuracao(segundo, Number.POSITIVE_INFINITY);
+    expect(within(grade).queryByText("0,00 s de 3,50 s")).toBeNull();
+    expect(primeiro.currentTime).toBe(Number.MAX_SAFE_INTEGER);
+    // Ainda sem a duração, a mudança não conta.
+    fireEvent.durationChange(primeiro);
+    expect(primeiro.currentTime).toBe(Number.MAX_SAFE_INTEGER);
+    Object.defineProperty(primeiro, "duration", { value: 2, configurable: true });
+    fireEvent.durationChange(primeiro);
+    Object.defineProperty(segundo, "duration", { value: 3, configurable: true });
+    fireEvent.durationChange(segundo);
+    // O segundo começa 500 ms depois: a linha vai até 3,5 s.
+    expect(within(grade).getByText("0,00 s de 3,50 s")).toBeInTheDocument();
+    expect(primeiro.currentTime).toBe(0);
+    // Outra mudança de duração depois da medida é ignorada.
+    Object.defineProperty(primeiro, "duration", { value: 9, configurable: true });
+    fireEvent.durationChange(primeiro);
+    expect(within(grade).getByText("0,00 s de 3,50 s")).toBeInTheDocument();
+  });
+
   it("toca até o fim e recomeça do começo da linha", async () => {
     const usuario = userEvent.setup();
     let relogio = 0;
