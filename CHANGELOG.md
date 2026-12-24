@@ -76,6 +76,7 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Corrigido
 
+- **Transação gravada antes da resposta (#239):** o commit da transação de cada requisição roda antes de a resposta sair. Antes, rodava depois: a chamada seguinte do cliente podia chegar antes de a sessão do login ser gravada e receber 401, e uma falha no commit aparecia como sucesso. Era a causa das falhas intermitentes do E2E (#235), e a repetição do clique em `conta.spec.ts` sai. Sem migração.
 - **Duração dos vídeos WebM na grade (#228):** o WebM gravado pelo `MediaRecorder` (os vídeos da luta ao vivo e os sintéticos do E2E) chega sem a duração no cabeçalho. A grade agora salta ao fim do vídeo para o navegador medir a duração, guarda o valor e volta ao zero; antes, a linha do tempo ficava em 0 s, e "Ver nos vídeos" não andava. Vídeos com a duração no cabeçalho não mudam.
 - **E2E do motor (#227):** o seletor "Quadro seguinte" casava também o botão da grade, e o teste do painel esperava a contagem e o texto de antes da #194. Só o teste muda.
 - **Outro ângulo no treino e painel com ângulos sem análise (#213, correção da F08-03):** o treino volta a aceitar outros ângulos, com até 4 vídeos por sessão, como a luta (D1 revista). Com `sem_substituidas`, o histórico só deixa de fora as sessões com análises de 2 ou mais vídeos diferentes (D3 revista); a luta com um ângulo sem análise (EE11) volta ao painel. O texto de `limite-videos` passa a ser "A sessão já tem o máximo de 4 vídeos". Sem migração.
