@@ -1,0 +1,205 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://senpai.local/schemas/fused-match-analysis.v1.schema.json",
+  "title": "FusedMatchAnalysis v1",
+  "description": "Análise fundida de uma luta gravada por 2 a 4 câmeras (F08-05a, #219; decisões F1 a F7). Cada câmera entra com a sua análise match-analysis.v1 vigente; os golpes detectados nelas, no tempo comum da sessão, disparam a fusão em modo explícito (FU1 a FU6), e um golpe a menos de cooldown_ms da última fusão é absorvido por ela. Sem Ippon, sem placar, sem 'confiança', sem imagens nem identificação de pessoas.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["schema_version", "profile", "rules_version", "flags", "fusion", "cameras", "strikes", "counts"],
+  "properties": {
+    "schema_version": {"const": "fused-match-analysis.v1"},
+    "profile": {
+      "type": "object",
+      "description": "Perfil aprovado usado (#17). Quem aprovou fica no registro de governança, não aqui.",
+      "additionalProperties": false,
+      "required": ["key", "version", "approved_at"],
+      "properties": {
+        "key": {"type": "string", "minLength": 1},
+        "version": {"type": "integer", "minimum": 1},
+        "approved_at": {"type": "string", "minLength": 1}
+      }
+    },
+    "rules_version": {"type": "string", "minLength": 1},
+    "flags": {
+      "type": "array",
+      "description": "Ressalvas da análise inteira. sem_imagem: análise só sobre os pontos da pose, sem a imagem dos vídeos (ADR 0006).",
+      "uniqueItems": true,
+      "items": {"enum": ["sem_imagem"]}
+    },
+    "fusion": {
+      "type": "object",
+      "description": "Parâmetros da fusão, iguais aos do legado (II3): o nome do perfil escolhe o quórum e o limiar de velocidade (F7).",
+      "additionalProperties": false,
+      "required": ["profile_name", "window_ms", "cooldown_ms", "velocity_threshold"],
+      "properties": {
+        "profile_name": {"enum": ["permissivo", "normal", "rigido"]},
+        "window_ms": {"type": "number", "exclusiveMinimum": 0},
+        "cooldown_ms": {"type": "number", "exclusiveMinimum": 0},
+        "velocity_threshold": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
+    "cameras": {
+      "type": "array",
+      "description": "As câmeras usadas, com os valores do momento do pedido (F3).",
+      "minItems": 2,
+      "maxItems": 4,
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": ["camera_id", "label", "analysis_id", "video_sha256", "fps", "offset_ms", "frames", "sides_swapped"],
+        "properties": {
+          "camera_id": {"type": "string", "minLength": 1, "description": "O id do vídeo."},
+          "label": {"type": "string", "minLength": 1, "description": "O número do ângulo."},
+          "analysis_id": {"type": ["string", "null"], "description": "A análise match-analysis.v1 usada."},
+          "video_sha256": {"type": ["string", "null"], "pattern": "^[0-9a-f]{64}$"},
+          "fps": {"type": "number", "exclusiveMinimum": 0},
+          "offset_ms": {"type": "number", "description": "Deslocamento do vídeo no tempo comum da sessão."},
+          "frames": {"type": "integer", "minimum": 0},
+          "sides_swapped": {"type": "boolean", "description": "Aka e Shiro trocados pela correção humana."}
+        }
+      }
+    },
+    "strikes": {"type": "array", "items": {"$ref": "#/$defs/strike"}},
+    "counts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["VALIDO", "INVALIDO", "INCONCLUSIVO"],
+      "properties": {
+        "VALIDO": {"type": "integer", "minimum": 0},
+        "INVALIDO": {"type": "integer", "minimum": 0},
+        "INCONCLUSIVO": {"type": "integer", "minimum": 0}
+      }
+    }
+  },
+  "$defs": {
+    "status": {"enum": ["VALIDO", "INVALIDO", "INCONCLUSIVO"]},
+    "technique": {"enum": ["MEN", "KOTE", "DO", "TSUKI", null]},
+    "attacker": {"enum": ["AKA", "SHIRO"]},
+    "score": {"type": ["number", "null"]},
+    "pillars": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["target_impact", "fumikomi_sync", "posture", "zanshin"],
+      "properties": {
+        "target_impact": {"$ref": "#/$defs/score"},
+        "fumikomi_sync": {"$ref": "#/$defs/score"},
+        "posture": {"$ref": "#/$defs/score"},
+        "zanshin": {"$ref": "#/$defs/score"}
+      }
+    },
+    "measurement": {
+      "type": ["object", "null"],
+      "additionalProperties": false,
+      "required": ["value", "reason", "approximation"],
+      "properties": {
+        "value": {"$ref": "#/$defs/score"},
+        "reason": {"type": ["string", "null"]},
+        "approximation": {"type": "boolean"}
+      }
+    },
+    "evaluation": {
+      "type": ["object", "null"],
+      "description": "Veredito das regras (kendo-rules, evaluate_measured_strike) sobre os pilares medidos.",
+      "additionalProperties": false,
+      "required": ["status", "failed", "total_score", "unmeasured", "strike_type"],
+      "properties": {
+        "status": {"$ref": "#/$defs/status"},
+        "failed": {"type": "array", "items": {"type": "string"}},
+        "total_score": {"$ref": "#/$defs/score"},
+        "unmeasured": {"type": "array", "items": {"type": "string"}},
+        "strike_type": {"type": ["string", "null"]}
+      }
+    },
+    "candidate": {
+      "type": "object",
+      "description": "Golpe detectado numa câmera, no tempo comum.",
+      "additionalProperties": false,
+      "required": ["camera_id", "attacker_id", "strike_type", "frame", "time_ms", "within_bounds"],
+      "properties": {
+        "camera_id": {"type": "string", "minLength": 1},
+        "attacker_id": {"$ref": "#/$defs/attacker"},
+        "strike_type": {"$ref": "#/$defs/technique"},
+        "frame": {"type": "integer", "minimum": 0},
+        "time_ms": {"type": "number"},
+        "within_bounds": {"type": "boolean"}
+      }
+    },
+    "camera_verdict": {
+      "type": "object",
+      "description": "Veredito de uma câmera na janela do golpe (FU3).",
+      "additionalProperties": false,
+      "required": [
+        "camera_id", "status", "reason", "window", "observed_frames", "impact_frame", "impact_ms", "peak_velocity",
+        "velocity_threshold", "technique", "technique_reason", "technique_matches", "pillars", "evaluation",
+        "pillars_valid"
+      ],
+      "properties": {
+        "camera_id": {"type": "string", "minLength": 1},
+        "status": {"$ref": "#/$defs/status"},
+        "reason": {"type": ["string", "null"]},
+        "window": {
+          "type": ["array", "null"],
+          "items": {"type": "integer", "minimum": 0},
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "observed_frames": {"type": "integer", "minimum": 0},
+        "impact_frame": {"type": ["integer", "null"], "minimum": 0},
+        "impact_ms": {"$ref": "#/$defs/score"},
+        "peak_velocity": {"type": "number", "minimum": 0},
+        "velocity_threshold": {"type": "number", "exclusiveMinimum": 0},
+        "technique": {"$ref": "#/$defs/technique"},
+        "technique_reason": {"type": ["string", "null"]},
+        "technique_matches": {"type": ["boolean", "null"]},
+        "pillars": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["target_impact", "fumikomi_sync", "posture", "zanshin"],
+          "properties": {
+            "target_impact": {"$ref": "#/$defs/measurement"},
+            "fumikomi_sync": {"$ref": "#/$defs/measurement"},
+            "posture": {"$ref": "#/$defs/measurement"},
+            "zanshin": {"$ref": "#/$defs/measurement"}
+          }
+        },
+        "evaluation": {"$ref": "#/$defs/evaluation"},
+        "pillars_valid": {"type": "boolean"}
+      }
+    },
+    "strike": {
+      "type": "object",
+      "description": "Golpe fundido (FU4 e FU5). pillars_valid não é Ippon: pilares válidos e quórum não substituem o julgamento dos árbitros (FU6).",
+      "additionalProperties": false,
+      "required": [
+        "status", "reason", "impact_ms", "attacker_id", "reference_technique", "technique", "technique_reason",
+        "trigger", "absorbed", "num_cameras", "required_quorum", "valid_cameras", "inconclusive_cameras", "pillars",
+        "fumikomi_offset_ms", "joint_evaluation", "joint_score", "pillars_valid", "cameras"
+      ],
+      "properties": {
+        "status": {"$ref": "#/$defs/status"},
+        "reason": {"type": ["string", "null"]},
+        "impact_ms": {"type": "number"},
+        "attacker_id": {"$ref": "#/$defs/attacker"},
+        "reference_technique": {"$ref": "#/$defs/technique"},
+        "technique": {"$ref": "#/$defs/technique"},
+        "technique_reason": {"type": ["string", "null"]},
+        "trigger": {"$ref": "#/$defs/candidate"},
+        "absorbed": {
+          "type": "array",
+          "description": "Golpes detectados a menos de cooldown_ms do gatilho, de qualquer lado e câmera: entram neste golpe fundido.",
+          "items": {"$ref": "#/$defs/candidate"}
+        },
+        "num_cameras": {"type": "integer", "minimum": 2, "maximum": 4},
+        "required_quorum": {"type": "integer", "minimum": 1},
+        "valid_cameras": {"type": "integer", "minimum": 0},
+        "inconclusive_cameras": {"type": "integer", "minimum": 0},
+        "pillars": {"$ref": "#/$defs/pillars"},
+        "fumikomi_offset_ms": {"$ref": "#/$defs/score"},
+        "joint_evaluation": {"$ref": "#/$defs/evaluation"},
+        "joint_score": {"$ref": "#/$defs/score"},
+        "pillars_valid": {"type": "boolean"},
+        "cameras": {"type": "array", "minItems": 2, "maxItems": 4, "items": {"$ref": "#/$defs/camera_verdict"}}
+      }
+    }
+  }
+}

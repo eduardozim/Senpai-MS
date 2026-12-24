@@ -453,5 +453,9 @@ Porte do `MultiCameraFusionEngine` do legado (F08-02, #209).
   - `evaluate_camera`: veredito de uma câmera;
   - `fuse`: veredito conjunto pelo quórum;
   - `LiveFusion`: passo ao vivo, com intervalo de 666 ms.
+- `fusion.match` funde uma luta gravada por 2 a 4 câmeras (F08-05a, #219; decisões F1 a F7):
+  - `FusionSource`: a análise de cada câmera, com o deslocamento e o que identifica o vídeo e a análise;
+  - `fuse_match`: os golpes detectados, no tempo comum e em ordem, disparam `fuse`; os que caem a menos de 666 ms da última fusão são absorvidos por ela;
+  - `fused_match_document`: o documento `fused-match-analysis.v1`.
 
 Os achados e as decisões estão em [docs/F03-desacoplamento.md](../../docs/F03-desacoplamento.md) e [docs/F08-streaming-multicamera.md](../../docs/F08-streaming-multicamera.md). Quórum, janela, intervalo e limiares são os do legado; mudá-los pede aprovação (II3).

@@ -70,7 +70,9 @@ VIDEO_MEDIA_TYPES = ("video/mp4", "video/webm")
 # deslocamento de até 10 minutos.
 VIDEOS_PER_SESSION = 4
 VIDEO_OFFSET_MAX_MS = 600_000
-ANALYSIS_SCHEMAS = ("match-analysis.v1", "training-analysis.v1")
+# A análise fundida dos ângulos da luta (F08-05a, #219) não tem vídeo nem pose próprios.
+FUSED_MATCH_SCHEMA = "fused-match-analysis.v1"
+ANALYSIS_SCHEMAS = ("match-analysis.v1", "training-analysis.v1", FUSED_MATCH_SCHEMA)
 EVALUATION_SCHEMAS = ("strike-evaluation.v2",)
 FEATURE_ENVELOPES = ("feature-envelope.v1",)
 VERDICTS = ("VALIDO", "INVALIDO", "INCONCLUSIVO")
@@ -432,7 +434,7 @@ class Analise(Base):
     video_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.video.id"), index=True)
     # Keypoints analisados (F06-06, #114; S8). Nulo só para análises de antes da F06-06.
     pose_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.pose_ref.id"), index=True)
-    # Contrato do documento (G7): match-analysis.v1 ou training-analysis.v1.
+    # Contrato do documento (G7): match-analysis.v1, training-analysis.v1 ou fused-match-analysis.v1 (F08-05a).
     esquema: Mapped[str] = mapped_column(Text, nullable=False)
     modelo_sha256: Mapped[str | None] = mapped_column(Text)
     perfil_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.perfil_regra_versao.id"))

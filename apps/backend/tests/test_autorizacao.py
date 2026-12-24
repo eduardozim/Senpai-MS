@@ -509,6 +509,16 @@ def _corrigir_lados(ctx: Ctx, _: Pessoa) -> Chamada:
     )
 
 
+@preparo("POST /api/v1/dojos/{dojo_id}/sessoes/{sessao_id}/analise-fundida")
+def _pedir_fusao(ctx: Ctx, _: Pessoa) -> Chamada:
+    return Chamada(
+        {"dojo_id": ctx.dojo, "sessao_id": ctx.luta.sessao},
+        json={},
+        headers={"Idempotency-Key": f"autorizacao-{ctx.novo()}"},
+        depois=_cancelar_se_aberta(ctx),
+    )
+
+
 @preparo("POST /api/v1/dojos/{dojo_id}/tarefas/{tarefa_id}/cancelar")
 def _cancelar_tarefa(ctx: Ctx, _: Pessoa) -> Chamada:
     return Chamada({"dojo_id": ctx.dojo, "tarefa_id": ctx.tarefa_pendente()}, depois=_cancelar_se_aberta(ctx))

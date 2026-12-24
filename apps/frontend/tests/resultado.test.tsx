@@ -1743,6 +1743,21 @@ describe("vídeos da sessão", () => {
     expect(await within(grade).findByText(/O vídeo enviado não abriu/)).toBeInTheDocument();
   });
 
+  it("análise fundida aberta pelo endereço: título da luta e aviso de formato ainda não lido (F08-05a)", async () => {
+    await montarSistema(
+      {
+        ...rotasLuta(),
+        [`GET /api/v1/dojos/${A}/analises/${ANALISE}`]: analise(
+          { schema_version: "fused-match-analysis.v1" },
+          { esquema: "fused-match-analysis.v1", video_id: null, pose_id: null },
+        ),
+      },
+      { historico: [RESULTADO] },
+    );
+    expect(await screen.findByRole("heading", { name: "Resultado da luta" })).toBeInTheDocument();
+    expect(screen.getByRole("alert")).toHaveTextContent("(fused-match-analysis.v1)");
+  });
+
   it("sessão sem vídeo, e sessão que não carrega", async () => {
     const { unmount } = await montarSistema(rotasLuta(), { historico: [RESULTADO] });
     expect(await screen.findByText("Nenhum vídeo desta sessão foi enviado.")).toBeInTheDocument();

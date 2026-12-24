@@ -13,6 +13,9 @@ prontos, e quadros sem imagem. Nenhuma regra muda.
 - **Aka e Shiro trocados** (F07-06a, #150; EE3): na correção pedida pelo titular, as duas trilhas do rastreamento
   trocam de lado antes da análise. A pose rastreada não guarda o lado (`TrackedPose`); ele vem só da trilha. As regras
   dos golpes não mudam.
+- **Análise fundida** (F08-05a, #219; F1 a F7): cada ângulo é analisado de novo pelo mesmo caminho da luta, com a troca
+  de lados da sua análise vigente, e os golpes das câmeras são fundidos por `senpai_ai_engine.fusion.match`. O
+  progresso soma os quadros de todos os ângulos.
 """
 
 from __future__ import annotations
@@ -23,9 +26,10 @@ from dataclasses import dataclass, replace
 from typing import Any, Protocol
 
 import senpai_kendo_rules as kr
-from senpai_ai_engine.pipeline import PipelineError, analyze_tracks, match_document, track_video
+from senpai_ai_engine.fusion.match import FusionSource, fuse_match, fused_match_document
+from senpai_ai_engine.pipeline import MatchAnalysis, PipelineError, analyze_tracks, match_document, track_video
 from senpai_ai_engine.training import analyze_training, segments_from_ms, track_training, training_document
-from senpai_schemas import MATCH_ANALYSIS_V1, TRAINING_ANALYSIS_V1, PoseFrame, validate
+from senpai_schemas import FUSED_MATCH_ANALYSIS_V1, MATCH_ANALYSIS_V1, TRAINING_ANALYSIS_V1, PoseFrame, validate
 from senpai_video_engine import COMPLETO, ReadReport
 from senpai_video_engine.reader import measure_fps
 from senpai_video_engine.source import TIMESTAMPS_FROM_DECODER
@@ -128,14 +132,29 @@ def analisar_luta(
     inverter_lados: bool = False,
 ) -> dict[str, Any]:
     """Documento `match-analysis.v1`, com a ressalva `sem_imagem`; com `inverter_lados`, Aka e Shiro trocados."""
-    if not quadros:
-        raise ErroAnalise("sem-quadros")
-    lido = leitura(quadros, fps_declarado)
-    assert lido.fps is not None
+    _conferir_perfil(perfil)
+    analise, lido = _analise_da_luta(quadros, perfil, fps_declarado, controle, inverter_lados)
+    return _sem_imagem(match_document(analise, lido, video_sha256), MATCH_ANALYSIS_V1)
+
+
+def _conferir_perfil(perfil: kr.ProfileVersion) -> None:
     try:
         kr.validate_profile(perfil.config)
     except kr.ProfileGovernanceError:
         raise ErroAnalise("perfil-invalido") from None
+
+
+def _analise_da_luta(
+    quadros: Sequence[PoseFrame],
+    perfil: kr.ProfileVersion,
+    fps_declarado: float | None,
+    controle: Controle | None,
+    inverter_lados: bool,
+) -> tuple[MatchAnalysis, ReadReport]:
+    if not quadros:
+        raise ErroAnalise("sem-quadros")
+    lido = leitura(quadros, fps_declarado)
+    assert lido.fps is not None
     try:
         rastreado = track_video(
             _lotes(quadros),
@@ -148,7 +167,63 @@ def analisar_luta(
         analise = analyze_tracks(rastreado, lido.fps, perfil)
     except PipelineError as erro:
         raise ErroAnalise(_FALHAS_DO_MOTOR.get(erro.code, "erro-interno")) from None
-    return _sem_imagem(match_document(analise, lido, video_sha256), MATCH_ANALYSIS_V1)
+    return analise, lido
+
+
+@dataclass(frozen=True)
+class Angulo:
+    """Um ângulo da análise fundida, com os valores do momento do pedido (F3)."""
+
+    quadros: Sequence[PoseFrame]
+    video_id: str
+    analise_id: str
+    numero: int
+    fps_declarado: float | None
+    video_sha256: str | None
+    deslocamento_ms: float
+    inverter_lados: bool
+
+
+class _ControleSomado:
+    """Progresso da fusão: os quadros já lidos dos ângulos anteriores mais os do ângulo atual."""
+
+    def __init__(self, controle: Controle, base: int) -> None:
+        self._controle = controle
+        self._base = base
+
+    def raise_if_cancelled(self, frames_read: int = 0) -> None:
+        self._controle.raise_if_cancelled(self._base + frames_read)
+
+
+def fundir_luta(
+    angulos: Sequence[Angulo], perfil: kr.ProfileVersion, *, controle: Controle | None = None
+) -> dict[str, Any]:
+    """Documento `fused-match-analysis.v1`, com a ressalva `sem_imagem` (F08-05a, #219)."""
+    _conferir_perfil(perfil)
+    fontes: list[FusionSource] = []
+    lidos = 0
+    for angulo in angulos:
+        parcial = None if controle is None else _ControleSomado(controle, lidos)
+        analise, _ = _analise_da_luta(angulo.quadros, perfil, angulo.fps_declarado, parcial, angulo.inverter_lados)
+        lidos += len(angulo.quadros)
+        fontes.append(
+            FusionSource(
+                camera_id=angulo.video_id,
+                label=str(angulo.numero),
+                analysis=analise,
+                offset_ms=angulo.deslocamento_ms,
+                analysis_id=angulo.analise_id,
+                video_sha256=angulo.video_sha256,
+                sides_swapped=angulo.inverter_lados,
+            )
+        )
+    try:
+        fundida = fuse_match(fontes, perfil)
+    except ValueError:
+        raise ErroAnalise("perfil-invalido") from None
+    documento: dict[str, Any] = fused_match_document(fundida, [SEM_IMAGEM])
+    validate(documento, FUSED_MATCH_ANALYSIS_V1)
+    return documento
 
 
 def analisar_treino(

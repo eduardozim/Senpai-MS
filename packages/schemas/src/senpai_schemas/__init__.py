@@ -4,7 +4,8 @@ Fonte da verdade: os arquivos JSON Schema em ``senpai_schemas/json``. Os tipos P
 abaixo espelham ``pose.v1`` para uso pelos serviços; ``validate`` confere qualquer
 documento contra o schema (requer o extra ``validate``). Um schema pode referenciar outro
 pelo ``$id`` (``match-analysis.v1`` contém documentos ``strike-evaluation.v2``;
-``training-analysis.v1`` reaproveita blocos do ``match-analysis.v1``).
+``training-analysis.v1`` reaproveita blocos do ``match-analysis.v1``). ``fused-match-analysis.v1`` é a análise
+fundida das câmeras de uma luta (F08-05a, #219).
 """
 
 from __future__ import annotations
@@ -20,12 +21,14 @@ STRIKE_EVALUATION_V1 = "strike-evaluation.v1"
 STRIKE_EVALUATION_V2 = "strike-evaluation.v2"
 MATCH_ANALYSIS_V1 = "match-analysis.v1"
 TRAINING_ANALYSIS_V1 = "training-analysis.v1"
+FUSED_MATCH_ANALYSIS_V1 = "fused-match-analysis.v1"
 SCHEMA_FILES = {
     POSE_V1: "pose.v1.schema.json",
     STRIKE_EVALUATION_V1: "strike-evaluation.v1.schema.json",
     STRIKE_EVALUATION_V2: "strike-evaluation.v2.schema.json",
     MATCH_ANALYSIS_V1: "match-analysis.v1.schema.json",
     TRAINING_ANALYSIS_V1: "training-analysis.v1.schema.json",
+    FUSED_MATCH_ANALYSIS_V1: "fused-match-analysis.v1.schema.json",
 }
 
 # Ordem oficial COCO-17 (mesma de legacy/streamlit/src/vision/pose_detector.py:31-49).
@@ -156,6 +159,7 @@ class PoseFrame:
 
 __all__ = [
     "COCO17_KEYPOINTS",
+    "FUSED_MATCH_ANALYSIS_V1",
     "MATCH_ANALYSIS_V1",
     "POSE_V1",
     "SCHEMA_FILES",

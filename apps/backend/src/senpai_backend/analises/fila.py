@@ -329,8 +329,64 @@ class Trabalhador:
         db.commit()
         _registrar(evento="tarefa", tarefa_id=tarefa_id, situacao="concluida")
 
+    def _fundir(self, db: Session, tarefa: Tarefa, tentativa: int) -> None:
+        """Análise fundida dos ângulos da luta (F08-05a, #219), com os valores guardados no pedido (F3)."""
+        parametros = tarefa.parametros
+        sessao = db.get_one(SessaoAnalise, uuid.UUID(parametros["sessao_id"]))
+        perfil = db.get_one(PerfilRegraVersao, uuid.UUID(parametros["perfil_id"]))
+        angulos = []
+        modelos = set()
+        for numero, fonte in enumerate(parametros["fontes"], start=1):
+            pose = db.get(PoseRef, uuid.UUID(fonte["pose_id"]))
+            if pose is None:
+                raise ErroAnalise("keypoints-indisponiveis")
+            video = db.get_one(Video, uuid.UUID(fonte["video_id"]))
+            modelos.add(pose.modelo_sha256)
+            angulos.append(
+                motor.Angulo(
+                    quadros=_quadros(self._armazenamento, pose),
+                    video_id=fonte["video_id"],
+                    analise_id=fonte["analise_id"],
+                    numero=numero,
+                    fps_declarado=float(video.fps),
+                    video_sha256=video.sha256,
+                    deslocamento_ms=float(fonte["deslocamento_ms"]),
+                    inverter_lados=bool(fonte["inverter_lados"]),
+                )
+            )
+        controle = Controle(db, tarefa.id, tentativa, self._agora)
+        documento = motor.fundir_luta(angulos, perfis.versao(perfil), controle=controle)
+        total = sum(len(angulo.quadros) for angulo in angulos)
+        controle.raise_if_cancelled(total)
+        substitui = parametros.get("substitui_id")
+        analise = Analise(
+            id=uuid.uuid4(),
+            dojo_id=tarefa.dojo_id,
+            sessao_id=sessao.id,
+            video_id=None,
+            pose_id=None,
+            esquema=documento["schema_version"],
+            # O modelo da pose, se todos os ângulos usaram o mesmo.
+            modelo_sha256=modelos.pop() if len(modelos) == 1 else None,
+            perfil_id=perfil.id,
+            documento=documento,
+            substitui_id=None if substitui is None else uuid.UUID(substitui),
+        )
+        db.add(analise)
+        db.flush()
+        # Sem eventos nem avaliações nesta etapa (F6): a revisão continua nas análises de cada ângulo.
+        self._concluir(db, tarefa.id, tentativa, analise_id=analise.id, progresso=total)
+        auditoria.registrar(
+            db, "analise.concluida", ator_id=None, alvo_tipo="analise", alvo_id=analise.id, dojo_id=tarefa.dojo_id
+        )
+        db.commit()
+        _registrar(evento="tarefa", tarefa_id=tarefa.id, situacao="concluida")
+
     def _analisar(self, db: Session, tarefa: Tarefa, tentativa: int) -> None:
         parametros = tarefa.parametros
+        if parametros.get("fundida"):
+            self._fundir(db, tarefa, tentativa)
+            return
         pose = db.get(PoseRef, uuid.UUID(parametros["pose_id"]))
         if pose is None:
             raise ErroAnalise("keypoints-indisponiveis")

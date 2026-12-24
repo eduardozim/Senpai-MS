@@ -461,3 +461,55 @@ def test_training_diagnosis_rejects_invalid(mutate):
 def test_training_diagnosis_metrics_are_the_ten_submetrics():
     t = s.load_schema(s.TRAINING_ANALYSIS_V1)
     assert len(set(t["$defs"]["metric"]["enum"])) == 10
+
+
+def _fused() -> dict:
+    pillars = {"target_impact": 0.9, "fumikomi_sync": None, "posture": 0.8, "zanshin": 0.7}
+    measurement = {"value": 0.9, "reason": None, "approximation": False}
+    camera = {
+        "camera_id": "v1", "status": "VALIDO", "reason": None, "window": [10, 30], "observed_frames": 21,
+        "impact_frame": 20, "impact_ms": 666.0, "peak_velocity": 0.05, "velocity_threshold": 0.025,
+        "technique": "MEN", "technique_reason": None, "technique_matches": True,
+        "pillars": {"target_impact": measurement, "fumikomi_sync": None, "posture": measurement, "zanshin": measurement},
+        "evaluation": {"status": "VALIDO", "failed": [], "total_score": 0.8, "unmeasured": [], "strike_type": "MEN"},
+        "pillars_valid": True,
+    }
+    candidate = {"camera_id": "v1", "attacker_id": "AKA", "strike_type": "MEN", "frame": 20, "time_ms": 666.0,
+                 "within_bounds": True}
+    return {
+        "schema_version": "fused-match-analysis.v1",
+        "profile": {"key": "normal", "version": 1, "approved_at": "2026-12-09"},
+        "rules_version": "0.1.0",
+        "flags": ["sem_imagem"],
+        "fusion": {"profile_name": "normal", "window_ms": 333.0, "cooldown_ms": 666.0, "velocity_threshold": 0.025},
+        "cameras": [
+            {"camera_id": f"v{i}", "label": str(i), "analysis_id": f"a{i}", "video_sha256": SHA, "fps": 30.0,
+             "offset_ms": 0.0, "frames": 300, "sides_swapped": False}
+            for i in (1, 2)
+        ],
+        "strikes": [{
+            "status": "VALIDO", "reason": None, "impact_ms": 666.0, "attacker_id": "AKA",
+            "reference_technique": "MEN", "technique": "MEN", "technique_reason": None,
+            "trigger": candidate, "absorbed": [{**candidate, "camera_id": "v2"}],
+            "num_cameras": 2, "required_quorum": 2, "valid_cameras": 2, "inconclusive_cameras": 0,
+            "pillars": pillars, "fumikomi_offset_ms": None, "joint_evaluation": None, "joint_score": 0.8,
+            "pillars_valid": False, "cameras": [camera, {**camera, "camera_id": "v2"}],
+        }],
+        "counts": {"VALIDO": 1, "INVALIDO": 0, "INCONCLUSIVO": 0},
+    }
+
+
+def test_fused_match_analysis_v1_accepts_valid_and_rejects_ippon_and_one_camera():
+    s.validate(_fused())
+    with_ippon = copy.deepcopy(_fused())
+    with_ippon["strikes"][0]["is_ippon"] = True
+    with pytest.raises(jsonschema.ValidationError):
+        s.validate(with_ippon)
+    one_camera = copy.deepcopy(_fused())
+    one_camera["cameras"] = one_camera["cameras"][:1]
+    with pytest.raises(jsonschema.ValidationError):
+        s.validate(one_camera)
+    other_flag = copy.deepcopy(_fused())
+    other_flag["flags"] = ["leitura_incompleta"]
+    with pytest.raises(jsonschema.ValidationError):
+        s.validate(other_flag)

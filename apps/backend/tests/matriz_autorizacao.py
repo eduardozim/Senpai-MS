@@ -159,6 +159,10 @@ MATRIZ: dict[str, dict[str, str]] = {
     "POST /api/v1/dojos/{dojo_id}/analises/{analise_id}/correcoes": _linha(
         OCULTO, anonimo=ANONIMO, kendoca=SIM, outro_kendoca=NEGADO, professor=NEGADO, gestor=NEGADO
     ),
+    # F08-05a (#219): com um ângulo só, o titular recebe 409 `angulos-insuficientes`, que conta como permitido.
+    "POST /api/v1/dojos/{dojo_id}/sessoes/{sessao_id}/analise-fundida": _linha(
+        OCULTO, anonimo=ANONIMO, kendoca=SIM, outro_kendoca=NEGADO, professor=NEGADO, gestor=NEGADO
+    ),
     "GET /api/v1/dojos/{dojo_id}/historico": _linha(
         OCULTO, anonimo=ANONIMO, kendoca=SIM, outro_kendoca=SIM, professor=SIM, gestor=SIM
     ),
