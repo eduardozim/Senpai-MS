@@ -1,25 +1,59 @@
 import { Botao } from "@senpai/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { exigir } from "../../api/cliente";
 import { useSistema } from "../../api/contexto";
+import type { components } from "../../api/esquema";
 import { ehTipoDeVideo, enviarVideo } from "../../analise/envio";
 import { fonteDoVideo } from "../../analise/fonte-video";
 import { medirVideo } from "../../analise/medir-video";
 import { Cancelado } from "../../analise/processar";
+import {
+  arredondarDeslocamento,
+  DESLOCAMENTO_MAXIMO_MS,
+  deslocamentoValido,
+  duracaoDoQuadro,
+  linhaDoTempo,
+  posicaoNoVideo,
+  precisaReposicionar,
+  type Faixa,
+} from "../../analise/sincronia";
 import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
 import { mensagemErro } from "../../erros";
 import { useNumeros } from "../../numeros";
 
-/** Até 4 vídeos lado a lado (decisão EE11); a sincronização fica para a F08. */
+/** Até 4 vídeos lado a lado (decisão EE11), sincronizados desde a F08-04a (#215). */
 export const MAX_VIDEOS = 4;
 
 export const chaveSessao = (dojoId: string, sessaoId: string) => ["sessao", dojoId, sessaoId] as const;
 
+type VideoSaida = components["schemas"]["VideoSaida"];
+
+/** Passos do ajuste do deslocamento, em ms; `quadro` usa a duração do quadro do vídeo (fps medido). */
+const PASSOS = [
+  { rotulo: "menos_segundo", ms: -1000 },
+  { rotulo: "menos_100", ms: -100 },
+  { rotulo: "menos_quadro", ms: "quadro", sinal: -1 },
+  { rotulo: "mais_quadro", ms: "quadro", sinal: 1 },
+  { rotulo: "mais_100", ms: 100 },
+  { rotulo: "mais_segundo", ms: 1000 },
+] as const;
+
+interface PropsVideo {
+  dojoId: string;
+  videoId: string;
+  numero: number;
+  /** Fora do trecho deste vídeo no instante comum: o vídeo fica parado, com o aviso. */
+  fora: boolean;
+  aoElemento: (elemento: HTMLVideoElement | null) => void;
+  /** Duração e carregamento: a grade recoloca o vídeo na posição sincronizada (também depois de renovar a URL). */
+  aoCarregar: (duracaoMs: number | null) => void;
+}
+
 /** Um vídeo da sessão, pela URL temporária; renova uma vez quando o vídeo falha (a URL vale 5 minutos). */
-function VideoDaSessao({ dojoId, videoId, numero }: { dojoId: string; videoId: string; numero: number }) {
+function VideoDaSessao({ dojoId, videoId, numero, fora, aoElemento, aoCarregar }: PropsVideo) {
   const { t } = useTranslation();
   const { cliente } = useSistema();
   const [renovado, setRenovado] = useState(false);
@@ -37,7 +71,7 @@ function VideoDaSessao({ dojoId, videoId, numero }: { dojoId: string; videoId: s
     gcTime: 0,
   });
   return (
-    <figure className="flex flex-col gap-1">
+    <>
       {url.isError ? (
         <p role="alert">{mensagemErro(t, url.error)}</p>
       ) : url.data === undefined ? (
@@ -45,13 +79,17 @@ function VideoDaSessao({ dojoId, videoId, numero }: { dojoId: string; videoId: s
       ) : (
         <video
           key={url.data.url}
+          ref={aoElemento}
           src={url.data.url}
-          controls
           playsInline
           muted
           preload="metadata"
           className="w-full rounded-md border border-borda bg-video"
           aria-label={t("resultado.grade.video", { n: numero })}
+          onLoadedMetadata={(evento) => {
+            const duracao = evento.currentTarget.duration;
+            aoCarregar(Number.isFinite(duracao) ? duracao * 1000 : null);
+          }}
           onError={() => {
             if (renovado) {
               setFalhou(true);
@@ -63,8 +101,348 @@ function VideoDaSessao({ dojoId, videoId, numero }: { dojoId: string; videoId: s
         />
       )}
       {falhou && <p role="alert">{t("resultado.fonte.video_falhou")}</p>}
-      <figcaption className="text-xs text-texto-suave">{t("resultado.grade.video", { n: numero })}</figcaption>
-    </figure>
+      {fora && <p className="text-xs">{t("resultado.grade.fora")}</p>}
+    </>
+  );
+}
+
+type EstadoAjuste = { fase: "livre" } | { fase: "salvando" } | { fase: "salvo" } | { fase: "falha"; mensagem: string };
+
+interface PropsAjuste {
+  video: VideoSaida;
+  numero: number;
+  /** O valor em uso na grade: o rascunho, se houver, ou o salvo. */
+  valor: number;
+  texto: string;
+  estado: EstadoAjuste;
+  aoMudar: (texto: string, valor: number | null) => void;
+  aoSalvar: () => void;
+  aoDesfazer: () => void;
+}
+
+/** Ajuste do deslocamento de um vídeo (só o titular): botões de passo, campo em ms, salvar e desfazer. */
+function AjusteDeslocamento({ video, numero, valor, texto, estado, aoMudar, aoSalvar, aoDesfazer }: PropsAjuste) {
+  const { t } = useTranslation();
+  const idCampo = useId();
+  const valido = texto.trim() !== "" && deslocamentoValido(Number(texto.replace(",", ".")));
+  const mudou = valor !== video.deslocamento_ms || texto !== String(video.deslocamento_ms);
+  const salvando = estado.fase === "salvando";
+  const passo = (ms: number) => {
+    const novo = arredondarDeslocamento(
+      Math.max(-DESLOCAMENTO_MAXIMO_MS, Math.min(DESLOCAMENTO_MAXIMO_MS, valor + ms)),
+    );
+    aoMudar(String(novo), novo);
+  };
+  return (
+    <fieldset className="flex flex-col gap-1 text-xs" disabled={salvando}>
+      <legend className="font-medium">{t("resultado.grade.ajuste.titulo", { n: numero })}</legend>
+      <div className="flex flex-wrap gap-1">
+        {PASSOS.map((item) => (
+          <Botao
+            key={item.rotulo}
+            type="button"
+            variante="contorno"
+            onClick={() => {
+              passo(item.ms === "quadro" ? item.sinal * duracaoDoQuadro(video.fps) : item.ms);
+            }}
+          >
+            {t(`resultado.grade.ajuste.${item.rotulo}`)}
+          </Botao>
+        ))}
+      </div>
+      <label htmlFor={idCampo}>{t("resultado.grade.ajuste.campo")}</label>
+      <input
+        id={idCampo}
+        inputMode="decimal"
+        value={texto}
+        aria-invalid={!valido}
+        className="rounded-md border border-borda px-2 py-1"
+        onChange={(evento) => {
+          const novoTexto = evento.target.value;
+          const numero = Number(novoTexto.replace(",", "."));
+          aoMudar(
+            novoTexto,
+            novoTexto.trim() !== "" && deslocamentoValido(numero) ? arredondarDeslocamento(numero) : null,
+          );
+        }}
+      />
+      {!valido && <p role="alert">{t("resultado.grade.ajuste.invalido")}</p>}
+      <div className="flex flex-wrap gap-1">
+        <Botao type="button" disabled={!valido || !mudou || salvando} onClick={aoSalvar}>
+          {t("resultado.grade.ajuste.salvar")}
+        </Botao>
+        <Botao type="button" variante="contorno" disabled={!mudou || salvando} onClick={aoDesfazer}>
+          {t("resultado.grade.ajuste.desfazer")}
+        </Botao>
+      </div>
+      {estado.fase === "salvo" && <p role="status">{t("resultado.grade.ajuste.salvo")}</p>}
+      {estado.fase === "falha" && <p role="alert">{estado.mensagem}</p>}
+    </fieldset>
+  );
+}
+
+interface Rascunho {
+  texto: string;
+  valor: number;
+}
+
+/**
+ * Os vídeos tocam juntos numa linha do tempo comum (F08-04a, #215; II4): cada um vai a `comum − deslocamento` e é
+ * reposicionado quando se afasta mais de 100 ms (S2). O titular ajusta o deslocamento de cada vídeo e salva; quem tem
+ * o compartilhamento vê com os deslocamentos salvos.
+ */
+function GradeSincronizada({
+  dojoId,
+  sessaoId,
+  videos,
+  titular,
+}: {
+  dojoId: string;
+  sessaoId: string;
+  videos: readonly VideoSaida[];
+  titular: boolean;
+}) {
+  const { t } = useTranslation();
+  const { decimal } = useNumeros();
+  const { cliente } = useSistema();
+  const consultas = useQueryClient();
+  const elementos = useRef(new Map<string, HTMLVideoElement>());
+  const [duracoes, setDuracoes] = useState<Partial<Record<string, number | null>>>({});
+  const [rascunhos, setRascunhos] = useState<Partial<Record<string, Rascunho>>>({});
+  const [ajustes, setAjustes] = useState<Partial<Record<string, EstadoAjuste>>>({});
+  // Nulo até a pessoa mexer: a grade começa no começo da linha do tempo, que pode ser negativo.
+  const [tempoMs, setTempo] = useState<number | null>(null);
+  const [tocando, setTocando] = useState(false);
+  const tempoAtual = useRef(0);
+
+  const itens = videos.map((video) => {
+    const faixa: Faixa = {
+      deslocamentoMs: rascunhos[video.id]?.valor ?? video.deslocamento_ms,
+      duracaoMs: duracoes[video.id] ?? null,
+    };
+    return { video, faixa };
+  });
+  const faixas = itens.map((item) => item.faixa);
+  const linha = linhaDoTempo(faixas);
+  const instante = Math.min(Math.max(tempoMs ?? linha.inicioMs, linha.inicioMs), linha.fimMs);
+  tempoAtual.current = instante;
+  const itensAtuais = useRef(itens);
+  itensAtuais.current = itens;
+  const passoQuadro = duracaoDoQuadro(Math.max(...videos.map((video) => video.fps)));
+
+  const mudarTempo = useCallback((ms: number) => {
+    tempoAtual.current = ms;
+    setTempo(ms);
+  }, []);
+
+  /** Leva cada vídeo à posição do instante comum; tocando, também dá play nos que estão no trecho. */
+  const posicionar = useCallback((comumMs: number, forcar: boolean, tocar: boolean) => {
+    for (const { video, faixa } of itensAtuais.current) {
+      const elemento = elementos.current.get(video.id);
+      if (elemento === undefined) {
+        continue;
+      }
+      const posicao = posicaoNoVideo(comumMs, faixa);
+      if (posicao === null) {
+        if (!elemento.paused) {
+          elemento.pause();
+        }
+        continue;
+      }
+      if (forcar || precisaReposicionar(elemento.currentTime * 1000, posicao)) {
+        elemento.currentTime = posicao / 1000;
+      }
+      if (tocar && elemento.paused) {
+        void elemento.play().catch(() => undefined);
+      }
+      if (!tocar && !elemento.paused) {
+        elemento.pause();
+      }
+    }
+  }, []);
+
+  // Parado: cada mudança do instante ou dos deslocamentos recoloca os vídeos.
+  const chaveDeslocamentos = faixas.map((faixa) => faixa.deslocamentoMs).join(";");
+  useEffect(() => {
+    if (!tocando) {
+      posicionar(instante, true, false);
+    }
+  }, [tocando, instante, chaveDeslocamentos, posicionar]);
+
+  // Tocando: o relógio comum anda pelo tempo real; a cada quadro desenhado, os vídeos são conferidos.
+  useEffect(() => {
+    if (!tocando) {
+      return;
+    }
+    let pedido = 0;
+    let anterior = performance.now();
+    const passo = (agora: number) => {
+      const fimMs = linhaDoTempo(itensAtuais.current.map((item) => item.faixa)).fimMs;
+      const proximo = tempoAtual.current + (agora - anterior);
+      anterior = agora;
+      if (proximo >= fimMs) {
+        mudarTempo(fimMs);
+        setTocando(false);
+        return;
+      }
+      mudarTempo(proximo);
+      posicionar(proximo, false, true);
+      pedido = requestAnimationFrame(passo);
+    };
+    pedido = requestAnimationFrame(passo);
+    return () => {
+      cancelAnimationFrame(pedido);
+    };
+  }, [tocando, mudarTempo, posicionar]);
+
+  const alternar = () => {
+    if (tocando) {
+      setTocando(false);
+      return;
+    }
+    const inicio = instante >= linha.fimMs ? linha.inicioMs : instante;
+    mudarTempo(inicio);
+    posicionar(inicio, true, true);
+    setTocando(true);
+  };
+
+  const irPara = (ms: number) => {
+    const limitado = Math.min(Math.max(ms, linha.inicioMs), linha.fimMs);
+    mudarTempo(limitado);
+    posicionar(limitado, true, tocando);
+  };
+
+  const mudarRascunho = (video: VideoSaida, texto: string, valor: number | null) => {
+    setRascunhos((atuais) => ({
+      ...atuais,
+      [video.id]: { texto, valor: valor ?? atuais[video.id]?.valor ?? video.deslocamento_ms },
+    }));
+    setAjustes((atuais) => ({ ...atuais, [video.id]: { fase: "livre" } }));
+  };
+
+  const desfazer = (video: VideoSaida) => {
+    setRascunhos((atuais) => Object.fromEntries(Object.entries(atuais).filter(([id]) => id !== video.id)));
+    setAjustes((atuais) => ({ ...atuais, [video.id]: { fase: "livre" } }));
+  };
+
+  const salvar = async (video: VideoSaida) => {
+    const rascunho = rascunhos[video.id];
+    if (rascunho === undefined) {
+      return;
+    }
+    setAjustes((atuais) => ({ ...atuais, [video.id]: { fase: "salvando" } }));
+    try {
+      await exigir(
+        cliente.PATCH("/api/v1/dojos/{dojo_id}/videos/{video_id}", {
+          params: { path: { dojo_id: dojoId, video_id: video.id } },
+          body: { deslocamento_ms: rascunho.valor },
+        }),
+      );
+      await consultas.invalidateQueries({ queryKey: chaveSessao(dojoId, sessaoId) });
+      desfazer(video);
+      setAjustes((atuais) => ({ ...atuais, [video.id]: { fase: "salvo" } }));
+    } catch (erro) {
+      setAjustes((atuais) => ({ ...atuais, [video.id]: { fase: "falha", mensagem: mensagemErro(t, erro) } }));
+    }
+  };
+
+  const segundos = (ms: number) => decimal(ms / 1000, 2);
+
+  return (
+    <>
+      <div
+        className="flex flex-wrap items-center gap-2 text-sm"
+        role="group"
+        aria-label={t("resultado.grade.controles")}
+      >
+        <Botao
+          type="button"
+          variante="contorno"
+          onClick={() => {
+            irPara(instante - passoQuadro);
+          }}
+        >
+          {t("resultado.grade.quadro_anterior")}
+        </Botao>
+        <Botao type="button" onClick={alternar}>
+          {tocando ? t("resultado.grade.pausar") : t("resultado.grade.tocar")}
+        </Botao>
+        <Botao
+          type="button"
+          variante="contorno"
+          onClick={() => {
+            irPara(instante + passoQuadro);
+          }}
+        >
+          {t("resultado.grade.quadro_seguinte")}
+        </Botao>
+        <input
+          type="range"
+          className="min-w-40 flex-1"
+          min={linha.inicioMs}
+          max={linha.fimMs}
+          step={1}
+          value={instante}
+          aria-label={t("resultado.grade.linha")}
+          aria-valuetext={t("resultado.grade.instante", { tempo: segundos(instante), fim: segundos(linha.fimMs) })}
+          onChange={(evento) => {
+            irPara(Number(evento.target.value));
+          }}
+        />
+        <span aria-live="off">
+          {t("resultado.grade.instante", { tempo: segundos(instante), fim: segundos(linha.fimMs) })}
+        </span>
+      </div>
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+        {itens.map(({ video, faixa }, indice) => {
+          const fora = posicaoNoVideo(instante, faixa) === null;
+          const rascunho = rascunhos[video.id];
+          return (
+            <figure key={video.id} className="flex flex-col gap-1">
+              <VideoDaSessao
+                dojoId={dojoId}
+                videoId={video.id}
+                numero={indice + 1}
+                fora={fora}
+                aoElemento={(elemento) => {
+                  if (elemento === null) {
+                    elementos.current.delete(video.id);
+                  } else {
+                    elementos.current.set(video.id, elemento);
+                  }
+                }}
+                aoCarregar={(duracaoMs) => {
+                  setDuracoes((atuais) => ({ ...atuais, [video.id]: duracaoMs }));
+                  posicionar(tempoAtual.current, true, tocando);
+                }}
+              />
+              <figcaption className="text-xs text-texto-suave">
+                {t("resultado.grade.legenda", {
+                  n: indice + 1,
+                  valor: decimal(rascunho?.valor ?? video.deslocamento_ms, 0),
+                })}
+              </figcaption>
+              {titular && (
+                <AjusteDeslocamento
+                  video={video}
+                  numero={indice + 1}
+                  valor={rascunho?.valor ?? video.deslocamento_ms}
+                  texto={rascunho?.texto ?? String(video.deslocamento_ms)}
+                  estado={ajustes[video.id] ?? { fase: "livre" }}
+                  aoMudar={(texto, valor) => {
+                    mudarRascunho(video, texto, valor);
+                  }}
+                  aoSalvar={() => void salvar(video)}
+                  aoDesfazer={() => {
+                    desfazer(video);
+                  }}
+                />
+              )}
+            </figure>
+          );
+        })}
+      </div>
+    </>
   );
 }
 
@@ -214,7 +592,10 @@ function AdicionarAngulo({ dojoId, sessaoId }: { dojoId: string; sessaoId: strin
   );
 }
 
-/** Vídeos da sessão (F07-06c, #150; decisão EE11): até 4 lado a lado, sem sincronizar, e outro ângulo para o titular. */
+/**
+ * Vídeos da sessão (F07-06c, #150; decisão EE11): até 4 lado a lado, sincronizados desde a F08-04a (#215), e outro
+ * ângulo para o titular enquanto a sessão tiver menos de 4 vídeos (F08-03, #211 e #213).
+ */
 export function VideosDaSessao({ dojoId, sessaoId, titular }: { dojoId: string; sessaoId: string; titular: boolean }) {
   const { t } = useTranslation();
   const { cliente } = useSistema();
@@ -228,9 +609,12 @@ export function VideosDaSessao({ dojoId, sessaoId, titular }: { dojoId: string; 
         }),
       ),
   });
-  const disponiveis = (sessao.data?.videos ?? [])
+  const videos = sessao.data?.videos ?? [];
+  const disponiveis = videos
     .filter((video) => video.situacao === "disponivel")
     .sort((a, b) => a.criado_em.localeCompare(b.criado_em));
+  // O backend conta todos os vídeos que não expiraram (o descartado conta).
+  const cheia = videos.filter((video) => video.situacao !== "expirado").length >= MAX_VIDEOS;
   return (
     <section className="flex flex-col gap-2" aria-labelledby="grade-titulo">
       <h3 id="grade-titulo" className="font-medium">
@@ -244,18 +628,25 @@ export function VideosDaSessao({ dojoId, sessaoId, titular }: { dojoId: string; 
         <p className="text-sm text-texto-suave">{t("resultado.grade.nenhum")}</p>
       ) : (
         <>
-          <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-            {disponiveis.slice(0, MAX_VIDEOS).map((video, indice) => (
-              <VideoDaSessao key={video.id} dojoId={dojoId} videoId={video.id} numero={indice + 1} />
-            ))}
-          </div>
-          <p className="text-xs text-texto-suave">{t("resultado.grade.sem_sincronia")}</p>
+          <GradeSincronizada
+            dojoId={dojoId}
+            sessaoId={sessaoId}
+            videos={disponiveis.slice(0, MAX_VIDEOS)}
+            titular={titular}
+          />
+          <p className="text-xs text-texto-suave">{t("resultado.grade.sincronia")}</p>
           {disponiveis.length > MAX_VIDEOS && (
             <p className="text-sm">{t("resultado.grade.mais", { n: disponiveis.length - MAX_VIDEOS })}</p>
           )}
         </>
       )}
-      {titular && sessao.isSuccess && <AdicionarAngulo dojoId={dojoId} sessaoId={sessaoId} />}
+      {titular &&
+        sessao.isSuccess &&
+        (cheia ? (
+          <p className="text-sm text-texto-suave">{t("resultado.grade.cheia")}</p>
+        ) : (
+          <AdicionarAngulo dojoId={dojoId} sessaoId={sessaoId} />
+        ))}
     </section>
   );
 }
