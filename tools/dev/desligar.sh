@@ -2,7 +2,7 @@
 # Desliga o sistema local (#177; manual, seção 4.4). Rode no Git Bash do Windows:
 #   tools/dev/desligar.sh
 #
-# Remove os contêineres e a rede dos perfis core e web. Os volumes ficam: banco, e-mails e objetos continuam lá
+# Remove os contêineres e a rede dos perfis core, web e stream (o gateway RTSP). Os volumes ficam: banco, e-mails e objetos continuam lá
 # para a próxima vez. Não usa `down -v`. O Docker Desktop continua aberto.
 set -euo pipefail
 
@@ -21,5 +21,5 @@ if ! docker desktop status >/dev/null 2>&1; then
   exit 0
 fi
 MSYS_NO_PATHCONV=1 wsl.exe -d "$DISTRO" --cd "$(pwd -W)" -- \
-  docker compose -f infrastructure/docker/compose.yaml --env-file .env --profile core --profile web down
+  docker compose -f infrastructure/docker/compose.yaml --env-file .env --profile core --profile web --profile stream down
 echo "Sistema desligado. Os dados continuam nos volumes."

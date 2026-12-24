@@ -61,6 +61,10 @@ test("sistema: cabeçalhos, configuração, arquivos com hash e API na mesma ori
 
   const saude = await request.get(`${SISTEMA}/api/v1/health`);
   expect(saude.status()).toBe(200);
+
+  // O gancho interno do gateway RTSP não passa pelo nginx (F08-08b, #233): sem o bloqueio, a API responderia 401.
+  const interno = await request.post(`${SISTEMA}/api/v1/interno/gateway/autorizar`, { data: {} });
+  expect(interno.status()).toBe(404);
 });
 
 test("sistema: rota protegida e acesso recusado pela API, pelo nginx", async ({ page }) => {

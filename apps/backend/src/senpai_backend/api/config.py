@@ -19,6 +19,9 @@
   tamanho máximo da foto de ficha.
 - **Conexões** (#131, decisão X4): `SENPAI_API_CONEXOES_DB`, de 2 a 80, padrão 20: o tamanho do pool do banco e o
   número de requisições que usam o banco ao mesmo tempo (`senpai_backend.api.admissao`).
+- **Gateway RTSP** (F08-08b, #233; ADR 0016): `SENPAI_GATEWAY_API`, `SENPAI_GATEWAY_SEGREDO`, `SENPAI_GATEWAY_REDES` e
+  `SENPAI_GATEWAY_WHEP_URL` (`senpai_backend.midia.gateway`). Sem as três primeiras, a fonte RTSP responde 503
+  `gateway-indisponivel`.
 - **MFA-1** (ADR 0010): com `SENPAI_MFA_OBRIGATORIO=0`, todas as origens precisam ser locais (localhost, 127.0.0.1
   ou ::1); senão a API não sobe.
 """
@@ -35,7 +38,9 @@ from senpai_backend.db import DATABASE_URL_ENV, database_url
 from senpai_backend.identidade import config as config_identidade
 from senpai_backend.identidade.config import ConfigIdentidade
 from senpai_backend.midia import config as config_midia
+from senpai_backend.midia import gateway as config_gateway
 from senpai_backend.midia.config import ConfigMidia
+from senpai_backend.midia.gateway import ConfigGateway
 from senpai_backend.preparacao.ia import provedor as provedor_ia
 
 PREFIXO = "/api/v1"
@@ -67,6 +72,7 @@ class Configuracao:
     llm_provedor: str | None = None  # ADR 0013: provedor da IA; nulo = IA desligada
     foto_max_mb: int = FOTO_MB_PADRAO  # ADR 0013: tamanho máximo da foto de ficha
     ia: provedor_ia.ConfigIa = field(default_factory=provedor_ia.ConfigIa)  # A4b: modelo, esforço e teto global
+    gateway: ConfigGateway | None = None  # ADR 0016: fonte RTSP pelo gateway; nulo = desligada
 
 
 def carregar(env: Mapping[str, str] | None = None) -> Configuracao:
@@ -97,6 +103,7 @@ def carregar(env: Mapping[str, str] | None = None) -> Configuracao:
         ),
         ia=provedor_ia.carregar(source),
         foto_max_mb=_megas(source.get(FOTO_ENV, "").strip(), FOTO_ENV, FOTO_MB_PADRAO, FOTO_MB_MAX),
+        gateway=config_gateway.carregar(source),
     )
 
 

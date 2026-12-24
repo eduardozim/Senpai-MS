@@ -91,6 +91,9 @@ TITULOS: dict[str, str] = {
     "pose-modelo-nao-aprovado": "Keypoints de um modelo não aprovado",
     "limite-transmissoes": "A sessão já tem o máximo de 4 transmissões abertas",
     "transmissao-encerrada": "A transmissão já foi concluída, cancelada, abandonada ou falhou",
+    "gateway-indisponivel": "O gateway de vídeo RTSP não está ligado ou não respondeu",
+    "endereco-recusado": "Endereço RTSP recusado: use rtsp://usuario:senha@IP:porta/caminho, na rede local permitida",
+    "fonte-ausente": "A transmissão não tem fonte RTSP no gateway",
     # Análises e tarefas (F06-06, #114): os status estão em senpai_backend.analises.erros.
     "chave-idempotencia-ausente": "Cabeçalho Idempotency-Key obrigatório",
     "idempotencia-conflito": "Idempotency-Key já usada com outro pedido",

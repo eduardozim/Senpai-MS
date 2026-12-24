@@ -133,6 +133,16 @@ MATRIZ: dict[str, dict[str, str]] = {
     "POST /api/v1/dojos/{dojo_id}/transmissoes/{transmissao_id}/cancelar": _linha(
         OCULTO, anonimo=ANONIMO, kendoca=SIM, outro_kendoca=NEGADO, professor=NEGADO, gestor=NEGADO
     ),
+    # Fonte RTSP pelo gateway (F08-08b, #233; ADR 0016): as regras da própria transmissão.
+    "PUT /api/v1/dojos/{dojo_id}/transmissoes/{transmissao_id}/fonte-rtsp": _linha(
+        OCULTO, anonimo=ANONIMO, kendoca=SIM, outro_kendoca=NEGADO, professor=NEGADO, gestor=NEGADO
+    ),
+    "DELETE /api/v1/dojos/{dojo_id}/transmissoes/{transmissao_id}/fonte-rtsp": _linha(
+        OCULTO, anonimo=ANONIMO, kendoca=SIM, outro_kendoca=NEGADO, professor=NEGADO, gestor=NEGADO
+    ),
+    "POST /api/v1/dojos/{dojo_id}/transmissoes/{transmissao_id}/fonte-rtsp/token": _linha(
+        OCULTO, anonimo=ANONIMO, kendoca=SIM, outro_kendoca=NEGADO, professor=NEGADO, gestor=NEGADO
+    ),
     "PATCH /api/v1/dojos/{dojo_id}/videos/{video_id}": _linha(
         OCULTO, anonimo=ANONIMO, kendoca=SIM, outro_kendoca=NEGADO, professor=NEGADO, gestor=NEGADO
     ),

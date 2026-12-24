@@ -5,7 +5,9 @@
 #         O armazenamento entra na etapa que o usa, sem serviços sem necessidade comprovada.
 #   ai:   motor de IA, sem GPU e sem modelo (a pose roda no navegador, ADR 0006; #83).
 #   web:  site institucional e sistema servidos pelo nginx (F07-08a, #162; HH2 a HH5). Use junto do core.
-#   full: core + ai + web.
+#   stream: gateway RTSP -> WebRTC (MediaMTX; F08-08b, #233; ADR 0016). Use junto do core, por
+#         `tools/dev/ligar.sh --gateway`, que gera o segredo compartilhado a cada partida.
+#   full: core + ai + web (sem o stream).
 #   test: suíte dos pacotes no contêiner.
 #
 # Healthcheck: o banco responde ao pg_isready; a API, ao /api/v1/health. O motor não é um serviço contínuo
@@ -77,6 +79,11 @@ services:
       SENPAI_VIDEO_MAX_BYTES: ${SENPAI_VIDEO_MAX_BYTES:-}
       SENPAI_POSE_MAX_BYTES: ${SENPAI_POSE_MAX_BYTES:-}
       SENPAI_POSE_PESOS_SHA256: ${SENPAI_POSE_PESOS_SHA256:-}
+      # Fonte RTSP pelo gateway (ADR 0016): as três primeiras vêm juntas ou nenhuma; o `ligar.sh --gateway` as monta.
+      SENPAI_GATEWAY_API: ${SENPAI_GATEWAY_API:-}
+      SENPAI_GATEWAY_SEGREDO: ${SENPAI_GATEWAY_SEGREDO:-}
+      SENPAI_GATEWAY_REDES: ${SENPAI_GATEWAY_REDES:-}
+      SENPAI_GATEWAY_WHEP_URL: ${SENPAI_GATEWAY_WHEP_URL:-}
     volumes:
       - ${SENPAI_EMAIL_DIR:-senpai-emails}:/emails
       - ${SENPAI_OBJETOS_DIR:-senpai-objetos}:/objetos
@@ -113,6 +120,30 @@ services:
       - ${SENPAI_OBJETOS_DIR:-senpai-objetos}:/objetos
     depends_on:
       postgres:
+        condition: service_healthy
+    restart: "no"
+
+  # Gateway RTSP -> WebRTC (F08-08b, #233; ADR 0016, G1 a G7 e B1). MediaMTX 1.23.0 oficial, licença MIT, fixado por
+  # digest. Só repassa o vídeo do celular ao navegador; a pose continua no navegador (ADR 0006). WHEP (8889/TCP) e
+  # mídia (8189/UDP) em 127.0.0.1, para o navegador na mesma máquina; com SENPAI_GATEWAY_IP, no IP da rede local. A
+  # API de controle (9997) não tem porta publicada: só a API a alcança, pela rede do Compose. Sem volume: os caminhos
+  # ficam na memória.
+  gateway:
+    profiles: [stream]
+    container_name: senpai_gateway
+    image: bluenviron/mediamtx:1.23.0@sha256:f4834aaaae8fc4ddd120c19e2355d970a3d261202a9050c4fa69e56c55ef8b4a
+    command: ["/mediamtx.yml"]
+    environment:
+      MTX_AUTHHTTPADDRESS: http://api:8000/api/v1/interno/gateway/autorizar?chave=${SENPAI_GATEWAY_SEGREDO:-}
+      MTX_WEBRTCADDITIONALHOSTS: ${SENPAI_GATEWAY_IP:-127.0.0.1}
+      MTX_WEBRTCALLOWORIGINS: ${SENPAI_API_ORIGENS:-}
+    volumes:
+      - ./gateway/mediamtx.yml:/mediamtx.yml:ro
+    ports:
+      - "${SENPAI_GATEWAY_IP:-127.0.0.1}:8889:8889"
+      - "${SENPAI_GATEWAY_IP:-127.0.0.1}:8189:8189/udp"
+    depends_on:
+      api:
         condition: service_healthy
     restart: "no"
 

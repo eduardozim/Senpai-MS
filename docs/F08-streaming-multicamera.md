@@ -235,7 +235,45 @@ O servidor não roda o modelo (decisão 4 do [ADR 0006](adr/0006-inferencia-some
 | G10 | **Testes:** <ul><li>pytest da validação, do gancho, do token, da limpeza e do cliente da API de controle contra um servidor falso;</li><li>Vitest do WHEP com um `RTCPeerConnection` falso;</li><li>E2E local com o MediaMTX e uma fonte de teste do `ffmpeg`, pulado no CI sem o gateway;</li><li>medição com um celular real (F08-08d): atraso, fps, quadros perdidos e reconexão, sem meta</li></ul> |
 
 - **Observado no app, em 2026-12-24, só leitura:** a SenpAI Camera serve H.264 de 1280×720 a 30 fps em `rtsp://<IP>:8554/live`, sem autenticação, com áudio AAC.
-- **Pendente de conferência na F08-08b:** as rotas da API de controle do MediaMTX para criar e apagar caminhos, e a rede do Docker Desktop no Windows para o UDP do WebRTC.
+- **Conferido na F08-08b:** as rotas da API de controle do MediaMTX (seção seguinte). **Ainda pendente, para a F08-08c:** a rede do Docker Desktop no Windows para o UDP do WebRTC.
+
+## Decisões do gateway no backend (F08-08b, #233, aprovadas em 2026-12-24)
+
+Detalham a G1 a G7 para o Compose e o backend. A tela que usa a fonte RTSP vem na F08-08c.
+
+| # | Decisão |
+| --- | --- |
+| B1 | **Serviço `gateway`** no perfil `stream`, com o MediaMTX 1.23.0 fixado por digest e `infrastructure/docker/gateway/mediamtx.yml` montado só para leitura. Ficam ligados só o WebRTC e a API de controle, esta sem porta publicada; o resto (RTSP, RTMP, HLS, SRT, MoQ, gravação, reprodução, métricas, pprof e a interface web) fica desligado. **Refinamento da G7, mais restrito:** o WHEP (8889/TCP) e a mídia (8189/UDP) ficam em `127.0.0.1`. Só com `SENPAI_GATEWAY_IP` no ambiente eles se abrem na rede local |
+| B2 | **Um caminho por fonte,** `t-<transmissão>-<expiração>`, com o endereço como `source`, `sourceOnDemand` (puxa o vídeo só enquanto alguém assiste), `rtspTransport: tcp` e `maxReaders: 2` |
+| B3 | **Rotas**, com as regras da transmissão (só o titular, kendoca, com a transmissão aberta): <ul><li>`PUT .../transmissoes/{id}/fonte-rtsp`: cria ou troca o endereço; devolve o endereço WHEP, o token e as expirações;</li><li>`POST .../fonte-rtsp/token`: renova o token;</li><li>`DELETE .../fonte-rtsp`: tira a fonte.</li></ul> O fim, o cancelamento e a falha da transmissão também apagam o caminho. Se o gateway falhar nessa hora, a transmissão encerra assim mesmo, e a limpeza (B8) apaga o caminho depois |
+| B4 | **Validação do endereço:** <ul><li>IPv4 numa das redes de `SENPAI_GATEWAY_REDES` (sem a variável, o recurso fica desligado);</li><li>na partida, cada rede tem de ser privada e ficar fora de loopback e de link-local;</li><li>porta 554 ou de 1024 a 65535;</li><li>sem query nem fragmento;</li><li>usuário e senha de 1 a 128 caracteres visíveis;</li><li>caminho de até 200 caracteres.</li></ul> A recusa é `422 endereco-recusado` e não repete o endereço na resposta |
+| B5 | **Token de leitura assinado**, refinamento da G5, mais restrito: HMAC-SHA256 com uma chave derivada de `SENPAI_CHAVE_SEGREDOS`. Vale 15 min e leva a transmissão, o dojo, o usuário e o caminho. Nada fica guardado. A revogação vem do gancho, que confere o estado a cada pedido |
+| B6 | **Gancho do MediaMTX:** `POST /api/v1/interno/gateway/autorizar`, fora do OpenAPI, com o segredo comparado em tempo constante. Responde 200 só a: <ul><li>`read` por WebRTC com um token válido para o caminho, a transmissão aberta e ativa, a conta ativa e o titular ainda kendoca no dojo;</li><li>`api` com o usuário de serviço e o segredo.</li></ul> O resto recebe 401. O nginx responde 404 a `/api/v1/interno/` |
+| B7 | **Cliente da API de controle** com `urllib`, Basic e 3 s de tempo limite. Se falhar, a resposta é `503 gateway-indisponivel`. Sem dependência nova |
+| B8 | **Limpeza:** na partida da API e a cada 60 s, apaga os caminhos `t-*` vencidos (2 h) |
+| B9 | **`ligar.sh --gateway`:** gera um segredo novo a cada partida, só no ambiente do processo. A rede vem de `SENPAI_GATEWAY_REDES`, no `.env`. O endereço WHEP padrão é `http://127.0.0.1:8889` |
+| B10 | **Auditoria e autorização:** o evento `transmissao.fonte_rtsp` (cadastro e troca) não guarda o endereço. A matriz de autorização ganha as 3 rotas. Sem migração |
+| B11 | **Testes pytest** com um servidor HTTP falso no lugar da API de controle; cobertura de 100% nos módulos novos e alterados |
+| B12 | **Verificação local** com o MediaMTX real e uma fonte de teste que exige Digest |
+
+- **Código a mais, fora da proposta:** `409 fonte-ausente`, para a renovação do token sem um caminho vigente.
+- **Mensagem da trilha Mobile (2026-12-24):**
+  - **A senha muda a cada transmissão.** O `PUT` serve também para trocar o endereço na mesma transmissão (B3).
+  - **O Digest protege a senha, mas o vídeo segue sem criptografia no Wi-Fi.** Risco aceito na rede local, com aviso na tela (F08-08c). O RTSPS fica para uma proposta futura das duas trilhas.
+  - **A cópia das rotas no app fica para depois do aviso de merge.**
+- **Observado na verificação local (B12, 2026-12-24),** com a imagem da API reconstruída e uma fonte de teste: um segundo MediaMTX exigindo Digest, alimentado pelo `ffmpeg` com H.264 de 1280×720 a 30 fps, sem quadros B.
+  - O gateway subiu só com o WebRTC e a API de controle.
+  - A API de controle passa pelo gancho; um segredo errado é recusado.
+  - Criar e trocar o caminho funcionou.
+  - O gateway puxou a fonte com Digest e viu as faixas H.264. Com a senha errada, a fonte fica indisponível (401 da fonte).
+  - Ler por WHEP sem token ou com token inválido: 401. Publicar por WHIP: 401.
+  - A limpeza manteve o caminho vigente e apagou o vencido.
+  - Os logs do gateway e da API não mostram a senha da fonte nem o segredo. O nível do log ficou em `info`.
+- **Observado no app depois da M1, M2 e M4 (commit `f49884f` da trilha Mobile, 2026-12-24, só leitura):** usuário de 8 e senha de 20 caracteres alfanuméricos por transmissão, porta 8554 e caminho `/live`, com Digest MD5 sem qop. Um endereço nesse formato passa na validação do backend (conferido com `validar_endereco`).
+- **Não verificado localmente:**
+  - o 404 do nginx, porque a imagem `web` não foi reconstruída; o E2E do nginx no CI cobre esse caso;
+  - o `ligar.sh --gateway` de ponta a ponta, que precisa de `SENPAI_GATEWAY_REDES` no `.env`;
+  - a leitura WebRTC no navegador, que fica para a F08-08c.
 
 ## Etapas
 

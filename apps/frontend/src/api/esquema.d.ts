@@ -1497,6 +1497,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dojos/{dojo_id}/transmissoes/{transmissao_id}/fonte-rtsp": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Põe ou troca o endereço RTSP do celular (ou da câmera IP) na própria transmissão aberta; o gateway repassa o vídeo por WebRTC, e a pose continua no navegador */
+        put: operations["por_fonte_rtsp_api_v1_dojos__dojo_id__transmissoes__transmissao_id__fonte_rtsp_put"];
+        post?: never;
+        /** Tira a fonte RTSP da própria transmissão aberta; o gateway para de puxar o vídeo do celular */
+        delete: operations["tirar_fonte_rtsp_api_v1_dojos__dojo_id__transmissoes__transmissao_id__fonte_rtsp_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dojos/{dojo_id}/transmissoes/{transmissao_id}/fonte-rtsp/token": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Renova o token de leitura da fonte RTSP da própria transmissão aberta (para reconectar o WHEP) */
+        post: operations["renovar_token_fonte_api_v1_dojos__dojo_id__transmissoes__transmissao_id__fonte_rtsp_token_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -2042,6 +2077,38 @@ export interface components {
              * @description Pronta e dentro do prazo: GET .../url entrega o link
              */
             disponivel: boolean;
+        };
+        /** FonteRtsp */
+        FonteRtsp: {
+            /**
+             * Endereco
+             * @description `rtsp://usuario:senha@IP:porta/caminho`, com o IP numa das redes permitidas; nunca é devolvido nem guardado
+             */
+            endereco: string;
+        };
+        /** FonteRtspSaida */
+        FonteRtspSaida: {
+            /**
+             * Token
+             * @description Token de leitura do WHEP, para `Authorization: Bearer`; não é guardado (B5)
+             */
+            token: string;
+            /**
+             * Token Expira Em
+             * Format: date-time
+             */
+            token_expira_em: string;
+            /**
+             * Whep Url
+             * @description Endereço WHEP do vídeo da fonte no gateway
+             */
+            whep_url: string;
+            /**
+             * Fonte Expira Em
+             * Format: date-time
+             * @description Depois disso (2 h), o gateway apaga a fonte; cadastre de novo
+             */
+            fonte_expira_em: string;
         };
         /** FotoDeclarada */
         FotoDeclarada: {
@@ -3069,6 +3136,19 @@ export interface components {
         TokenEntrada: {
             /** Token */
             token: string;
+        };
+        /** TokenFonteSaida */
+        TokenFonteSaida: {
+            /**
+             * Token
+             * @description Token de leitura do WHEP, para `Authorization: Bearer`; não é guardado (B5)
+             */
+            token: string;
+            /**
+             * Token Expira Em
+             * Format: date-time
+             */
+            token_expira_em: string;
         };
         /** TokenResponsavel */
         TokenResponsavel: {
@@ -10762,6 +10842,239 @@ export interface operations {
                 };
             };
             /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    por_fonte_rtsp_api_v1_dojos__dojo_id__transmissoes__transmissao_id__fonte_rtsp_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dojo_id: string;
+                transmissao_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FonteRtsp"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FonteRtspSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description A transmissão já foi concluída, cancelada, abandonada ou falhou (`transmissao-encerrada`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Endereço RTSP recusado: use rtsp://usuario:senha@IP:porta/caminho, na rede local permitida (`endereco-recusado`); Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`); O gateway de vídeo RTSP não está ligado ou não respondeu (`gateway-indisponivel`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    tirar_fonte_rtsp_api_v1_dojos__dojo_id__transmissoes__transmissao_id__fonte_rtsp_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dojo_id: string;
+                transmissao_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description A transmissão já foi concluída, cancelada, abandonada ou falhou (`transmissao-encerrada`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`); O gateway de vídeo RTSP não está ligado ou não respondeu (`gateway-indisponivel`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    renovar_token_fonte_api_v1_dojos__dojo_id__transmissoes__transmissao_id__fonte_rtsp_token_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dojo_id: string;
+                transmissao_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TokenFonteSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description A transmissão já foi concluída, cancelada, abandonada ou falhou (`transmissao-encerrada`); A transmissão não tem fonte RTSP no gateway (`fonte-ausente`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`); O gateway de vídeo RTSP não está ligado ou não respondeu (`gateway-indisponivel`) */
             503: {
                 headers: {
                     [name: string]: unknown;

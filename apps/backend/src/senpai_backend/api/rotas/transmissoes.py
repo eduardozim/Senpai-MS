@@ -6,6 +6,10 @@
   configurados e o consentimento de serviço vigente);
 - `GET /dojos/{id}/transmissoes/{id}` mostra a situação e as métricas (L7);
 - `POST /dojos/{id}/transmissoes/{id}/cancelar` cancela e apaga os quadros, quando o WebSocket não está à mão.
+- `PUT /dojos/{id}/transmissoes/{id}/fonte-rtsp` põe ou troca o endereço RTSP do celular no gateway e devolve o
+  endereço WHEP e o token de leitura; `POST .../fonte-rtsp/token` renova o token; `DELETE .../fonte-rtsp` tira a
+  fonte (F08-08b, #233; ADR 0016, B3). O fim, o cancelamento e a falha também tiram a fonte; se o gateway não
+  responder nessa hora, a limpeza (B8) a apaga depois. O endereço nunca volta numa resposta.
 
 **WebSocket** `/api/v1/ws/transmissoes/{id}?dojo_id=...`, com a entrada de `/api/v1/ws`: `Origin` permitido (senão
 4403) e sessão completa pelo cookie (senão 4401); transmissão alheia ou de outro dojo, 4403; sem banco, identidade ou
@@ -42,10 +46,11 @@ from typing import Annotated, Any, Literal, TypeVar
 
 import anyio
 import anyio.to_thread
-from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect
+from fastapi import APIRouter, Depends, Query, Request, Response, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError, model_validator
 from starlette.applications import Starlette
 
+from senpai_backend.api import logs
 from senpai_backend.api.admissao import ServidorOcupado
 from senpai_backend.api.config import PREFIXO
 from senpai_backend.api.dependencias import COOKIE, ServicoTransmissoes, conferir_origem
@@ -57,7 +62,7 @@ from senpai_backend.dojos.erros import ErroDojo
 from senpai_backend.dojos.servico import Dojos
 from senpai_backend.identidade.erros import ErroIdentidade
 from senpai_backend.identidade.servico import Identidade
-from senpai_backend.midia import transmissoes
+from senpai_backend.midia import gateway, transmissoes
 from senpai_backend.midia.erros import ErroMidia
 from senpai_backend.midia.transmissoes import FalhaTransmissao, Lote, Transmissoes
 from senpai_backend.models.dominio import Transmissao
@@ -156,15 +161,160 @@ def ver_transmissao(dojo_id: uuid.UUID, transmissao_id: uuid.UUID, servico: Serv
     return transmissao_saida(servico.ver_transmissao(dojo_id, transmissao_id))
 
 
+def soltar_fonte(app: Starlette, transmissao_id: uuid.UUID) -> None:
+    """Tira a fonte RTSP da transmissão encerrada, se houver gateway. Falha do gateway: só um evento no log (B8)."""
+    if app.state.gateway is None:
+        return
+    try:
+        gateway.soltar(app.state.gateway, transmissao_id)
+    except gateway.GatewayIndisponivel:
+        logs.evento("gateway-indisponivel", acao="soltar")
+
+
 @router.post(
     "/{dojo_id}/transmissoes/{transmissao_id}/cancelar",
     summary="Cancela a própria transmissão aberta e apaga os quadros recebidos",
     responses=erros_midia(documentar(409, "transmissao-encerrada"), documentar(422, "entrada-invalida")),
 )
 def cancelar_transmissao(
-    dojo_id: uuid.UUID, transmissao_id: uuid.UUID, servico: ServicoTransmissoes
+    dojo_id: uuid.UUID, transmissao_id: uuid.UUID, request: Request, servico: ServicoTransmissoes
 ) -> TransmissaoSaida:
-    return transmissao_saida(servico.cancelar_transmissao(dojo_id, transmissao_id))
+    saida = transmissao_saida(servico.cancelar_transmissao(dojo_id, transmissao_id))
+    soltar_fonte(request.app, transmissao_id)
+    return saida
+
+
+# --- Fonte RTSP pelo gateway (F08-08b, #233) --------------------------------------------------------------------------
+
+
+class FonteRtsp(BaseModel):
+    endereco: str = Field(
+        min_length=1,
+        max_length=gateway.ENDERECO_MAXIMO,
+        description=(
+            "`rtsp://usuario:senha@IP:porta/caminho`, com o IP numa das redes permitidas; nunca é devolvido nem guardado"
+        ),
+    )
+
+
+class TokenFonteSaida(BaseModel):
+    token: str = Field(description="Token de leitura do WHEP, para `Authorization: Bearer`; não é guardado (B5)")
+    token_expira_em: datetime
+
+
+class FonteRtspSaida(TokenFonteSaida):
+    whep_url: str = Field(description="Endereço WHEP do vídeo da fonte no gateway")
+    fonte_expira_em: datetime = Field(description="Depois disso (2 h), o gateway apaga a fonte; cadastre de novo")
+
+
+def _gateway(request: Request) -> tuple[gateway.Gateway, gateway.ConfigGateway]:
+    cliente, config = request.app.state.gateway, request.app.state.config.gateway
+    if cliente is None or config is None:
+        raise ErroMidia("gateway-indisponivel")
+    return cliente, config
+
+
+def _vigente(cliente: gateway.Gateway, transmissao: Transmissao, agora: datetime) -> list[gateway.Caminho]:
+    try:
+        return [c for c in gateway.caminhos_da(cliente, transmissao.id) if c.expira > agora]
+    except gateway.GatewayIndisponivel:
+        raise ErroMidia("gateway-indisponivel") from None
+
+
+def _token(request: Request, transmissao: Transmissao, caminho: gateway.Caminho) -> TokenFonteSaida:
+    expira = min(request.app.state.relogio() + gateway.VALIDADE_TOKEN, caminho.expira)
+    leitura = gateway.Leitura(transmissao.id, transmissao.dojo_id, transmissao.criada_por, caminho.nome, expira)
+    assinar = request.app.state.config.identidade.chaves.assinar_gateway
+    return TokenFonteSaida(token=gateway.emitir_token(assinar, leitura), token_expira_em=expira)
+
+
+_RESPOSTAS_FONTE = erros_midia(
+    documentar(409, "transmissao-encerrada"),
+    documentar(422, "entrada-invalida"),
+    indisponivel=("gateway-indisponivel",),
+)
+
+
+@router.put(
+    "/{dojo_id}/transmissoes/{transmissao_id}/fonte-rtsp",
+    summary=(
+        "Põe ou troca o endereço RTSP do celular (ou da câmera IP) na própria transmissão aberta; o gateway repassa o "
+        "vídeo por WebRTC, e a pose continua no navegador"
+    ),
+    responses=erros_midia(
+        documentar(409, "transmissao-encerrada"),
+        documentar(422, "endereco-recusado", "entrada-invalida"),
+        indisponivel=("gateway-indisponivel",),
+    ),
+)
+def por_fonte_rtsp(
+    dojo_id: uuid.UUID, transmissao_id: uuid.UUID, corpo: FonteRtsp, request: Request, servico: ServicoTransmissoes
+) -> FonteRtspSaida:
+    cliente, config = _gateway(request)
+    try:
+        endereco = gateway.validar_endereco(corpo.endereco, config.redes)
+    except gateway.EnderecoRecusado:
+        raise ErroMidia("endereco-recusado") from None
+    transmissao = servico.aberta_para_fonte(dojo_id, transmissao_id, auditar=True)
+    agora = request.app.state.relogio()
+    vigentes = _vigente(cliente, transmissao, agora)
+    caminho = (
+        vigentes[0]
+        if vigentes
+        else gateway.ler_caminho(gateway.nome_caminho(transmissao.id, agora + gateway.VALIDADE_CAMINHO))
+    )
+    assert caminho is not None  # o nome acabou de ser montado
+    try:
+        cliente.colocar(caminho.nome, endereco)
+        for antigo in vigentes[1:]:
+            cliente.apagar(antigo.nome)
+    except gateway.GatewayIndisponivel:
+        raise ErroMidia("gateway-indisponivel") from None
+    token = _token(request, transmissao, caminho)
+    return FonteRtspSaida(
+        token=token.token,
+        token_expira_em=token.token_expira_em,
+        whep_url=f"{config.whep}/{caminho.nome}/whep",
+        fonte_expira_em=caminho.expira,
+    )
+
+
+@router.post(
+    "/{dojo_id}/transmissoes/{transmissao_id}/fonte-rtsp/token",
+    summary="Renova o token de leitura da fonte RTSP da própria transmissão aberta (para reconectar o WHEP)",
+    responses=erros_midia(
+        documentar(409, "transmissao-encerrada", "fonte-ausente"),
+        documentar(422, "entrada-invalida"),
+        indisponivel=("gateway-indisponivel",),
+    ),
+)
+def renovar_token_fonte(
+    dojo_id: uuid.UUID, transmissao_id: uuid.UUID, request: Request, servico: ServicoTransmissoes
+) -> TokenFonteSaida:
+    cliente, _ = _gateway(request)
+    transmissao = servico.aberta_para_fonte(dojo_id, transmissao_id, auditar=False)
+    vigentes = _vigente(cliente, transmissao, request.app.state.relogio())
+    if not vigentes:
+        raise ErroMidia("fonte-ausente")
+    return _token(request, transmissao, vigentes[0])
+
+
+@router.delete(
+    "/{dojo_id}/transmissoes/{transmissao_id}/fonte-rtsp",
+    status_code=204,
+    summary="Tira a fonte RTSP da própria transmissão aberta; o gateway para de puxar o vídeo do celular",
+    responses=_RESPOSTAS_FONTE,
+)
+def tirar_fonte_rtsp(
+    dojo_id: uuid.UUID, transmissao_id: uuid.UUID, request: Request, servico: ServicoTransmissoes
+) -> Response:
+    cliente, _ = _gateway(request)
+    servico.aberta_para_fonte(dojo_id, transmissao_id, auditar=False)
+    try:
+        gateway.soltar(cliente, transmissao_id)
+    except gateway.GatewayIndisponivel:
+        raise ErroMidia("gateway-indisponivel") from None
+    return Response(status_code=204)
 
 
 # --- WebSocket -------------------------------------------------------------------------------------------------------
@@ -328,6 +478,7 @@ async def transmitir(
         await websocket.close(code=INDISPONIVEL)
         return
     except FalhaTransmissao as erro:
+        await anyio.to_thread.run_sync(soltar_fonte, app, transmissao_id)
         await websocket.accept()
         await websocket.send_json(_erro(erro))
         await websocket.close(code=ENCERRADA)
@@ -362,6 +513,7 @@ async def transmitir(
                 await websocket.send_json(_erro("servidor-ocupado"))
                 continue
             except FalhaTransmissao as erro:
+                await anyio.to_thread.run_sync(soltar_fonte, app, transmissao_id)
                 await websocket.send_json(_erro(erro))
                 await websocket.close(code=ENCERRADA)
                 return
@@ -369,6 +521,8 @@ async def transmitir(
                 # Só o vídeo do fim chega aqui (ou os pesos, se a configuração mudou): a transmissão continua aberta.
                 await websocket.send_json(_erro(erro))
                 continue
+            if resposta["tipo"] in ("concluida", "cancelada"):
+                await anyio.to_thread.run_sync(soltar_fonte, app, transmissao_id)
             await websocket.send_json(resposta)
             if resposta["tipo"] in ("concluida", "cancelada"):
                 await websocket.close()

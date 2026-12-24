@@ -6,7 +6,8 @@ Uma chave mestra de 32 bytes, em base64. Por HKDF-SHA256 saem:
 - a chave HMAC-SHA256 dos IPs e dos códigos de recuperação;
 - a chave AES-256-GCM que embrulha a chave de cada objeto do armazenamento (F06-05, #112; R6); o ID do objeto entra
   como dado associado;
-- a chave HMAC-SHA256 das URLs temporárias do armazenamento (R5).
+- a chave HMAC-SHA256 das URLs temporárias do armazenamento (R5);
+- a chave HMAC-SHA256 do token de leitura do gateway RTSP (F08-08b, #233; B5).
 
 Perder a chave mestra torna ilegíveis os segredos de MFA e os vídeos e keypoints guardados: guarde-a com o backup do banco (docs/SETUP.md, seção 14).
 """
@@ -42,6 +43,7 @@ class Chaves:
         self._hmac = _derivar(mestra, b"senpai/hmac/v1")
         self._objetos = AESGCM(_derivar(mestra, b"senpai/objetos/v1"))
         self._urls = _derivar(mestra, b"senpai/objetos-url/v1")
+        self._gateway = _derivar(mestra, b"senpai/gateway-token/v1")
 
     @classmethod
     def de_base64(cls, texto: str) -> Chaves:
@@ -71,3 +73,6 @@ class Chaves:
 
     def assinar_url(self, dados: bytes) -> bytes:
         return hmac.new(self._urls, dados, hashlib.sha256).digest()
+
+    def assinar_gateway(self, dados: bytes) -> bytes:
+        return hmac.new(self._gateway, dados, hashlib.sha256).digest()

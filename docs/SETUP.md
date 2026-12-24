@@ -244,6 +244,7 @@ O modelo é o `.env.example`, na raiz, e as regras estão no ADR 0007.
   - identidade (F06-03, #108): `SENPAI_CHAVE_SEGREDOS`, `SENPAI_EMAIL_DIR`, `SENPAI_API_ORIGENS`, `SENPAI_APP_URL`, `SENPAI_IDADE_MINIMA`, `SENPAI_SESSAO_INATIVIDADE_MIN` e `SENPAI_SESSAO_MAXIMA_H` (seção 14); desde a F06-08a (#124), `SENPAI_SENHAS_VAZADAS`, `SENPAI_CONVITES_PENDENTES_MAX`, `SENPAI_CONVITES_POR_HORA` e `SENPAI_API_DOCS`; desde a #131, `SENPAI_API_CONEXOES_DB`;
   - vídeos e keypoints (F06-05, #112): `SENPAI_OBJETOS_DIR`, `SENPAI_POSE_PESOS_SHA256`, `SENPAI_VIDEO_MAX_BYTES` e `SENPAI_POSE_MAX_BYTES` (seção 14);
   - app SenpAI Mobile: `SENPAI_API_CLIENTE_MOBILE` (ADR 0011), `SENPAI_PREPARACAO_BACKUP_MAX_MB` (ADR 0012), `SENPAI_LLM_PROVEDOR` e `SENPAI_PREPARACAO_FOTO_MAX_MB` (ADR 0013); desde a A4b, `SENPAI_LLM_MODELO`, `SENPAI_LLM_ESFORCO`, `SENPAI_LLM_LIMITE_GLOBAL_DIA` e `SENPAI_AMBIENTE`. `SENPAI_LLM_PROVEDOR` vazio deixa a IA desligada (503 `ia-indisponivel`); `falso` liga o provedor de teste, sem rede e sem custo; `anthropic` chama a API do Claude, **com custo**, e precisa do extra `[ia]` (na imagem da API ele já vem; fora do contêiner, use o `.venv-ia` da seção 1) e de credencial: no PC de desenvolvimento, `ant auth login` (conta do Claude Console, separada do claude.ai; a cobrança vai para essa organização), ou `ANTHROPIC_API_KEY` no `.env`. `SENPAI_AMBIENTE=producao` recusa o `falso`. A API e o trabalhador leem as variáveis na partida;
+  - gateway RTSP (F08-08b, #233; seção 18): `SENPAI_GATEWAY_REDES` no `.env`; `SENPAI_GATEWAY_API`, `SENPAI_GATEWAY_SEGREDO`, `SENPAI_GATEWAY_WHEP_URL` e `SENPAI_GATEWAY_IP` só no ambiente do processo, postas pelo `ligar.sh --gateway`;
   - `SENPAI_BUILD_CA_FILE` (#106): opcional, só no build das imagens; caminho no Ubuntu de um PEM com a CA do antivírus (seção 7);
   - `SENPAI_REQUIRE_POSTGRES=1`: só no CI, faz os testes `postgres` falharem em vez de se pular.
 - **Variáveis removidas:** as do modelo (`SENPAI_MODEL_MANIFEST`, `YOLO_CONFIG_DIR` e `YOLO_OFFLINE`) saíram da imagem com a inferência (#83).
@@ -699,3 +700,13 @@ O perfil `web` serve o site (`senpai_site`) e o sistema (`senpai_web`) pelo ngin
    - **Análise:** fica indisponível no sistema servido aqui. O build não leva o modelo de pose nem libera o WebAssembly na CSP, até a decisão da #5. A análise continua só no servidor de desenvolvimento (seção 16).
    - **Limites por IP:** a API vê o IP do nginx, e não o do navegador. Os limites por IP (cadastro, recuperação) valem para todos os acessos pelo `senpai_web` juntos.
    - **Cookie `Secure`:** em `http://localhost`, o Chromium aceita o cookie de sessão; Firefox e Safari não foram testados.
+
+## 18. Gateway RTSP (F08-08b)
+
+O gateway (MediaMTX 1.23.0, [ADR 0016](adr/0016-gateway-rtsp-webrtc.md)) puxa o RTSP do celular ou da câmera IP e o repassa ao navegador por WebRTC. As decisões estão no [F08-streaming-multicamera.md](F08-streaming-multicamera.md), em B1 a B12.
+
+1. **Ligar:** `SENPAI_GATEWAY_REDES` no `.env` e `tools/dev/ligar.sh --gateway` (manual, seção 4.4). O script sobe o serviço `gateway` no perfil `stream` e dá à API e ao gateway um segredo novo a cada partida.
+2. **Variáveis da API:** `SENPAI_GATEWAY_API`, `SENPAI_GATEWAY_SEGREDO` e `SENPAI_GATEWAY_REDES` vêm juntas ou nenhuma. O segredo tem pelo menos 32 caracteres. As redes são IPv4 privadas, fora de loopback e de link-local. `SENPAI_GATEWAY_WHEP_URL` tem padrão `http://127.0.0.1:8889`. Sem elas, as rotas da fonte RTSP respondem `503 gateway-indisponivel`.
+3. **Portas:** WHEP em 8889/TCP e mídia em 8189/UDP, em `127.0.0.1`; com `SENPAI_GATEWAY_IP`, nesse IP. A API de controle (9997) fica só na rede do Compose.
+4. **Configuração:** `infrastructure/docker/gateway/mediamtx.yml`, montado só para leitura. Os caminhos criados pela API ficam só na memória do gateway: reiniciá-lo apaga todos.
+5. **Limitação:** o UDP do WebRTC pelo Docker Desktop no Windows ainda não foi conferido no navegador; fica para a F08-08c.

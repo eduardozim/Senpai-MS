@@ -33,6 +33,8 @@ import httpx
 import pytest
 import test_api_analises
 from fastapi.testclient import TestClient
+from gateway_falso import ENDERECO
+from gateway_falso import ligar as ligar_gateway
 from matriz_autorizacao import MATRIZ, PERMITIDO, PERSONAS, documento
 from test_api_analises import LUTA, _pedir, _pose, _trabalhador
 from test_api_compartilhamento import VIDEO, Luta, _conceder, _luta
@@ -181,6 +183,7 @@ class Ctx:
 
 def _montar(cen: Midia) -> Ctx:
     m, a = cen.mundo, cen.a
+    ligar_gateway(m.app)  # a fonte RTSP (F08-08b, #233) com o gateway falso
     k = a.kendoca
     luta = _luta(cen)
     assert _conceder(k, a.id, a.professor, videos=True).status_code == 201
@@ -459,7 +462,20 @@ def _abrir_transmissao(ctx: Ctx, _: Pessoa) -> Chamada:
 preparo(
     "GET /api/v1/dojos/{dojo_id}/transmissoes/{transmissao_id}",
     "POST /api/v1/dojos/{dojo_id}/transmissoes/{transmissao_id}/cancelar",
+    "DELETE /api/v1/dojos/{dojo_id}/transmissoes/{transmissao_id}/fonte-rtsp",
 )(_simples(dojo_id=_dojo, transmissao_id=_transmissao))
+preparo("PUT /api/v1/dojos/{dojo_id}/transmissoes/{transmissao_id}/fonte-rtsp")(
+    _com_corpo(lambda _: {"endereco": ENDERECO}, dojo_id=_dojo, transmissao_id=_transmissao)
+)
+
+
+@preparo("POST /api/v1/dojos/{dojo_id}/transmissoes/{transmissao_id}/fonte-rtsp/token")
+def _renovar_token_fonte(ctx: Ctx, _: Pessoa) -> Chamada:
+    """Uma transmissão nova, com a fonte já posta pelo titular (F08-08b, #233)."""
+    transmissao = _transmissao(ctx)
+    r = ctx.k.client.put(f"{V1}/dojos/{ctx.dojo}/transmissoes/{transmissao}/fonte-rtsp", json={"endereco": ENDERECO})
+    assert r.status_code == 200, r.text
+    return Chamada({"dojo_id": ctx.dojo, "transmissao_id": transmissao})
 
 
 @preparo("POST /api/v1/dojos/{dojo_id}/videos/{video_id}/concluir")

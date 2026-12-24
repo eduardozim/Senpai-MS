@@ -65,6 +65,9 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 | `POST /dojos/{dojo_id}/sessoes/{sessao_id}/transmissoes` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
 | `GET /dojos/{dojo_id}/transmissoes/{transmissao_id}` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
 | `POST /dojos/{dojo_id}/transmissoes/{transmissao_id}/cancelar` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
+| `PUT /dojos/{dojo_id}/transmissoes/{transmissao_id}/fonte-rtsp` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
+| `DELETE /dojos/{dojo_id}/transmissoes/{transmissao_id}/fonte-rtsp` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
+| `POST /dojos/{dojo_id}/transmissoes/{transmissao_id}/fonte-rtsp/token` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
 | `PATCH /dojos/{dojo_id}/videos/{video_id}` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
 | `POST /dojos/{dojo_id}/videos/{video_id}/concluir` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
 | `GET /dojos/{dojo_id}/videos/{video_id}/url` | 401 | 404 | sim | 403 | sim | 403 | 404 | 404 | 404 |

@@ -22,16 +22,21 @@ Subir localmente: `uvicorn senpai_backend.api.app:create_app --factory --no-acce
 - **Concorrência** (#131): no máximo `SENPAI_API_CONEXOES_DB` requisições usam o banco ao mesmo tempo, e o pool tem
   esse tamanho (`senpai_backend.api.admissao`). Acima disso, a requisição espera; depois de 10 s, 503
   `servidor-ocupado`.
+- **Gateway RTSP** (F08-08b, #233; ADR 0016): com `SENPAI_GATEWAY_*`, as rotas `.../fonte-rtsp` falam com a API de
+  controle do MediaMTX, o gancho `/api/v1/interno/gateway/autorizar` (fora do OpenAPI) responde a ele, e uma tarefa
+  apaga os caminhos vencidos na partida e a cada 60 s (B8).
 """
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import AsyncIterator, Callable
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
 from importlib.metadata import version
 from typing import Any
 
+import anyio.to_thread
 from alembic.config import Config
 from alembic.script import ScriptDirectory
 from fastapi import FastAPI
@@ -63,11 +68,13 @@ from senpai_backend.api.rotas import (
     videos,
     ws,
 )
+from senpai_backend.api.rotas import gateway as rota_gateway
 from senpai_backend.armazenamento.local import ArmazenamentoLocal
 from senpai_backend.armazenamento.urls import Urls
 from senpai_backend.db import create_db_engine
 from senpai_backend.dojos import contexto
 from senpai_backend.identidade.email import EmailEmPasta
+from senpai_backend.midia import gateway
 
 TITULO = "SenpAI API"
 DESCRICAO = (
@@ -90,11 +97,27 @@ def revisoes_esperadas() -> set[str]:
     return set(ScriptDirectory.from_config(config).get_heads())
 
 
+INTERVALO_LIMPEZA_S = 60.0
+
+
+async def _limpar_gateway(app: FastAPI) -> None:
+    """Apaga os caminhos vencidos do gateway (B8): na partida e a cada `gateway_intervalo` segundos."""
+    while True:
+        try:
+            await anyio.to_thread.run_sync(gateway.limpar, app.state.gateway, app.state.relogio())
+        except gateway.GatewayIndisponivel:
+            logs.evento("gateway-indisponivel", acao="limpar")
+        await asyncio.sleep(app.state.gateway_intervalo)
+
+
 @asynccontextmanager
 async def _ciclo(app: FastAPI) -> AsyncIterator[None]:
+    limpeza = None if app.state.gateway is None else asyncio.create_task(_limpar_gateway(app))
     try:
         yield
     finally:
+        if limpeza is not None:
+            limpeza.cancel()
         if app.state.engine is not None:
             app.state.engine.dispose()
 
@@ -153,6 +176,8 @@ def create_app(config: Configuracao | None = None, relogio: Callable[[], datetim
     app.state.ws_inatividade = transmissoes.INATIVIDADE
     if config.identidade is not None and config.midia is not None:
         app.state.armazenamento = ArmazenamentoLocal(config.midia.objetos_dir, config.identidade.chaves)
+    app.state.gateway = None if config.gateway is None else gateway.Gateway(config.gateway)
+    app.state.gateway_intervalo = INTERVALO_LIMPEZA_S
     erros.registrar(app)
     # A admissão fica por dentro do log, para que o 503 saia no log com o ID da requisição.
     app.add_middleware(MiddlewareAdmissao, admissao=app.state.admissao)
@@ -176,5 +201,6 @@ def create_app(config: Configuracao | None = None, relogio: Callable[[], datetim
     app.include_router(ws.router)
     app.include_router(transmissoes.router)
     app.include_router(transmissoes.ws_router)
+    app.include_router(rota_gateway.router)
     app.openapi = lambda: _openapi(app)  # type: ignore[method-assign]
     return app

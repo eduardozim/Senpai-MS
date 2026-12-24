@@ -9902,6 +9902,316 @@
           }
         }
       }
+    },
+    "/api/v1/dojos/{dojo_id}/transmissoes/{transmissao_id}/fonte-rtsp": {
+      "put": {
+        "tags": [
+          "transmissoes"
+        ],
+        "summary": "Põe ou troca o endereço RTSP do celular (ou da câmera IP) na própria transmissão aberta; o gateway repassa o vídeo por WebRTC, e a pose continua no navegador",
+        "operationId": "por_fonte_rtsp_api_v1_dojos__dojo_id__transmissoes__transmissao_id__fonte_rtsp_put",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          },
+          {
+            "name": "transmissao_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Transmissao Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FonteRtsp"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FonteRtspSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`); O gateway de vídeo RTSP não está ligado ou não respondeu (`gateway-indisponivel`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A transmissão já foi concluída, cancelada, abandonada ou falhou (`transmissao-encerrada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Endereço RTSP recusado: use rtsp://usuario:senha@IP:porta/caminho, na rede local permitida (`endereco-recusado`); Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "transmissoes"
+        ],
+        "summary": "Tira a fonte RTSP da própria transmissão aberta; o gateway para de puxar o vídeo do celular",
+        "operationId": "tirar_fonte_rtsp_api_v1_dojos__dojo_id__transmissoes__transmissao_id__fonte_rtsp_delete",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          },
+          {
+            "name": "transmissao_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Transmissao Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`); O gateway de vídeo RTSP não está ligado ou não respondeu (`gateway-indisponivel`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A transmissão já foi concluída, cancelada, abandonada ou falhou (`transmissao-encerrada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dojos/{dojo_id}/transmissoes/{transmissao_id}/fonte-rtsp/token": {
+      "post": {
+        "tags": [
+          "transmissoes"
+        ],
+        "summary": "Renova o token de leitura da fonte RTSP da própria transmissão aberta (para reconectar o WHEP)",
+        "operationId": "renovar_token_fonte_api_v1_dojos__dojo_id__transmissoes__transmissao_id__fonte_rtsp_token_post",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          },
+          {
+            "name": "transmissao_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Transmissao Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TokenFonteSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`); O gateway de vídeo RTSP não está ligado ou não respondeu (`gateway-indisponivel`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A transmissão já foi concluída, cancelada, abandonada ou falhou (`transmissao-encerrada`); A transmissão não tem fonte RTSP no gateway (`fonte-ausente`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -11085,6 +11395,55 @@
           "disponivel"
         ],
         "title": "ExportacaoSaida"
+      },
+      "FonteRtsp": {
+        "properties": {
+          "endereco": {
+            "type": "string",
+            "maxLength": 512,
+            "minLength": 1,
+            "title": "Endereco",
+            "description": "`rtsp://usuario:senha@IP:porta/caminho`, com o IP numa das redes permitidas; nunca é devolvido nem guardado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "endereco"
+        ],
+        "title": "FonteRtsp"
+      },
+      "FonteRtspSaida": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token",
+            "description": "Token de leitura do WHEP, para `Authorization: Bearer`; não é guardado (B5)"
+          },
+          "token_expira_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Token Expira Em"
+          },
+          "whep_url": {
+            "type": "string",
+            "title": "Whep Url",
+            "description": "Endereço WHEP do vídeo da fonte no gateway"
+          },
+          "fonte_expira_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Fonte Expira Em",
+            "description": "Depois disso (2 h), o gateway apaga a fonte; cadastre de novo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "token_expira_em",
+          "whep_url",
+          "fonte_expira_em"
+        ],
+        "title": "FonteRtspSaida"
       },
       "FotoDeclarada": {
         "properties": {
@@ -13650,6 +14009,26 @@
           "token"
         ],
         "title": "TokenEntrada"
+      },
+      "TokenFonteSaida": {
+        "properties": {
+          "token": {
+            "type": "string",
+            "title": "Token",
+            "description": "Token de leitura do WHEP, para `Authorization: Bearer`; não é guardado (B5)"
+          },
+          "token_expira_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Token Expira Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "token",
+          "token_expira_em"
+        ],
+        "title": "TokenFonteSaida"
       },
       "TokenResponsavel": {
         "properties": {

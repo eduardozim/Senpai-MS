@@ -75,6 +75,7 @@ O sistema roda em contêineres no Docker Desktop: banco, API, trabalhador, site 
 | Ligar | `tools/dev/ligar.sh` |
 | Ligar depois de atualizar o código (`git pull`, merge) | `tools/dev/ligar.sh --construir` |
 | Ligar para testes locais sem MFA | `tools/dev/ligar.sh --sem-mfa` |
+| Ligar com o gateway, para o celular ou uma câmera IP na luta ao vivo | `tools/dev/ligar.sh --gateway` (veja abaixo) |
 | Desligar | `tools/dev/desligar.sh` |
 | Ver as opções | `tools/dev/ligar.sh --ajuda` |
 
@@ -85,6 +86,11 @@ O sistema roda em contêineres no Docker Desktop: banco, API, trabalhador, site 
   4. reconstrói as imagens, com `--construir`;
   5. sobe a API, o trabalhador, o site e o sistema;
   6. confere o `/api/v1/ready` e mostra os endereços.
+- **Gateway do celular (`--gateway`, F08-08b):**
+  1. Ponha no `.env` a rede Wi-Fi do celular, por exemplo `SENPAI_GATEWAY_REDES=192.168.1.0/24`. Sem essa linha, o `ligar.sh --gateway` para com um aviso.
+  2. Rode `tools/dev/ligar.sh --gateway`. Ele gera um segredo novo a cada partida, só no processo, e mostra o endereço do WebRTC no fim.
+  3. O WebRTC fica só em `127.0.0.1`. Para assistir de outro computador, rode com `SENPAI_GATEWAY_IP=<IP deste computador>` antes do comando.
+  4. Rodar o `ligar.sh` sem `--gateway` desliga o gateway e a fonte RTSP.
 - **Repetir não quebra nada:** com tudo no ar, rodar o `ligar.sh` de novo não recria nenhum contêiner.
 - **Endereços:**
   - site: `http://localhost:8090`;

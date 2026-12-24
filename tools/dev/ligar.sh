@@ -1,11 +1,15 @@
 #!/usr/bin/env bash
 # Liga o sistema local (#177; manual, seção 4.4). Rode no Git Bash do Windows, de qualquer pasta do repositório:
-#   tools/dev/ligar.sh [--construir] [--sem-mfa]
+#   tools/dev/ligar.sh [--construir] [--sem-mfa] [--gateway]
 #
 # Ordem: Docker Desktop, banco, migrações pendentes, API, trabalhador, site e sistema; no fim, confere o /ready e
 # mostra os endereços. Rodar de novo com tudo no ar não muda nada.
 #   --construir  reconstrói as imagens antes de subir (depois de atualizar o código)
 #   --sem-mfa    só para testes locais: MFA opcional (MFA-1, ADR 0010), só neste processo, nunca no .env
+#   --gateway    liga também o gateway RTSP (MediaMTX; F08-08b, #233; ADR 0016), para o celular como fonte da luta
+#                ao vivo. Pede SENPAI_GATEWAY_REDES no .env (a rede Wi-Fi do celular, como 192.168.1.0/24) e gera
+#                um segredo novo a cada partida, só neste processo. Com SENPAI_GATEWAY_IP no ambiente, o WebRTC
+#                fica nesse IP, para um navegador em outro computador; sem ela, só em 127.0.0.1.
 #
 # Não apaga volumes, não altera o .env e não imprime segredos. A primeira vez (.env, senha do usuário da API e
 # administrador) está no manual, seção 4.4.
@@ -13,10 +17,12 @@ set -euo pipefail
 
 CONSTRUIR=0
 SEM_MFA=0
+GATEWAY=0
 for arg in "$@"; do
   case "$arg" in
     --construir) CONSTRUIR=1 ;;
     --sem-mfa) SEM_MFA=1 ;;
+    --gateway) GATEWAY=1 ;;
     -h | --ajuda) awk 'NR > 1 && !/^#/ { exit } NR > 1 { sub(/^# ?/, ""); print }' "$0"; exit 0 ;;
     *) echo "opção desconhecida: $arg (veja --ajuda)" >&2; exit 2 ;;
   esac
@@ -38,11 +44,28 @@ VARS="export SENPAI_API_PORT=$API_PORTA"
 VARS+=" SENPAI_API_ORIGENS=http://localhost:5173,http://127.0.0.1:$API_PORTA,http://localhost:8091"
 VARS+=" SENPAI_APP_URL=http://localhost:8091"
 [ "$SEM_MFA" = 1 ] && VARS+=" SENPAI_MFA_OBRIGATORIO=0"
+PERFIS="--profile core --profile web"
+if [ "$GATEWAY" = 1 ]; then
+  grep -Eq '^SENPAI_GATEWAY_REDES=.+' .env || {
+    echo "falta SENPAI_GATEWAY_REDES no .env (a rede Wi-Fi do celular): veja o manual, seção 4.4" >&2
+    exit 2
+  }
+  # Segredo compartilhado entre a API e o gateway, novo a cada partida: nunca vai para o .env nem para a tela.
+  SEGREDO=$("$PYTHON" -I -c "import secrets; print(secrets.token_urlsafe(32))")
+  VARS+=" SENPAI_GATEWAY_API=http://gateway:9997 SENPAI_GATEWAY_SEGREDO=$SEGREDO"
+  if [ -n "${SENPAI_GATEWAY_IP:-}" ]; then
+    VARS+=" SENPAI_GATEWAY_IP=$SENPAI_GATEWAY_IP SENPAI_GATEWAY_WHEP_URL=http://$SENPAI_GATEWAY_IP:8889"
+  fi
+  PERFIS+=" --profile stream"
+else
+  # Sem o gateway, a fonte RTSP fica desligada mesmo com as redes no .env.
+  VARS+=" SENPAI_GATEWAY_REDES="
+fi
 
 no_ubuntu() {
   MSYS_NO_PATHCONV=1 wsl.exe -d "$DISTRO" --cd "$RAIZ_WIN" -- bash -c "$VARS; $1"
 }
-COMPOSE="docker compose -f infrastructure/docker/compose.yaml --env-file .env --profile core --profile web"
+COMPOSE="docker compose -f infrastructure/docker/compose.yaml --env-file .env $PERFIS"
 
 echo "1/5 Docker Desktop"
 if ! docker desktop status >/dev/null 2>&1 || ! no_ubuntu "docker info" >/dev/null 2>&1; then
@@ -67,7 +90,14 @@ else
   echo "4/5 Imagens (as que faltarem são construídas; para reconstruir, use --construir)"
 fi
 
-echo "5/5 API, trabalhador, site e sistema"
+if [ "$GATEWAY" = 1 ]; then
+  echo "5/5 API, trabalhador, site, sistema e gateway"
+else
+  echo "5/5 API, trabalhador, site e sistema"
+  # Um gateway de uma partida anterior ficaria com o segredo antigo: sai junto (não tem dados).
+  no_ubuntu "docker compose -f infrastructure/docker/compose.yaml --env-file .env --profile core --profile stream rm -sf gateway" \
+    >/dev/null 2>&1 || true
+fi
 no_ubuntu "$COMPOSE up -d --wait"
 
 PRONTO=""
@@ -95,5 +125,6 @@ if [ "$SEM_MFA" = 1 ]; then
 else
   echo "  MFA:     obrigatório"
 fi
+[ "$GATEWAY" = 1 ] && echo "  Gateway: WebRTC em http://${SENPAI_GATEWAY_IP:-127.0.0.1}:8889 (redes de SENPAI_GATEWAY_REDES)"
 echo "Para analisar vídeo, use o servidor de desenvolvimento: npm run dev -w apps/frontend (http://localhost:5173)."
 echo "Para desligar: tools/dev/desligar.sh"
