@@ -188,7 +188,7 @@
     "versao-divergente": "O backup na nuvem mudou desde o último envio deste aparelho.",
     "video-indisponivel": "O vídeo não está na situação exigida.",
     "sessao-nao-e-luta": "Só a sessão de luta tem o lado do kendoca.",
-    "limite-videos": "A sessão já tem o máximo de vídeos: 4 na luta e 1 no treino.",
+    "limite-videos": "A sessão já tem o máximo de 4 vídeos.",
     "video-nao-enviado": "O arquivo do vídeo ainda não foi enviado.",
     "generico": "Não foi possível concluir. Tente de novo.",
     "sem-conexao": "Sem conexão com o servidor. Confira a internet e tente de novo.",

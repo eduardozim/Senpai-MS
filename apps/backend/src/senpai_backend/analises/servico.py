@@ -44,7 +44,6 @@ from senpai_backend.models.dominio import (
     PoseRef,
     SessaoAnalise,
     Tarefa,
-    Video,
 )
 
 KENDOCA = frozenset({"kendoca"})
@@ -323,9 +322,9 @@ class Analises:
         `antes_id` paginam pelo último item da página anterior: análises do mesmo instante são desempatadas pelo ID.
         Só com `antes`, vale o corte antigo, que pode pular análises do mesmo instante. `sem_substituidas` deixa de
         fora a análise que uma correção substituiu, para a mesma luta não contar duas vezes (#194). Pelo mesmo motivo,
-        deixa de fora as análises de cada vídeo de uma sessão com 2 ou mais vídeos enviados, disponíveis ou já
-        descartados (F08-03, #211; D3): cada câmera vê os mesmos golpes, e a luta volta ao painel pela análise fundida
-        (F08-05). O vídeo descartado antes do envio não conta: nunca chegou a filmar a luta.
+        deixa de fora as análises de uma sessão com análises de 2 ou mais vídeos diferentes (F08-03, #211; D3 revista em
+        #213): cada câmera vê os mesmos golpes, e a luta volta ao painel pela análise fundida (F08-05). O ângulo sem
+        análise (EE11) não conta, e a correção de Aka e Shiro repete o vídeo da original.
         """
         titular = self._titular(dojo_id, kendoca_id)
         consulta = (
@@ -339,10 +338,10 @@ class Analises:
         if sem_substituidas:
             nova = aliased(Analise)
             consulta = consulta.where(~select(nova.id).where(nova.substitui_id == Analise.id).exists())
+            outra = aliased(Analise)
             cameras = (
-                select(func.count())
-                .select_from(Video)
-                .where(Video.sessao_id == Analise.sessao_id, Video.enviado_em.is_not(None))
+                select(func.count(func.distinct(outra.video_id)))
+                .where(outra.sessao_id == Analise.sessao_id)
                 .scalar_subquery()
             )
             consulta = consulta.where(cameras < 2)

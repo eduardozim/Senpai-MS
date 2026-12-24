@@ -4,7 +4,7 @@ Todas as rotas exigem a sessão completa (com MFA) e um vínculo de kendoca no d
 sessões. Dojo de que a pessoa não participa responde 404 (`nao-encontrado`); no próprio dojo, sessão de outra
 pessoa ou sem o papel, 403 (`sem-permissao`).
 
-A luta aceita até 4 vídeos, um por câmera, e o treino 1 (F08-03, #211; D1): um vídeo a mais responde 409
+A sessão aceita até 4 vídeos, na luta e no treino (F08-03, #211; D1, revista em #213): um vídeo a mais responde 409
 `limite-videos`. Cada vídeo tem o seu deslocamento de sincronia em ms (II4).
 """
 
@@ -243,7 +243,7 @@ def ver_sessao(dojo_id: uuid.UUID, sessao_id: uuid.UUID, servico: ServicoMidia) 
     status_code=201,
     summary=(
         "Declara um vídeo e devolve a URL de envio (PUT, 15 minutos); exige o consentimento de serviço vigente. "
-        "Até 4 vídeos na luta e 1 no treino"
+        "Até 4 vídeos por sessão"
     ),
     responses=erros_midia(
         documentar(403, "sem-permissao", "consentimento-ausente", "conta-suspensa", "origem-recusada"),

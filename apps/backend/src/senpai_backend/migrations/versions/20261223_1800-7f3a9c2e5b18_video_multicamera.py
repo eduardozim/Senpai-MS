@@ -5,7 +5,7 @@
     600.000 (`ck_video_deslocamento`). Os vídeos que já existem ficam com 0.
   - `app.video.gravado_em`: a data e a hora da gravação, se o navegador a tiver lido do arquivo; o servidor não a
     confere. Nula nos vídeos que já existem.
-- O limite de vídeos por sessão (4 na luta, 1 no treino) fica no serviço, com a sessão travada, e não no banco.
+- O limite de vídeos por sessão (4; o treino tinha 1 até a #213) fica no serviço, com a sessão travada, e não no banco.
 - O `senpai_app` já tem UPDATE em `app.video` (F05); não há GRANT novo.
 - **Downgrade:** apaga as duas colunas e a restrição; os deslocamentos e as datas de gravação se perdem.
 
