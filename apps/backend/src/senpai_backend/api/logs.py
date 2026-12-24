@@ -50,6 +50,11 @@ def _registrar(campos: dict[str, object]) -> None:
     logger.info(json.dumps(campos, ensure_ascii=False))
 
 
+def evento(nome: str, **campos: object) -> None:
+    """Uma linha de um evento fora das requisições (como a limpeza do gateway), só com códigos e IDs."""
+    _registrar({"evento": nome, **campos})
+
+
 class MiddlewareRequisicao:
     def __init__(self, app: ASGIApp) -> None:
         self.app = app

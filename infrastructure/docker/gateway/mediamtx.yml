@@ -1,0 +1,51 @@
+# Gateway RTSP -> WebRTC do SenpAI (F08-08b, #233; ADR 0016, decisões G1 a G7 e B1 a B8). MediaMTX 1.23.0.
+#
+# Função única: puxar o RTSP do celular (app SenpAI Mobile) ou da câmera IP, na rede local, e repassar o vídeo ao
+# navegador por WebRTC (WHEP). Sem gravação, sem pose, sem conversão de formato e sem publicação.
+#
+# - Os caminhos (`t-<transmissão>-<expiração>`) são criados e apagados pelo backend, pela API de controle, e ficam só
+#   na memória: reiniciar o gateway apaga todos.
+# - Cada pedido passa pelo gancho do backend (`authMethod: http`): só leitura por WebRTC, com o token da transmissão,
+#   e a API de controle com o usuário de serviço. O endereço do gancho, com o segredo, vem do ambiente
+#   (`MTX_AUTHHTTPADDRESS`), montado pelo Compose.
+# - O IP anunciado ao navegador (`MTX_WEBRTCADDITIONALHOSTS`) e as origens permitidas (`MTX_WEBRTCALLOWORIGINS`) também
+#   vêm do ambiente; o padrão é 127.0.0.1, para o navegador na mesma máquina.
+
+logLevel: info
+logDestinations: [stdout]
+readTimeout: 10s
+writeTimeout: 10s
+
+authMethod: http
+authHTTPAddress:
+
+# API de controle: só na rede do Compose (sem porta publicada), autenticada pelo gancho.
+api: true
+apiAddress: :9997
+
+# Tudo o que não é WebRTC fica desligado. O RTSP puxado do celular é cliente, não servidor.
+ui: false
+metrics: false
+pprof: false
+playback: false
+rtsp: false
+rtmp: false
+hls: false
+srt: false
+moq: false
+
+webrtc: true
+webrtcAddress: :8889
+webrtcEncryption: false
+webrtcAllowOrigins: []
+webrtcLocalUDPAddress: :8189
+webrtcLocalTCPAddress: ""
+webrtcIPsFromInterfaces: false
+webrtcAdditionalHosts: [127.0.0.1]
+webrtcICEServers2: []
+
+# A fonte, `sourceOnDemand`, `rtspTransport: tcp` e `maxReaders: 2` vão em cada caminho, pelo backend (B2).
+pathDefaults:
+  record: false
+
+paths: {}

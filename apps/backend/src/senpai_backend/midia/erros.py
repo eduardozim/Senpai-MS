@@ -25,6 +25,10 @@ STATUS: dict[str, int] = {
     "transmissao-encerrada": 409,
     "pose-invalida": 422,
     "pose-modelo-nao-aprovado": 422,
+    # Fonte RTSP pelo gateway (F08-08b, #233).
+    "gateway-indisponivel": 503,
+    "endereco-recusado": 422,
+    "fonte-ausente": 409,
 }
 
 

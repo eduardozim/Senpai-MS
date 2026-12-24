@@ -18,8 +18,10 @@
   limpeza; os pedaços são apagados. Cancelar também apaga.
 - **Uma instância** (L8): a trava da linha serializa as mensagens de uma transmissão no banco; com mais de uma
   instância da API, a pasta dos objetos precisa ser a mesma.
-- **Auditoria:** `transmissao.iniciada`, `transmissao.concluida` (com `pose.enviada`) e `transmissao.cancelada`; só
-  IDs.
+- **Fonte RTSP** (F08-08b, #233; ADR 0016): o titular põe, troca ou tira o endereço do celular enquanto a transmissão
+  está aberta (`aberta_para_fonte`); o gateway em si fica em `midia.gateway`, sem banco.
+- **Auditoria:** `transmissao.iniciada`, `transmissao.concluida` (com `pose.enviada`), `transmissao.cancelada` e
+  `transmissao.fonte_rtsp` (o endereço nunca entra); só IDs.
 """
 
 from __future__ import annotations
@@ -366,6 +368,14 @@ class Transmissoes(Midia):
         self._aberta(transmissao)
         self._dojos.auditar("transmissao.cancelada", dojo_id, "transmissao", transmissao.id)
         self._encerrar(transmissao, "cancelada")
+        return transmissao
+
+    def aberta_para_fonte(self, dojo_id: uuid.UUID, transmissao_id: uuid.UUID, *, auditar: bool) -> Transmissao:
+        """A própria transmissão, aberta, para pôr, trocar ou tirar a fonte RTSP (B3). `auditar` registra o cadastro."""
+        _, transmissao = self._minha(dojo_id, transmissao_id, travar=True)
+        self._aberta(transmissao)
+        if auditar:
+            self._dojos.auditar("transmissao.fonte_rtsp", dojo_id, "transmissao", transmissao.id)
         return transmissao
 
 
