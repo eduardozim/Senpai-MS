@@ -165,7 +165,9 @@ class Ctx:
 
     def video_declarado(self) -> dict[str, Any]:
         dados = VIDEO + self.novo().to_bytes(8, "big")
-        envio: dict[str, Any] = _declarar(self.k, self.dojo, self.sessao, dados, largura=320, altura=180)
+        # Uma sessão por vídeo: a sessão aceita poucos vídeos (F08-03, #211).
+        sessao = _sessao(self.k, self.dojo, "luta")
+        envio: dict[str, Any] = _declarar(self.k, self.dojo, sessao, dados, largura=320, altura=180)
         envio["dados"] = dados
         return envio
 
@@ -361,6 +363,9 @@ preparo(
 preparo("GET /api/v1/dojos/{dojo_id}/eventos/{evento_id}/revisoes")(_simples(dojo_id=_dojo, evento_id=_evento))
 preparo("POST /api/v1/dojos/{dojo_id}/eventos/{evento_id}/revisoes")(
     _com_corpo(lambda _: {"decisao": "confirma"}, dojo_id=_dojo, evento_id=_evento)
+)
+preparo("PATCH /api/v1/dojos/{dojo_id}/videos/{video_id}")(
+    _com_corpo(lambda _: {"deslocamento_ms": 100}, dojo_id=_dojo, video_id=lambda c: str(c.luta.video))
 )
 preparo("GET /api/v1/dojos/{dojo_id}/videos/{video_id}/url")(
     _simples(dojo_id=_dojo, video_id=lambda c: str(c.luta.video))

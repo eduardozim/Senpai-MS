@@ -58,6 +58,16 @@ O porte fiel (`services/ai-engine/fusion/legacy.py`) reproduz o legado, inclusiv
 
 Quórum, janela, intervalo e limiares não mudam (II3). O modo explícito não gera texto de diagnóstico nem "confiança".
 
+## Decisões da sessão com vários vídeos (F08-03, #211, aprovadas em 2026-12-23)
+
+| ID | Decisão |
+| --- | --- |
+| D1 | **Limite:** até 4 vídeos na sessão de luta, um por câmera, e 1 no treino, porque a fusão só avalia golpes de luta. O vídeo expirado não conta; o descartado conta, porque pode já ter análise. Um vídeo a mais responde 409 `limite-videos` |
+| D2 | **Lado por vídeo:** sem coluna própria. Cada vídeo tem a sua análise, e a correção de Aka e Shiro já vale por análise, ou seja, por vídeo. A análise fundida (F08-05) usa a análise mais recente de cada vídeo |
+| D3 | **Painel:** com `sem_substituidas`, o histórico deixa de fora as análises de sessões com 2 ou mais vídeos enviados (disponíveis ou descartados depois do envio), para a mesma luta não contar uma vez por câmera. A luta volta ao painel pela análise fundida (F08-05) |
+
+Cada vídeo guarda o seu deslocamento em ms (`deslocamento_ms`, entre −600.000 e 600.000; o instante t do vídeo vale t + deslocamento no relógio comum da sessão) e a data da gravação, se o navegador a leu do arquivo (`gravado_em`, não conferida). Só o titular muda o deslocamento (`PATCH /api/v1/dojos/{id}/videos/{video_id}`), com a auditoria `video.deslocamento_alterado`.
+
 ## Etapas
 
 Cada etapa tem proposta, issue, PR e merge próprios. A proposta de cada uma traz os detalhes (arquivos, contratos, migrações e testes) para aprovação.

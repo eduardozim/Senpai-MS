@@ -3,6 +3,9 @@
 Todas as rotas exigem a sessão completa (com MFA) e um vínculo de kendoca no dojo; cada kendoca só vê as próprias
 sessões. Dojo de que a pessoa não participa responde 404 (`nao-encontrado`); no próprio dojo, sessão de outra
 pessoa ou sem o papel, 403 (`sem-permissao`).
+
+A luta aceita até 4 vídeos, um por câmera, e o treino 1 (F08-03, #211; D1): um vídeo a mais responde 409
+`limite-videos`. Cada vídeo tem o seu deslocamento de sincronia em ms (II4).
 """
 
 from __future__ import annotations
@@ -20,7 +23,7 @@ from senpai_backend.api.dependencias import ServicoMidia, conferir_origem, corpo
 from senpai_backend.api.erros import documentar
 from senpai_backend.midia.erros import ErroMidia
 from senpai_backend.midia.servico import UrlTemporaria
-from senpai_backend.models.dominio import TERM_VERSION_MAX, PoseRef, SessaoAnalise, Video
+from senpai_backend.models.dominio import TERM_VERSION_MAX, VIDEO_OFFSET_MAX_MS, PoseRef, SessaoAnalise, Video
 
 router = APIRouter(prefix=f"{PREFIXO}/dojos", tags=["sessoes"], dependencies=[Depends(conferir_origem)])
 
@@ -29,6 +32,18 @@ TipoMidia = Literal["video/mp4", "video/webm"]
 NDJSON = "application/x-ndjson"
 # Aka ou Shiro de verdade; nulo quer dizer "não sei" (#194).
 Lado = Literal["AKA", "SHIRO"]
+# Ajuste de sincronia do vídeo na sessão (F08-03, #211; II4): o instante t do vídeo vale t + deslocamento no relógio
+# comum da sessão. Até 10 minutos para cada lado, com até 3 casas decimais.
+Deslocamento = Annotated[
+    Decimal,
+    Field(
+        ge=-VIDEO_OFFSET_MAX_MS,
+        le=VIDEO_OFFSET_MAX_MS,
+        max_digits=10,
+        decimal_places=3,
+        description="Deslocamento do vídeo no relógio comum da sessão, em ms",
+    ),
+]
 
 
 def erros_midia(
@@ -87,6 +102,8 @@ class VideoSaida(BaseModel):
     # Consentimento de serviço e versão da declaração sobre terceiros (F06-07c1, #118); nulos antes da F06-07c1.
     consentimento_id: uuid.UUID | None
     versao_declaracao_terceiros: str | None
+    deslocamento_ms: float = Field(description="Deslocamento do vídeo no relógio comum da sessão, em ms (F08-03)")
+    gravado_em: datetime | None = Field(description="Data da gravação informada pelo navegador; não conferida")
     criado_em: datetime
     enviado_em: datetime | None
     descartado_em: datetime | None
@@ -116,6 +133,15 @@ class NovoVideo(BaseModel):
     fps: Decimal = Field(gt=0, le=1000, max_digits=12, decimal_places=6)
     # Versão vigente da declaração `terceiros` (GET /api/v1/termos): as outras pessoas filmadas autorizaram o uso.
     declaracao_terceiros: str = Field(min_length=1, max_length=TERM_VERSION_MAX)
+    # Sem o campo (ou nulo), o deslocamento é 0.
+    deslocamento_ms: Deslocamento | None = None
+    gravado_em: datetime | None = Field(
+        default=None, description="Data e hora da gravação, se lidas do arquivo; o servidor não as confere"
+    )
+
+
+class MudarDeslocamento(BaseModel):
+    deslocamento_ms: Deslocamento
 
 
 class UrlSaida(BaseModel):
@@ -155,6 +181,8 @@ def video_saida(video: Video) -> VideoSaida:
         fps=float(video.fps),
         consentimento_id=video.consentimento_id,
         versao_declaracao_terceiros=video.versao_declaracao_terceiros,
+        deslocamento_ms=float(video.deslocamento_ms),
+        gravado_em=video.gravado_em,
         criado_em=video.criado_em,
         enviado_em=video.enviado_em,
         descartado_em=video.descartado_em,
@@ -213,10 +241,13 @@ def ver_sessao(dojo_id: uuid.UUID, sessao_id: uuid.UUID, servico: ServicoMidia) 
 @router.post(
     "/{dojo_id}/sessoes/{sessao_id}/videos",
     status_code=201,
-    summary="Declara um vídeo e devolve a URL de envio (PUT, 15 minutos); exige o consentimento de serviço vigente",
+    summary=(
+        "Declara um vídeo e devolve a URL de envio (PUT, 15 minutos); exige o consentimento de serviço vigente. "
+        "Até 4 vídeos na luta e 1 no treino"
+    ),
     responses=erros_midia(
         documentar(403, "sem-permissao", "consentimento-ausente", "conta-suspensa", "origem-recusada"),
-        documentar(409, "termo-desatualizado"),
+        documentar(409, "termo-desatualizado", "limite-videos"),
         documentar(413, "objeto-grande"),
         documentar(422, "entrada-invalida"),
     ),
@@ -232,6 +263,8 @@ def criar_video(dojo_id: uuid.UUID, sessao_id: uuid.UUID, dados: NovoVideo, serv
         altura=dados.altura,
         fps=dados.fps,
         declaracao_terceiros=dados.declaracao_terceiros,
+        deslocamento_ms=Decimal(0) if dados.deslocamento_ms is None else dados.deslocamento_ms,
+        gravado_em=dados.gravado_em,
     )
     return VideoEnvio(video=video_saida(envio.video), envio=url_saida(envio.url))
 

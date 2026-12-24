@@ -461,7 +461,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Declara um vídeo e devolve a URL de envio (PUT, 15 minutos); exige o consentimento de serviço vigente */
+        /** Declara um vídeo e devolve a URL de envio (PUT, 15 minutos); exige o consentimento de serviço vigente. Até 4 vídeos na luta e 1 no treino */
         post: operations["criar_video_api_v1_dojos__dojo_id__sessoes__sessao_id__videos_post"];
         delete?: never;
         options?: never;
@@ -484,6 +484,24 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/dojos/{dojo_id}/videos/{video_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Descarta o vídeo: apaga o arquivo e mantém o registro, com o hash e a data */
+        delete: operations["descartar_api_v1_dojos__dojo_id__videos__video_id__delete"];
+        options?: never;
+        head?: never;
+        /** Ajusta o deslocamento de sincronia do vídeo na sessão (só o titular; F08-03) */
+        patch: operations["mudar_deslocamento_api_v1_dojos__dojo_id__videos__video_id__patch"];
         trace?: never;
     };
     "/api/v1/dojos/{dojo_id}/videos/{video_id}/concluir": {
@@ -532,23 +550,6 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/dojos/{dojo_id}/videos/{video_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Descarta o vídeo: apaga o arquivo e mantém o registro, com o hash e a data */
-        delete: operations["descartar_api_v1_dojos__dojo_id__videos__video_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -2167,6 +2168,14 @@ export interface components {
             /** Encerrada Em */
             encerrada_em: string | null;
         };
+        /** MudarDeslocamento */
+        MudarDeslocamento: {
+            /**
+             * Deslocamento Ms
+             * @description Deslocamento do vídeo no relógio comum da sessão, em ms
+             */
+            deslocamento_ms: number | string;
+        };
         /** MudarLado */
         MudarLado: {
             /**
@@ -2384,6 +2393,13 @@ export interface components {
             fps: number | string;
             /** Declaracao Terceiros */
             declaracao_terceiros: string;
+            /** Deslocamento Ms */
+            deslocamento_ms?: (number | string) | null;
+            /**
+             * Gravado Em
+             * @description Data e hora da gravação, se lidas do arquivo; o servidor não as confere
+             */
+            gravado_em?: string | null;
         };
         /** ParecerSaida */
         ParecerSaida: {
@@ -2998,6 +3014,16 @@ export interface components {
             consentimento_id: string | null;
             /** Versao Declaracao Terceiros */
             versao_declaracao_terceiros: string | null;
+            /**
+             * Deslocamento Ms
+             * @description Deslocamento do vídeo no relógio comum da sessão, em ms (F08-03)
+             */
+            deslocamento_ms: number;
+            /**
+             * Gravado Em
+             * @description Data da gravação informada pelo navegador; não conferida
+             */
+            gravado_em: string | null;
             /**
              * Criado Em
              * Format: date-time
@@ -5286,7 +5312,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problema"];
                 };
             };
-            /** @description A versão do termo não é a vigente (`termo-desatualizado`) */
+            /** @description A versão do termo não é a vigente (`termo-desatualizado`); A sessão já tem o máximo de vídeos: 4 na luta e 1 no treino (`limite-videos`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -5417,6 +5443,162 @@ export interface operations {
                 };
             };
             /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`); Pesos aprovados do modelo de pose não configurados (`pose-nao-configurada`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    descartar_api_v1_dojos__dojo_id__videos__video_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dojo_id: string;
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description O vídeo não está na situação exigida (`video-indisponivel`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    mudar_deslocamento_api_v1_dojos__dojo_id__videos__video_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dojo_id: string;
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MudarDeslocamento"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description O vídeo não está na situação exigida (`video-indisponivel`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`) */
             503: {
                 headers: {
                     [name: string]: unknown;
@@ -5622,81 +5804,6 @@ export interface operations {
             };
             /** @description Recurso não encontrado (`nao-encontrado`) */
             404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problema"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`) */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problema"];
-                };
-            };
-        };
-    };
-    descartar_api_v1_dojos__dojo_id__videos__video_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                dojo_id: string;
-                video_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problema"];
-                };
-            };
-            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problema"];
-                };
-            };
-            /** @description Recurso não encontrado (`nao-encontrado`) */
-            404: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problema"];
-                };
-            };
-            /** @description O vídeo não está na situação exigida (`video-indisponivel`) */
-            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6388,7 +6495,7 @@ export interface operations {
                 desde?: string | null;
                 /** @description Até este instante, exclusive */
                 ate?: string | null;
-                /** @description Deixa de fora a análise que uma correção substituiu (painel; #194) */
+                /** @description Deixa de fora a análise que uma correção substituiu (#194) e as análises por vídeo de sessões com 2 ou mais vídeos enviados (F08-03), para a mesma luta não contar duas vezes no painel */
                 sem_substituidas?: boolean;
             };
             header?: never;

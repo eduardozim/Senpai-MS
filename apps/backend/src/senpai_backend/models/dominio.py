@@ -66,6 +66,9 @@ VIDEO_ORIGINS = ("proprio", "internet", "legado")
 # Envio em três passos (F06-05, #112; R3): pendente até conferir o arquivo; expirado se o envio for abandonado.
 VIDEO_STATES = ("pendente", "disponivel", "descartado", "expirado")
 VIDEO_MEDIA_TYPES = ("video/mp4", "video/webm")
+# Sessão com vários vídeos (F08-03, #211): até 4 câmeras na luta e 1 no treino (D1); deslocamento de até 10 minutos.
+VIDEOS_PER_SESSION = {"luta": 4, "treino": 1}
+VIDEO_OFFSET_MAX_MS = 600_000
 ANALYSIS_SCHEMAS = ("match-analysis.v1", "training-analysis.v1")
 EVALUATION_SCHEMAS = ("strike-evaluation.v2",)
 FEATURE_ENVELOPES = ("feature-envelope.v1",)
@@ -356,6 +359,10 @@ class Video(Base):
         CheckConstraint("(situacao = 'disponivel') = (storage_ref IS NOT NULL)", name="arquivo_disponivel"),
         CheckConstraint("situacao <> 'disponivel' OR enviado_em IS NOT NULL", name="enviado"),
         CheckConstraint("(situacao = 'descartado') = (descartado_em IS NOT NULL)", name="descarte"),
+        # Sessão com vários vídeos (F08-03, #211; II4): o ajuste de sincronia fica em até 10 minutos para cada lado.
+        CheckConstraint(
+            f"deslocamento_ms BETWEEN -{VIDEO_OFFSET_MAX_MS} AND {VIDEO_OFFSET_MAX_MS}", name="deslocamento"
+        ),
         _APP,
     )
 
@@ -382,6 +389,11 @@ class Video(Base):
     storage_ref: Mapped[str | None] = mapped_column(Text)
     enviado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     descartado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Deslocamento do vídeo na sessão, em ms, ajustado pela pessoa (F08-03, #211; II4): o instante t do vídeo
+    # corresponde a t + deslocamento_ms no relógio comum da sessão.
+    deslocamento_ms: Mapped[Decimal] = mapped_column(Numeric, nullable=False, server_default=text("0"))
+    # Data e hora da gravação, se o navegador a leu do arquivo; o servidor não a confere (II4).
+    gravado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     criado_em: Mapped[datetime] = created_at()
 
 
