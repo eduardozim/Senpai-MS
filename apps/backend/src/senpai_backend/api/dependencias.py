@@ -72,7 +72,10 @@ def sessao_db(request: Request) -> Iterator[Session]:
         db.commit()
 
 
-SessaoDb = Annotated[Session, Depends(sessao_db)]
+# scope="function": o commit roda antes de a resposta sair (#239). No escopo padrão, o FastAPI envia a resposta
+# primeiro, e a próxima requisição do cliente pode chegar antes de a transação ser gravada; uma falha no commit
+# também viraria um falso sucesso.
+SessaoDb = Annotated[Session, Depends(sessao_db, scope="function")]
 
 
 def servico(request: Request, db: SessaoDb) -> Identidade:
