@@ -24,6 +24,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import Engine, text
 from sqlalchemy.exc import OperationalError
 from sqlalchemy.orm import Session
+from starlette.types import Message, Receive, Scope, Send
 
 from senpai_backend.api.app import create_app
 from senpai_backend.api.config import Configuracao
@@ -402,6 +403,42 @@ def test_limite_de_emails_por_ip(amb: Ambiente) -> None:
         r = amb.client.post("/api/v1/auth/recuperacao", json={"email": f"n{i}@example.org"})
         assert r.status_code == 202
     assert _codigo(amb.client.post("/api/v1/auth/recuperacao", json={"email": EMAIL})) == "muitas-tentativas"
+
+
+def test_login_grava_a_sessao_antes_de_responder(
+    legado_engine: Engine, tmp_path: Path, papel_app: tuple[str, str], monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """#239: a transação é gravada antes do início da resposta, senão a próxima chamada pode não achar a sessão."""
+    eventos: list[str] = []
+    commit_original = Session.commit
+
+    def commit(self: Session) -> None:
+        eventos.append("commit")
+        commit_original(self)
+
+    monkeypatch.setattr(Session, "commit", commit)
+    relogio = Relogio()
+    app = create_app(_config(tmp_path, legado_engine, papel_app), relogio)
+
+    async def registrar(scope: Scope, receive: Receive, send: Send) -> None:
+        async def enviar(mensagem: Message) -> None:
+            if mensagem["type"] == "http.response.start":
+                eventos.append("resposta")
+            await send(mensagem)
+
+        await app(scope, receive, enviar)
+
+    with TestClient(registrar, base_url="https://testserver", headers={"Origin": ORIGEM}) as client:
+        amb = Ambiente(client, relogio, tmp_path / "emails", legado_engine)
+        amb.cadastrar()
+        amb.confirmar()
+        eventos.clear()
+        assert amb.login() == "configurar_mfa"
+        assert "commit" in eventos and eventos[-1] == "resposta", eventos
+        eventos.clear()
+        # A pré-sessão recém-criada já vale na chamada seguinte.
+        assert client.post("/api/v1/auth/mfa/configurar").status_code == 200
+        assert "commit" in eventos and eventos[-1] == "resposta", eventos
 
 
 # --- Sessões ----------------------------------------------------------------------------------------------------
