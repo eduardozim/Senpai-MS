@@ -209,6 +209,10 @@ def test_historico_filtros_e_cursor(cen: Midia) -> None:
     assert [h["analise_id"] for h in listar(esquema="match-analysis.v1")] == [h["analise_id"] for h in todos[:2]]
     [treino] = listar(esquema="training-analysis.v1")
     assert treino == todos[2]
+    # `tipo` junta a luta de um ângulo e a fundida (F08-05b, R4).
+    assert listar(tipo="luta") == todos[:2]
+    assert listar(tipo="treino") == todos[2:]
+    assert listar(tipo="treino", esquema="match-analysis.v1") == []
 
     # Período: `desde` inclusive, `ate` exclusive.
     assert listar(desde=mesmo.isoformat()) == todos[:2]
@@ -224,7 +228,7 @@ def test_historico_filtros_e_cursor(cen: Midia) -> None:
     assert listar(antes=primeira["criada_em"]) == todos[2:]
 
     # Parâmetros inválidos: 422.
-    for params in ({"esquema": "luta"}, {"desde": "ontem"}, {"antes_id": "x"}):
+    for params in ({"esquema": "luta"}, {"tipo": "match-analysis.v1"}, {"desde": "ontem"}, {"antes_id": "x"}):
         r = k.client.get(f"{V1}/dojos/{dojo}/historico", params=params)
         assert r.status_code == 422 and _codigo(r) == "entrada-invalida", params
     # Os filtros não abrem outro dojo nem as análises de outra pessoa.

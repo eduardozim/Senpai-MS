@@ -149,6 +149,16 @@ export async function pedirAnalise(
   ) as Promise<Tarefa>;
 }
 
+/** Pede a análise fundida dos ângulos da luta (F08-05, #219 e #221); o perfil é o padrão do sistema. */
+export async function pedirFusao(cliente: Cliente, dojoId: string, sessaoId: string, chave: string): Promise<Tarefa> {
+  return exigir(
+    cliente.POST("/api/v1/dojos/{dojo_id}/sessoes/{sessao_id}/analise-fundida", {
+      params: { path: { dojo_id: dojoId, sessao_id: sessaoId }, header: { "Idempotency-Key": chave } },
+      body: { perfil: null },
+    }),
+  ) as Promise<Tarefa>;
+}
+
 export async function cancelarTarefa(cliente: Cliente, dojoId: string, tarefaId: string): Promise<void> {
   await exigir(
     cliente.POST("/api/v1/dojos/{dojo_id}/tarefas/{tarefa_id}/cancelar", {

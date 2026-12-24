@@ -6,7 +6,7 @@ import { Link, useParams } from "react-router";
 
 import { exigir } from "../../api/cliente";
 import { useSistema } from "../../api/contexto";
-import { lerDocumento, marcadores, type Documento } from "../../analise/documento";
+import { lerDocumento, lerFundido, marcadores, type Documento } from "../../analise/documento";
 import type { Analise } from "../../analise/envio";
 import { baixar, nomeArquivo, paraJson, paraMarkdown } from "../../analise/exportar";
 import { baixarKeypoints } from "../../analise/keypoints";
@@ -17,6 +17,7 @@ import { useDojo } from "../dojo/layout";
 import { caminhoResultado } from "./caminhos";
 import { CorrigirLados } from "./correcao";
 import { DetalheLuta, DetalheTreino } from "./detalhe";
+import { TelaFundida } from "./fundida";
 import { VideosDaSessao } from "./grade";
 import { LadoDaLuta } from "./lado";
 import { Player, type ControlePlayer, type Imagem } from "./player";
@@ -319,14 +320,17 @@ export function ResultadoAnalise() {
   }
   const analise = consulta.data;
   const documento = lerDocumento(analise.documento);
-  // A análise fundida (F08-05a, #219) é de luta; a tela dela chega na F08-05b.
+  // A análise fundida dos ângulos tem tela própria (F08-05b, #221; R2).
+  const fundido = lerFundido(analise.documento);
   const tipo = analise.esquema === "training-analysis.v1" ? "treino" : "luta";
-  const ressalvas = documento?.flags ?? [];
+  const titulo =
+    fundido === null ? t(`resultado.titulo_${tipo}`) : t("resultado.titulo_fundida", { n: fundido.cameras.length });
+  const ressalvas = documento?.flags ?? fundido?.flags ?? [];
 
   return (
     <div className="flex flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-bold">{t(`resultado.titulo_${tipo}`)}</h2>
+        <h2 className="text-lg font-bold">{titulo}</h2>
         <p className="text-sm text-texto-suave">
           {t("resultado.criada_em", { data: datas.instante(analise.criada_em) })}
           {analise.perfil !== null &&
@@ -360,7 +364,15 @@ export function ResultadoAnalise() {
           </ul>
         </div>
       )}
-      {documento === null ? (
+      {fundido !== null ? (
+        <TelaFundida
+          dojoId={dojo.id}
+          analiseId={analise.id}
+          sessaoId={analise.sessao_id}
+          titular={papeis.includes("kendoca")}
+          documento={fundido}
+        />
+      ) : documento === null ? (
         <p role="alert">{t("resultado.esquema_desconhecido", { esquema: analise.esquema })}</p>
       ) : (
         <Tela

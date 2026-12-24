@@ -27,6 +27,7 @@ import { useNumeros } from "../../numeros";
 import { AnalisarAngulo } from "./angulo";
 import { caminhoResultado } from "./caminhos";
 import { CorrigirLados } from "./correcao";
+import { FusaoDaLuta } from "./fusao";
 
 /** Até 4 vídeos lado a lado (decisão EE11), sincronizados desde a F08-04a (#215). */
 export const MAX_VIDEOS = 4;
@@ -206,6 +207,12 @@ interface Rascunho {
   valor: number;
 }
 
+/** Pedido de fora para levar a grade a um instante comum, como "Ver nos vídeos" (F08-05b, R2). `vez` repete o pedido. */
+export interface PedidoTempo {
+  ms: number;
+  vez: number;
+}
+
 /**
  * Os vídeos tocam juntos numa linha do tempo comum (F08-04a, #215; II4): cada um vai a `comum − deslocamento` e é
  * reposicionado quando se afasta mais de 100 ms (S2). O titular ajusta o deslocamento de cada vídeo e salva; quem tem
@@ -217,6 +224,7 @@ function GradeSincronizada({
   videos,
   titular,
   extra,
+  pedidoTempo,
 }: {
   dojoId: string;
   sessaoId: string;
@@ -224,6 +232,7 @@ function GradeSincronizada({
   titular: boolean;
   /** O que aparece abaixo de cada vídeo, como a situação do ângulo na luta (F08-04b). */
   extra?: ((video: VideoSaida, numero: number) => ReactNode) | undefined;
+  pedidoTempo?: PedidoTempo | null | undefined;
 }) {
   const { t } = useTranslation();
   const { decimal } = useNumeros();
@@ -283,6 +292,14 @@ function GradeSincronizada({
       }
     }
   }, []);
+
+  // Um pedido de fora para e leva a grade ao instante; o limite da linha do tempo vale no desenho.
+  useEffect(() => {
+    if (pedidoTempo !== null && pedidoTempo !== undefined) {
+      setTocando(false);
+      mudarTempo(pedidoTempo.ms);
+    }
+  }, [pedidoTempo, mudarTempo]);
 
   // Parado: cada mudança do instante ou dos deslocamentos recoloca os vídeos.
   const chaveDeslocamentos = faixas.map((faixa) => faixa.deslocamentoMs).join(";");
@@ -698,18 +715,20 @@ function SituacaoDoAngulo({
 /**
  * Vídeos da sessão (F07-06c, #150; decisão EE11): até 4 lado a lado, sincronizados desde a F08-04a (#215), e outro
  * ângulo para o titular enquanto a sessão tiver menos de 4 vídeos (F08-03, #211 e #213). Na luta, cada vídeo mostra a
- * sua análise, e o titular analisa um ângulo por vez (F08-04b, #217).
+ * sua análise, e o titular analisa um ângulo por vez (F08-04b, #217) e pede a análise fundida (F08-05b, #221).
  */
 export function VideosDaSessao({
   dojoId,
   sessaoId,
   titular,
   analiseAtual = null,
+  pedidoTempo = null,
 }: {
   dojoId: string;
   sessaoId: string;
   titular: boolean;
   analiseAtual?: string | null;
+  pedidoTempo?: PedidoTempo | null;
 }) {
   const { t } = useTranslation();
   const { cliente } = useSistema();
@@ -752,6 +771,7 @@ export function VideosDaSessao({
             sessaoId={sessaoId}
             videos={disponiveis.slice(0, MAX_VIDEOS)}
             titular={titular}
+            pedidoTempo={pedidoTempo}
             extra={
               luta
                 ? (video) => (
@@ -770,7 +790,17 @@ export function VideosDaSessao({
             }
           />
           <p className="text-xs text-texto-suave">{t("resultado.grade.sincronia")}</p>
-          {luta && vigentes.size >= 2 && <p className="text-xs">{t("resultado.angulo.painel")}</p>}
+          {luta && (
+            <FusaoDaLuta
+              dojoId={dojoId}
+              sessaoId={sessaoId}
+              titular={titular}
+              atual={analiseAtual}
+              analises={sessao.data.analises}
+              videos={videos}
+              vigentes={vigentes}
+            />
+          )}
           {disponiveis.length > MAX_VIDEOS && (
             <p className="text-sm">{t("resultado.grade.mais", { n: disponiveis.length - MAX_VIDEOS })}</p>
           )}

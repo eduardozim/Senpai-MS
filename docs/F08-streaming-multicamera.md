@@ -103,7 +103,20 @@ O legado só funde ao vivo (`evaluate_live_step`). A orquestração dos vídeos 
 | F6 | **Eventos e revisão:** a análise fundida não grava `evento` nem `avaliacao` nesta etapa. A revisão humana continua nas análises de cada ângulo; revisar os golpes fundidos pede proposta própria |
 | F7 | **Perfil:** o perfil pedido (padrão `normal`), na versão aprovada; o nome dele escolhe o quórum e o limiar da fusão. Quórum, janela, intervalo e limiares não mudam (II3) |
 
-`POST /api/v1/dojos/{id}/sessoes/{sessao_id}/analise-fundida` responde 202 com a tarefa (só o titular, com `Idempotency-Key`). Recusas: 409 `sessao-nao-e-luta` e `angulos-insuficientes`, 422 `perfil-nao-encontrado`. A tarefa da fusão é uma tarefa `analise` com `parametros.fundida`, sem `pose_id` e com o total de quadros de todos os ângulos. A análise fundida não tem vídeo nem pose próprios. Ela aparece no detalhe da sessão e em `GET /analises/{id}`, mas o histórico a deixa de fora até a F08-05b. Migração `9b4d2f6e8a31`: `ck_analise_esquema` aceita o esquema novo; o downgrade recusa enquanto houver análise fundida ou tarefa de fusão. O tempo máximo da tarefa (30 min) vale para a fusão inteira, com até 4 ângulos.
+`POST /api/v1/dojos/{id}/sessoes/{sessao_id}/analise-fundida` responde 202 com a tarefa (só o titular, com `Idempotency-Key`). Recusas: 409 `sessao-nao-e-luta` e `angulos-insuficientes`, 422 `perfil-nao-encontrado`. A tarefa da fusão é uma tarefa `analise` com `parametros.fundida`, sem `pose_id` e com o total de quadros de todos os ângulos. A análise fundida não tem vídeo nem pose próprios. Ela aparece no detalhe da sessão e em `GET /analises/{id}`; o histórico a lista desde a F08-05b (R4). Migração `9b4d2f6e8a31`: `ck_analise_esquema` aceita o esquema novo; o downgrade recusa enquanto houver análise fundida ou tarefa de fusão. O tempo máximo da tarefa (30 min) vale para a fusão inteira, com até 4 ângulos.
+
+## Decisões da tela fundida (F08-05b, #221, aprovadas em 2026-12-24)
+
+| ID | Decisão |
+| --- | --- |
+| R1 | **Pedido na grade:** na grade da luta, com 2 ou mais ângulos com análise vigente, o titular pede "Analisar a luta com todos os ângulos" e acompanha a tarefa como as outras. Com fundida, a grade mostra o link para a vigente |
+| R2 | **Tela do resultado fundido:** golpes por lado e veredito (sem placar, com o aviso de que não é arbitragem), os ângulos usados com o link de cada análise, e cada golpe com o veredito, o motivo, o quórum, as médias dos pilares e o veredito de cada ângulo. "Ver nos vídeos" leva a linha do tempo da grade ao instante comum do golpe. Sem player de esqueleto: a fundida não tem pose própria (F6) |
+| R3 | **Fundida desatualizada:** quando os ângulos com análise, a análise vigente de algum deles ou o deslocamento salvo mudam depois do pedido, a grade avisa que a fundida não reflete a grade atual, e o titular pode pedir de novo. A comparação usa o retrato guardado no documento (F3) |
+| R4 | **Histórico e painel:** o histórico lista a fundida. No painel (`sem_substituidas`), a luta de vários ângulos conta uma vez, pela fundida vigente, e as análises de cada ângulo ficam fora; sem fundida, a luta continua fora (D3). A contagem por lado da fundida vem do `attacker_id` e do `status` de cada golpe fundido. Parâmetro novo `tipo=luta\|treino` |
+| R5 | **Fora desta etapa:** a exportação da fundida, a revisão humana dos golpes fundidos e marcadores dos golpes na grade pedem propostas próprias |
+| E1 | **E2E:** os pontos dos ângulos vão pela API, gerados da luta sintética do ai-engine (`apps/frontend/e2e/luta_sintetica.py`, com os pesos aprovados e as dimensões do vídeo); a fusão é pedida e lida pela tela. Sem `SENPAI_E2E_PYTHON`, essa parte é pulada |
+
+`GET /api/v1/dojos/{id}/historico` aceita `tipo=luta|treino` (luta junta `match-analysis.v1` e `fused-match-analysis.v1`) e devolve `angulos` no item da fundida. A fundida não tem `INDETERMINADO` à parte: o candidato sem tipo entra no golpe como ângulo inconclusivo, e a coluna fica 0 no histórico e fora da tabela da tela.
 
 ## Etapas
 

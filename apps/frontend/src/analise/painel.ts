@@ -62,7 +62,8 @@ export function montarPainel(itens: ItemHistorico[]): DadosPainel {
   let treinosFora = 0;
   let totalTreinos = 0;
   for (const item of ordem) {
-    if (item.esquema === "match-analysis.v1") {
+    // A fundida é a luta de vários ângulos, contada uma vez (F08-05b, #221; R4).
+    if (item.esquema === "match-analysis.v1" || item.esquema === "fused-match-analysis.v1") {
       const lado = item.lado ?? null;
       const doLado = lado === null ? undefined : item.contagem_por_lado?.[lado];
       const bruto: Partial<Record<string, number>> = doLado ?? item.contagem ?? {};

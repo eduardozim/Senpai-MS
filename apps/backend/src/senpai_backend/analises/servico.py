@@ -17,7 +17,7 @@
 - **Análise fundida** (F08-05a, #219; F2, F3 e F7): o titular pede a fusão dos ângulos da luta; exige 2 ou mais vídeos
   com análise vigente (A3: a mais recente que nenhuma correção substituiu). A tarefa guarda, no pedido, a análise, a
   pose, o deslocamento e a troca de lados de cada vídeo; pedir de novo cria uma análise nova que aponta a fundida
-  anterior. O histórico deixa a análise fundida de fora até a tela dela (F08-05b).
+  anterior. O histórico lista a análise fundida, e no painel ela representa a luta de vários ângulos (F08-05b, #221; R4).
 """
 
 from __future__ import annotations
@@ -31,7 +31,7 @@ from datetime import datetime
 from typing import Any
 
 from senpai_ai_engine.training import MODALITIES
-from sqlalchemy import func, select, tuple_
+from sqlalchemy import func, or_, select, tuple_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session, aliased
 
@@ -57,6 +57,8 @@ MAX_ABERTAS = 3
 MAX_TENTATIVAS = 3
 LIMITE_PADRAO = 50
 LIMITE_MAXIMO = 100
+# Luta é a análise de um ângulo e a fundida (F08-05b, R4); treino é só a de treino.
+ESQUEMAS_POR_TIPO = {"luta": ("match-analysis.v1", FUSED_MATCH_SCHEMA), "treino": ("training-analysis.v1",)}
 
 
 @dataclass(frozen=True)
@@ -395,32 +397,33 @@ class Analises:
         *,
         antes_id: uuid.UUID | None = None,
         esquema: str | None = None,
+        tipo: str | None = None,
         desde: datetime | None = None,
         ate: datetime | None = None,
         sem_substituidas: bool = False,
     ) -> list[DetalheAnalise]:
         """As análises do titular, da mais nova para a mais antiga (F07-07a, #154; FF2).
 
-        `esquema` escolhe luta ou treino; `desde` (inclusive) e `ate` (exclusive) filtram o período. `antes` e
+        `esquema` escolhe um esquema; `tipo` escolhe luta (a de um ângulo e a fundida) ou treino; `desde` (inclusive) e `ate` (exclusive) filtram o período. `antes` e
         `antes_id` paginam pelo último item da página anterior: análises do mesmo instante são desempatadas pelo ID.
         Só com `antes`, vale o corte antigo, que pode pular análises do mesmo instante. `sem_substituidas` deixa de
         fora a análise que uma correção substituiu, para a mesma luta não contar duas vezes (#194). Pelo mesmo motivo,
-        deixa de fora as análises de uma sessão com análises de 2 ou mais vídeos diferentes (F08-03, #211; D3 revista em
-        #213): cada câmera vê os mesmos golpes, e a luta volta ao painel pela análise fundida (F08-05). O ângulo sem
-        análise (EE11) não conta, e a correção de Aka e Shiro repete o vídeo da original.
+        deixa de fora as análises de cada ângulo de uma sessão com análises de 2 ou mais vídeos diferentes (F08-03, #211;
+        D3 revista em #213): cada câmera vê os mesmos golpes, e a luta conta uma vez, pela análise fundida vigente
+        (F08-05b, #221, R4); sem fundida, fica fora. O ângulo sem análise (EE11) não conta, e a correção de Aka e Shiro
+        repete o vídeo da original.
         """
         titular = self._titular(dojo_id, kendoca_id)
         consulta = (
             select(Analise, PerfilRegraVersao, SessaoAnalise.lado)
             .join(SessaoAnalise, SessaoAnalise.id == Analise.sessao_id)
             .outerjoin(PerfilRegraVersao, PerfilRegraVersao.id == Analise.perfil_id)
-            # A análise fundida fica fora até a tela dela (F08-05b).
-            .where(
-                Analise.dojo_id == dojo_id, SessaoAnalise.criada_por == titular, Analise.esquema != FUSED_MATCH_SCHEMA
-            )
+            .where(Analise.dojo_id == dojo_id, SessaoAnalise.criada_por == titular)
         )
         if esquema is not None:
             consulta = consulta.where(Analise.esquema == esquema)
+        if tipo is not None:
+            consulta = consulta.where(Analise.esquema.in_(ESQUEMAS_POR_TIPO[tipo]))
         if sem_substituidas:
             nova = aliased(Analise)
             consulta = consulta.where(~select(nova.id).where(nova.substitui_id == Analise.id).exists())
@@ -430,7 +433,7 @@ class Analises:
                 .where(outra.sessao_id == Analise.sessao_id)
                 .scalar_subquery()
             )
-            consulta = consulta.where(cameras < 2)
+            consulta = consulta.where(or_(Analise.esquema == FUSED_MATCH_SCHEMA, cameras < 2))
         if desde is not None:
             consulta = consulta.where(Analise.criada_em >= desde)
         if ate is not None:

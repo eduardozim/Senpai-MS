@@ -2041,7 +2041,7 @@ export interface components {
              * Esquema
              * @enum {string}
              */
-            esquema: "match-analysis.v1" | "training-analysis.v1";
+            esquema: "match-analysis.v1" | "training-analysis.v1" | "fused-match-analysis.v1";
             perfil: components["schemas"]["PerfilSaida"] | null;
             /**
              * Criada Em
@@ -2067,7 +2067,7 @@ export interface components {
             lado: ("AKA" | "SHIRO") | null;
             /**
              * Contagem Por Lado
-             * @description Golpes por veredito de cada lado, pelo `attacker_id` (só luta; #194)
+             * @description Golpes por veredito de cada lado, pelo `attacker_id` (só luta, inclusive a fundida; #194)
              */
             contagem_por_lado: {
                 [key: string]: {
@@ -2079,6 +2079,11 @@ export interface components {
              * @description Notas de 0 a 100 de cada kenshi (só treino; F07-07a, FF3)
              */
             treino: components["schemas"]["NotaTreino"][] | null;
+            /**
+             * Angulos
+             * @description Quantos ângulos a análise fundida juntou (só fundida; F08-05b)
+             */
+            angulos?: number | null;
         };
         /** ItemCatalogo */
         ItemCatalogo: {
@@ -6663,13 +6668,15 @@ export interface operations {
                 kendoca_id?: string | null;
                 /** @description Pagina: o `analise_id` do último item; desempata o mesmo instante */
                 antes_id?: string | null;
-                /** @description Só lutas (`match-analysis.v1`) ou só treinos (`training-analysis.v1`) */
-                esquema?: ("match-analysis.v1" | "training-analysis.v1") | null;
+                /** @description Só um esquema; para luta com e sem fusão, use `tipo` */
+                esquema?: ("match-analysis.v1" | "training-analysis.v1" | "fused-match-analysis.v1") | null;
+                /** @description Só lutas (a de um ângulo e a fundida; F08-05b) ou só treinos */
+                tipo?: ("luta" | "treino") | null;
                 /** @description Desde este instante, inclusive */
                 desde?: string | null;
                 /** @description Até este instante, exclusive */
                 ate?: string | null;
-                /** @description Deixa de fora a análise que uma correção substituiu (#194) e as de sessões com análises de 2 ou mais vídeos diferentes (F08-03), para a mesma luta não contar duas vezes no painel */
+                /** @description Deixa de fora a análise que uma correção substituiu (#194) e as de cada ângulo de sessões com análises de 2 ou mais vídeos diferentes (F08-03), para a mesma luta não contar duas vezes no painel; essa luta conta pela análise fundida vigente (F08-05b) */
                 sem_substituidas?: boolean;
             };
             header?: never;

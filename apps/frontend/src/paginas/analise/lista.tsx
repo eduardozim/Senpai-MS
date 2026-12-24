@@ -12,8 +12,7 @@ import { useDojo } from "../dojo/layout";
 import { caminhoResultado } from "./caminhos";
 
 const TAMANHO = 20;
-const ESQUEMAS = { luta: "match-analysis.v1", treino: "training-analysis.v1" } as const;
-type Tipo = keyof typeof ESQUEMAS;
+type Tipo = "luta" | "treino";
 const DIA = /^\d{4}-\d{2}-\d{2}$/;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -96,7 +95,8 @@ export function ListaAnalises() {
             query: {
               limite: TAMANHO,
               ...(pageParam ?? {}),
-              ...(filtros.tipo === null ? {} : { esquema: ESQUEMAS[filtros.tipo] }),
+              // `tipo` junta a luta de um ângulo e a fundida (F08-05b, R4).
+              ...(filtros.tipo === null ? {} : { tipo: filtros.tipo }),
               ...(filtros.desde === null ? {} : { desde: inicioDoDia(filtros.desde) }),
               ...(filtros.ate === null ? {} : { ate: inicioDoDia(filtros.ate, true) }),
               ...(filtros.aluno === null ? {} : { kendoca_id: filtros.aluno }),
@@ -133,11 +133,16 @@ export function ListaAnalises() {
         ) : (
           <ul className="flex flex-col gap-2">
             {itens.map((item) => {
-              const tipo = item.esquema === "match-analysis.v1" ? "luta" : "treino";
+              const tipo =
+                item.esquema === "fused-match-analysis.v1"
+                  ? "fundida"
+                  : item.esquema === "match-analysis.v1"
+                    ? "luta"
+                    : "treino";
               return (
                 <li key={item.analise_id} className="flex flex-col gap-1 rounded-md border border-borda p-3 text-sm">
                   <Link to={caminhoResultado(dojo.id, item.analise_id)} className="font-medium underline">
-                    {t(`resultado.lista.item_${tipo}`, { data: datas.instante(item.criada_em) })}
+                    {t(`resultado.lista.item_${tipo}`, { data: datas.instante(item.criada_em), n: item.angulos ?? 0 })}
                   </Link>
                   {item.contagem !== null && (
                     <p>

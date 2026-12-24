@@ -125,6 +125,18 @@ describe("dados do painel", () => {
     expect(dados.golpesAvaliados).toBe(4 + 2 + 3 + 3);
   });
 
+  it("a análise fundida conta como luta, com a contagem do lado (F08-05b, R4)", () => {
+    const porLado = {
+      AKA: { VALIDO: 1, INVALIDO: 0, INCONCLUSIVO: 2, INDETERMINADO: 0 },
+      SHIRO: { VALIDO: 0, INVALIDO: 1, INCONCLUSIVO: 0, INDETERMINADO: 0 },
+    };
+    const fundida = { ...luta(1), esquema: "fused-match-analysis.v1" as const, angulos: 2 };
+    const dados = montarPainel(historico({ ...fundida, lado: "AKA", contagem_por_lado: porLado }, luta(2)));
+    expect(dados.lutas.map((l) => l.analiseId)).toEqual([id(1), id(2)]);
+    expect(dados.lutas[0]?.contagem).toEqual(porLado.AKA);
+    expect(dados.lutasComLado).toBe(1);
+  });
+
   it("trechos param no ponto sem medida; eixo com número redondo", () => {
     const serie = [70, null, 50, 60, null].map((valor, i) => ({ analiseId: id(i), criadaEm: quando(i + 1), valor }));
     expect(trechos(serie)).toEqual([

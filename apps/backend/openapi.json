@@ -4672,7 +4672,8 @@
                 {
                   "enum": [
                     "match-analysis.v1",
-                    "training-analysis.v1"
+                    "training-analysis.v1",
+                    "fused-match-analysis.v1"
                   ],
                   "type": "string"
                 },
@@ -4680,10 +4681,32 @@
                   "type": "null"
                 }
               ],
-              "description": "Só lutas (`match-analysis.v1`) ou só treinos (`training-analysis.v1`)",
+              "description": "Só um esquema; para luta com e sem fusão, use `tipo`",
               "title": "Esquema"
             },
-            "description": "Só lutas (`match-analysis.v1`) ou só treinos (`training-analysis.v1`)"
+            "description": "Só um esquema; para luta com e sem fusão, use `tipo`"
+          },
+          {
+            "name": "tipo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "luta",
+                    "treino"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Só lutas (a de um ângulo e a fundida; F08-05b) ou só treinos",
+              "title": "Tipo"
+            },
+            "description": "Só lutas (a de um ângulo e a fundida; F08-05b) ou só treinos"
           },
           {
             "name": "desde",
@@ -4729,11 +4752,11 @@
             "required": false,
             "schema": {
               "type": "boolean",
-              "description": "Deixa de fora a análise que uma correção substituiu (#194) e as de sessões com análises de 2 ou mais vídeos diferentes (F08-03), para a mesma luta não contar duas vezes no painel",
+              "description": "Deixa de fora a análise que uma correção substituiu (#194) e as de cada ângulo de sessões com análises de 2 ou mais vídeos diferentes (F08-03), para a mesma luta não contar duas vezes no painel; essa luta conta pela análise fundida vigente (F08-05b)",
               "default": false,
               "title": "Sem Substituidas"
             },
-            "description": "Deixa de fora a análise que uma correção substituiu (#194) e as de sessões com análises de 2 ou mais vídeos diferentes (F08-03), para a mesma luta não contar duas vezes no painel"
+            "description": "Deixa de fora a análise que uma correção substituiu (#194) e as de cada ângulo de sessões com análises de 2 ou mais vídeos diferentes (F08-03), para a mesma luta não contar duas vezes no painel; essa luta conta pela análise fundida vigente (F08-05b)"
           }
         ],
         "responses": {
@@ -10879,7 +10902,8 @@
             "type": "string",
             "enum": [
               "match-analysis.v1",
-              "training-analysis.v1"
+              "training-analysis.v1",
+              "fused-match-analysis.v1"
             ],
             "title": "Esquema"
           },
@@ -10959,7 +10983,7 @@
               }
             ],
             "title": "Contagem Por Lado",
-            "description": "Golpes por veredito de cada lado, pelo `attacker_id` (só luta; #194)"
+            "description": "Golpes por veredito de cada lado, pelo `attacker_id` (só luta, inclusive a fundida; #194)"
           },
           "treino": {
             "anyOf": [
@@ -10975,6 +10999,18 @@
             ],
             "title": "Treino",
             "description": "Notas de 0 a 100 de cada kenshi (só treino; F07-07a, FF3)"
+          },
+          "angulos": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Angulos",
+            "description": "Quantos ângulos a análise fundida juntou (só fundida; F08-05b)"
           }
         },
         "type": "object",

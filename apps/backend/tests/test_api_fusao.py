@@ -5,7 +5,9 @@
 - **Retrato (F3):** a tarefa guarda a análise, a pose, o deslocamento e a troca de lados de cada vídeo no momento do
   pedido; mudar o deslocamento depois não muda a fusão pedida.
 - **Execução:** o trabalhador analisa cada ângulo de novo e funde os golpes; a análise fundida não tem vídeo nem pose
-  próprios e não grava eventos (F6). O histórico a deixa de fora até a F08-05b.
+  próprios e não grava eventos (F6).
+- **Histórico e painel (F08-05b, #221; R4):** o histórico lista a fundida; no painel, a luta de vários ângulos conta
+  uma vez, pela fundida vigente, e as análises de cada ângulo ficam fora.
 
 Os ângulos são a mesma luta sintética (`test_api_analises.LUTA`): cada golpe aparece uma vez na fusão.
 """
@@ -85,11 +87,23 @@ def test_fusao_de_dois_angulos(cen: Midia) -> None:
     assert k.get(f"/dojos/{dojo}/analises/{fundida['id']}/eventos").json() == []
     assert "analise.fusao_solicitada" in _acoes(cen.mundo, dojo)
 
-    # O detalhe da sessão lista a fundida, sem vídeo; o histórico a deixa de fora (F08-05b).
+    # O detalhe da sessão lista a fundida, sem vídeo.
     detalhe = k.get(f"/dojos/{dojo}/sessoes/{sessao}").json()
     assert (detalhe["analises"][-1]["id"], detalhe["analises"][-1]["video_id"]) == (fundida["id"], None)
-    assert fundida["id"] not in {h["analise_id"] for h in k.get(f"/dojos/{dojo}/historico").json()}
-    assert fundida["id"] not in _painel(k, dojo)
+    # O histórico traz a fundida e as dos ângulos; o painel, só a fundida (R4).
+    historico = {h["analise_id"]: h for h in k.get(f"/dojos/{dojo}/historico").json()}
+    assert set(historico) == {fundida["id"], *analises}
+    item = historico[fundida["id"]]
+    assert item["esquema"] == "fused-match-analysis.v1" and item["contagem"] == doc["counts"]
+    assert item["avisos"] == ["sem_imagem"] and item["treino"] is None and item["perfil"]["nome"] == "normal"
+    assert item["angulos"] == 2 and historico[analises[0]]["angulos"] is None
+    por_lado = item["contagem_por_lado"]
+    assert sum(sum(lado.values()) for lado in por_lado.values()) == len(doc["strikes"])
+    assert por_lado["AKA"]["INDETERMINADO"] == por_lado["SHIRO"]["INDETERMINADO"] == 0
+    assert _painel(k, dojo) == [fundida["id"]]
+    luta = k.client.get(f"{V1}/dojos/{dojo}/historico", params={"tipo": "luta"}).json()
+    assert {h["analise_id"] for h in luta} == set(historico)
+    assert k.client.get(f"{V1}/dojos/{dojo}/historico", params={"tipo": "treino"}).json() == []
 
     # Pedir de novo cria outra análise, que aponta a anterior; nada é sobrescrito.
     r = _fundir(k, dojo, sessao, chave="fusao-2")
@@ -101,6 +115,8 @@ def test_fusao_de_dois_angulos(cen: Midia) -> None:
     r = _fundir(k, dojo, sessao, chave="fusao-3")
     terceira = _executar(cen, r.json()["id"])["analise_id"]
     assert k.get(f"/dojos/{dojo}/analises/{terceira}").json()["substitui_id"] == nova
+    # No painel, só a fundida vigente: as substituídas ficam fora, a luta conta uma vez.
+    assert _painel(k, dojo) == [terceira]
 
 
 def test_retrato_do_pedido_e_analise_vigente(cen: Midia) -> None:
