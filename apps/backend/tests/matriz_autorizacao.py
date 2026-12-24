@@ -124,6 +124,15 @@ MATRIZ: dict[str, dict[str, str]] = {
     "POST /api/v1/dojos/{dojo_id}/sessoes/{sessao_id}/poses": _linha(
         OCULTO, anonimo=ANONIMO, kendoca=SIM, outro_kendoca=NEGADO, professor=NEGADO, gestor=NEGADO
     ),
+    "POST /api/v1/dojos/{dojo_id}/sessoes/{sessao_id}/transmissoes": _linha(
+        OCULTO, anonimo=ANONIMO, kendoca=SIM, outro_kendoca=NEGADO, professor=NEGADO, gestor=NEGADO
+    ),
+    "GET /api/v1/dojos/{dojo_id}/transmissoes/{transmissao_id}": _linha(
+        OCULTO, anonimo=ANONIMO, kendoca=SIM, outro_kendoca=NEGADO, professor=NEGADO, gestor=NEGADO
+    ),
+    "POST /api/v1/dojos/{dojo_id}/transmissoes/{transmissao_id}/cancelar": _linha(
+        OCULTO, anonimo=ANONIMO, kendoca=SIM, outro_kendoca=NEGADO, professor=NEGADO, gestor=NEGADO
+    ),
     "PATCH /api/v1/dojos/{dojo_id}/videos/{video_id}": _linha(
         OCULTO, anonimo=ANONIMO, kendoca=SIM, outro_kendoca=NEGADO, professor=NEGADO, gestor=NEGADO
     ),
@@ -322,7 +331,10 @@ LIMITES = (
         "Os recursos são os do kendoca do dojo A e os do menor; uma persona com outros recursos (por exemplo, o outro "
         "kendoca com as próprias sessões) é coberta pelos testes de cada etapa."
     ),
-    "O WebSocket do progresso (`/api/v1/ws`) não está no OpenAPI e fica fora desta tabela; tem teste próprio.",
+    (
+        "Os WebSockets do progresso (`/api/v1/ws`) e da transmissão ao vivo (`/api/v1/ws/transmissoes/{id}`) não "
+        "estão no OpenAPI e ficam fora desta tabela; têm testes próprios."
+    ),
 )
 
 

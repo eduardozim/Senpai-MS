@@ -9,6 +9,9 @@ memória:
 - pesos do modelo na lista aprovada (`SENPAI_POSE_PESOS_SHA256`);
 - se o envio aponta um vídeo, o tamanho da imagem igual ao declarado para ele.
 
+A transmissão ao vivo (F08-06a, #223; L4) usa o mesmo validador, quadro a quadro: `estado()` e `retomar()` guardam e
+devolvem o que ele precisa lembrar entre os lotes (o primeiro quadro e o anterior, sem os keypoints).
+
 O armazenamento recebe o NDJSON comprimido (o gzip enviado, ou um gzip feito aqui). O SHA-256 guardado é o do
 NDJSON sem compressão. Nenhuma regra de Kendo roda aqui (F06-06).
 """
@@ -59,12 +62,34 @@ class ValidadorPoses:
         self._anterior: dict[str, Any] | None = None
         self.quadros = 0
 
+    @classmethod
+    def retomar(
+        cls, pesos: frozenset[str], dimensoes: tuple[int, int] | None, estado: dict[str, Any] | None, quadros: int
+    ) -> ValidadorPoses:
+        """Um validador que continua de onde `estado()` parou, depois de `quadros` quadros."""
+        validador = cls(pesos, dimensoes)
+        if estado is not None:
+            validador._primeiro = estado["primeiro"]
+            validador._anterior = estado["anterior"]
+        validador.quadros = quadros
+        return validador
+
+    def estado(self) -> dict[str, Any] | None:
+        """O que o validador lembra, sem keypoints: o que todo quadro repete do primeiro e a posição do anterior."""
+        if self._primeiro is None or self._anterior is None:
+            return None
+        return {
+            "primeiro": {campo: self._primeiro[campo] for campo in ("source_id", "model", "image")},
+            "anterior": {campo: self._anterior[campo] for campo in ("frame_index", "timestamp_ms")},
+        }
+
     def _erro(self, motivo: str, codigo: str = "pose-invalida") -> ErroMidia:
         return ErroMidia(codigo, quadro=self.quadros, motivo=motivo)
 
-    def linha(self, texto: bytes) -> None:
+    def linha(self, texto: bytes) -> dict[str, Any] | None:
+        """Valida um quadro; devolve o quadro lido, ou `None` numa linha em branco."""
         if not texto.strip():
-            return
+            return None
         try:
             quadro = json.loads(texto, parse_constant=_recusar_constante)
         except ValueError:
@@ -91,6 +116,7 @@ class ValidadorPoses:
                 raise self._erro("tempo")
         self._anterior = quadro
         self.quadros += 1
+        return quadro
 
     def fim(self) -> str:
         """O SHA-256 dos pesos do modelo. Levanta se não veio nenhum quadro."""

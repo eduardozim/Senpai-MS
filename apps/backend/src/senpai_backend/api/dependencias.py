@@ -38,6 +38,7 @@ from senpai_backend.dojos.servico import Dojos
 from senpai_backend.ensino.servico import Ensino
 from senpai_backend.identidade.servico import Autenticacao, Identidade, SessaoEmitida
 from senpai_backend.midia.servico import Midia
+from senpai_backend.midia.transmissoes import Transmissoes
 from senpai_backend.preparacao.fotos import Fotos
 from senpai_backend.preparacao.servico import Backups
 from senpai_backend.preparacao.tarefas import TarefasIa
@@ -149,6 +150,18 @@ def midia(request: Request, servico_dojos: ServicoDojos, db: SessaoDb) -> Midia:
 
 
 ServicoMidia = Annotated[Midia, Depends(midia)]
+
+
+def transmissoes(request: Request, servico_dojos: ServicoDojos, db: SessaoDb) -> Transmissoes:
+    """Transmissão ao vivo (F08-06a, #223): o mesmo serviço de mídia, com as transmissões."""
+    armazenamento = request.app.state.armazenamento
+    config = request.app.state.config.midia
+    if armazenamento is None or config is None:
+        raise ProblemaHTTP(503, "armazenamento-nao-configurado")
+    return Transmissoes(db, servico_dojos, armazenamento, request.app.state.urls, config, request.app.state.relogio)
+
+
+ServicoTransmissoes = Annotated[Transmissoes, Depends(transmissoes)]
 
 
 def analises(request: Request, servico_dojos: ServicoDojos, db: SessaoDb) -> Analises:

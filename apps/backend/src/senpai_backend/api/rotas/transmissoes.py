@@ -1,0 +1,377 @@
+"""Transmissão ao vivo dos keypoints de cada câmera (F08-06a, #223; decisões L3 a L8).
+
+**HTTP**, com as regras das rotas de sessões (só o titular da sessão, com vínculo de kendoca):
+
+- `POST /dojos/{id}/sessoes/{id}/transmissoes` abre uma transmissão (até 4 abertas por sessão; exige os pesos
+  configurados e o consentimento de serviço vigente);
+- `GET /dojos/{id}/transmissoes/{id}` mostra a situação e as métricas (L7);
+- `POST /dojos/{id}/transmissoes/{id}/cancelar` cancela e apaga os quadros, quando o WebSocket não está à mão.
+
+**WebSocket** `/api/v1/ws/transmissoes/{id}?dojo_id=...`, com a entrada de `/api/v1/ws`: `Origin` permitido (senão
+4403) e sessão completa pelo cookie (senão 4401); transmissão alheia ou de outro dojo, 4403; sem banco, identidade ou
+armazenamento, 4503. Transmissão já encerrada: aceita, avisa com `{"tipo": "erro", "codigo": "transmissao-encerrada"}`
+e fecha com 4409. Cada mensagem autentica de novo e ocupa uma vaga do limite de admissão; sem vaga, a resposta é
+`{"tipo": "erro", "codigo": "servidor-ocupado"}`, e o cliente reenvia.
+
+Mensagens do cliente (JSON):
+
+- `{"tipo": "relogio", "cliente_ms": t0}` → `{"tipo": "relogio", "cliente_ms": t0, "servidor_ms": ts}`: a troca de
+  relógio (L5), sem banco;
+- `{"tipo": "retomar"}` → `{"tipo": "estado", ...}`, o mesmo que chega ao conectar: o último quadro aceito, para o
+  cliente reenviar o resto (L3);
+- `{"tipo": "lote", "numero": n, "quadros": [...], "capturados_ms": [...], "descartados": d, "pulados": p}` →
+  `{"tipo": "confirmado", "numero": n, "quadros": ..., "ultimo_quadro": ...}`. Até 300 quadros `pose.v1`, com o
+  instante da captura de cada um no relógio do servidor; `descartados` e `pulados` são os contadores do navegador desde
+  o início (L7). Quadro já aceito é ignorado;
+- `{"tipo": "fim", "video_id": ...}` → `{"tipo": "concluida", "pose_id": ...}` e fecha com 1000. O vídeo, opcional,
+  é o gravado junto (L6), da mesma sessão, pendente ou disponível;
+- `{"tipo": "cancelar"}` → `{"tipo": "cancelada"}` e fecha com 1000.
+
+Erros: `{"tipo": "erro", "codigo": ..., "motivo": ..., "quadro": ...}`. Mensagem fora do formato
+(`mensagem-invalida`) e erro do vídeo no fim não encerram nada. Quadro inválido ou limite passado encerra a transmissão
+como `falhou` e fecha com 4409. Dez minutos sem mensagem fecham a conexão com 4408.
+"""
+
+from __future__ import annotations
+
+import json
+import uuid
+from collections.abc import Callable
+from datetime import datetime
+from typing import Annotated, Any, Literal, TypeVar
+
+import anyio
+import anyio.to_thread
+from fastapi import APIRouter, Depends, Query, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel, Field, TypeAdapter, ValidationError, model_validator
+from starlette.applications import Starlette
+
+from senpai_backend.api.admissao import ServidorOcupado
+from senpai_backend.api.config import PREFIXO
+from senpai_backend.api.dependencias import COOKIE, ServicoTransmissoes, conferir_origem
+from senpai_backend.api.erros import documentar
+from senpai_backend.api.rotas.sessoes import erros_midia
+from senpai_backend.api.rotas.ws import INDISPONIVEL, NAO_AUTENTICADO, RECUSADO
+from senpai_backend.dojos import contexto
+from senpai_backend.dojos.erros import ErroDojo
+from senpai_backend.dojos.servico import Dojos
+from senpai_backend.identidade.erros import ErroIdentidade
+from senpai_backend.identidade.servico import Identidade
+from senpai_backend.midia import transmissoes
+from senpai_backend.midia.erros import ErroMidia
+from senpai_backend.midia.transmissoes import FalhaTransmissao, Lote, Transmissoes
+from senpai_backend.models.dominio import Transmissao
+
+router = APIRouter(prefix=f"{PREFIXO}/dojos", tags=["transmissoes"], dependencies=[Depends(conferir_origem)])
+ws_router = APIRouter()
+
+INATIVIDADE = transmissoes.INATIVIDADE.total_seconds()
+ENCERRADA = 4409
+INATIVA = 4408
+_CONTADOR_MAXIMO = 2**31 - 1
+
+Situacao = Literal["aberta", "concluida", "cancelada", "abandonada", "falhou"]
+
+
+class MetricasSaida(BaseModel):
+    """Métricas da câmera (L7), no relógio do servidor; nenhuma imagem."""
+
+    recebidos: int = Field(description="Quadros aceitos")
+    descartados: int = Field(description="Quadros descartados pelo buffer do navegador")
+    pulados: int = Field(description="Quadros que o motor de pose pulou")
+    reconexoes: int
+    latencia_p50_ms: float | None = Field(description="Latência da captura à chegada, mediana, em faixas de 10 ms")
+    latencia_p95_ms: float | None = Field(description="Latência da captura à chegada, percentil 95")
+    fps: float | None = Field(description="Quadros por segundo, pelos `timestamp_ms` recebidos")
+
+
+class TransmissaoSaida(BaseModel):
+    id: uuid.UUID
+    sessao_id: uuid.UUID
+    situacao: Situacao
+    erro: str | None = Field(description="Código da falha, se falhou")
+    video_id: uuid.UUID | None = Field(description="Vídeo gravado junto, dito no fim (L6)")
+    pose_id: uuid.UUID | None = Field(description="Keypoints criados no fim")
+    ultimo_quadro: int | None = Field(description="`frame_index` do último quadro aceito")
+    inicio_em: datetime | None = Field(description="Instante do `timestamp_ms` zero da câmera, no relógio do servidor")
+    metricas: MetricasSaida
+    criada_em: datetime
+    atualizada_em: datetime
+    encerrada_em: datetime | None
+
+
+def transmissao_saida(transmissao: Transmissao) -> TransmissaoSaida:
+    m = transmissoes.metricas(transmissao)
+    return TransmissaoSaida(
+        id=transmissao.id,
+        sessao_id=transmissao.sessao_id,
+        situacao=transmissao.situacao,  # type: ignore[arg-type]
+        erro=transmissao.erro,
+        video_id=transmissao.video_id,
+        pose_id=transmissao.pose_id,
+        ultimo_quadro=transmissao.ultimo_quadro,
+        inicio_em=transmissao.inicio_em,
+        metricas=MetricasSaida(
+            recebidos=m.recebidos,
+            descartados=m.descartados,
+            pulados=m.pulados,
+            reconexoes=m.reconexoes,
+            latencia_p50_ms=m.latencia_p50_ms,
+            latencia_p95_ms=m.latencia_p95_ms,
+            fps=m.fps,
+        ),
+        criada_em=transmissao.criada_em,
+        atualizada_em=transmissao.atualizada_em,
+        encerrada_em=transmissao.encerrada_em,
+    )
+
+
+# --- HTTP ------------------------------------------------------------------------------------------------------------
+
+
+@router.post(
+    "/{dojo_id}/sessoes/{sessao_id}/transmissoes",
+    status_code=201,
+    summary=(
+        "Abre a transmissão ao vivo dos keypoints de uma câmera (só o titular; até 4 abertas por sessão); exige o "
+        "consentimento de serviço vigente"
+    ),
+    responses=erros_midia(
+        documentar(403, "sem-permissao", "consentimento-ausente", "conta-suspensa", "origem-recusada"),
+        documentar(409, "limite-transmissoes"),
+        documentar(422, "entrada-invalida"),
+        indisponivel=("pose-nao-configurada",),
+    ),
+)
+def abrir_transmissao(dojo_id: uuid.UUID, sessao_id: uuid.UUID, servico: ServicoTransmissoes) -> TransmissaoSaida:
+    return transmissao_saida(servico.abrir_transmissao(dojo_id, sessao_id))
+
+
+@router.get(
+    "/{dojo_id}/transmissoes/{transmissao_id}",
+    summary="A própria transmissão ao vivo, com a situação e as métricas",
+    responses=erros_midia(documentar(422, "entrada-invalida")),
+)
+def ver_transmissao(dojo_id: uuid.UUID, transmissao_id: uuid.UUID, servico: ServicoTransmissoes) -> TransmissaoSaida:
+    return transmissao_saida(servico.ver_transmissao(dojo_id, transmissao_id))
+
+
+@router.post(
+    "/{dojo_id}/transmissoes/{transmissao_id}/cancelar",
+    summary="Cancela a própria transmissão aberta e apaga os quadros recebidos",
+    responses=erros_midia(documentar(409, "transmissao-encerrada"), documentar(422, "entrada-invalida")),
+)
+def cancelar_transmissao(
+    dojo_id: uuid.UUID, transmissao_id: uuid.UUID, servico: ServicoTransmissoes
+) -> TransmissaoSaida:
+    return transmissao_saida(servico.cancelar_transmissao(dojo_id, transmissao_id))
+
+
+# --- WebSocket -------------------------------------------------------------------------------------------------------
+
+Contador = Annotated[int, Field(strict=True, ge=0, le=_CONTADOR_MAXIMO)]
+
+
+class _Relogio(BaseModel):
+    tipo: Literal["relogio"]
+    cliente_ms: float = Field(allow_inf_nan=False)
+
+
+class _Retomar(BaseModel):
+    tipo: Literal["retomar"]
+
+
+class _Lote(BaseModel):
+    tipo: Literal["lote"]
+    numero: Contador
+    quadros: list[Any] = Field(max_length=transmissoes.LOTE_MAXIMO)
+    capturados_ms: list[Annotated[int, Field(strict=True)]]
+    descartados: Contador = 0
+    pulados: Contador = 0
+
+    @model_validator(mode="after")
+    def _um_instante_por_quadro(self) -> _Lote:
+        if len(self.capturados_ms) != len(self.quadros):
+            raise ValueError("um instante por quadro")
+        if not all(transmissoes.instante_valido(t) for t in self.capturados_ms):
+            raise ValueError("instante fora do intervalo")
+        return self
+
+
+class _Fim(BaseModel):
+    tipo: Literal["fim"]
+    video_id: uuid.UUID | None = None
+
+
+class _Cancelar(BaseModel):
+    tipo: Literal["cancelar"]
+
+
+_Mensagem = Annotated[_Relogio | _Retomar | _Lote | _Fim | _Cancelar, Field(discriminator="tipo")]
+_MENSAGEM: TypeAdapter[_Relogio | _Retomar | _Lote | _Fim | _Cancelar] = TypeAdapter(_Mensagem)
+
+
+def _recusar_constante(_nome: str) -> float:
+    raise ValueError("NaN e Infinity não são JSON")
+
+
+def _ler(texto: str) -> _Relogio | _Retomar | _Lote | _Fim | _Cancelar | None:
+    try:
+        return _MENSAGEM.validate_python(json.loads(texto, parse_constant=_recusar_constante))
+    except (ValueError, ValidationError):
+        return None
+
+
+class _SessaoEncerrada(Exception):
+    pass
+
+
+T = TypeVar("T")
+
+
+def _executar(app: Starlette, token: str | None, operacao: Callable[[Transmissoes], T]) -> T:
+    """Autentica de novo e roda a operação numa transação, com commit no fim. Sessão inválida: `_SessaoEncerrada`."""
+    config = app.state.config.identidade
+    with app.state.sessoes() as db:
+        identidade = Identidade(db, config, app.state.email, app.state.relogio)
+        try:
+            auth = identidade.autenticar(token)
+        except ErroIdentidade:
+            raise _SessaoEncerrada from None
+        contexto.declarar_usuario(db, auth.usuario.id)
+        dojos = Dojos(db, auth, app.state.email, config.app_url, app.state.relogio)
+        servico = Transmissoes(
+            db, dojos, app.state.armazenamento, app.state.urls, app.state.config.midia, app.state.relogio
+        )
+        resultado = operacao(servico)
+        db.commit()
+        return resultado
+
+
+def _estado(transmissao: Transmissao) -> dict[str, Any]:
+    return {
+        "tipo": "estado",
+        "transmissao_id": str(transmissao.id),
+        "situacao": transmissao.situacao,
+        "quadros": transmissao.quadros,
+        "ultimo_quadro": transmissao.ultimo_quadro,
+    }
+
+
+def _erro(erro: ErroMidia | ErroDojo | str) -> dict[str, Any]:
+    if isinstance(erro, str):
+        return {"tipo": "erro", "codigo": erro}
+    mensagem: dict[str, Any] = {"tipo": "erro", "codigo": erro.codigo}
+    if isinstance(erro, ErroMidia):
+        if erro.motivo is not None:
+            mensagem["motivo"] = erro.motivo
+        if erro.quadro is not None:
+            mensagem["quadro"] = erro.quadro
+    return mensagem
+
+
+def _ms(app: Starlette) -> int:
+    instante: datetime = app.state.relogio()
+    return int(instante.timestamp() * 1000)
+
+
+def _operacao(
+    pedido: _Retomar | _Lote | _Fim | _Cancelar, dojo_id: uuid.UUID, transmissao_id: uuid.UUID, chegada_ms: int
+) -> Callable[[Transmissoes], dict[str, Any]]:
+    def executar(servico: Transmissoes) -> dict[str, Any]:
+        if isinstance(pedido, _Retomar):
+            return _estado(servico.retomar(dojo_id, transmissao_id))
+        if isinstance(pedido, _Lote):
+            lote = Lote(pedido.quadros, pedido.capturados_ms, pedido.descartados, pedido.pulados)
+            t = servico.receber_lote(dojo_id, transmissao_id, lote, chegada_ms)
+            return {
+                "tipo": "confirmado",
+                "numero": pedido.numero,
+                "quadros": t.quadros,
+                "ultimo_quadro": t.ultimo_quadro,
+            }
+        if isinstance(pedido, _Fim):
+            t = servico.concluir_transmissao(dojo_id, transmissao_id, pedido.video_id)
+            return {"tipo": "concluida", "pose_id": str(t.pose_id)}
+        servico.cancelar_transmissao(dojo_id, transmissao_id)
+        return {"tipo": "cancelada"}
+
+    return executar
+
+
+@ws_router.websocket(f"{PREFIXO}/ws/transmissoes/{{transmissao_id}}")
+async def transmitir(
+    websocket: WebSocket,
+    transmissao_id: uuid.UUID,
+    dojo_id: Annotated[uuid.UUID, Query(description="Dojo da transmissão")],
+) -> None:
+    app = websocket.app
+    origem = websocket.headers.get("origin")
+    if origem is None or origem.rstrip("/") not in app.state.config.origens:
+        await websocket.close(code=RECUSADO)
+        return
+    if app.state.sessoes is None or app.state.config.identidade is None or app.state.armazenamento is None:
+        await websocket.close(code=INDISPONIVEL)
+        return
+    token = websocket.cookies.get(COOKIE)
+
+    async def executar(operacao: Callable[[Transmissoes], dict[str, Any]]) -> dict[str, Any]:
+        async with app.state.admissao.vaga():
+            return await anyio.to_thread.run_sync(_executar, app, token, operacao)
+
+    try:
+        estado = await executar(lambda servico: _estado(servico.conectar(dojo_id, transmissao_id)))
+    except _SessaoEncerrada:
+        await websocket.close(code=NAO_AUTENTICADO)
+        return
+    except ServidorOcupado:
+        await websocket.close(code=INDISPONIVEL)
+        return
+    except FalhaTransmissao as erro:
+        await websocket.accept()
+        await websocket.send_json(_erro(erro))
+        await websocket.close(code=ENCERRADA)
+        return
+    except ErroDojo:
+        await websocket.close(code=RECUSADO)
+        return
+    await websocket.accept()
+    await websocket.send_json(estado)
+
+    try:
+        while True:
+            texto = None
+            with anyio.move_on_after(app.state.ws_inatividade):
+                texto = await websocket.receive_text()
+            if texto is None:
+                await websocket.close(code=INATIVA)
+                return
+            pedido = _ler(texto)
+            if pedido is None:
+                await websocket.send_json(_erro("mensagem-invalida"))
+                continue
+            if isinstance(pedido, _Relogio):
+                await websocket.send_json({"tipo": "relogio", "cliente_ms": pedido.cliente_ms, "servidor_ms": _ms(app)})
+                continue
+            try:
+                resposta = await executar(_operacao(pedido, dojo_id, transmissao_id, _ms(app)))
+            except _SessaoEncerrada:
+                await websocket.close(code=NAO_AUTENTICADO)
+                return
+            except ServidorOcupado:
+                await websocket.send_json(_erro("servidor-ocupado"))
+                continue
+            except FalhaTransmissao as erro:
+                await websocket.send_json(_erro(erro))
+                await websocket.close(code=ENCERRADA)
+                return
+            except (ErroMidia, ErroDojo) as erro:
+                # Só o vídeo do fim chega aqui (ou os pesos, se a configuração mudou): a transmissão continua aberta.
+                await websocket.send_json(_erro(erro))
+                continue
+            await websocket.send_json(resposta)
+            if resposta["tipo"] in ("concluida", "cancelada"):
+                await websocket.close()
+                return
+    except WebSocketDisconnect:
+        return

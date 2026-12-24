@@ -20,11 +20,13 @@ import httpx
 import pyotp
 import pytest
 import test_api_analises
+from poses_sinteticas import quadro
 from test_api_analises import _pedir, _pose, _trabalhador
 from test_api_compartilhamento import VIDEO, _conceder, _luta, _revisar
 from test_api_dojos import SENHA, V1, Mundo, Pessoa, _codigo
 from test_api_midia import Midia, _declarar, _poses, _sessao
 from test_api_privacidade import _menor_com_responsavel, _nova_janela
+from test_api_transmissoes import _pasta, _url, transmitir
 
 from senpai_backend.analises.erros import ErroAnalise
 from senpai_backend.armazenamento.cifra import ObjetoCorrompido
@@ -266,6 +268,16 @@ def test_exclusao_propria(cen: Midia) -> None:
     # Dados de outra pessoa do mesmo dojo, que não podem mudar.
     outra = _luta_de(cen, cen.kendoca2)
     antes = _retrato(m, cen.kendoca2)
+    # Transmissões ao vivo (F08-06a, #223): uma concluída, que aponta a pose, e uma aberta, com um pedaço no disco.
+    ao_vivo = _sessao(k, dojo)
+    [pesos] = m.app.state.config.midia.pesos
+    concluida = transmitir(cen, k, dojo, ao_vivo, [quadro(0, pesos=pesos)])
+    with k.client.websocket_connect(_url(concluida, dojo)) as conexao:
+        conexao.receive_json()
+        conexao.send_json({"tipo": "fim"})
+        assert conexao.receive_json()["tipo"] == "concluida"
+    pedacos = _pasta(cen, dojo, transmitir(cen, k, dojo, ao_vivo, [quadro(0, pesos=pesos)]))
+    assert list(pedacos.iterdir())
     arquivos_k = sorted(
         str(p_) for p_ in cen.pasta.rglob("*") if p_.is_file() and (luta.pose in p_.name or str(k.id) in str(p_))
     )
@@ -335,6 +347,8 @@ def test_exclusao_propria(cen: Midia) -> None:
     assert _contar(m, "analise", "id = :a", a=luta.analise) == 0
     assert _contar(m, "video", "id = :v", v=luta.video) == 0
     assert _contar(m, "revisao", "true") == 0
+    assert _contar(m, "transmissao", "criada_por = :u", u=k.id) == 0
+    assert not pedacos.exists() or not list(pedacos.iterdir())
     assert not any(cen.pasta.joinpath(a).exists() for a in arquivos_k)
     assert _contar(m, "tarefa", "tipo = 'exclusao' AND situacao = 'concluida' AND titular_id = :u", u=k.id) == 1
     acoes = [a for (a,) in m.sql("SELECT acao FROM app.auditoria WHERE alvo_id = :u", u=k.id)]

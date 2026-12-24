@@ -12,6 +12,9 @@
   `pendente` passa a `expirada`; foto `enviada` que nenhuma leitura usou é apagada; tarefa de IA encerrada há mais
   de 24 h perde o resultado e o pedido (`resultado` nulo, `parametros` vazio), que têm dado de saúde.
 
+- Transmissão ao vivo aberta sem mensagem há mais de 10 minutos (F08-06a, #223; L8) passa a `abandonada`, e os
+  pedaços dela são apagados.
+
 Não há retenção automática dos vídeos disponíveis: ela depende da política por plano (PR-06 e F10).
 """
 
@@ -25,7 +28,15 @@ from sqlalchemy.orm import Session
 
 from senpai_backend import auditoria
 from senpai_backend.armazenamento.local import ArmazenamentoLocal, chave_temporaria
-from senpai_backend.models.dominio import IA_TASK_KINDS, TASK_FINAL_STATES, PreparacaoFoto, Tarefa, Video
+from senpai_backend.models.dominio import (
+    IA_TASK_KINDS,
+    TASK_FINAL_STATES,
+    TRANSMISSION_IDLE_MINUTES,
+    PreparacaoFoto,
+    Tarefa,
+    Transmissao,
+    Video,
+)
 from senpai_backend.models.identidade import Exportacao
 
 
@@ -36,6 +47,7 @@ class Resultado:
     exportacoes_apagadas: int = 0
     fotos_apagadas: int = 0
     tarefas_ia_limpas: int = 0
+    transmissoes_abandonadas: int = 0
 
 
 def limpar(
@@ -99,6 +111,19 @@ def limpar(
             exportacao.storage_ref = None
             exportacao.apagada_em = agora
             auditoria.registrar(db, "exportacao.apagada", ator_id=None, alvo_tipo="exportacao", alvo_id=exportacao.id)
+        paradas = db.scalars(
+            select(Transmissao)
+            .where(
+                Transmissao.situacao == "aberta",
+                Transmissao.atualizada_em < agora - timedelta(minutes=TRANSMISSION_IDLE_MINUTES),
+            )
+            .with_for_update()
+        ).all()
+        pedacos = []
+        for transmissao in paradas:
+            pedacos.append((transmissao.dojo_id, transmissao.id, transmissao.lotes))
+            transmissao.situacao = "abandonada"
+            transmissao.encerrada_em = agora
     # Depois do commit: no pior caso sobra um arquivo sem registro, nunca um registro apontando para o nada.
     for chave in exportacoes:
         armazenamento.remover(chave)
@@ -106,6 +131,8 @@ def limpar(
         armazenamento.remover(chave_temporaria(video_id))
     for chave in arquivos_fotos:
         armazenamento.remover(chave)
+    for dojo_id, transmissao_id, lotes in pedacos:
+        armazenamento.remover_pedacos(dojo_id, transmissao_id, lotes)
     apagar = [
         chave
         for chave in armazenamento.temporarios(agora - timedelta(hours=horas_temporarios))
@@ -113,4 +140,4 @@ def limpar(
     ]
     for chave in apagar:
         armazenamento.remover(chave)
-    return Resultado(len(expirados), len(apagar), len(exportacoes), len(arquivos_fotos), len(limpas))
+    return Resultado(len(expirados), len(apagar), len(exportacoes), len(arquivos_fotos), len(limpas), len(pedacos))

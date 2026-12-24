@@ -4,6 +4,8 @@
   expressão regular, e o caminho final precisa ficar dentro da raiz.
   - `dojos/{dojo}/videos/{video}`: vídeo concluído;
   - `dojos/{dojo}/poses/{pose}`: keypoints `pose.v1` em NDJSON com gzip;
+  - `dojos/{dojo}/transmissoes/{transmissao}/{n}`: o pedaço `n` (8 dígitos) dos keypoints de uma transmissão ao
+    vivo ainda aberta, em NDJSON sem gzip (F08-06a, #223; L8);
   - `contas/{titular}/exportacoes/{exportacao}`: ZIP da exportação dos dados (F06-07c2, #118; T8);
   - `tmp/{id}`: vídeo enviado e ainda não conferido;
   - `tmp/.parcial-{id}`: arquivo em gravação, que só vira objeto quando termina (troca atômica).
@@ -13,6 +15,7 @@
 
 from __future__ import annotations
 
+import contextlib
 import os
 import re
 import uuid
@@ -28,7 +31,8 @@ TEMPORARIOS = "tmp"
 _PARCIAL = ".parcial-"
 _UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
 _CHAVE = re.compile(
-    rf"^(dojos/{_UUID}/(videos|poses)/{_UUID}|contas/{_UUID}/(exportacoes|fotos)/{_UUID}|tmp/(\.parcial-)?[0-9a-f]{{32}})$"
+    rf"^(dojos/{_UUID}/(videos|poses)/{_UUID}|dojos/{_UUID}/transmissoes/{_UUID}/[0-9]{{8}}"
+    rf"|contas/{_UUID}/(exportacoes|fotos)/{_UUID}|tmp/(\.parcial-)?[0-9a-f]{{32}})$"
 )
 
 
@@ -38,6 +42,11 @@ def chave_video(dojo_id: uuid.UUID, video_id: uuid.UUID) -> str:
 
 def chave_pose(dojo_id: uuid.UUID, pose_id: uuid.UUID) -> str:
     return f"dojos/{dojo_id}/poses/{pose_id}"
+
+
+def chave_pedaco(dojo_id: uuid.UUID, transmissao_id: uuid.UUID, numero: int) -> str:
+    """Pedaço de uma transmissão ao vivo (F08-06a, #223): fica só até a transmissão terminar."""
+    return f"dojos/{dojo_id}/transmissoes/{transmissao_id}/{numero:08d}"
 
 
 def chave_exportacao(titular_id: uuid.UUID, exportacao_id: uuid.UUID) -> str:
@@ -59,6 +68,10 @@ def contexto_video(video_id: uuid.UUID) -> bytes:
 
 def contexto_pose(pose_id: uuid.UUID) -> bytes:
     return f"pose:{pose_id}".encode()
+
+
+def contexto_transmissao(transmissao_id: uuid.UUID) -> bytes:
+    return f"transmissao:{transmissao_id}".encode()
 
 
 def contexto_foto(foto_id: uuid.UUID) -> bytes:
@@ -162,6 +175,14 @@ class ArmazenamentoLocal:
 
     def remover(self, chave: str) -> None:
         self._caminho(chave).unlink(missing_ok=True)
+
+    def remover_pedacos(self, dojo_id: uuid.UUID, transmissao_id: uuid.UUID, lotes: int) -> None:
+        """Apaga os pedaços 0 a `lotes` de uma transmissão (o último pode ter sobrado de uma gravação interrompida) e a
+        pasta dela, se ficou vazia."""
+        for numero in range(lotes + 1):
+            self.remover(chave_pedaco(dojo_id, transmissao_id, numero))
+        with contextlib.suppress(OSError):
+            self._caminho(chave_pedaco(dojo_id, transmissao_id, 0)).parent.rmdir()
 
     def temporarios(self, antes: datetime) -> list[str]:
         """Chaves dos temporários (concluídos ou parciais) modificados antes de `antes`."""

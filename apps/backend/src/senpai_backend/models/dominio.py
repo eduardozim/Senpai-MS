@@ -20,6 +20,8 @@
 - **Identidade:** `usuario` guarda o perfil; senha, MFA e sessões ficam em `models/identidade.py` (F06-03, #108).
 - **Graduação** (#173; ADR 0014): código de uma lista fechada, atribuído pelo gestor do dojo ou pelo administrador.
   Nulo quer dizer "não informada".
+- **Transmissão ao vivo** (F08-06a, #223; L3 a L8): cada câmera da sessão manda os keypoints por WebSocket; a linha
+  guarda a posição da transmissão e as métricas, e os quadros ficam em pedaços no armazenamento até o fim.
 """
 
 from __future__ import annotations
@@ -113,6 +115,11 @@ TERM_VERSION_MAX = 40
 # expirada se o envio for abandonado.
 PHOTO_STATES = ("pendente", "enviada", "apagada", "expirada")
 PHOTO_MEDIA_TYPES = ("image/jpeg", "image/png", "image/webp")
+# Transmissão ao vivo (F08-06a, #223; L3, L4 e L8): até 4 abertas por sessão; sem mensagem por 10 minutos, é
+# abandonada e os pedaços são apagados.
+TRANSMISSION_STATES = ("aberta", "concluida", "cancelada", "abandonada", "falhou")
+TRANSMISSIONS_PER_SESSION = 4
+TRANSMISSION_IDLE_MINUTES = 10
 
 _APP = {"schema": SCHEMA_APP}
 
@@ -471,6 +478,61 @@ class PoseRef(Base):
     # Pesos do modelo que gerou os quadros, todos iguais (R7).
     modelo_sha256: Mapped[str] = mapped_column(Text, nullable=False)
     criado_em: Mapped[datetime] = created_at()
+
+
+class Transmissao(Base):
+    """Keypoints de uma câmera transmitidos ao vivo (F08-06a, #223; decisões L3 a L8).
+
+    - **Quadros:** chegam em lotes pelo WebSocket, validados como no envio do arquivo, e ficam no armazenamento em
+      pedaços numerados (`lotes` é o número de pedaços gravados). No fim, viram uma `pose_ref` pelo mesmo caminho do
+      envio do arquivo, e os pedaços são apagados.
+    - **Retomada:** `ultimo_quadro` e `estado` (o primeiro quadro e o anterior, sem keypoints) deixam a validação
+      continuar depois de uma reconexão ou de a API reiniciar.
+    - **Relógio** (L5): `inicio_em` é o instante, no relógio do servidor, do `timestamp_ms` zero da câmera.
+    - **Métricas** (L7): quadros recebidos, descartados pelo buffer do navegador, pulados pelo motor, conexões e o
+      histograma da latência entre a captura e a chegada, em faixas de 10 ms. Nenhuma imagem.
+    """
+
+    __tablename__ = "transmissao"
+    __table_args__ = (
+        one_of("situacao", TRANSMISSION_STATES, "situacao"),
+        CheckConstraint(
+            "quadros >= 0 AND lotes >= 0 AND bytes >= 0 AND descartados >= 0 AND pulados >= 0 AND conexoes >= 0",
+            name="contadores",
+        ),
+        CheckConstraint("(situacao = 'concluida') = (pose_id IS NOT NULL)", name="pose"),
+        CheckConstraint("(situacao = 'falhou') = (erro IS NOT NULL)", name="erro"),
+        CheckConstraint("(situacao = 'aberta') = (encerrada_em IS NULL)", name="encerramento"),
+        _APP,
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    dojo_id: Mapped[uuid.UUID] = _dojo_fk()
+    sessao_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey(f"{SCHEMA_APP}.sessao_analise.id"), nullable=False, index=True
+    )
+    criada_por: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey(f"{SCHEMA_APP}.usuario.id"), nullable=False, index=True
+    )
+    situacao: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'aberta'"))
+    # Vídeo gravado junto (L6), dito no fim; sem ele, a pose não tem vídeo e fica fora da fusão.
+    video_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.video.id"), index=True)
+    pose_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.pose_ref.id"), index=True)
+    quadros: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    lotes: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    bytes: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"))
+    ultimo_quadro: Mapped[int | None] = mapped_column(BigInteger)
+    estado: Mapped[dict[str, Any] | None] = mapped_column(JSONB)
+    inicio_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    descartados: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    pulados: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    conexoes: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    latencias: Mapped[dict[str, Any]] = mapped_column(JSONB, nullable=False, server_default=text("'{}'::jsonb"))
+    # Código estável da falha (`midia.erros`), nunca o conteúdo enviado.
+    erro: Mapped[str | None] = mapped_column(Text)
+    criada_em: Mapped[datetime] = created_at()
+    atualizada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    encerrada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class FeaturesRef(Base):

@@ -118,6 +118,42 @@ O legado só funde ao vivo (`evaluate_live_step`). A orquestração dos vídeos 
 
 `GET /api/v1/dojos/{id}/historico` aceita `tipo=luta|treino` (luta junta `match-analysis.v1` e `fused-match-analysis.v1`) e devolve `angulos` no item da fundida. A fundida não tem `INDETERMINADO` à parte: o candidato sem tipo entra no golpe como ângulo inconclusivo, e a coluna fica 0 no histórico e fora da tabela da tela.
 
+## Decisões das fontes ao vivo (F08-06, #223, aprovadas em 2026-12-24)
+
+| ID | Decisão |
+| --- | --- |
+| L1 | **Duas entregas:** F08-06a é o backend da transmissão; F08-06b é a tela da luta ao vivo, com até 4 câmeras, gravação, métricas e E2E com a câmera falsa do Chromium |
+| L2 | **Sem veredito em tempo real:** ao parar, cada fonte vira uma pose guardada, e a análise dela é pedida sozinha. A fusão continua pelo botão da grade. O `LiveFusion` pede proposta própria |
+| L3 | **Transporte:** a transmissão é aberta por HTTP e alimentada pelo WebSocket `/api/v1/ws/transmissoes/{id}`, em lotes numerados de quadros `pose.v1`, com a confirmação do último quadro aceito. O navegador guarda até 300 quadros sem confirmação e descarta os mais antigos, contando-os. Na reconexão, o servidor diz o último quadro aceito, e o navegador reenvia o resto. "Cancelar" apaga tudo; "fim" fecha e cria a pose |
+| L4 | **Validação e limites:** o mesmo validador e os mesmos limites do envio do arquivo. Quadro inválido encerra a transmissão com o código. Vale o limite de admissão; até 4 transmissões abertas por sessão |
+| L5 | **Relógio:** troca de relógio como no NTP; o início de cada câmera é guardado no relógio do servidor; o deslocamento de cada fonte é a diferença para a primeira fonte da sessão, ajustável na grade |
+| L6 | **Gravação opcional,** com a declaração sobre terceiros. Com gravação, a pose aponta o vídeo. Sem ela, a fonte tem análise própria, mas fica fora da fusão |
+| L7 | **Métricas por fonte:** quadros recebidos, descartados pelo buffer, pulados pelo motor, reconexões, latência da captura à chegada (p50 e p95, no relógio do servidor) e fps. Nenhuma imagem |
+| L8 | **Persistência:** tabela `transmissao`; os quadros recebidos ficam em pedaços temporários na pasta dos objetos; no fim, a pose segue o mesmo caminho do envio do arquivo (NDJSON com gzip e SHA-256). A transmissão continua depois de a API reiniciar; uma instância da API (limitação declarada). Parada por 10 minutos, é abandonada, e os pedaços são apagados. O downgrade recusa enquanto houver transmissões |
+
+**Backend (F08-06a):**
+
+- **HTTP** (só o titular da sessão, como no envio dos pontos):
+  - `POST /api/v1/dojos/{id}/sessoes/{sessao_id}/transmissoes` abre a transmissão. Exige os pesos configurados e o consentimento de serviço vigente. Recusa: 409 `limite-transmissoes`;
+  - `GET /api/v1/dojos/{id}/transmissoes/{id}` mostra a situação e as métricas (L7);
+  - `POST .../cancelar` cancela; numa transmissão já encerrada, responde 409 `transmissao-encerrada`.
+- **WebSocket:** entra como o `/api/v1/ws`: o `Origin` precisa ser permitido, e a sessão, completa. A conexão recusada fecha com 4403, 4401 ou 4503. Cada mensagem autentica de novo e ocupa uma vaga do limite de admissão. Formato das mensagens:
+  - `relogio`: a troca de relógio;
+  - `estado` e `retomar`: o último quadro aceito;
+  - `lote` → `confirmado`: os quadros com o instante da captura de cada um, já no relógio do servidor. Os contadores de descartados e pulados vêm do navegador;
+  - `fim` → `concluida`: com o vídeo gravado junto, se houver. O vídeo pode estar pendente;
+  - `cancelar` → `cancelada`.
+- **Como a transmissão termina:**
+  - quadro inválido, ou o NDJSON acima de 1 GiB: fecha com 4409 e a situação `falhou`;
+  - dez minutos sem mensagem: fecha com 4408;
+  - um vídeo que não serve no fim responde o erro e a transmissão continua.
+- **Deslocamento do vídeo:** no fim, passa a ser a diferença de início para a primeira câmera aberta da sessão, se couber nos 10 minutos.
+- **Limpeza:** abandona as transmissões paradas.
+- **Exclusão da conta:** apaga as transmissões e os pedaços.
+- **Exportação:** traz `transmissoes.json`.
+- **Migração `4c7a2e9d1b58`.**
+- **Auditoria:** `transmissao.iniciada`, `transmissao.concluida` (com `pose.enviada`) e `transmissao.cancelada`.
+
 ## Etapas
 
 Cada etapa tem proposta, issue, PR e merge próprios. A proposta de cada uma traz os detalhes (arquivos, contratos, migrações e testes) para aprovação.

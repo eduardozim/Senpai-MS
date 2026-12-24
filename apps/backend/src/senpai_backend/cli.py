@@ -467,7 +467,8 @@ def _limpar_objetos(horas_temporarios: int, horas_pendentes: int) -> int:
     print(
         f"vídeos expirados: {resultado.videos_expirados}; temporários apagados: {resultado.temporarios_apagados}; "
         f"exportações apagadas: {resultado.exportacoes_apagadas}; fotos apagadas: {resultado.fotos_apagadas}; "
-        f"tarefas de IA limpas: {resultado.tarefas_ia_limpas}"
+        f"tarefas de IA limpas: {resultado.tarefas_ia_limpas}; "
+        f"transmissões abandonadas: {resultado.transmissoes_abandonadas}"
     )
     return 0
 
