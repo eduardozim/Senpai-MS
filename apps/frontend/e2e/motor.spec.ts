@@ -360,12 +360,14 @@ test.describe("análise de um vídeo", () => {
   test("painel com os dados reais (F07-07c)", async () => {
     await pagina.goto(`/dojo/${dojoId}/desempenho`);
     await expect(pagina.getByRole("heading", { name: "Desempenho" })).toBeVisible();
-    await expect(pagina.getByText("Lutas analisadas").locator("xpath=following-sibling::dd")).toHaveText("3");
+    // A original substituída pela correção de Aka e Shiro não conta (#194): duas lutas.
+    await expect(pagina.getByText("Lutas analisadas").locator("xpath=following-sibling::dd")).toHaveText("2");
     const lutas = pagina.getByRole("region", { name: "Golpes por luta, por veredito" });
-    await expect(lutas.getByText(/o sistema não sabe qual lado é você/)).toBeVisible();
+    // Sem o lado informado nas lutas, o painel soma os dois lados (#194).
+    await expect(lutas.getByText(/nenhuma luta do período tem o lado do kendoca informado/)).toBeVisible();
     await expect(lutas.getByRole("img", { name: "Golpes por luta, por veredito" })).toBeVisible();
     await lutas.getByText("Ver os dados em tabela").click();
-    await expect(lutas.getByRole("table").getByRole("row")).toHaveCount(4);
+    await expect(lutas.getByRole("table").getByRole("row")).toHaveCount(3);
     // O treino sintético não tem ninguém em cena e não gera análise.
     await expect(pagina.getByText("Nenhum treino com um só praticante no período.")).toBeVisible();
   });
