@@ -189,6 +189,8 @@
     "video-indisponivel": "O vídeo não está na situação exigida.",
     "sessao-nao-e-luta": "Só a sessão de luta tem o lado do kendoca.",
     "limite-videos": "A sessão já tem o máximo de 4 vídeos.",
+    "limite-transmissoes": "A sessão já tem o máximo de 4 transmissões abertas.",
+    "transmissao-encerrada": "A transmissão já foi concluída, cancelada, abandonada ou falhou.",
     "video-nao-enviado": "O arquivo do vídeo ainda não foi enviado.",
     "generico": "Não foi possível concluir. Tente de novo.",
     "sem-conexao": "Sem conexão com o servidor. Confira a internet e tente de novo.",
