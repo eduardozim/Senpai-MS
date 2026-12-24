@@ -187,7 +187,30 @@ O legado só funde ao vivo (`evaluate_live_step`). A orquestração dos vídeos 
   - o início comum é marcado logo depois de as gravações começarem; a diferença entre o início da gravação e o do `timestamp_ms` não é medida e pode ser ajustada na grade;
   - a sessão cancelada fica vazia, porque a API não apaga sessões;
   - o E2E fica no `motor.spec.ts`, com a mesma conta da análise, por causa do limite de cadastros por IP. Por isso, as opções da câmera falsa valem para o arquivo inteiro. Ele pede duas câmeras falsas (`device-count=2`); se o Chromium der uma só, o teste segue com ela e registra quantas vieram.
-- **Medição local de 1 contra 2 câmeras falsas, com motor próprio e dividido (II9):** pendente. As imagens locais da API e do trabalhador são de antes da F08-03 e não têm a transmissão; a medição precisa delas reconstruídas. Nenhum número de desempenho é declarado até lá.
+- **Medição local de 1 contra 2 câmeras falsas, com motor próprio e dividido (II9), em 2026-12-24.** Uma rodada por configuração: os números mostram a tendência e não são meta nem promessa.
+  - **Condições:**
+    - Chromium sem janela, com a câmera falsa (`device-count=2`; vieram as 2 câmeras), numa máquina de 16 núcleos;
+    - o motor rodou em **CPU** em todas as configurações, porque o Chromium sem janela não ofereceu WebGPU;
+    - a imagem falsa não tem pessoa;
+    - cada configuração transmitiu cerca de 20 s depois de a primeira câmera chegar ao servidor e foi cancelada no fim, sem análise;
+    - o motor dividido foi forçado declarando 2 núcleos à página (`navigator.hardwareConcurrency`), o que dá 1 motor na CPU.
+  - **Resultados:** os quadros contam desde o início da transmissão; o aproveitamento é a fração dos quadros da câmera que o motor calculou.
+
+    | Configuração | Câmera | Aceitos | Pulados | Aproveitamento | fps no navegador | fps no servidor | Atraso até o servidor (mediana; 95%) |
+    | --- | --- | --- | --- | --- | --- | --- | --- |
+    | 1 câmera, motor próprio | 1 | 203 | 206 | 50% | 10,0 | 9,9 | 470 ms; até 1.010 ms |
+    | 2 câmeras, um motor cada | 1 | 191 | 217 | 47% | 9,0 | 9,4 | 610 ms; até 1.170 ms |
+    | 2 câmeras, um motor cada | 2 | 192 | 216 | 47% | 9,5 | 9,4 | 620 ms; até 1.160 ms |
+    | 2 câmeras, motor dividido | 1 | 99 | 298 | 25% | 6,3 | 5,0 | 470 ms; até 1.050 ms |
+    | 2 câmeras, motor dividido | 2 | 119 | 278 | 30% | 7,7 | 6,0 | 370 ms; até 980 ms |
+
+    Nenhum quadro foi descartado pelo limite de 300 sem confirmação, e não houve reconexão.
+  - **Leitura:**
+    - com um motor por câmera, a segunda câmera quase não muda o fps (cerca de 9,4 por câmera, contra 9,9 com uma só), e a mediana do atraso sobe de cerca de 470 para 615 ms;
+    - com o motor dividido, a soma das duas câmeras (11 fps) fica perto do que um motor sozinho calcula, como a V3 previa;
+    - na CPU, o motor calcula cerca de 10 quadros por segundo, e a câmera falsa entrega uns 20: metade dos quadros é pulada mesmo com motor próprio;
+    - o atraso tem o piso do envio em lotes a cada 500 ms (V5); a latência é medida em faixas de 10 ms.
+  - **Limites:** câmera real e WebGPU dão outros números, e a amostra é pequena. A medição com câmeras reais e de 1 a 4 fontes fica para a F08-09.
 
 ## Etapas
 
