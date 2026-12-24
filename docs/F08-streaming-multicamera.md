@@ -154,6 +154,41 @@ O legado só funde ao vivo (`evaluate_live_step`). A orquestração dos vídeos 
 - **Migração `4c7a2e9d1b58`.**
 - **Auditoria:** `transmissao.iniciada`, `transmissao.concluida` (com `pose.enviada`) e `transmissao.cancelada`.
 
+## Decisões da tela da luta ao vivo (F08-06b, #225, aprovadas em 2026-12-24)
+
+| ID | Decisão |
+| --- | --- |
+| V1 | **Onde:** a tela `dojo/:dojoId/lutas/ao-vivo`, com o link "Luta ao vivo" ao lado de "Nova luta". Só para o kendoca, com o modelo configurado e o consentimento de serviço vigente, como na nova luta. Só luta |
+| V2 | **Câmeras:** até 4, da lista do navegador (webcam, USB, câmera virtual do OBS), em 1280×720 ideal, com prévia. O lado é escolhido antes de começar |
+| V3 | **Motores (revista):** um motor por câmera, cada um no seu worker. O modelo é baixado e conferido uma vez; cada worker recebe uma cópia dos bytes. Na CPU, no máximo `max(1, floor(núcleos / 2))` motores. A câmera sem motor próprio (pelo limite ou porque a abertura falhou) divide um motor aberto, em rodízio, com um aviso. O quadro que chega com o motor ocupado é pulado e contado. A tela mostra o fps e o modo de cada câmera. O tempo vem da captura: a sincronia não depende do motor |
+| V4 | **Tempo:** o `timestamp_ms` de cada câmera conta de um início comum, no relógio da página. O instante da captura vai no relógio do servidor, pela troca de relógio: 5 amostras, vale a de menor ida e volta, repetida a cada reconexão |
+| V5 | **Transporte:** um WebSocket por câmera. Um lote a cada 500 ms ou 30 quadros. Até 300 quadros sem confirmação; passou disso, sai o mais antigo, contado como descartado. Reconexão com espera de 1 s a 10 s, reenviando a partir do último quadro aceito. Sem conexão por 2 minutos, aquela câmera para com um aviso, e as outras continuam |
+| V6 | **Gravação opcional,** com a declaração sobre terceiros, em WebM, por câmera. Ao parar: o vídeo é declarado (pendente), o `fim` vai com o `video_id`, depois o arquivo é enviado pela URL temporária e concluído. Sem gravação, a pose fica sem vídeo e fora da fusão; a tela avisa antes de começar |
+| V7 | **Parar e cancelar:** "Parar" encerra todas as câmeras, cria as poses, pede a análise de cada uma e abre o resultado da primeira concluída, com a grade da luta. "Cancelar" apaga tudo, depois de confirmar. Com a luta em andamento, fechar ou recarregar a aba pede confirmação |
+| V8 | **Métricas por câmera,** de `GET /transmissoes/{id}`, a cada 2 s e no fim |
+| V9 | **Câmera no nginx:** `Permissions-Policy` por servidor, como a CSP: no sistema, `camera=(self), microphone=(), geolocation=(), payment=()`; no site, sem mudança (`camera=()`). O E2E do nginx confere os dois |
+| V10 | **Testes:** Vitest do transporte (WebSocket falso: buffer, descarte, reconexão, relógio, confirmação), dos motores (limite, divisão, falha na abertura) e da tela (motor e câmera falsos). E2E com a câmera falsa do Chromium, pulado sem o modelo local |
+
+**Frontend (F08-06b):**
+
+- **Peças:**
+  - `src/analise/transmissao.ts`: o cliente do WebSocket da transmissão (V4, V5 e V8);
+  - `src/analise/ao-vivo.ts`: os motores e o processamento de cada câmera (V3);
+  - `src/analise/camera.ts`: a lista, a abertura, a captura quadro a quadro (`requestVideoFrameCallback`, com o `captureTime` da câmera quando o navegador o informa) e a gravação. Fica fora da cobertura, como a fonte do vídeo, porque o jsdom não tem câmera;
+  - `src/paginas/analise/ao-vivo.tsx`: a tela.
+- **Envio do vídeo:** `envio.ts` separa a declaração do vídeo (`declararVideo`) do envio do arquivo (`subirVideo`); `enviarVideo` continua igual para a nova luta.
+- **Ao parar, por câmera:**
+  - câmera parada por falta de conexão: a transmissão é cancelada por HTTP, e a câmera fica fora;
+  - câmera sem nenhum quadro: a transmissão é cancelada, e a câmera fica fora;
+  - o vídeo é declarado com a largura e a altura do primeiro quadro calculado (o backend exige as mesmas medidas da pose) e com o fps da câmera;
+  - um vídeo recusado no fim não encerra a transmissão: ela é concluída sem ele, com um aviso;
+  - se a conexão cai depois do `fim`, a tela consulta a transmissão e usa a pose, se ela foi criada.
+- **Limitações declaradas:**
+  - o início comum é marcado logo depois de as gravações começarem; a diferença entre o início da gravação e o do `timestamp_ms` não é medida e pode ser ajustada na grade;
+  - a sessão cancelada fica vazia, porque a API não apaga sessões;
+  - o E2E fica no `motor.spec.ts`, com a mesma conta da análise, por causa do limite de cadastros por IP. Por isso, as opções da câmera falsa valem para o arquivo inteiro. Ele pede duas câmeras falsas (`device-count=2`); se o Chromium der uma só, o teste segue com ela e registra quantas vieram.
+- **Medição local de 1 contra 2 câmeras falsas, com motor próprio e dividido (II9):** pendente. As imagens locais da API e do trabalhador são de antes da F08-03 e não têm a transmissão; a medição precisa delas reconstruídas. Nenhum número de desempenho é declarado até lá.
+
 ## Etapas
 
 Cada etapa tem proposta, issue, PR e merge próprios. A proposta de cada uma traz os detalhes (arquivos, contratos, migrações e testes) para aprovação.

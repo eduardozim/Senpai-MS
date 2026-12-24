@@ -415,7 +415,8 @@
       "nova_luta": "Nova luta",
       "novo_treino": "Novo treino",
       "analises": "Análises",
-      "desempenho": "Desempenho"
+      "desempenho": "Desempenho",
+      "ao_vivo": "Luta ao vivo"
     },
     "geral": {
       "titulo": "Seus vínculos",
@@ -1143,5 +1144,82 @@
     "salvar": "Salvar o lado",
     "salvo": "Lado salvo.",
     "trocados": "O lado vale para Aka e Shiro de verdade. Se esta análise trocou os lados, peça a correção abaixo."
+  },
+  "ao_vivo": {
+    "titulo": "Luta ao vivo",
+    "texto": "Até 4 câmeras deste computador (webcam, câmera USB ou a câmera virtual do OBS). A pose de cada câmera é calculada neste navegador, e só os pontos vão para o servidor, enquanto a luta acontece. Ao parar, a análise de cada câmera é pedida.",
+    "passo_cameras": "1. Câmeras",
+    "cameras_texto": "Escolha até {{maximo}} câmeras. O navegador pede a permissão para usar a câmera.",
+    "procurar": "Procurar câmeras",
+    "previa": "Imagem da câmera {{camera}}",
+    "camera": "Câmera {{n}}: {{camera}}",
+    "passo_motor": "2. Motor",
+    "motor_texto": "Um motor por câmera, cada um no seu processo do navegador. Sem placa de vídeo compatível, o número de motores é limitado pelos núcleos do processador.",
+    "motores": "{{motores}} motores para {{cameras}} câmeras",
+    "compartilhado": "Há menos motores que câmeras: algumas câmeras dividem um motor, e mais quadros podem ser pulados.",
+    "passo_inicio": "3. Início",
+    "iniciar": "Começar a luta ao vivo",
+    "iniciando": "Abrindo a sessão e as câmeras…",
+    "encerrando": "Encerrando as câmeras e guardando os pontos…",
+    "analisando": "Analisando cada câmera. Ao terminar, o resultado abre com a grade da luta.",
+    "cancelando": "Cancelando…",
+    "cancelada": "A luta ao vivo foi cancelada, e os pontos recebidos foram apagados.",
+    "parar": "Parar",
+    "cancelar": "Cancelar",
+    "confirmar_cancelamento": "Cancelar apaga os pontos de todas as câmeras desta luta, e nada é analisado. Deseja cancelar?",
+    "sim_cancelar": "Sim, cancelar e apagar",
+    "voltar": "Voltar",
+    "ir_analises": "Ir para as análises",
+    "nenhuma_pose": "Nenhuma câmera terminou com pontos guardados.",
+    "nenhuma_analise": "Nenhuma análise foi concluída.",
+    "situacao": "Situação",
+    "aceitos": "Quadros",
+    "aceitos_valor": "{{aceitos}} no servidor, {{pendentes}} esperando",
+    "perdas": "Perdas",
+    "perdas_valor": "{{descartados}} descartados, {{pulados}} pulados, {{reconexoes}} reconexões",
+    "fps": "Quadros por segundo (neste navegador)",
+    "fps_servidor": "Quadros por segundo (no servidor)",
+    "latencia": "Atraso até o servidor",
+    "latencia_valor": "mediana {{p50}} ms, 95% até {{p95}} ms",
+    "sem_medida": "sem medida ainda",
+    "fases": {
+      "conectando": "conectando",
+      "sincronizando": "acertando o relógio",
+      "ao-vivo": "ao vivo",
+      "reconectando": "sem sinal, reconectando",
+      "encerrando": "encerrando",
+      "concluida": "concluída",
+      "cancelada": "cancelada",
+      "parada": "parada",
+      "falhou": "falhou"
+    },
+    "passos": {
+      "video": "Declarando o vídeo gravado…",
+      "poses": "Guardando os pontos…",
+      "envio_video": "Enviando o vídeo gravado…",
+      "analise": "Pedindo a análise…"
+    },
+    "gravacao": {
+      "titulo": "Gravação",
+      "texto": "Grava o vídeo de cada câmera neste navegador e envia ao parar, com a declaração sobre terceiros.",
+      "gravar": "Gravar o vídeo de cada câmera",
+      "indisponivel": "Este navegador não grava vídeo em WebM.",
+      "sem_video": "Sem gravação, os pontos ficam sem vídeo: a câmera não aparece na grade da luta e fica fora da análise com todos os ângulos."
+    },
+    "avisos": {
+      "sem_conexao": "Esta câmera ficou 2 minutos sem conexão e parou. As outras continuam.",
+      "camera_fora": "Esta câmera parou antes do fim e ficou fora da análise.",
+      "sem_quadros": "Esta câmera não enviou nenhum quadro e ficou fora da análise.",
+      "motor_falhou": "O motor desta câmera parou com erro: {{detalhe}}",
+      "gravacao_falhou": "A gravação desta câmera não começou; os pontos continuam sendo enviados.",
+      "video_falhou": "O vídeo desta câmera não foi guardado: {{motivo}}",
+      "video_vazio": "A gravação desta câmera ficou vazia e não foi enviada.",
+      "falhou": "A transmissão desta câmera falhou ({{codigo}})."
+    },
+    "erros_camera": {
+      "sem-camera": "Nenhuma câmera foi encontrada.",
+      "camera-negada": "O navegador não deu permissão para usar a câmera.",
+      "camera-indisponivel": "Não foi possível usar a câmera neste navegador."
+    }
   }
 }

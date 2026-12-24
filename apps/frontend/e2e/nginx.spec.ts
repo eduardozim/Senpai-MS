@@ -44,6 +44,8 @@ test("sistema: cabeçalhos, configuração, arquivos com hash e API na mesma ori
     "cross-origin-opener-policy": "same-origin",
     "cross-origin-embedder-policy": "require-corp",
     "cache-control": "no-cache",
+    // A câmera só na própria origem, para a luta ao vivo (F08-06b, V9).
+    "permissions-policy": "camera=(self), microphone=(), geolocation=(), payment=()",
   });
   expect(cabecalhos.server).toBe("nginx");
 
@@ -77,6 +79,7 @@ test("site: cabeçalhos, noindex só na subpágina e link para o sistema", async
   expect(inicio.status()).toBe(200);
   expect(inicio.headers()["content-security-policy"]).toContain("frame-ancestors 'none'");
   expect(inicio.headers()["x-robots-tag"]).toBeUndefined();
+  expect(inicio.headers()["permissions-policy"]).toBe("camera=(), microphone=(), geolocation=(), payment=()");
   const ambientes = await request.get(`${SITE}/ambientes/`);
   expect(ambientes.status()).toBe(200);
   expect(ambientes.headers()["x-robots-tag"]).toBe("noindex, nofollow");

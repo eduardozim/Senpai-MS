@@ -1,0 +1,584 @@
+import type { InferResult, Mode, WorkerLike, WorkerRequest, WorkerResponse } from "@senpai/browser-engine";
+import { screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+import type { QuadroCapturado } from "../src/analise/camera";
+import type { Tarefa } from "../src/analise/envio";
+import type { Config, ModeloConfig } from "../src/config";
+import { hex } from "../src/motor/modelo";
+import { CONFIG_DEV, local, montarSistema, PERFIL, problema } from "./apoio";
+
+// ---------------------------------------------------------------------------------------------------------------
+// Peças de apoio: motor, câmeras e servidor falsos
+// ---------------------------------------------------------------------------------------------------------------
+
+const A = "10000000-0000-0000-0000-00000000000a";
+const SESSAO = "30000000-0000-0000-0000-000000000001";
+const ANALISE = "60000000-0000-0000-0000-000000000001";
+const VIDEO = "70000000-0000-0000-0000-000000000001";
+const TR = ["80000000-0000-0000-0000-000000000001", "80000000-0000-0000-0000-000000000002"];
+const POSES = ["40000000-0000-0000-0000-000000000001", "40000000-0000-0000-0000-000000000002"];
+const TAREFAS = ["50000000-0000-0000-0000-000000000001", "50000000-0000-0000-0000-000000000002"];
+const SHA = "a".repeat(64);
+
+const roteiro = vi.hoisted(() => ({
+  cameras: [] as { id: string; rotulo: string }[],
+  erroLista: null as null | string,
+  erroAbrir: null as null | string,
+  erroCaptura: false,
+  capturas: [] as { aoQuadro: (quadro: unknown) => void; parada: boolean }[],
+  gravacoes: 0,
+  modo: "cpu",
+  falhaNoQuadro: false,
+  recusarVideo: false,
+}));
+
+vi.mock("../src/analise/camera", async (original) => {
+  const real = await original<typeof import("../src/analise/camera")>();
+  return {
+    ...real,
+    listarCameras: () =>
+      roteiro.erroLista === null
+        ? Promise.resolve(roteiro.cameras)
+        : Promise.reject(new real.ErroCamera(roteiro.erroLista as "camera-negada")),
+    abrirCamera: (id: string) =>
+      roteiro.erroAbrir === null
+        ? Promise.resolve({ id } as unknown as MediaStream)
+        : Promise.reject(new real.ErroCamera(roteiro.erroAbrir as "camera-indisponivel")),
+    fecharCamera: () => undefined,
+    medidasDa: () => ({ largura: 4, altura: 2, fps: 30 }),
+    tipoDeGravacao: () => "video/webm",
+    gravar: () => {
+      roteiro.gravacoes += 1;
+      return { parar: () => Promise.resolve(new Blob([new Uint8Array([1, 2, 3])], { type: "video/webm" })) };
+    },
+    capturar: (_video: unknown, _fluxo: unknown, aoQuadro: (quadro: unknown) => void) => {
+      if (roteiro.erroCaptura) {
+        return Promise.reject(new Error("sem vídeo"));
+      }
+      const captura = { aoQuadro, parada: false };
+      roteiro.capturas.push(captura);
+      return Promise.resolve(() => {
+        captura.parada = true;
+      });
+    },
+  };
+});
+
+const resultadoDe = (msg: Extract<WorkerRequest, { type: "infer" }>): InferResult => ({
+  frame: {
+    schema_version: "pose.v1",
+    source_id: msg.sourceId,
+    frame_index: msg.frameIndex,
+    timestamp_ms: msg.timestampMs,
+    image: { width: msg.width, height: msg.height },
+    model: { name: "yolo26n-pose", weights_sha256: SHA, runtime: "cpu", precision: "fp32", params: {} },
+    persons: [],
+  },
+  mode: roteiro.modo as Mode,
+  timings: { preprocessMs: 0, inferenceMs: 0, postprocessMs: 0 },
+});
+
+class WorkerFalso implements WorkerLike {
+  onmessage: ((ev: { data: WorkerResponse }) => void) | null = null;
+  postMessage(msg: WorkerRequest): void {
+    if (msg.type === "init") {
+      queueMicrotask(() =>
+        this.onmessage?.({
+          data: {
+            type: "ready",
+            mode: roteiro.modo as Mode,
+            fallbackReason: roteiro.modo === "cpu" ? "sem WebGPU" : null,
+            gpu: null,
+          },
+        }),
+      );
+    } else if (msg.type === "infer") {
+      const resposta: WorkerResponse = roteiro.falhaNoQuadro
+        ? { type: "error", id: msg.id, message: "motor caiu" }
+        : { type: "result", id: msg.id, result: resultadoDe(msg) };
+      queueMicrotask(() => this.onmessage?.({ data: resposta }));
+    } else if (msg.type === "dispose") {
+      queueMicrotask(() => this.onmessage?.({ data: { type: "disposed" } }));
+    }
+  }
+  terminate(): void {
+    // nada a liberar
+  }
+}
+vi.mock("../src/motor/worker", () => ({ criarWorker: () => new WorkerFalso() }));
+
+const tarefa = (id: string, poseId: string, extra: Partial<Tarefa> = {}): Tarefa =>
+  ({
+    id,
+    situacao: "pendente",
+    sessao_id: SESSAO,
+    pose_id: poseId,
+    perfil: null,
+    modalidade: null,
+    progresso: 0,
+    total: null,
+    erro: null,
+    analise_id: null,
+    criada_em: "2026-12-24T10:00:00Z",
+    iniciada_em: null,
+    concluida_em: null,
+    ...extra,
+  }) as Tarefa;
+
+/** WebSocket falso que responde como o servidor: transmissões (F08-06a) e tarefas (F07-05b). */
+class WsFalso {
+  static criados: WsFalso[] = [];
+  static tarefaFinal: (id: string) => Tarefa = (id) => tarefa(id, "", { situacao: "concluida", analise_id: ANALISE });
+  onopen: (() => void) | null = null;
+  onmessage: ((evento: { data: unknown }) => void) | null = null;
+  onclose: ((evento: { code: number }) => void) | null = null;
+  onerror: (() => void) | null = null;
+  enviadas: Record<string, unknown>[] = [];
+  fechado = false;
+  aceitos = 0;
+  constructor(readonly url: string) {
+    WsFalso.criados.push(this);
+    if (this.transmissao() !== null) {
+      this.responder({ tipo: "estado", situacao: "aberta", quadros: 0, ultimo_quadro: null });
+    } else {
+      setTimeout(() => this.onopen?.(), 0);
+    }
+  }
+  transmissao(): number | null {
+    const indice = TR.findIndex((id) => this.url.includes(`/ws/transmissoes/${id}`));
+    return indice < 0 ? null : indice;
+  }
+  responder(mensagem: unknown) {
+    setTimeout(() => {
+      if (!this.fechado) {
+        this.onmessage?.({ data: JSON.stringify(mensagem) });
+      }
+    }, 0);
+  }
+  send(dados: string): void {
+    const m = JSON.parse(dados) as Record<string, unknown>;
+    this.enviadas.push(m);
+    if (m.assinar !== undefined) {
+      const { tarefa_id } = m.assinar as { tarefa_id: string };
+      this.responder({ tipo: "tarefa", tarefa: WsFalso.tarefaFinal(tarefa_id) });
+      return;
+    }
+    switch (m.tipo) {
+      case "relogio":
+        this.responder({ tipo: "relogio", cliente_ms: m.cliente_ms, servidor_ms: Number(m.cliente_ms) + 5000 });
+        break;
+      case "lote": {
+        const quadros = m.quadros as { frame_index: number }[];
+        this.aceitos += quadros.length;
+        this.responder({
+          tipo: "confirmado",
+          numero: m.numero,
+          quadros: this.aceitos,
+          ultimo_quadro: quadros.at(-1)?.frame_index ?? null,
+        });
+        break;
+      }
+      case "fim":
+        if (m.video_id !== null && roteiro.recusarVideo) {
+          this.responder({ tipo: "erro", codigo: "video-indisponivel" });
+        } else {
+          this.responder({ tipo: "concluida", pose_id: POSES[this.transmissao() ?? 0] });
+        }
+        break;
+      case "cancelar":
+        this.responder({ tipo: "cancelada" });
+        break;
+    }
+  }
+  close(): void {
+    this.fechado = true;
+  }
+}
+
+const BYTES = new TextEncoder().encode("modelo de teste").buffer;
+const SHA_MODELO = hex(await crypto.subtle.digest("SHA-256", BYTES));
+const MODELO: ModeloConfig = { nome: "yolo26n-pose", url: "/modelo/m.onnx", sha256: SHA_MODELO, origemSha256: null };
+const CONFIG: Config = { ...CONFIG_DEV, modelo: MODELO };
+const CAMINHO = `/dojo/${A}/lutas/ao-vivo`;
+
+const perfil = (papel: string) => ({
+  ...PERFIL,
+  vinculos: [{ id: "v1", dojo_id: A, dojo_nome: "Dojo Alfa", papel, desde: "2026-12-01T10:00:00Z" }],
+});
+const consentimento = (revogado_em: string | null = null) => ({
+  id: "c1",
+  dojo_id: A,
+  finalidade: "servico",
+  versao_termo: "1.0",
+  pelo_responsavel: false,
+  concedido_em: "2026-12-01T10:00:00Z",
+  revogado_em,
+});
+const base = (papel = "kendoca", consentimentos: unknown[] = [consentimento()]) => ({
+  "GET /api/v1/me": { status: 200, corpo: perfil(papel) },
+  [`GET /api/v1/dojos/${A}`]: {
+    status: 200,
+    corpo: { id: A, nome: "Dojo Alfa", criado_em: "2026-11-01T10:00:00Z", meus_papeis: [papel] },
+  },
+  [`GET /api/v1/dojos/${A}/consentimentos`]: { status: 200, corpo: consentimentos },
+});
+
+const transmissaoSaida = (indice: number, extra: Record<string, unknown> = {}) => ({
+  id: TR[indice],
+  sessao_id: SESSAO,
+  situacao: "aberta",
+  erro: null,
+  video_id: null,
+  pose_id: null,
+  ultimo_quadro: null,
+  inicio_em: null,
+  metricas: {
+    recebidos: 3,
+    descartados: 0,
+    pulados: 0,
+    reconexoes: 0,
+    latencia_p50_ms: 40,
+    latencia_p95_ms: 90,
+    fps: 29.5,
+  },
+  criada_em: "2026-12-24T10:00:00Z",
+  atualizada_em: "2026-12-24T10:00:00Z",
+  encerrada_em: null,
+  ...extra,
+});
+
+const TERMOS = {
+  status: 200,
+  corpo: [
+    {
+      chave: "terceiros",
+      publico: "titular",
+      versao: "1.0",
+      rascunho: false,
+      titulo: "Declaração sobre terceiros",
+      texto: "Texto da declaração.",
+      atualizado_em: "2026-12-01T10:00:00Z",
+      tamanho_bytes: 10,
+    },
+  ],
+};
+
+const LUTA = {
+  [`POST /api/v1/dojos/${A}/sessoes`]: { status: 201, corpo: { id: SESSAO } },
+  [`POST /api/v1/dojos/${A}/sessoes/${SESSAO}/transmissoes`]: [
+    { status: 201, corpo: transmissaoSaida(0) },
+    { status: 201, corpo: transmissaoSaida(1) },
+  ],
+  [`GET /api/v1/dojos/${A}/transmissoes/${TR[0]}`]: { status: 200, corpo: transmissaoSaida(0) },
+  [`GET /api/v1/dojos/${A}/transmissoes/${TR[1]}`]: { status: 200, corpo: transmissaoSaida(1) },
+  [`POST /api/v1/dojos/${A}/transmissoes/${TR[0]}/cancelar`]: { status: 200, corpo: transmissaoSaida(0) },
+  [`POST /api/v1/dojos/${A}/transmissoes/${TR[1]}/cancelar`]: { status: 200, corpo: transmissaoSaida(1) },
+  [`POST /api/v1/dojos/${A}/sessoes/${SESSAO}/analises`]: (chamada: { corpo: unknown }) => {
+    const poseId = (chamada.corpo as { pose_id: string }).pose_id;
+    const indice = POSES.indexOf(poseId);
+    return { status: 202, corpo: tarefa(TAREFAS[indice] ?? "", poseId) };
+  },
+  [`GET /api/v1/dojos/${A}/tarefas/${TAREFAS[0]}`]: { status: 200, corpo: tarefa(TAREFAS[0] ?? "", POSES[0] ?? "") },
+  [`GET /api/v1/dojos/${A}/tarefas/${TAREFAS[1]}`]: { status: 200, corpo: tarefa(TAREFAS[1] ?? "", POSES[1] ?? "") },
+  "GET /api/v1/termos": TERMOS,
+  [`POST /api/v1/dojos/${A}/sessoes/${SESSAO}/videos`]: {
+    status: 201,
+    corpo: { video: { id: VIDEO }, envio: { url: "/api/v1/objetos/envio", metodo: "PUT" } },
+  },
+  [`POST /api/v1/dojos/${A}/videos/${VIDEO}/concluir`]: { status: 200, corpo: { id: VIDEO } },
+};
+
+const capturado = (capturadoMs: number): QuadroCapturado => ({
+  capturadoMs,
+  pixels: () => ({ pixels: new ArrayBuffer(32), largura: 4, altura: 2 }),
+});
+
+/** Manda um quadro por câmera, esperando o motor, que responde num microtask. */
+async function quadros(n: number) {
+  for (let i = 0; i < n; i += 1) {
+    for (const captura of roteiro.capturas) {
+      captura.aoQuadro(capturado(performance.now()));
+    }
+    await new Promise((pronto) => setTimeout(pronto, 0));
+  }
+}
+
+// ---------------------------------------------------------------------------------------------------------------
+// Tela
+// ---------------------------------------------------------------------------------------------------------------
+
+describe("luta ao vivo", () => {
+  let envios: { metodo: string | undefined; url: string }[];
+
+  beforeEach(() => {
+    roteiro.cameras = [
+      { id: "cam-1", rotulo: "Câmera Falsa 1" },
+      { id: "cam-2", rotulo: "Câmera Falsa 2" },
+    ];
+    roteiro.erroLista = null;
+    roteiro.erroAbrir = null;
+    roteiro.erroCaptura = false;
+    roteiro.capturas = [];
+    roteiro.gravacoes = 0;
+    roteiro.modo = "webgpu";
+    roteiro.falhaNoQuadro = false;
+    roteiro.recusarVideo = false;
+    WsFalso.criados = [];
+    WsFalso.tarefaFinal = (id) => tarefa(id, "", { situacao: "concluida", analise_id: ANALISE });
+    envios = [];
+    vi.stubGlobal("WebSocket", WsFalso);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((entrada: string, init?: RequestInit) => {
+        if (entrada === MODELO.url) {
+          return Promise.resolve(new Response(BYTES));
+        }
+        envios.push({ metodo: init?.method, url: entrada });
+        return Promise.resolve(new Response(null, { status: 200 }));
+      }),
+    );
+    vi.spyOn(HTMLMediaElement.prototype, "play").mockResolvedValue();
+    vi.spyOn(HTMLMediaElement.prototype, "pause").mockReturnValue();
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.restoreAllMocks();
+  });
+
+  /** Procura e escolhe as câmeras, prepara o motor e, se pedido, liga a gravação com a declaração. */
+  async function prepararAte(usuario: ReturnType<typeof userEvent.setup>, { gravar = false, cameras = 2 } = {}) {
+    await usuario.click(await screen.findByRole("button", { name: "Procurar câmeras" }));
+    for (let i = 1; i <= cameras; i += 1) {
+      await usuario.click(await screen.findByLabelText(`Câmera Falsa ${String(i)}`));
+    }
+    await waitFor(() => {
+      expect(screen.getAllByLabelText(/^Imagem da câmera/)).toHaveLength(cameras);
+    });
+    await usuario.click(screen.getByRole("button", { name: "Preparar o motor" }));
+    expect(await screen.findByText(/^\d motores? para \d câmeras?$/)).toBeInTheDocument();
+    if (gravar) {
+      await usuario.click(screen.getByRole("checkbox", { name: "Gravar o vídeo de cada câmera" }));
+      await usuario.click(await screen.findByRole("checkbox", { name: /^Li e aceito a declaração/ }));
+    }
+  }
+
+  const camera = (n: number) => screen.getByRole("region", { name: new RegExp(`^Câmera ${String(n)}:`) });
+
+  it("só o kendoca com o modelo e o consentimento; o menu leva à tela", async () => {
+    const usuario = userEvent.setup();
+    const { roteador } = await montarSistema(base(), { historico: [`/dojo/${A}`], config: CONFIG });
+    await usuario.click(await screen.findByRole("link", { name: "Luta ao vivo" }));
+    expect(await screen.findByRole("heading", { name: "Luta ao vivo" })).toBeInTheDocument();
+    expect(local(roteador)).toBe(CAMINHO);
+    expect(screen.getByRole("button", { name: "Procurar câmeras" })).toBeInTheDocument();
+  });
+
+  it("recusa quem não é kendoca, sem modelo e sem consentimento", async () => {
+    const professor = await montarSistema(base("professor"), { historico: [CAMINHO], config: CONFIG });
+    expect(await screen.findByText("Só quem é kendoca neste dojo analisa os próprios vídeos.")).toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: "Luta ao vivo" })).toBeNull();
+    professor.unmount();
+
+    const semModelo = await montarSistema(base(), { historico: [CAMINHO] });
+    expect(await screen.findByText("A análise com pose não está disponível neste ambiente.")).toBeInTheDocument();
+    semModelo.unmount();
+
+    const revogado = await montarSistema(base("kendoca", [consentimento("2026-12-02T10:00:00Z")]), {
+      historico: [CAMINHO],
+      config: CONFIG,
+    });
+    expect(await screen.findByText(/Falta o seu consentimento de serviço/)).toBeInTheDocument();
+    revogado.unmount();
+
+    await montarSistema(
+      { ...base(), [`GET /api/v1/dojos/${A}/consentimentos`]: problema(500, "erro-interno") },
+      { historico: [CAMINHO], config: CONFIG },
+    );
+    expect(await screen.findByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
+  });
+
+  it("duas câmeras com gravação: transmite, mostra as métricas, para, envia os vídeos e abre o resultado", async () => {
+    const usuario = userEvent.setup();
+    const { chamadas, roteador } = await montarSistema(
+      { ...base(), ...LUTA },
+      { historico: [CAMINHO], config: CONFIG },
+    );
+    await prepararAte(usuario, { gravar: true });
+    expect(screen.getByText("2 motores para 2 câmeras")).toBeInTheDocument();
+    expect(screen.queryByText(/algumas câmeras dividem um motor/)).toBeNull();
+
+    await usuario.click(screen.getByRole("button", { name: "Começar a luta ao vivo" }));
+    await waitFor(() => {
+      expect(roteiro.capturas).toHaveLength(2);
+    });
+    expect(roteiro.gravacoes).toBe(2);
+    await waitFor(() => {
+      expect(within(camera(1)).getAllByRole("status")[0]).toHaveTextContent("ao vivo");
+    });
+    await quadros(3);
+    expect(await within(camera(1)).findByText("3 no servidor, 0 esperando", {}, { timeout: 2000 })).toBeVisible();
+    expect(await within(camera(2)).findByText("3 no servidor, 0 esperando", {}, { timeout: 2000 })).toBeVisible();
+    expect(within(camera(1)).getByText("WebGPU (placa de vídeo)")).toBeInTheDocument();
+    expect(await within(camera(1)).findByText("mediana 40 ms, 95% até 90 ms", {}, { timeout: 3000 })).toBeVisible();
+
+    // Os lotes levam o instante da captura no relógio do servidor (5 s à frente, na troca falsa).
+    const socket = WsFalso.criados.find((s) => s.transmissao() === 0);
+    const lote = socket?.enviadas.find((m) => m.tipo === "lote");
+    expect((lote?.capturados_ms as number[]).length).toBeGreaterThan(0);
+
+    await usuario.click(screen.getByRole("button", { name: "Parar" }));
+    await waitFor(() => {
+      expect(local(roteador)).toBe(`/dojo/${A}/analises/${ANALISE}`);
+    });
+    expect(roteiro.capturas.every((c) => c.parada)).toBe(true);
+    const videos = chamadas.filter((c) => c.caminho === `/api/v1/dojos/${A}/sessoes/${SESSAO}/videos`);
+    expect(videos).toHaveLength(2);
+    expect(videos[0]?.corpo).toMatchObject({ tipo_midia: "video/webm", largura: 4, altura: 2, fps: 30 });
+    expect(envios.filter((e) => e.metodo === "PUT")).toHaveLength(2);
+    expect(socket?.enviadas.find((m) => m.tipo === "fim")).toEqual({ tipo: "fim", video_id: VIDEO });
+    const pedidos = chamadas.filter((c) => c.caminho === `/api/v1/dojos/${A}/sessoes/${SESSAO}/analises`);
+    expect(pedidos.map((p) => (p.corpo as { pose_id: string }).pose_id).sort()).toEqual([...POSES].sort());
+    expect(chamadas.find((c) => c.caminho === `/api/v1/dojos/${A}/sessoes`)?.corpo).toMatchObject({ tipo: "luta" });
+  });
+
+  it("na CPU com poucos núcleos, as câmeras dividem um motor; sem gravação, avisa que fica sem vídeo", async () => {
+    roteiro.modo = "cpu";
+    vi.spyOn(navigator, "hardwareConcurrency", "get").mockReturnValue(2);
+    const usuario = userEvent.setup();
+    await montarSistema({ ...base(), ...LUTA }, { historico: [CAMINHO], config: CONFIG });
+    await prepararAte(usuario);
+    expect(screen.getByText("1 motores para 2 câmeras")).toBeInTheDocument();
+    expect(screen.getByText(/algumas câmeras dividem um motor/)).toBeInTheDocument();
+    expect(screen.getByText(/Sem gravação, os pontos ficam sem vídeo/)).toBeInTheDocument();
+
+    // Mudar as câmeras pede um novo preparo do motor.
+    await usuario.click(screen.getByLabelText("Câmera Falsa 2"));
+    expect(screen.getByRole("button", { name: "Preparar o motor" })).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Preparar o motor" }));
+    expect(await screen.findByText("1 motores para 1 câmeras")).toBeInTheDocument();
+  });
+
+  it("parar sem quadros: a câmera fica fora, e nada é analisado", async () => {
+    const usuario = userEvent.setup();
+    await montarSistema({ ...base(), ...LUTA }, { historico: [CAMINHO], config: CONFIG });
+    await prepararAte(usuario, { cameras: 1 });
+    await usuario.click(screen.getByRole("button", { name: "Começar a luta ao vivo" }));
+    await waitFor(() => {
+      expect(within(camera(1)).getAllByRole("status")[0]).toHaveTextContent("ao vivo");
+    });
+    await usuario.click(screen.getByRole("button", { name: "Parar" }));
+    expect(await screen.findByText("Nenhuma câmera terminou com pontos guardados.")).toBeInTheDocument();
+    expect(within(camera(1)).getByText(/não enviou nenhum quadro/)).toBeInTheDocument();
+    expect(WsFalso.criados[0]?.enviadas.some((m) => m.tipo === "cancelar")).toBe(true);
+    expect(screen.getByRole("link", { name: "Ir para as análises" })).toHaveAttribute("href", `/dojo/${A}/analises`);
+  });
+
+  it("vídeo recusado no fim: conclui sem ele; análise que falha encerra com a mensagem", async () => {
+    roteiro.recusarVideo = true;
+    WsFalso.tarefaFinal = (id) => tarefa(id, "", { situacao: "falhou", erro: "erro-interno" });
+    const usuario = userEvent.setup();
+    await montarSistema({ ...base(), ...LUTA }, { historico: [CAMINHO], config: CONFIG });
+    await prepararAte(usuario, { gravar: true, cameras: 1 });
+    await usuario.click(screen.getByRole("button", { name: "Começar a luta ao vivo" }));
+    await waitFor(() => {
+      expect(within(camera(1)).getAllByRole("status")[0]).toHaveTextContent("ao vivo");
+    });
+    await quadros(2);
+    await usuario.click(screen.getByRole("button", { name: "Parar" }));
+    expect(await screen.findByText("Nenhuma análise foi concluída.")).toBeInTheDocument();
+    expect(within(camera(1)).getByText(/O vídeo desta câmera não foi guardado/)).toBeInTheDocument();
+    const fins = WsFalso.criados[0]?.enviadas.filter((m) => m.tipo === "fim");
+    expect(fins).toEqual([
+      { tipo: "fim", video_id: VIDEO },
+      { tipo: "fim", video_id: null },
+    ]);
+    // O vídeo declarado não é enviado: a pose ficou sem ele.
+    expect(envios.filter((e) => e.metodo === "PUT")).toHaveLength(0);
+  });
+
+  it("cancelar pede confirmação e apaga os pontos de todas as câmeras", async () => {
+    const usuario = userEvent.setup();
+    await montarSistema({ ...base(), ...LUTA }, { historico: [CAMINHO], config: CONFIG });
+    await prepararAte(usuario);
+    await usuario.click(screen.getByRole("button", { name: "Começar a luta ao vivo" }));
+    await waitFor(() => {
+      expect(within(camera(2)).getAllByRole("status")[0]).toHaveTextContent("ao vivo");
+    });
+    await quadros(1);
+    await usuario.click(screen.getByRole("button", { name: "Cancelar" }));
+    expect(screen.getByText(/Cancelar apaga os pontos de todas as câmeras/)).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Voltar" }));
+    await usuario.click(screen.getByRole("button", { name: "Cancelar" }));
+    await usuario.click(screen.getByRole("button", { name: "Sim, cancelar e apagar" }));
+    expect(
+      await screen.findByText("A luta ao vivo foi cancelada, e os pontos recebidos foram apagados."),
+    ).toBeInTheDocument();
+    const transmissoes = WsFalso.criados.filter((s) => s.transmissao() !== null);
+    expect(transmissoes.every((s) => s.enviadas.some((m) => m.tipo === "cancelar"))).toBe(true);
+    expect(roteiro.capturas.every((c) => c.parada)).toBe(true);
+  });
+
+  it("erros das câmeras: permissão negada, câmera que não abre e captura que falha", async () => {
+    roteiro.erroLista = "camera-negada";
+    const usuario = userEvent.setup();
+    const primeira = await montarSistema(base(), { historico: [CAMINHO], config: CONFIG });
+    await usuario.click(await screen.findByRole("button", { name: "Procurar câmeras" }));
+    expect(await screen.findByText("O navegador não deu permissão para usar a câmera.")).toBeInTheDocument();
+    primeira.unmount();
+
+    roteiro.erroLista = null;
+    roteiro.erroAbrir = "camera-indisponivel";
+    const segunda = await montarSistema(base(), { historico: [CAMINHO], config: CONFIG });
+    await usuario.click(await screen.findByRole("button", { name: "Procurar câmeras" }));
+    await usuario.click(await screen.findByLabelText("Câmera Falsa 1"));
+    expect(await screen.findByText("Não foi possível usar a câmera neste navegador.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Câmera Falsa 1")).not.toBeChecked();
+    segunda.unmount();
+
+    roteiro.erroAbrir = null;
+    roteiro.erroCaptura = true;
+    await montarSistema({ ...base(), ...LUTA }, { historico: [CAMINHO], config: CONFIG });
+    await prepararAte(usuario, { cameras: 1 });
+    await usuario.click(screen.getByRole("button", { name: "Começar a luta ao vivo" }));
+    expect(await screen.findByText("Não foi possível usar a câmera neste navegador.")).toBeInTheDocument();
+    expect(screen.getByText(/Detalhe técnico/)).toBeInTheDocument();
+  });
+
+  it("falha ao abrir a sessão e motor que cai durante a luta", async () => {
+    const usuario = userEvent.setup();
+    const primeira = await montarSistema(
+      { ...base(), ...LUTA, [`POST /api/v1/dojos/${A}/sessoes`]: problema(403, "consentimento-ausente") },
+      { historico: [CAMINHO], config: CONFIG },
+    );
+    await prepararAte(usuario, { cameras: 1 });
+    await usuario.click(screen.getByRole("button", { name: "Começar a luta ao vivo" }));
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    primeira.unmount();
+
+    roteiro.falhaNoQuadro = true;
+    await montarSistema({ ...base(), ...LUTA }, { historico: [CAMINHO], config: CONFIG });
+    await prepararAte(usuario, { cameras: 1 });
+    await usuario.click(screen.getByRole("button", { name: "Começar a luta ao vivo" }));
+    await waitFor(() => {
+      expect(roteiro.capturas).toHaveLength(1);
+    });
+    await quadros(1);
+    expect(await within(camera(1)).findByText(/O motor desta câmera parou com erro/)).toBeInTheDocument();
+    expect(roteiro.capturas[0]?.parada).toBe(true);
+  });
+
+  it("falha no download do modelo permite tentar de novo", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi.fn(() => Promise.resolve(new Response(null, { status: 500 }))),
+    );
+    const usuario = userEvent.setup();
+    await montarSistema(base(), { historico: [CAMINHO], config: CONFIG });
+    await usuario.click(await screen.findByRole("button", { name: "Procurar câmeras" }));
+    await usuario.click(await screen.findByLabelText("Câmera Falsa 1"));
+    await usuario.click(screen.getByRole("button", { name: "Preparar o motor" }));
+    expect(await screen.findByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
+  });
+});
