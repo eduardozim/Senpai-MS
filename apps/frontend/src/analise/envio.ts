@@ -58,7 +58,7 @@ export async function criarSessao(
 }
 
 export interface VideoParaEnviar {
-  arquivo: File;
+  arquivo: Blob;
   tipo: TipoDeVideo;
   largura: number;
   altura: number;
@@ -68,15 +68,16 @@ export interface VideoParaEnviar {
 
 type Buscar = (endereco: string, init: RequestInit) => Promise<Response>;
 
-/** Declara o vídeo, envia o arquivo pela URL temporária e conclui. Devolve o id do vídeo. */
-export async function enviarVideo(
+export type VideoDeclarado = components["schemas"]["VideoEnvio"];
+
+/** Declara o vídeo (fica pendente); a luta ao vivo declara antes do fim da transmissão e envia depois (F08-06b). */
+export async function declararVideo(
   cliente: Cliente,
   dojoId: string,
   sessaoId: string,
   video: VideoParaEnviar,
-  buscar: Buscar = (endereco, init) => fetch(endereco, init),
-): Promise<string> {
-  const criado = await exigir(
+): Promise<VideoDeclarado> {
+  return exigir(
     cliente.POST("/api/v1/dojos/{dojo_id}/sessoes/{sessao_id}/videos", {
       params: { path: { dojo_id: dojoId, sessao_id: sessaoId } },
       body: {
@@ -90,6 +91,16 @@ export async function enviarVideo(
       },
     }),
   );
+}
+
+/** Envia o arquivo pela URL temporária e conclui o vídeo declarado. */
+export async function subirVideo(
+  cliente: Cliente,
+  dojoId: string,
+  criado: VideoDeclarado,
+  video: Pick<VideoParaEnviar, "arquivo" | "tipo">,
+  buscar: Buscar = (endereco, init) => fetch(endereco, init),
+): Promise<void> {
   let resposta: Response;
   try {
     resposta = await buscar(criado.envio.url, {
@@ -110,6 +121,18 @@ export async function enviarVideo(
       params: { path: { dojo_id: dojoId, video_id: criado.video.id } },
     }),
   );
+}
+
+/** Declara o vídeo, envia o arquivo pela URL temporária e conclui. Devolve o id do vídeo. */
+export async function enviarVideo(
+  cliente: Cliente,
+  dojoId: string,
+  sessaoId: string,
+  video: VideoParaEnviar,
+  buscar: Buscar = (endereco, init) => fetch(endereco, init),
+): Promise<string> {
+  const criado = await declararVideo(cliente, dojoId, sessaoId, video);
+  await subirVideo(cliente, dojoId, criado, video, buscar);
   return criado.video.id;
 }
 

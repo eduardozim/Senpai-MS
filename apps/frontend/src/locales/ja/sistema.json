@@ -415,7 +415,8 @@
       "nova_luta": "",
       "novo_treino": "",
       "analises": "",
-      "desempenho": ""
+      "desempenho": "",
+      "ao_vivo": ""
     },
     "geral": {
       "titulo": "",
@@ -1143,5 +1144,82 @@
     "salvar": "",
     "salvo": "",
     "trocados": ""
+  },
+  "ao_vivo": {
+    "titulo": "",
+    "texto": "",
+    "passo_cameras": "",
+    "cameras_texto": "",
+    "procurar": "",
+    "previa": "",
+    "camera": "",
+    "passo_motor": "",
+    "motor_texto": "",
+    "motores": "",
+    "compartilhado": "",
+    "passo_inicio": "",
+    "iniciar": "",
+    "iniciando": "",
+    "encerrando": "",
+    "analisando": "",
+    "cancelando": "",
+    "cancelada": "",
+    "parar": "",
+    "cancelar": "",
+    "confirmar_cancelamento": "",
+    "sim_cancelar": "",
+    "voltar": "",
+    "ir_analises": "",
+    "nenhuma_pose": "",
+    "nenhuma_analise": "",
+    "situacao": "",
+    "aceitos": "",
+    "aceitos_valor": "",
+    "perdas": "",
+    "perdas_valor": "",
+    "fps": "",
+    "fps_servidor": "",
+    "latencia": "",
+    "latencia_valor": "",
+    "sem_medida": "",
+    "fases": {
+      "conectando": "",
+      "sincronizando": "",
+      "ao-vivo": "",
+      "reconectando": "",
+      "encerrando": "",
+      "concluida": "",
+      "cancelada": "",
+      "parada": "",
+      "falhou": ""
+    },
+    "passos": {
+      "video": "",
+      "poses": "",
+      "envio_video": "",
+      "analise": ""
+    },
+    "gravacao": {
+      "titulo": "",
+      "texto": "",
+      "gravar": "",
+      "indisponivel": "",
+      "sem_video": ""
+    },
+    "avisos": {
+      "sem_conexao": "",
+      "camera_fora": "",
+      "sem_quadros": "",
+      "motor_falhou": "",
+      "gravacao_falhou": "",
+      "video_falhou": "",
+      "video_vazio": "",
+      "falhou": ""
+    },
+    "erros_camera": {
+      "sem-camera": "",
+      "camera-negada": "",
+      "camera-indisponivel": ""
+    }
   }
 }

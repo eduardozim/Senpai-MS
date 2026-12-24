@@ -89,6 +89,11 @@ export const ROTAS: RouteObject[] = [
                 path: "lutas/nova",
                 lazy: async () => ({ Component: (await import("./paginas/analise/nova")).NovaLuta }),
               },
+              // Luta ao vivo (F08-06b, V1): câmeras do navegador, também sob demanda.
+              {
+                path: "lutas/ao-vivo",
+                lazy: async () => ({ Component: (await import("./paginas/analise/ao-vivo")).LutaAoVivo }),
+              },
               {
                 path: "treinos/novo",
                 lazy: async () => ({ Component: (await import("./paginas/analise/nova")).NovoTreino }),

@@ -14,6 +14,12 @@
  * sintética (a cena dos testes do ai-engine, gerada por `e2e/luta_sintetica.py`) e são analisados; a fusão é pedida e
  * lida pela tela. Sem SENPAI_E2E_PYTHON, essa parte é pulada.
  *
+ * F08-06b (#225; decisão V10): a luta ao vivo com a câmera falsa do Chromium (`--use-fake-device-for-media-stream`,
+ * pedindo duas câmeras; se o navegador der uma só, o teste segue com ela). As câmeras transmitem pelo WebSocket,
+ * gravam o vídeo e, ao parar, cada uma vira uma pose guardada com a análise pedida. A imagem falsa não tem pessoa: a
+ * análise pode concluir ou falhar; o teste aceita os dois e registra qual foi. Fica neste arquivo, e não num próprio,
+ * para usar a mesma conta (o limite de cadastros por IP); por isso as opções da câmera falsa valem para o arquivo todo.
+ *
  * Uma conta demo só, para não passar do limite de cadastros por IP. Sem o `.onnx` local (decisão D3 da F04), tudo é
  * pulado sem criar conta; sem SENPAI_E2E_PYTHON e SENPAI_DATABASE_URL, só a parte da análise é pulada.
  */
@@ -37,6 +43,12 @@ let resultadoComAngulos = "";
 
 test.describe.configure({ mode: "serial" });
 test.setTimeout(180_000);
+// Câmera falsa do Chromium, com a permissão já concedida (F08-06b). Não muda nada nos outros testes deste arquivo.
+test.use({
+  launchOptions: {
+    args: ["--use-fake-device-for-media-stream=device-count=2", "--use-fake-ui-for-media-stream"],
+  },
+});
 
 test.beforeAll(async ({ browser }: { browser: Browser }) => {
   const config = (await (await fetch(`${SISTEMA}/config.json`)).json()) as Record<string, unknown>;
@@ -397,6 +409,65 @@ test.describe("análise de um vídeo", () => {
     await pagina.goto(`/dojo/${dojoId}/analises`);
     await expect(pagina.getByRole("link", { name: /^Luta com 2 ângulos de/ })).toBeVisible();
     expect(await lutasNoPainel(pagina, dojoId)).toBe(antes);
+  });
+
+  test("luta ao vivo com a câmera falsa: transmite, grava, para e pede a análise de cada câmera (F08-06b)", async () => {
+    test.setTimeout(300_000);
+    await pagina.goto(`/dojo/${dojoId}`);
+    await pagina.getByRole("link", { name: "Luta ao vivo" }).click();
+    await expect(pagina).toHaveURL(`/dojo/${dojoId}/lutas/ao-vivo`);
+
+    await pagina.getByRole("button", { name: "Procurar câmeras" }).click();
+    const lista = pagina.getByRole("listitem").getByRole("checkbox");
+    await expect(lista.first()).toBeVisible();
+    const quantas = Math.min(await lista.count(), 2);
+    test.info().annotations.push({ type: "câmeras falsas", description: String(await lista.count()) });
+    for (let i = 0; i < quantas; i += 1) {
+      await lista.nth(i).check();
+    }
+    await expect(pagina.getByLabel(/^Imagem da câmera/)).toHaveCount(quantas);
+
+    test.info().annotations.push({ type: "modo", description: await prepararMotor(pagina) });
+    const motores = pagina.getByText(/^\d+ motores para \d+ câmeras$/);
+    test.info().annotations.push({ type: "motores", description: (await motores.textContent()) ?? "" });
+
+    await pagina.getByRole("checkbox", { name: "Gravar o vídeo de cada câmera" }).check();
+    const iniciar = pagina.getByRole("button", { name: "Começar a luta ao vivo" });
+    await expect(iniciar).toBeDisabled();
+    await pagina.getByRole("checkbox", { name: /^Li e aceito a declaração/ }).check();
+    await iniciar.click();
+
+    const cameras = pagina.getByRole("region", { name: /^Câmera \d/ });
+    await expect(cameras).toHaveCount(quantas);
+    for (let i = 0; i < quantas; i += 1) {
+      await expect(cameras.nth(i).getByRole("status").first()).toHaveText("ao vivo", { timeout: 30_000 });
+      // Pontos aceitos pelo servidor e a métrica do servidor (V8).
+      await expect(cameras.nth(i).getByText(/^[1-9]\d* no servidor/)).toBeVisible({ timeout: 60_000 });
+    }
+    await expect(cameras.first().getByText(/^mediana \d+ ms/)).toBeVisible({ timeout: 30_000 });
+    await pagina.waitForTimeout(5000);
+    for (let i = 0; i < quantas; i += 1) {
+      const dados = (await cameras.nth(i).locator("dl").textContent()) ?? "";
+      test.info().annotations.push({ type: `câmera ${String(i + 1)}`, description: dados.replace(/\s+/g, " ") });
+    }
+
+    await pagina.getByRole("button", { name: "Parar" }).click();
+    const resultado = pagina.getByRole("heading", { name: "Resultado da luta" });
+    const nenhuma = pagina.getByRole("alert").filter({ hasText: "Nenhuma análise foi concluída." });
+    await expect(resultado.or(nenhuma)).toBeVisible({ timeout: 240_000 });
+    if (await resultado.isVisible()) {
+      test.info().annotations.push({ type: "luta ao vivo", description: "concluída" });
+      await expect(pagina).toHaveURL(new RegExp(`/dojo/${dojoId}/analises/[0-9a-f-]{36}$`));
+      // O vídeo gravado de cada câmera está na grade da luta.
+      const grade = pagina.getByRole("region", { name: "Vídeos da sessão" });
+      await expect(grade.getByLabel(`Ângulo ${String(quantas)}`)).toBeVisible();
+    } else {
+      const motivos = await pagina
+        .getByRole("region", { name: /^Câmera \d/ })
+        .getByRole("alert")
+        .allTextContents();
+      test.info().annotations.push({ type: "luta ao vivo", description: motivos.join(" | ") });
+    }
   });
 });
 
