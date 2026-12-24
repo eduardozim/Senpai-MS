@@ -1,4 +1,4 @@
-import type { PoseFrameV1 } from "@senpai/browser-engine";
+import type { InferResult, PoseFrameV1, WorkerLike, WorkerRequest, WorkerResponse } from "@senpai/browser-engine";
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -29,14 +29,44 @@ import { iniciarI18nSistema } from "../src/i18n";
 import { inicioDoDia, lerFiltros } from "../src/paginas/analise/lista";
 import { formatadorDecimal } from "../src/numeros";
 import { escalaDoCanvas } from "../src/paginas/analise/player";
-import { apiFalsa, montarSistema, PERFIL, problema, type Chamada } from "./apoio";
+import type { Config, ModeloConfig } from "../src/config";
+import { hex } from "../src/motor/modelo";
+import { apiFalsa, CONFIG_DEV, montarSistema, PERFIL, problema, type Chamada } from "./apoio";
 
 /** Fonte de quadros falsa para medir o outro ângulo (o jsdom não decodifica vídeo). */
-const roteiro = vi.hoisted(() => ({ tempos: [0, 40, 80, 120] as number[] }));
+const roteiro = vi.hoisted(() => ({ tempos: [0, 40, 80, 120] as number[], falhaNoQuadro: false }));
 vi.mock("../src/analise/fonte-video", async (original) => ({
   ...(await original<typeof import("../src/analise/fonte-video")>()),
   fonteDoVideo: () => Promise.resolve(fonteFixa(roteiro.tempos)),
 }));
+
+/** Worker falso para a análise de um ângulo (F08-04b): abre na CPU e responde a cada quadro com uma pessoa. */
+class WorkerFalso implements WorkerLike {
+  onmessage: ((ev: { data: WorkerResponse }) => void) | null = null;
+  postMessage(msg: WorkerRequest): void {
+    if (msg.type === "init") {
+      queueMicrotask(() =>
+        this.onmessage?.({ data: { type: "ready", mode: "cpu", fallbackReason: "sem WebGPU", gpu: null } }),
+      );
+    } else if (msg.type === "infer") {
+      const resultado: InferResult = {
+        frame: quadro(msg.frameIndex, msg.timestampMs),
+        mode: "cpu",
+        timings: { preprocessMs: 0, inferenceMs: 0, postprocessMs: 0 },
+      };
+      const resposta: WorkerResponse = roteiro.falhaNoQuadro
+        ? { type: "error", id: msg.id, message: "motor caiu" }
+        : { type: "result", id: msg.id, result: resultado };
+      queueMicrotask(() => this.onmessage?.({ data: resposta }));
+    } else if (msg.type === "dispose") {
+      queueMicrotask(() => this.onmessage?.({ data: { type: "disposed" } }));
+    }
+  }
+  terminate(): void {
+    // nada a liberar
+  }
+}
+vi.mock("../src/motor/worker", () => ({ criarWorker: () => new WorkerFalso() }));
 
 function fonteFixa(tempos: number[], duracaoMs: number | null = 1000) {
   const fila = [...tempos];
@@ -350,8 +380,8 @@ function videoSaida(n: number, situacao = "disponivel", deslocamento_ms = 0) {
   };
 }
 
-function sessao(videos: unknown[]) {
-  return { id: SESSAO, tipo: "luta", inicio: null, lado: null, criado_em: "2026-12-19T10:00:00Z", videos, poses: [] };
+function sessao(videos: unknown[], analises: unknown[] = [], tipo = "luta") {
+  return { id: SESSAO, tipo, inicio: null, lado: null, criado_em: "2026-12-19T10:00:00Z", videos, poses: [], analises };
 }
 
 const URL_POSE = {
@@ -2041,6 +2071,260 @@ describe("outro ângulo da sessão", () => {
     });
     const grupo = await screen.findByRole("group", { name: "Adicionar outro ângulo à sessão" });
     expect(await within(grupo).findByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
+  });
+});
+
+describe("análise por ângulo da luta (F08-04b)", () => {
+  const BYTES = new TextEncoder().encode("modelo de teste").buffer;
+  const ARQUIVO = new File([new Uint8Array([4, 2])], "angulo2.webm", { type: "video/webm" });
+  const OUTRO = new File([new Uint8Array([7])], "outro.webm", { type: "video/webm" });
+  let MODELO: ModeloConfig;
+  let CONFIG: Config;
+  let SHA_ARQUIVO: string;
+  const revogar = vi.fn();
+
+  beforeEach(async () => {
+    MODELO = {
+      nome: "yolo26n-pose",
+      url: "/modelo/m.onnx",
+      sha256: hex(await crypto.subtle.digest("SHA-256", BYTES)),
+      origemSha256: null,
+    };
+    CONFIG = { ...CONFIG_DEV, modelo: MODELO };
+    SHA_ARQUIVO = hex(await crypto.subtle.digest("SHA-256", await ARQUIVO.arrayBuffer()));
+    SocketFalso.criados = [];
+    roteiro.tempos = [0, 40, 80];
+    roteiro.falhaNoQuadro = false;
+    vi.stubGlobal("WebSocket", SocketFalso);
+    vi.stubGlobal(
+      "fetch",
+      vi.fn((url: string) => {
+        if (url === MODELO.url) {
+          return Promise.resolve(new Response(BYTES));
+        }
+        if (url === "/api/v1/objetos/pose") {
+          return Promise.resolve(new Response(NDJSON));
+        }
+        return Promise.resolve(new Response(null, { status: 200 }));
+      }),
+    );
+    URL.createObjectURL = vi.fn(() => "blob:angulo");
+    URL.revokeObjectURL = revogar;
+  });
+
+  const itemAnalise = (id: string, n: number, extra: Record<string, unknown> = {}) => ({
+    id,
+    video_id: videoSaida(n).id,
+    pose_id: `40000000-0000-0000-0000-00000000000${String(n)}`,
+    esquema: "match-analysis.v1",
+    substitui_id: null,
+    lados_invertidos: false,
+    criada_em: `2026-12-19T11:0${String(n)}:00Z`,
+    ...extra,
+  });
+  const rotasAngulos = (corpos: unknown[], extra: Record<string, unknown> = {}, papel = "kendoca") => {
+    const rotas: Record<string, unknown> = {
+      ...rotasLuta(),
+      ...base(papel),
+      [`GET /api/v1/dojos/${A}/analises/${ANALISE}`]: analise(documentoLuta()),
+      [`GET /api/v1/dojos/${A}/sessoes/${SESSAO}`]: corpos.map((corpo) => ({ status: 200, corpo })),
+      ...extra,
+    };
+    for (const n of [1, 2, 3, 7]) {
+      rotas[`GET /api/v1/dojos/${A}/videos/${videoSaida(n).id}/url`] = urlVideo(n * 10);
+    }
+    return rotas as Parameters<typeof montarSistema>[0];
+  };
+  const prepararMotor = async (usuario: ReturnType<typeof userEvent.setup>, painel: HTMLElement) => {
+    await usuario.click(within(painel).getByRole("button", { name: "Preparar o motor" }));
+    expect(await within(painel).findByText("CPU (WebAssembly), mais lento")).toBeInTheDocument();
+  };
+
+  it("cada ângulo mostra a sua análise vigente, com os lados, o link e a correção para o titular", async () => {
+    const usuario = userEvent.setup();
+    const analises = [
+      itemAnalise(ANALISE, 1),
+      itemAnalise(ORIGINAL, 2),
+      itemAnalise(NOVA, 2, { substitui_id: ORIGINAL, lados_invertidos: true, criada_em: "2026-12-19T11:09:00Z" }),
+    ];
+    const { unmount } = await montarSistema(
+      rotasAngulos([sessao([videoSaida(1), videoSaida(2), videoSaida(3)], analises)]),
+      { historico: [RESULTADO], config: CONFIG },
+    );
+    const grade = await screen.findByRole("region", { name: "Vídeos da sessão" });
+    expect(await within(grade).findByText("É a análise aberta nesta tela.")).toBeInTheDocument();
+    expect(within(grade).getByText("Analisado · Aka e Shiro trocados pela correção")).toBeInTheDocument();
+    expect(within(grade).getByText("Analisado · Aka e Shiro como o rastreamento decidiu")).toBeInTheDocument();
+    expect(within(grade).getByRole("link", { name: "Ver a análise deste ângulo" })).toHaveAttribute(
+      "href",
+      `/dojo/${A}/analises/${NOVA}`,
+    );
+    // A correção da análise aberta fica acima da grade; na grade, só a do outro ângulo.
+    expect(within(grade).getAllByRole("button", { name: "Corrigir Aka e Shiro" })).toHaveLength(1);
+    expect(within(grade).getByText("Este ângulo ainda não foi analisado.")).toBeInTheDocument();
+    expect(within(grade).getByText(/sai do painel até a análise fundida/)).toBeInTheDocument();
+
+    // Abrir e fechar o painel do ângulo sem analisar; enquanto aberto, os outros ângulos esperam.
+    const analisarEste = within(grade).getByRole("button", { name: "Analisar este ângulo" });
+    await usuario.click(analisarEste);
+    const painel = within(grade).getByRole("group", { name: "Analisar o ângulo 3" });
+    expect(analisarEste).toBeDisabled();
+    expect(within(painel).getByRole("button", { name: "Analisar" })).toBeDisabled();
+    await usuario.click(within(painel).getByRole("button", { name: "Fechar" }));
+    expect(within(grade).queryByRole("group", { name: "Analisar o ângulo 3" })).toBeNull();
+    expect(analisarEste).toBeEnabled();
+    unmount();
+
+    // Quem tem o compartilhamento vê a situação de cada ângulo, sem analisar nem corrigir.
+    const professor = await montarSistema(
+      rotasAngulos([sessao([videoSaida(1), videoSaida(2), videoSaida(3)], analises)], {}, "professor"),
+      { historico: [RESULTADO], config: CONFIG },
+    );
+    const gradeProfessor = await screen.findByRole("region", { name: "Vídeos da sessão" });
+    expect(await within(gradeProfessor).findByText("Este ângulo ainda não foi analisado.")).toBeInTheDocument();
+    expect(within(gradeProfessor).queryByRole("button", { name: "Analisar este ângulo" })).toBeNull();
+    expect(within(gradeProfessor).queryByRole("button", { name: "Corrigir Aka e Shiro" })).toBeNull();
+    expect(within(gradeProfessor).getByRole("link", { name: "Ver a análise deste ângulo" })).toBeInTheDocument();
+    professor.unmount();
+
+    // No treino, a grade não mostra a situação por ângulo.
+    await montarSistema(rotasAngulos([sessao([videoSaida(1), videoSaida(2)], [], "treino")]), {
+      historico: [RESULTADO],
+      config: CONFIG,
+    });
+    const gradeTreino = await screen.findByRole("region", { name: "Vídeos da sessão" });
+    expect(await within(gradeTreino).findByLabelText("Ângulo 2")).toBeInTheDocument();
+    expect(within(gradeTreino).queryByText("Este ângulo ainda não foi analisado.")).toBeNull();
+  });
+
+  it("confere o arquivo pelo SHA-256, processa a pose, envia ligada ao vídeo e atualiza a situação", async () => {
+    const usuario = userEvent.setup();
+    const segundo = { ...videoSaida(2), sha256: SHA_ARQUIVO };
+    const antes = sessao([videoSaida(1), segundo], [itemAnalise(ANALISE, 1)]);
+    const depois = sessao([videoSaida(1), segundo], [itemAnalise(ANALISE, 1), itemAnalise(NOVA, 2)]);
+    const { chamadas } = await montarSistema(
+      rotasAngulos([antes, depois], {
+        [`POST /api/v1/dojos/${A}/sessoes/${SESSAO}/poses`]: { status: 201, corpo: { id: POSE } },
+        [`POST /api/v1/dojos/${A}/sessoes/${SESSAO}/analises`]: { status: 202, corpo: tarefa() },
+        [`GET /api/v1/dojos/${A}/tarefas/${TAREFA}`]: { status: 200, corpo: tarefa() },
+      }),
+      { historico: [RESULTADO], config: CONFIG },
+    );
+    const grade = await screen.findByRole("region", { name: "Vídeos da sessão" });
+    await usuario.click(await within(grade).findByRole("button", { name: "Analisar este ângulo" }));
+    const painel = within(grade).getByRole("group", { name: "Analisar o ângulo 2" });
+    await prepararMotor(usuario, painel);
+    const campo = within(painel).getByLabelText("Arquivo do vídeo deste ângulo");
+
+    await usuario.upload(campo, OUTRO);
+    await usuario.click(within(painel).getByRole("button", { name: "Analisar" }));
+    expect(await within(painel).findByText("Este arquivo não é o vídeo enviado para este ângulo.")).toBeInTheDocument();
+    expect(chamadas.some((c) => c.caminho.endsWith("/poses"))).toBe(false);
+
+    await usuario.upload(campo, ARQUIVO);
+    await usuario.click(within(painel).getByRole("button", { name: "Analisar" }));
+    await waitFor(() => {
+      expect(SocketFalso.criados).toHaveLength(1);
+    });
+    const poses = chamadas.find((c) => c.metodo === "POST" && c.caminho.endsWith(`/sessoes/${SESSAO}/poses`));
+    expect(poses?.consulta).toBe(`video_id=${segundo.id}`);
+    expect(
+      chamadas.find((c) => c.metodo === "POST" && c.caminho.endsWith(`/sessoes/${SESSAO}/analises`))?.corpo,
+    ).toMatchObject({ pose_id: POSE });
+    expect(revogar).toHaveBeenCalledWith("blob:angulo");
+
+    SocketFalso.criados[0].receber({ tipo: "tarefa", tarefa: tarefa({ situacao: "concluida", analise_id: NOVA }) });
+    await waitFor(() => {
+      expect(within(grade).queryByRole("group", { name: "Analisar o ângulo 2" })).toBeNull();
+    });
+    expect(within(grade).getAllByText("Analisado · Aka e Shiro como o rastreamento decidiu")).toHaveLength(2);
+    expect(within(grade).getByRole("link", { name: "Ver a análise deste ângulo" })).toHaveAttribute(
+      "href",
+      `/dojo/${A}/analises/${NOVA}`,
+    );
+    expect(within(grade).getByText(/sai do painel até a análise fundida/)).toBeInTheDocument();
+  });
+
+  it("logo depois de enviar outro ângulo, analisa com o mesmo arquivo, sem escolher de novo", async () => {
+    const usuario = userEvent.setup();
+    const NOVO = videoSaida(7);
+    const { chamadas } = await montarSistema(
+      rotasAngulos([sessao([]), sessao([NOVO])], {
+        [`POST /api/v1/dojos/${A}/sessoes/${SESSAO}/videos`]: {
+          status: 201,
+          corpo: {
+            video: NOVO,
+            envio: { url: "http://localhost/envio/x", metodo: "PUT", expira_em: "2026-12-19T11:00:00Z" },
+          },
+        },
+        [`POST /api/v1/dojos/${A}/videos/${NOVO.id}/concluir`]: { status: 200, corpo: NOVO },
+        [`POST /api/v1/dojos/${A}/sessoes/${SESSAO}/poses`]: { status: 201, corpo: { id: POSE } },
+        [`POST /api/v1/dojos/${A}/sessoes/${SESSAO}/analises`]: { status: 202, corpo: tarefa() },
+        [`GET /api/v1/dojos/${A}/tarefas/${TAREFA}`]: { status: 200, corpo: tarefa() },
+      }),
+      { historico: [RESULTADO], config: CONFIG },
+    );
+    const grupo = await screen.findByRole("group", { name: "Adicionar outro ângulo à sessão" });
+    await usuario.upload(within(grupo).getByLabelText("Vídeo (MP4 ou WebM)"), ARQUIVO);
+    await usuario.click(within(grupo).getByRole("checkbox", { name: /^Li e aceito/ }));
+    await usuario.click(within(grupo).getByRole("button", { name: "Medir e enviar o vídeo" }));
+    await usuario.click(await within(grupo).findByRole("button", { name: "Analisar este ângulo agora" }));
+
+    const painel = await screen.findByRole("group", { name: "Analisar o ângulo 1" });
+    expect(within(painel).queryByLabelText("Arquivo do vídeo deste ângulo")).toBeNull();
+    await prepararMotor(usuario, painel);
+    await usuario.click(within(painel).getByRole("button", { name: "Analisar" }));
+    await waitFor(() => {
+      expect(SocketFalso.criados).toHaveLength(1);
+    });
+    expect(chamadas.find((c) => c.metodo === "POST" && c.caminho.endsWith(`/sessoes/${SESSAO}/poses`))?.consulta).toBe(
+      `video_id=${NOVO.id}`,
+    );
+    expect(within(painel).queryByRole("button", { name: "Fechar" })).toBeNull();
+  });
+
+  it("falha do processamento e da tarefa aparecem no painel, que pode ser fechado", async () => {
+    const usuario = userEvent.setup();
+    const segundo = { ...videoSaida(2), sha256: SHA_ARQUIVO };
+    await montarSistema(
+      rotasAngulos([sessao([videoSaida(1), segundo], [itemAnalise(ANALISE, 1)])], {
+        [`POST /api/v1/dojos/${A}/sessoes/${SESSAO}/poses`]: { status: 201, corpo: { id: POSE } },
+        [`POST /api/v1/dojos/${A}/sessoes/${SESSAO}/analises`]: { status: 202, corpo: tarefa() },
+        [`GET /api/v1/dojos/${A}/tarefas/${TAREFA}`]: { status: 200, corpo: tarefa() },
+      }),
+      { historico: [RESULTADO], config: CONFIG },
+    );
+    const grade = await screen.findByRole("region", { name: "Vídeos da sessão" });
+    await usuario.click(await within(grade).findByRole("button", { name: "Analisar este ângulo" }));
+    const painel = within(grade).getByRole("group", { name: "Analisar o ângulo 2" });
+    await prepararMotor(usuario, painel);
+    await usuario.upload(within(painel).getByLabelText("Arquivo do vídeo deste ângulo"), ARQUIVO);
+
+    roteiro.falhaNoQuadro = true;
+    await usuario.click(within(painel).getByRole("button", { name: "Analisar" }));
+    expect(await within(painel).findByText("O processamento parou com erro. motor caiu")).toBeInTheDocument();
+
+    roteiro.falhaNoQuadro = false;
+    await usuario.click(within(painel).getByRole("button", { name: "Analisar" }));
+    await waitFor(() => {
+      expect(SocketFalso.criados).toHaveLength(1);
+    });
+    SocketFalso.criados[0].receber({ tipo: "tarefa", tarefa: tarefa({ situacao: "falhou", erro: "erro-interno" }) });
+    expect(await within(painel).findByText("A análise parou por um erro do sistema.")).toBeInTheDocument();
+    await usuario.click(within(painel).getByRole("button", { name: "Fechar" }));
+    expect(within(grade).queryByRole("group", { name: "Analisar o ângulo 2" })).toBeNull();
+  });
+
+  it("sem o modelo configurado, o painel avisa que o motor não está disponível", async () => {
+    const usuario = userEvent.setup();
+    await montarSistema(rotasAngulos([sessao([videoSaida(1), videoSaida(2)], [itemAnalise(ANALISE, 1)])]), {
+      historico: [RESULTADO],
+    });
+    const grade = await screen.findByRole("region", { name: "Vídeos da sessão" });
+    await usuario.click(await within(grade).findByRole("button", { name: "Analisar este ângulo" }));
+    const painel = within(grade).getByRole("group", { name: "Analisar o ângulo 2" });
+    expect(within(painel).getByRole("alert")).toBeInTheDocument();
+    expect(within(painel).queryByRole("button", { name: "Analisar" })).toBeNull();
   });
 });
 

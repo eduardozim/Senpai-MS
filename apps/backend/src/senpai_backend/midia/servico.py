@@ -52,7 +52,7 @@ from senpai_backend.dojos.servico import TODOS, Acesso, Dojos
 from senpai_backend.midia import poses
 from senpai_backend.midia.config import ConfigMidia
 from senpai_backend.midia.erros import ErroMidia
-from senpai_backend.models.dominio import VIDEOS_PER_SESSION, PoseRef, SessaoAnalise, Video
+from senpai_backend.models.dominio import VIDEOS_PER_SESSION, Analise, PoseRef, SessaoAnalise, Tarefa, Video
 from senpai_backend.privacidade import termos
 from senpai_backend.privacidade.erros import ErroPrivacidade
 from senpai_backend.privacidade.servico import vigente as consentimento_vigente
@@ -97,10 +97,19 @@ class Envio:
 
 
 @dataclass(frozen=True)
+class AnaliseDaSessao:
+    analise: Analise
+    # Aka e Shiro trocados em relação ao rastreamento, pelos parâmetros da tarefa que criou a análise (F07-06a).
+    lados_invertidos: bool
+
+
+@dataclass(frozen=True)
 class DetalheSessao:
     sessao: SessaoAnalise
     videos: list[Video]
     poses: list[PoseRef]
+    # As análises da sessão, da mais antiga para a mais nova (F08-04b, #217): a tela liga cada uma ao seu vídeo.
+    analises: list[AnaliseDaSessao]
 
 
 def receber_video(armazenamento: ArmazenamentoLocal, permissao: Permissao, trechos: Iterable[bytes]) -> None:
@@ -207,7 +216,17 @@ class Midia:
         sessao = self._sessao(self._abrir(dojo_id, TODOS), sessao_id, "analises")
         videos = self._db.scalars(select(Video).where(Video.sessao_id == sessao.id).order_by(Video.criado_em))
         refs = self._db.scalars(select(PoseRef).where(PoseRef.sessao_id == sessao.id).order_by(PoseRef.criado_em))
-        return DetalheSessao(sessao, list(videos), list(refs))
+        linhas = self._db.execute(
+            select(Analise, Tarefa.parametros)
+            .outerjoin(Tarefa, Tarefa.analise_id == Analise.id)
+            .where(Analise.sessao_id == sessao.id)
+            .order_by(Analise.criada_em, Analise.id)
+        )
+        analises = [
+            AnaliseDaSessao(analise, bool(parametros and parametros.get("inverter_lados")))
+            for analise, parametros in linhas
+        ]
+        return DetalheSessao(sessao, list(videos), list(refs), analises)
 
     # --- Vídeos ----------------------------------------------------------------------------------------------
 

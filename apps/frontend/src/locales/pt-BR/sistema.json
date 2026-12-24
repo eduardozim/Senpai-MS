@@ -991,6 +991,24 @@
         "identificador": "Identificador da análise: {{id}}",
         "rodape": "Exportado do SenpAI em {{data}}. Avaliação técnica, não decisão de arbitragem nem dos shinpans."
       }
+    },
+    "angulo": {
+      "titulo": "Analisar o ângulo {{n}}",
+      "texto": "Escolha de novo o arquivo deste vídeo: ele é conferido pelo SHA-256 com o vídeo enviado. A pose é calculada neste navegador, e só os pontos vão para o sistema, ligados a este ângulo. Mantenha a aba aberta até o fim.",
+      "arquivo": "Arquivo do vídeo deste ângulo",
+      "conferindo": "Conferindo o arquivo…",
+      "outro_arquivo": "Este arquivo não é o vídeo enviado para este ângulo.",
+      "analisar": "Analisar",
+      "fechar": "Fechar",
+      "analisar_este": "Analisar este ângulo",
+      "analisar_enviado": "Analisar este ângulo agora",
+      "sem_analise": "Este ângulo ainda não foi analisado.",
+      "analisado": "Analisado · Aka e Shiro {{lados}}",
+      "lados_rastreamento": "como o rastreamento decidiu",
+      "lados_trocados": "trocados pela correção",
+      "esta": "É a análise aberta nesta tela.",
+      "ver": "Ver a análise deste ângulo",
+      "painel": "Com análises de 2 ou mais ângulos, esta luta sai do painel até a análise fundida dos ângulos."
     }
   },
   "painel": {

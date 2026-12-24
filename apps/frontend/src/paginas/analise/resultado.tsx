@@ -286,7 +286,7 @@ function Tela({
       ) : (
         <DetalheTreino documento={documento} irPara={irPara} />
       )}
-      <VideosDaSessao dojoId={dojoId} sessaoId={sessaoId} titular={titular} />
+      <VideosDaSessao dojoId={dojoId} sessaoId={sessaoId} titular={titular} analiseAtual={analiseId} />
     </div>
   );
 }

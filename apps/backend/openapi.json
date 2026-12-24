@@ -2667,7 +2667,7 @@
         "tags": [
           "sessoes"
         ],
-        "summary": "A própria sessão, ou a de quem compartilhou, com os vídeos e os keypoints enviados",
+        "summary": "A própria sessão, ou a de quem compartilhou, com os vídeos, os keypoints e as análises",
         "operationId": "ver_sessao_api_v1_dojos__dojo_id__sessoes__sessao_id__get",
         "parameters": [
           {
@@ -9515,6 +9515,82 @@
         ],
         "title": "AlteracaoVinculo"
       },
+      "AnaliseDaSessaoSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "video_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Id"
+          },
+          "pose_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pose Id"
+          },
+          "esquema": {
+            "type": "string",
+            "enum": [
+              "match-analysis.v1",
+              "training-analysis.v1"
+            ],
+            "title": "Esquema"
+          },
+          "substitui_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Substitui Id",
+            "description": "A análise que esta corrige (correção de Aka e Shiro)"
+          },
+          "lados_invertidos": {
+            "type": "boolean",
+            "title": "Lados Invertidos",
+            "description": "Aka e Shiro trocados em relação ao que o rastreamento decidiu"
+          },
+          "criada_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criada Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "video_id",
+          "pose_id",
+          "esquema",
+          "substitui_id",
+          "lados_invertidos",
+          "criada_em"
+        ],
+        "title": "AnaliseDaSessaoSaida",
+        "description": "Resumo de uma análise da sessão (F08-04b, #217), para ligar cada vídeo à sua análise; o documento fica na rota\nda análise."
+      },
       "AnaliseSaida": {
         "properties": {
           "id": {
@@ -12601,6 +12677,14 @@
             },
             "type": "array",
             "title": "Poses"
+          },
+          "analises": {
+            "items": {
+              "$ref": "#/components/schemas/AnaliseDaSessaoSaida"
+            },
+            "type": "array",
+            "title": "Analises",
+            "description": "As análises da sessão, da mais antiga para a mais nova"
           }
         },
         "type": "object",
@@ -12611,7 +12695,8 @@
           "lado",
           "criado_em",
           "videos",
-          "poses"
+          "poses",
+          "analises"
         ],
         "title": "SessaoDetalhe"
       },

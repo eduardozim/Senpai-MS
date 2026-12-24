@@ -1,6 +1,7 @@
 import { Botao } from "@senpai/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Link } from "react-router";
 import { useTranslation } from "react-i18next";
 
 import { exigir } from "../../api/cliente";
@@ -23,6 +24,9 @@ import {
 import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
 import { mensagemErro } from "../../erros";
 import { useNumeros } from "../../numeros";
+import { AnalisarAngulo } from "./angulo";
+import { caminhoResultado } from "./caminhos";
+import { CorrigirLados } from "./correcao";
 
 /** Até 4 vídeos lado a lado (decisão EE11), sincronizados desde a F08-04a (#215). */
 export const MAX_VIDEOS = 4;
@@ -30,6 +34,22 @@ export const MAX_VIDEOS = 4;
 export const chaveSessao = (dojoId: string, sessaoId: string) => ["sessao", dojoId, sessaoId] as const;
 
 type VideoSaida = components["schemas"]["VideoSaida"];
+type AnaliseDaSessao = components["schemas"]["AnaliseDaSessaoSaida"];
+
+/**
+ * A análise vigente de cada vídeo (A3): a mais recente que nenhuma correção substituiu. As análises chegam da mais
+ * antiga para a mais nova.
+ */
+export function analisesVigentes(analises: readonly AnaliseDaSessao[]): Map<string, AnaliseDaSessao> {
+  const substituidas = new Set(analises.map((analise) => analise.substitui_id).filter((id) => id !== null));
+  const vigentes = new Map<string, AnaliseDaSessao>();
+  for (const analise of analises) {
+    if (analise.video_id !== null && !substituidas.has(analise.id)) {
+      vigentes.set(analise.video_id, analise);
+    }
+  }
+  return vigentes;
+}
 
 /** Passos do ajuste do deslocamento, em ms; `quadro` usa a duração do quadro do vídeo (fps medido). */
 const PASSOS = [
@@ -196,11 +216,14 @@ function GradeSincronizada({
   sessaoId,
   videos,
   titular,
+  extra,
 }: {
   dojoId: string;
   sessaoId: string;
   videos: readonly VideoSaida[];
   titular: boolean;
+  /** O que aparece abaixo de cada vídeo, como a situação do ângulo na luta (F08-04b). */
+  extra?: ((video: VideoSaida, numero: number) => ReactNode) | undefined;
 }) {
   const { t } = useTranslation();
   const { decimal } = useNumeros();
@@ -422,6 +445,7 @@ function GradeSincronizada({
                   valor: decimal(rascunho?.valor ?? video.deslocamento_ms, 0),
                 })}
               </figcaption>
+              {extra?.(video, indice + 1)}
               {titular && (
                 <AjusteDeslocamento
                   video={video}
@@ -456,7 +480,16 @@ type Etapa =
  * Outro ângulo da mesma sessão (decisão EE11): o vídeo é medido no navegador (largura, altura e fps, sem o motor) e
  * enviado com a declaração sobre terceiros vigente. Só o titular; a API exige o consentimento de serviço.
  */
-function AdicionarAngulo({ dojoId, sessaoId }: { dojoId: string; sessaoId: string }) {
+function AdicionarAngulo({
+  dojoId,
+  sessaoId,
+  aoAnalisar,
+}: {
+  dojoId: string;
+  sessaoId: string;
+  /** Só na luta (A2 e A4): depois do envio, oferece analisar o ângulo com o mesmo arquivo. */
+  aoAnalisar: ((videoId: string, arquivo: File) => void) | null;
+}) {
   const { t } = useTranslation();
   const { decimal } = useNumeros();
   const { cliente } = useSistema();
@@ -469,6 +502,7 @@ function AdicionarAngulo({ dojoId, sessaoId }: { dojoId: string; sessaoId: strin
   const [declarou, setDeclarou] = useState(false);
   const [etapa, setEtapa] = useState<Etapa>({ fase: "escolher" });
   const [falha, setFalha] = useState<string | null>(null);
+  const [enviado, setEnviado] = useState<{ videoId: string; arquivo: File } | null>(null);
   const termos = useQuery({
     queryKey: ["termos"],
     queryFn: ({ signal }) => exigir(cliente.GET("/api/v1/termos", { signal })),
@@ -500,7 +534,7 @@ function AdicionarAngulo({ dojoId, sessaoId }: { dojoId: string; sessaoId: strin
         return;
       }
       setEtapa({ fase: "enviando" });
-      await enviarVideo(cliente, dojoId, sessaoId, {
+      const videoId = await enviarVideo(cliente, dojoId, sessaoId, {
         arquivo,
         tipo: arquivo.type,
         largura: medida.largura,
@@ -509,6 +543,7 @@ function AdicionarAngulo({ dojoId, sessaoId }: { dojoId: string; sessaoId: strin
         declaracao: terceiros.versao,
       });
       setEtapa({ fase: "enviado" });
+      setEnviado({ videoId, arquivo });
       setArquivo(null);
       setDeclarou(false);
       await consultas.invalidateQueries({ queryKey: chaveSessao(dojoId, sessaoId) });
@@ -577,6 +612,20 @@ function AdicionarAngulo({ dojoId, sessaoId }: { dojoId: string; sessaoId: strin
       )}
       {etapa.fase === "enviando" && <p role="status">{t("analise.passos.video")}</p>}
       {etapa.fase === "enviado" && <p role="status">{t("resultado.grade.enviado")}</p>}
+      {etapa.fase === "enviado" && enviado !== null && aoAnalisar !== null && (
+        <div>
+          <Botao
+            type="button"
+            variante="contorno"
+            onClick={() => {
+              aoAnalisar(enviado.videoId, enviado.arquivo);
+              setEnviado(null);
+            }}
+          >
+            {t("resultado.angulo.analisar_enviado")}
+          </Botao>
+        </div>
+      )}
       {falha !== null && <p role="alert">{falha}</p>}
       <div className="flex flex-wrap gap-2">
         <Botao type="button" disabled={!tipoValido || !declarou || ocupado} onClick={() => void enviar()}>
@@ -592,13 +641,79 @@ function AdicionarAngulo({ dojoId, sessaoId }: { dojoId: string; sessaoId: strin
   );
 }
 
+/** A situação do ângulo na luta (F08-04b, #217; A2 e A3): análise vigente, Aka e Shiro, link e correção. */
+function SituacaoDoAngulo({
+  dojoId,
+  vigente,
+  atual,
+  titular,
+  podeAnalisar,
+  aoAnalisar,
+}: {
+  dojoId: string;
+  vigente: AnaliseDaSessao | undefined;
+  /** A análise aberta na tela: a correção dela já aparece acima. */
+  atual: string | null;
+  titular: boolean;
+  podeAnalisar: boolean;
+  aoAnalisar: () => void;
+}) {
+  const { t } = useTranslation();
+  if (vigente === undefined) {
+    return (
+      <div className="flex flex-col gap-1 text-xs">
+        <p>{t("resultado.angulo.sem_analise")}</p>
+        {titular && (
+          <div>
+            <Botao type="button" variante="contorno" disabled={!podeAnalisar} onClick={aoAnalisar}>
+              {t("resultado.angulo.analisar_este")}
+            </Botao>
+          </div>
+        )}
+      </div>
+    );
+  }
+  const lados = vigente.lados_invertidos
+    ? t("resultado.angulo.lados_trocados")
+    : t("resultado.angulo.lados_rastreamento");
+  return (
+    <div className="flex flex-col gap-1 text-xs">
+      <p>{t("resultado.angulo.analisado", { lados })}</p>
+      {vigente.id === atual ? (
+        <p className="text-texto-suave">{t("resultado.angulo.esta")}</p>
+      ) : (
+        <>
+          <Link className="underline" to={caminhoResultado(dojoId, vigente.id)}>
+            {t("resultado.angulo.ver")}
+          </Link>
+          {titular && vigente.pose_id !== null && (
+            <CorrigirLados dojoId={dojoId} analiseId={vigente.id} invertida={vigente.lados_invertidos} />
+          )}
+        </>
+      )}
+    </div>
+  );
+}
+
 /**
  * Vídeos da sessão (F07-06c, #150; decisão EE11): até 4 lado a lado, sincronizados desde a F08-04a (#215), e outro
- * ângulo para o titular enquanto a sessão tiver menos de 4 vídeos (F08-03, #211 e #213).
+ * ângulo para o titular enquanto a sessão tiver menos de 4 vídeos (F08-03, #211 e #213). Na luta, cada vídeo mostra a
+ * sua análise, e o titular analisa um ângulo por vez (F08-04b, #217).
  */
-export function VideosDaSessao({ dojoId, sessaoId, titular }: { dojoId: string; sessaoId: string; titular: boolean }) {
+export function VideosDaSessao({
+  dojoId,
+  sessaoId,
+  titular,
+  analiseAtual = null,
+}: {
+  dojoId: string;
+  sessaoId: string;
+  titular: boolean;
+  analiseAtual?: string | null;
+}) {
   const { t } = useTranslation();
   const { cliente } = useSistema();
+  const [analisando, setAnalisando] = useState<{ videoId: string; arquivo: File | null } | null>(null);
   const sessao = useQuery({
     queryKey: chaveSessao(dojoId, sessaoId),
     queryFn: ({ signal }) =>
@@ -615,6 +730,10 @@ export function VideosDaSessao({ dojoId, sessaoId, titular }: { dojoId: string; 
     .sort((a, b) => a.criado_em.localeCompare(b.criado_em));
   // O backend conta todos os vídeos que não expiraram (o descartado conta).
   const cheia = videos.filter((video) => video.situacao !== "expirado").length >= MAX_VIDEOS;
+  const luta = sessao.data?.tipo === "luta";
+  const vigentes = analisesVigentes(sessao.data?.analises ?? []);
+  const emAnalise = analisando === null ? undefined : videos.find((video) => video.id === analisando.videoId);
+  const numeroDe = (videoId: string) => disponiveis.findIndex((video) => video.id === videoId) + 1;
   return (
     <section className="flex flex-col gap-2" aria-labelledby="grade-titulo">
       <h3 id="grade-titulo" className="font-medium">
@@ -633,19 +752,63 @@ export function VideosDaSessao({ dojoId, sessaoId, titular }: { dojoId: string; 
             sessaoId={sessaoId}
             videos={disponiveis.slice(0, MAX_VIDEOS)}
             titular={titular}
+            extra={
+              luta
+                ? (video) => (
+                    <SituacaoDoAngulo
+                      dojoId={dojoId}
+                      vigente={vigentes.get(video.id)}
+                      atual={analiseAtual}
+                      titular={titular}
+                      podeAnalisar={analisando === null}
+                      aoAnalisar={() => {
+                        setAnalisando({ videoId: video.id, arquivo: null });
+                      }}
+                    />
+                  )
+                : undefined
+            }
           />
           <p className="text-xs text-texto-suave">{t("resultado.grade.sincronia")}</p>
+          {luta && vigentes.size >= 2 && <p className="text-xs">{t("resultado.angulo.painel")}</p>}
           {disponiveis.length > MAX_VIDEOS && (
             <p className="text-sm">{t("resultado.grade.mais", { n: disponiveis.length - MAX_VIDEOS })}</p>
           )}
         </>
+      )}
+      {titular && luta && analisando !== null && emAnalise !== undefined && (
+        <AnalisarAngulo
+          key={analisando.videoId}
+          dojoId={dojoId}
+          sessaoId={sessaoId}
+          videoId={emAnalise.id}
+          numero={numeroDe(emAnalise.id)}
+          sha256={emAnalise.sha256}
+          arquivoInicial={analisando.arquivo}
+          aoConcluir={() => {
+            setAnalisando(null);
+          }}
+          aoFechar={() => {
+            setAnalisando(null);
+          }}
+        />
       )}
       {titular &&
         sessao.isSuccess &&
         (cheia ? (
           <p className="text-sm text-texto-suave">{t("resultado.grade.cheia")}</p>
         ) : (
-          <AdicionarAngulo dojoId={dojoId} sessaoId={sessaoId} />
+          <AdicionarAngulo
+            dojoId={dojoId}
+            sessaoId={sessaoId}
+            aoAnalisar={
+              luta
+                ? (videoId, arquivo) => {
+                    setAnalisando({ videoId, arquivo });
+                  }
+                : null
+            }
+          />
         ))}
     </section>
   );

@@ -78,6 +78,17 @@ Cada vídeo guarda o seu deslocamento em ms (`deslocamento_ms`, entre −600.000
 
 Na grade, os controles do navegador dão lugar a controles comuns: tocar e pausar, uma linha do tempo e avançar ou voltar 1 quadro (pelo fps medido). O vídeo fora do seu trecho fica parado, com um aviso. O titular ajusta o deslocamento de cada vídeo com botões de −1 s a +1 s ou com um campo em ms, e a grade já toca com o valor novo. "Salvar" envia `PATCH /videos/{id}`, e "Desfazer" volta ao valor salvo. Quem tem o compartilhamento vê os vídeos sincronizados, sem o ajuste. "Adicionar outro ângulo" some quando a sessão chega a 4 vídeos. Não há E2E nesta etapa: a sincronia com vídeos reais é conferida à mão e medida na F08-09.
 
+## Decisões da associação por vídeo (F08-04b, #217, aprovadas em 2026-12-23)
+
+| ID | Decisão |
+| --- | --- |
+| A1 | **Arquivo:** a análise de um ângulo usa o arquivo local que a pessoa escolhe de novo, conferido pelo SHA-256 com o vídeo enviado. O vídeo guardado não é baixado: pode ter até 1 GiB, e a URL de leitura vence em 5 minutos |
+| A2 | **Só na luta:** só a luta tem análise por ângulo. No treino, os outros ângulos continuam só para assistir |
+| A3 | **Análise vigente:** a análise de um vídeo é a mais recente que nenhuma correção substituiu |
+| A4 | **Depois do envio:** ao adicionar um ângulo numa luta, a tela oferece analisá-lo com o mesmo arquivo, sem escolher nem conferir de novo |
+
+O detalhe da sessão (`GET /api/v1/dojos/{id}/sessoes/{sessao_id}`) passa a listar as análises da sessão (`analises`: id, vídeo, pose, esquema, `substitui_id`, `lados_invertidos` e data), na ordem em que foram criadas; a autorização é a mesma do detalhe. Na grade da luta, cada vídeo mostra a sua análise vigente e se Aka e Shiro estão como o rastreamento decidiu ou trocados pela correção, com o link para a análise e, para o titular, a correção de Aka e Shiro daquele vídeo. O ângulo sem análise mostra "Analisar este ângulo" ao titular: a pose roda neste navegador com o mesmo processamento da nova análise, os pontos vão para a API ligados ao vídeo (`video_id`), e a análise é pedida e acompanhada como as outras. Um ângulo por vez. Com análises de 2 ou mais ângulos, a tela avisa que a luta sai do painel até a análise fundida (D3). Nada muda no modelo, nos parâmetros nem nas regras de Kendo. Sem E2E nesta etapa: o fluxo com vídeos reais fica para a F08-05.
+
 ## Etapas
 
 Cada etapa tem proposta, issue, PR e merge próprios. A proposta de cada uma traz os detalhes (arquivos, contratos, migrações e testes) para aprovação.
