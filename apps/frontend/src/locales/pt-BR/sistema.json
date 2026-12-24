@@ -1223,6 +1223,24 @@
       "sem-camera": "Nenhuma câmera foi encontrada.",
       "camera-negada": "O navegador não deu permissão para usar a câmera.",
       "camera-indisponivel": "Não foi possível usar a câmera neste navegador."
-    }
+    },
+    "rtsp": {
+      "titulo": "Celular ou câmera IP",
+      "texto": "No app SenpAI Camera, copie o endereço que ele mostra e cole aqui. O vídeo passa pelo gateway do SenpAI e aparece ao começar a luta.",
+      "endereco": "Endereço RTSP",
+      "adicionar": "Adicionar",
+      "remover": "Remover {{camera}}",
+      "rotulo": "Celular ou câmera IP {{n}}",
+      "formato": "O endereço começa com rtsp://.",
+      "sem_criptografia": "O vídeo passa sem criptografia pelo Wi-Fi. Use só uma rede de confiança.",
+      "ao_comecar": "O vídeo aparece ao começar.",
+      "perdida": "Conexão com a fonte perdida. Os pontos recebidos até aqui continuam na luta."
+    },
+    "erros_rtsp": {
+      "whep-recusado": "O gateway recusou o vídeo da fonte. Tente começar de novo.",
+      "whep-indisponivel": "O gateway não respondeu. Confira se o sistema foi ligado com o gateway.",
+      "sem-video": "A fonte não mandou vídeo em 20 s. Confira o endereço e se o app está transmitindo."
+    },
+    "falha_fonte": "{{camera}}: {{motivo}}"
   }
 }

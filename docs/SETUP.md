@@ -707,6 +707,17 @@ O gateway (MediaMTX 1.23.0, [ADR 0016](adr/0016-gateway-rtsp-webrtc.md)) puxa o 
 
 1. **Ligar:** `SENPAI_GATEWAY_REDES` no `.env` e `tools/dev/ligar.sh --gateway` (manual, seção 4.4). O script sobe o serviço `gateway` no perfil `stream` e dá à API e ao gateway um segredo novo a cada partida.
 2. **Variáveis da API:** `SENPAI_GATEWAY_API`, `SENPAI_GATEWAY_SEGREDO` e `SENPAI_GATEWAY_REDES` vêm juntas ou nenhuma. O segredo tem pelo menos 32 caracteres. As redes são IPv4 privadas, fora de loopback e de link-local. `SENPAI_GATEWAY_WHEP_URL` tem padrão `http://127.0.0.1:8889`. Sem elas, as rotas da fonte RTSP respondem `503 gateway-indisponivel`.
-3. **Portas:** WHEP em 8889/TCP e mídia em 8189/UDP, em `127.0.0.1`; com `SENPAI_GATEWAY_IP`, nesse IP. A API de controle (9997) fica só na rede do Compose.
+3. **Portas:** WHEP em 8889/TCP e mídia em 8189, por UDP e por TCP (F08-08c, W8), em `127.0.0.1`; com `SENPAI_GATEWAY_IP`, nesse IP. A API de controle (9997) fica só na rede do Compose.
 4. **Configuração:** `infrastructure/docker/gateway/mediamtx.yml`, montado só para leitura. Os caminhos criados pela API ficam só na memória do gateway: reiniciá-lo apaga todos.
-5. **Limitação:** o UDP do WebRTC pelo Docker Desktop no Windows ainda não foi conferido no navegador; fica para a F08-08c.
+5. **Limitações:**
+   - com o Docker no WSL em modo NAT, o `localhost` repassa o UDP e o TCP do WebRTC (conferido na F08-08c), mas o `SENPAI_GATEWAY_IP` não funciona: o WSL não abre portas no IP da rede local;
+   - a luta ao vivo com a fonte RTSP funciona no servidor de desenvolvimento (seção 16). O sistema servido pelo nginx não tem o modelo, até a #5.
+6. **E2E local com o celular falso (F08-08c):**
+   ```bash
+   tools/dev/ligar.sh
+   tools/dev/celular-falso.sh            # mostra a rede a usar no passo seguinte
+   SENPAI_GATEWAY_REDES=<rede mostrada> tools/dev/ligar.sh --gateway
+   ```
+   - Defina `SENPAI_E2E_RTSP_ARQUIVO` com o arquivo que o script indicou, além das variáveis da seção 16. O teste fica em `e2e/motor.spec.ts`, depois da luta ao vivo.
+   - O endereço do celular falso, com a senha, fica só nesse arquivo.
+   - No fim, rode `tools/dev/celular-falso.sh --parar` e `tools/dev/ligar.sh`.

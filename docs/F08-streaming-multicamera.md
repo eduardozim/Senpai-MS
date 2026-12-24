@@ -275,6 +275,32 @@ Detalham a G1 a G7 para o Compose e o backend. A tela que usa a fonte RTSP vem n
   - o `ligar.sh --gateway` de ponta a ponta, que precisa de `SENPAI_GATEWAY_REDES` no `.env`;
   - a leitura WebRTC no navegador, que fica para a F08-08c.
 
+## Decisões do vídeo do celular na tela (F08-08c, #237, aprovadas em 2026-12-24)
+
+| # | Decisão |
+| --- | --- |
+| W1 | **Cadastro na preparação:** "Adicionar celular ou câmera IP", com o endereço `rtsp://…` num campo de senha, sem preenchimento automático. O endereço fica só na memória da tela até o começo e é apagado no fim ou no cancelamento. A fonte entra no limite de 4 câmeras, como "Celular ou câmera IP N" |
+| W2 | **Conexão ao começar, sem prévia:** a fonte só pode ser cadastrada numa transmissão que já existe. No "Começar", a tela cria a transmissão, cadastra a fonte, conecta o WHEP e espera a mídia por até 20 s; só então vem o início comum (gravação e instante zero). Uma falha desfaz o começo de todas as câmeras, com o motivo e o nome da fonte |
+| W3 | **Cliente WHEP** (`analise/whep.ts`): `RTCPeerConnection` só para receber vídeo, oferta completa depois da coleta ICE (até 2 s, sem trickle), `Authorization: Bearer` com o token, `DELETE` da sessão no fim. Sem dependência nova |
+| W4 | **Instante do quadro:** na fonte RTSP, a chegada ao navegador (`receiveTime`), como na G8; nas câmeras do navegador, nada muda |
+| W5 | **Gravação:** o mesmo `MediaRecorder`, com a escolha e a declaração atuais |
+| W6 | **Perda da conexão:** sem reconexão automática. ICE caído por mais de 5 s, ou fim da trilha: o cartão avisa, a captura dessa câmera para, as outras continuam e "Parar" guarda os pontos recebidos. A reconexão, com a renovação do token, fica para depois da medição da 08d |
+| W7 | **Aviso:** "O vídeo passa sem criptografia pelo Wi-Fi. Use só uma rede de confiança.", no cadastro e no cartão. O aviso de app sem a M1 (G9) saiu: o backend já recusa endereço sem usuário e senha (B4) |
+| W8 | **Rede:** o gateway aceita o ICE também por TCP (`webrtcLocalTCPAddress: :8189` e a porta `127.0.0.1:8189/tcp`), além do UDP |
+| W9 | **Celular falso:** `tools/dev/celular-falso.sh` sobe a variante `bluenviron/mediamtx:1.23.0-ffmpeg` (MIT, por digest, só para desenvolvimento, fora do Compose) com uma imagem de teste H.264 sem quadros B e Digest com usuário e senha novos a cada partida. O endereço vai para um arquivo fora do repositório. O `ligar.sh --gateway` aceita `SENPAI_GATEWAY_REDES` do ambiente do processo |
+| W10 | **Testes:** Vitest do `whep.ts` e da tela; E2E local com o celular falso, pulado sem `SENPAI_E2E_RTSP_ARQUIVO` (também no CI) |
+
+- **Observado na conferência da rede (W8, 2026-12-24),** com um MediaMTX descartável e o Chrome instalado: o vídeo tocou tanto só com o UDP quanto só com o TCP publicados. O Docker desta máquina roda no WSL em modo NAT, e o `localhost` repassou os dois. O ICE por TCP ficou como alternativa.
+- **Observado no E2E local (2026-12-24):**
+  - o celular falso, como a única câmera, transmitiu pela tela até o servidor e parou;
+  - o gateway puxou o RTSP só quando o navegador pediu, conectou por UDP e fechou o caminho no fim;
+  - um endereço fora das redes foi recusado com o nome da fonte, sem o endereço na página;
+  - a senha do celular falso e o segredo do gancho não aparecem nos logs do gateway nem da API.
+- **Ajuste no E2E:** o teste ficou em `e2e/motor.spec.ts`, e não num arquivo próprio, para usar a mesma conta e o mesmo dojo da luta ao vivo (limite de cadastros por IP). Ele usa só o celular falso, porque no Chrome instalado nesta máquina a câmera falsa do navegador entrega a trilha já encerrada (observado fora do sistema, num script à parte). Os testes do vídeo sintético e da luta ao vivo com a câmera falsa (F08-06b) também falharam com esse Chrome. O Chromium do Playwright não está instalado nesta máquina agora, e esses testes não foram rodados com ele nesta etapa.
+- **Limitações:**
+  - `SENPAI_GATEWAY_IP` (navegador em outro computador) não funciona com o Docker no WSL em modo NAT. O modo espelhado do WSL ou um portproxy pedem proposta própria;
+  - quando a análise chegar ao build (#5), a CSP do sistema vai precisar liberar o endereço do gateway em `connect-src`.
+
 ## Etapas
 
 Cada etapa tem proposta, issue, PR e merge próprios. A proposta de cada uma traz os detalhes (arquivos, contratos, migrações e testes) para aprovação.

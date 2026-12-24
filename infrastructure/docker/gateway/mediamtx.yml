@@ -39,7 +39,8 @@ webrtcAddress: :8889
 webrtcEncryption: false
 webrtcAllowOrigins: []
 webrtcLocalUDPAddress: :8189
-webrtcLocalTCPAddress: ""
+# ICE também por TCP (F08-08c, #237; W8): alternativa ao UDP quando a rede da máquina não o repassa.
+webrtcLocalTCPAddress: :8189
 webrtcIPsFromInterfaces: false
 webrtcAdditionalHosts: [127.0.0.1]
 webrtcICEServers2: []

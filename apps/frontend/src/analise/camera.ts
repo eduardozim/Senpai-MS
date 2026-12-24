@@ -83,14 +83,21 @@ export interface QuadroCapturado {
 }
 
 /**
- * Chama `aoQuadro` a cada quadro apresentado (`requestVideoFrameCallback`). O instante é o `captureTime` da câmera,
- * quando o navegador o informa, ou o da apresentação. Os pixels só são copiados se o motor puder calcular o quadro.
- * Devolve a função que para.
+ * De onde vem o instante de cada quadro: da captura (câmeras do navegador) ou da chegada ao navegador (fonte RTSP pelo
+ * gateway; F08-08c, #237, decisão W4, que segue a G8 do ADR 0016).
+ */
+export type InstanteDoQuadro = "captura" | "chegada";
+
+/**
+ * Chama `aoQuadro` a cada quadro apresentado (`requestVideoFrameCallback`). Com `instante: "captura"`, o instante é o
+ * `captureTime` da câmera, quando o navegador o informa; com `"chegada"`, o `receiveTime` do WebRTC. Sem eles, vale o
+ * da apresentação. Os pixels só são copiados se o motor puder calcular o quadro. Devolve a função que para.
  */
 export async function capturar(
   video: HTMLVideoElement,
   fluxo: MediaStream,
   aoQuadro: (quadro: QuadroCapturado) => void,
+  instante: InstanteDoQuadro = "captura",
 ): Promise<() => void> {
   video.muted = true;
   video.playsInline = true;
@@ -111,7 +118,7 @@ export async function capturar(
       if (parado) {
         return;
       }
-      const capturadoMs = meta.captureTime ?? meta.expectedDisplayTime;
+      const capturadoMs = (instante === "chegada" ? meta.receiveTime : meta.captureTime) ?? meta.expectedDisplayTime;
       aoQuadro({
         capturadoMs: Number.isFinite(capturadoMs) ? capturadoMs : agora,
         pixels: () => {
