@@ -73,6 +73,8 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Corrigido
 
+- **Duração dos vídeos WebM na grade (#228):** o WebM gravado pelo `MediaRecorder` (os vídeos da luta ao vivo e os sintéticos do E2E) chega sem a duração no cabeçalho. A grade agora salta ao fim do vídeo para o navegador medir a duração, guarda o valor e volta ao zero; antes, a linha do tempo ficava em 0 s, e "Ver nos vídeos" não andava. Vídeos com a duração no cabeçalho não mudam.
+- **E2E do motor (#227):** o seletor "Quadro seguinte" casava também o botão da grade, e o teste do painel esperava a contagem e o texto de antes da #194. Só o teste muda.
 - **Outro ângulo no treino e painel com ângulos sem análise (#213, correção da F08-03):** o treino volta a aceitar outros ângulos, com até 4 vídeos por sessão, como a luta (D1 revista). Com `sem_substituidas`, o histórico só deixa de fora as sessões com análises de 2 ou mais vídeos diferentes (D3 revista); a luta com um ângulo sem análise (EE11) volta ao painel. O texto de `limite-videos` passa a ser "A sessão já tem o máximo de 4 vídeos". Sem migração.
 - **Exclusão de conta sem MFA ativo (#204):** o código da reautenticação (exclusão da conta, exclusão do menor pelo responsável e reinício do MFA) só vale com o MFA ativado. Antes, uma conta sem MFA ativo recebia 500 com um código de 6 dígitos, e o código de um segredo configurado e não ativado era aceito. Agora as duas respondem 403 `reautenticacao-invalida`. Só acontecia com `SENPAI_MFA_OBRIGATORIO=0`, em ambiente local. Sem mudança de contrato nem migração.
 - **Página do histórico pulando análises (F07-07a, #154):** com `antes` e `antes_id`, duas análises do mesmo instante não se perdem entre uma página e a seguinte. Só com `antes`, o corte continua o antigo.

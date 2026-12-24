@@ -79,6 +79,8 @@ function VideoDaSessao({ dojoId, videoId, numero, fora, aoElemento, aoCarregar }
   const { cliente } = useSistema();
   const [renovado, setRenovado] = useState(false);
   const [falhou, setFalhou] = useState(false);
+  // WebM gravado pelo MediaRecorder (#228): sem a duração no cabeçalho; o salto ao fim faz o navegador medi-la.
+  const medindo = useRef(false);
   const url = useQuery({
     queryKey: ["video-url", dojoId, videoId],
     queryFn: ({ signal }) =>
@@ -108,8 +110,24 @@ function VideoDaSessao({ dojoId, videoId, numero, fora, aoElemento, aoCarregar }
           className="w-full rounded-md border border-borda bg-video"
           aria-label={t("resultado.grade.video", { n: numero })}
           onLoadedMetadata={(evento) => {
-            const duracao = evento.currentTarget.duration;
+            const video = evento.currentTarget;
+            const duracao = video.duration;
+            if (duracao === Number.POSITIVE_INFINITY) {
+              // A grade só é avisada depois da medida: o reposicionamento dela desfaria o salto.
+              medindo.current = true;
+              video.currentTime = Number.MAX_SAFE_INTEGER;
+              return;
+            }
             aoCarregar(Number.isFinite(duracao) ? duracao * 1000 : null);
+          }}
+          onDurationChange={(evento) => {
+            const video = evento.currentTarget;
+            if (!medindo.current || !Number.isFinite(video.duration)) {
+              return;
+            }
+            medindo.current = false;
+            video.currentTime = 0;
+            aoCarregar(video.duration * 1000);
           }}
           onError={() => {
             if (renovado) {
