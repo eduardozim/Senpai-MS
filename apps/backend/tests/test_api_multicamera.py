@@ -254,3 +254,37 @@ def test_correcao_nao_conta_como_segundo_video(cen: Midia) -> None:
     assert _trabalhador(cen.mundo).executar_uma()
     corrigida = k.get(f"/dojos/{dojo}/tarefas/{r.json()['id']}").json()["analise_id"]
     assert _painel(k, dojo) == [corrigida]
+
+
+# --- Análises no detalhe da sessão (F08-04b, #217; A3) ------------------------------------------------------------
+
+
+def test_detalhe_da_sessao_lista_as_analises(cen: Midia) -> None:
+    k, dojo = cen.a.kendoca, cen.a.id
+    sessao = _sessao(k, dojo, "luta")
+    assert k.get(f"/dojos/{dojo}/sessoes/{sessao}").json()["analises"] == []
+    primeiro, segundo = _video_pronto(k, dojo, sessao), _video_pronto(k, dojo, sessao)
+    a1 = _analise_do_video(cen, sessao, primeiro, "cam0")
+    a2 = _analise_do_video(cen, sessao, segundo, "cam1")
+    r = _corrigir(k, dojo, a2)
+    assert r.status_code == 202, r.text
+    assert _trabalhador(cen.mundo).executar_uma()
+    a2c = k.get(f"/dojos/{dojo}/tarefas/{r.json()['id']}").json()["analise_id"]
+    detalhe = k.get(f"/dojos/{dojo}/sessoes/{sessao}").json()
+    resumo = [
+        (a["id"], a["video_id"], a["substitui_id"], a["lados_invertidos"], a["esquema"]) for a in detalhe["analises"]
+    ]
+    assert resumo == [
+        (a1, primeiro, None, False, "match-analysis.v1"),
+        (a2, segundo, None, False, "match-analysis.v1"),
+        (a2c, segundo, a2, True, "match-analysis.v1"),
+    ]
+    poses = {p["id"]: p["video_id"] for p in detalhe["poses"]}
+    assert all(poses[a["pose_id"]] == a["video_id"] for a in detalhe["analises"])
+    # Quem tem o compartilhamento vê a mesma lista; sem ele, o professor é negado.
+    r = cen.a.professor.get(f"/dojos/{dojo}/sessoes/{sessao}")
+    assert r.status_code == 403 and _codigo(r) == "sem-permissao"
+    assert _conceder(k, dojo, cen.a.professor).status_code == 201
+    assert cen.a.professor.get(f"/dojos/{dojo}/sessoes/{sessao}").json()["analises"] == detalhe["analises"]
+    r = cen.kendoca2.get(f"/dojos/{dojo}/sessoes/{sessao}")
+    assert r.status_code == 403 and _codigo(r) == "sem-permissao"

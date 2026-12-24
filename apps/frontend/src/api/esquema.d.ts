@@ -441,7 +441,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A própria sessão, ou a de quem compartilhou, com os vídeos e os keypoints enviados */
+        /** A própria sessão, ou a de quem compartilhou, com os vídeos, os keypoints e as análises */
         get: operations["ver_sessao_api_v1_dojos__dojo_id__sessoes__sessao_id__get"];
         put?: never;
         post?: never;
@@ -1466,6 +1466,42 @@ export interface components {
              * @enum {string}
              */
             papel: "gestor" | "professor" | "kendoca";
+        };
+        /**
+         * AnaliseDaSessaoSaida
+         * @description Resumo de uma análise da sessão (F08-04b, #217), para ligar cada vídeo à sua análise; o documento fica na rota
+         *     da análise.
+         */
+        AnaliseDaSessaoSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Video Id */
+            video_id: string | null;
+            /** Pose Id */
+            pose_id: string | null;
+            /**
+             * Esquema
+             * @enum {string}
+             */
+            esquema: "match-analysis.v1" | "training-analysis.v1";
+            /**
+             * Substitui Id
+             * @description A análise que esta corrige (correção de Aka e Shiro)
+             */
+            substitui_id: string | null;
+            /**
+             * Lados Invertidos
+             * @description Aka e Shiro trocados em relação ao que o rastreamento decidiu
+             */
+            lados_invertidos: boolean;
+            /**
+             * Criada Em
+             * Format: date-time
+             */
+            criada_em: string;
         };
         /** AnaliseSaida */
         AnaliseSaida: {
@@ -2761,6 +2797,11 @@ export interface components {
             videos: components["schemas"]["VideoSaida"][];
             /** Poses */
             poses: components["schemas"]["PoseSaida"][];
+            /**
+             * Analises
+             * @description As análises da sessão, da mais antiga para a mais nova
+             */
+            analises: components["schemas"]["AnaliseDaSessaoSaida"][];
         };
         /** SessaoSaida */
         SessaoSaida: {

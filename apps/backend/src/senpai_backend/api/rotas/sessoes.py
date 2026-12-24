@@ -119,9 +119,23 @@ class PoseSaida(BaseModel):
     criado_em: datetime
 
 
+class AnaliseDaSessaoSaida(BaseModel):
+    """Resumo de uma análise da sessão (F08-04b, #217), para ligar cada vídeo à sua análise; o documento fica na rota
+    da análise."""
+
+    id: uuid.UUID
+    video_id: uuid.UUID | None
+    pose_id: uuid.UUID | None
+    esquema: Literal["match-analysis.v1", "training-analysis.v1"]
+    substitui_id: uuid.UUID | None = Field(description="A análise que esta corrige (correção de Aka e Shiro)")
+    lados_invertidos: bool = Field(description="Aka e Shiro trocados em relação ao que o rastreamento decidiu")
+    criada_em: datetime
+
+
 class SessaoDetalhe(SessaoSaida):
     videos: list[VideoSaida]
     poses: list[PoseSaida]
+    analises: list[AnaliseDaSessaoSaida] = Field(description="As análises da sessão, da mais antiga para a mais nova")
 
 
 class NovoVideo(BaseModel):
@@ -226,7 +240,7 @@ def mudar_lado(dojo_id: uuid.UUID, sessao_id: uuid.UUID, dados: MudarLado, servi
 
 @router.get(
     "/{dojo_id}/sessoes/{sessao_id}",
-    summary="A própria sessão, ou a de quem compartilhou, com os vídeos e os keypoints enviados",
+    summary="A própria sessão, ou a de quem compartilhou, com os vídeos, os keypoints e as análises",
     responses=erros_midia(),
 )
 def ver_sessao(dojo_id: uuid.UUID, sessao_id: uuid.UUID, servico: ServicoMidia) -> SessaoDetalhe:
@@ -235,6 +249,18 @@ def ver_sessao(dojo_id: uuid.UUID, sessao_id: uuid.UUID, servico: ServicoMidia) 
         **sessao_saida(detalhe.sessao).model_dump(),
         videos=[video_saida(v) for v in detalhe.videos],
         poses=[pose_saida(p) for p in detalhe.poses],
+        analises=[
+            AnaliseDaSessaoSaida(
+                id=item.analise.id,
+                video_id=item.analise.video_id,
+                pose_id=item.analise.pose_id,
+                esquema=item.analise.esquema,  # type: ignore[arg-type]
+                substitui_id=item.analise.substitui_id,
+                lados_invertidos=item.lados_invertidos,
+                criada_em=item.analise.criada_em,
+            )
+            for item in detalhe.analises
+        ],
     )
 
 
