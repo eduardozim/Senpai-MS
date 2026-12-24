@@ -66,8 +66,9 @@ VIDEO_ORIGINS = ("proprio", "internet", "legado")
 # Envio em três passos (F06-05, #112; R3): pendente até conferir o arquivo; expirado se o envio for abandonado.
 VIDEO_STATES = ("pendente", "disponivel", "descartado", "expirado")
 VIDEO_MEDIA_TYPES = ("video/mp4", "video/webm")
-# Sessão com vários vídeos (F08-03, #211): até 4 câmeras na luta e 1 no treino (D1); deslocamento de até 10 minutos.
-VIDEOS_PER_SESSION = {"luta": 4, "treino": 1}
+# Sessão com vários vídeos (F08-03, #211): até 4 vídeos, na luta e no treino (D1, revista em #213, como na EE11);
+# deslocamento de até 10 minutos.
+VIDEOS_PER_SESSION = 4
 VIDEO_OFFSET_MAX_MS = 600_000
 ANALYSIS_SCHEMAS = ("match-analysis.v1", "training-analysis.v1")
 EVALUATION_SCHEMAS = ("strike-evaluation.v2",)

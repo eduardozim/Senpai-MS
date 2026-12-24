@@ -461,7 +461,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Declara um vídeo e devolve a URL de envio (PUT, 15 minutos); exige o consentimento de serviço vigente. Até 4 vídeos na luta e 1 no treino */
+        /** Declara um vídeo e devolve a URL de envio (PUT, 15 minutos); exige o consentimento de serviço vigente. Até 4 vídeos por sessão */
         post: operations["criar_video_api_v1_dojos__dojo_id__sessoes__sessao_id__videos_post"];
         delete?: never;
         options?: never;
@@ -5312,7 +5312,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problema"];
                 };
             };
-            /** @description A versão do termo não é a vigente (`termo-desatualizado`); A sessão já tem o máximo de vídeos: 4 na luta e 1 no treino (`limite-videos`) */
+            /** @description A versão do termo não é a vigente (`termo-desatualizado`); A sessão já tem o máximo de 4 vídeos (`limite-videos`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6495,7 +6495,7 @@ export interface operations {
                 desde?: string | null;
                 /** @description Até este instante, exclusive */
                 ate?: string | null;
-                /** @description Deixa de fora a análise que uma correção substituiu (#194) e as análises por vídeo de sessões com 2 ou mais vídeos enviados (F08-03), para a mesma luta não contar duas vezes no painel */
+                /** @description Deixa de fora a análise que uma correção substituiu (#194) e as de sessões com análises de 2 ou mais vídeos diferentes (F08-03), para a mesma luta não contar duas vezes no painel */
                 sem_substituidas?: boolean;
             };
             header?: never;

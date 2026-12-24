@@ -12,8 +12,8 @@
   2. `receber_video`: a URL recebe o arquivo, sem tocar no banco, e confere tamanho, tipo e SHA-256 enquanto grava;
   3. `concluir_video`: decifra o temporário, confere de novo e move para o lugar definitivo.
 - **Treino:** todo vídeo enviado aqui é `proprio`, com treino bloqueado.
-- **Vários vídeos** (F08-03, #211; D1): a luta aceita até 4 vídeos, um por câmera, e o treino 1. O vídeo expirado não
-  conta; o descartado conta, porque pode já ter análise. A sessão fica travada (`FOR UPDATE`) enquanto o vídeo é
+- **Vários vídeos** (F08-03, #211; D1, revista em #213): a sessão aceita até 4 vídeos, na luta e no treino. Só a luta
+  terá fusão (F08-05); no treino, os outros ângulos são só para ver (EE11). O vídeo expirado não conta; o descartado conta, porque pode já ter análise. A sessão fica travada (`FOR UPDATE`) enquanto o vídeo é
   criado, para dois envios ao mesmo tempo não passarem do limite. Cada vídeo tem o seu deslocamento em ms (II4), que
   só o titular muda, e a data da gravação, se o navegador a leu do arquivo.
 - **Consentimento** (F06-07c1, #118; T6): criar o vídeo exige o consentimento de serviço vigente do kendoca no dojo
@@ -239,7 +239,7 @@ class Midia:
         ocupados = self._db.scalar(
             select(func.count()).select_from(Video).where(Video.sessao_id == sessao.id, Video.situacao != "expirado")
         )
-        if (ocupados or 0) >= VIDEOS_PER_SESSION[sessao.tipo]:
+        if (ocupados or 0) >= VIDEOS_PER_SESSION:
             raise ErroMidia("limite-videos")
         video = Video(
             id=uuid.uuid4(),

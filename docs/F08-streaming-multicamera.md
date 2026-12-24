@@ -19,7 +19,7 @@
   - **Quatro fontes, Chrome e Edge:** de 1,6 a 2,2 fps por fonte.
   - **Quatro fontes, Firefox com WebGPU e um worker por fonte:** de 4,9 a 6,2 fps por fonte.
   - Tudo numa máquina só ([F04-relatorio-aceite.md](F04-relatorio-aceite.md), seção 3).
-- **Sistema (F07):** cada sessão analisa um vídeo. A grade mostra até 4 vídeos da sessão, sem sincronizar. Os outros ângulos são enviados com a declaração sobre terceiros e não são analisados (EE11).
+- **Sistema (F07):** cada sessão analisa um vídeo. A grade mostra até 4 vídeos da sessão, sem sincronizar. Os outros ângulos são enviados com a declaração sobre terceiros e não são analisados (EE11). Desde a F08-03, a sessão aceita até 4 vídeos, cada um com o seu deslocamento.
 - **Lado do kendoca (#194):** a sessão de luta guarda o lado (`AKA`, `SHIRO` ou nulo). O valor vale para a sessão, não para cada vídeo.
 - **Fusão do legado:** `MultiCameraFusionEngine`, em [multi_camera_fusion.py](../legacy/streamlit/src/analytics/multi_camera_fusion.py), é usada pelo `pipeline.py` do legado.
   - **Quórum por perfil:** permissivo 0,50, normal 0,60 e rígido 0,80. Com 1 câmera, o quórum é 1; com 2, são 2.
@@ -62,9 +62,9 @@ Quórum, janela, intervalo e limiares não mudam (II3). O modo explícito não g
 
 | ID | Decisão |
 | --- | --- |
-| D1 | **Limite:** até 4 vídeos na sessão de luta, um por câmera, e 1 no treino, porque a fusão só avalia golpes de luta. O vídeo expirado não conta; o descartado conta, porque pode já ter análise. Um vídeo a mais responde 409 `limite-videos` |
+| D1 | **Limite:** até 4 vídeos por sessão, na luta e no treino. Revista em 2026-12-23 (#213): a primeira versão dava 1 vídeo ao treino e quebrava o "adicionar outro ângulo" da EE11. Só a luta terá fusão; no treino, os outros ângulos são só para ver. O vídeo expirado não conta; o descartado conta, porque pode já ter análise. Um vídeo a mais responde 409 `limite-videos` |
 | D2 | **Lado por vídeo:** sem coluna própria. Cada vídeo tem a sua análise, e a correção de Aka e Shiro já vale por análise, ou seja, por vídeo. A análise fundida (F08-05) usa a análise mais recente de cada vídeo |
-| D3 | **Painel:** com `sem_substituidas`, o histórico deixa de fora as análises de sessões com 2 ou mais vídeos enviados (disponíveis ou descartados depois do envio), para a mesma luta não contar uma vez por câmera. A luta volta ao painel pela análise fundida (F08-05) |
+| D3 | **Painel:** com `sem_substituidas`, o histórico deixa de fora as análises de sessões com análises de 2 ou mais vídeos diferentes, para a mesma luta não contar uma vez por câmera. A luta volta ao painel pela análise fundida (F08-05). Revista em 2026-12-23 (#213): a primeira versão contava os vídeos enviados e tirava do painel a luta com um ângulo sem análise (EE11). A correção de Aka e Shiro repete o vídeo da original e não conta |
 
 Cada vídeo guarda o seu deslocamento em ms (`deslocamento_ms`, entre −600.000 e 600.000; o instante t do vídeo vale t + deslocamento no relógio comum da sessão) e a data da gravação, se o navegador a leu do arquivo (`gravado_em`, não conferida). Só o titular muda o deslocamento (`PATCH /api/v1/dojos/{id}/videos/{video_id}`), com a auditoria `video.deslocamento_alterado`.
 

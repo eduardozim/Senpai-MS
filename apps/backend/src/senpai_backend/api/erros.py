@@ -86,7 +86,7 @@ TITULOS: dict[str, str] = {
     "video-nao-enviado": "O arquivo do vídeo ainda não foi enviado",
     "video-indisponivel": "O vídeo não está na situação exigida",
     "sessao-nao-e-luta": "Só a sessão de luta tem o lado do kendoca",
-    "limite-videos": "A sessão já tem o máximo de vídeos: 4 na luta e 1 no treino",
+    "limite-videos": "A sessão já tem o máximo de 4 vídeos",
     "pose-invalida": "Keypoints fora do contrato pose.v1",
     "pose-modelo-nao-aprovado": "Keypoints de um modelo não aprovado",
     # Análises e tarefas (F06-06, #114): os status estão em senpai_backend.analises.erros.

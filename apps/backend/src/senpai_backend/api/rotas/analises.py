@@ -388,8 +388,8 @@ def historico(
         bool,
         Query(
             description=(
-                "Deixa de fora a análise que uma correção substituiu (#194) e as análises por vídeo de sessões com "
-                "2 ou mais vídeos enviados (F08-03), para a mesma luta não contar duas vezes no painel"
+                "Deixa de fora a análise que uma correção substituiu (#194) e as de sessões com "
+                "análises de 2 ou mais vídeos diferentes (F08-03), para a mesma luta não contar duas vezes no painel"
             )
         ),
     ] = False,

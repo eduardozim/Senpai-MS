@@ -1,12 +1,12 @@
-"""Sessão com vários vídeos (F08-03, #211; decisões D1 a D3), contra o PostgreSQL.
+"""Sessão com vários vídeos (F08-03, #211; decisões D1 a D3, com D1 e D3 revistas em #213), contra o PostgreSQL.
 
-- **Limite (D1):** a luta aceita até 4 vídeos, um por câmera, e o treino 1. O vídeo expirado não conta; o descartado
-  conta. Um vídeo a mais responde 409 `limite-videos`.
+- **Limite (D1):** a sessão aceita até 4 vídeos, na luta e no treino (como na EE11). O vídeo expirado não conta; o
+  descartado conta. Um vídeo a mais responde 409 `limite-videos`.
 - **Sincronia (II4):** cada vídeo tem o seu deslocamento em ms, entre −600.000 e 600.000, e a data da gravação, se o
   navegador a leu do arquivo. Só o titular muda o deslocamento, com auditoria.
 - **Análise por vídeo:** cada vídeo tem os seus keypoints e a sua análise; Aka e Shiro se corrigem por análise (D2).
-- **Painel (D3):** com `sem_substituidas`, o histórico deixa de fora as análises de sessões com 2 ou mais vídeos
-  enviados (disponíveis ou descartados depois do envio).
+- **Painel (D3):** com `sem_substituidas`, o histórico deixa de fora as análises de sessões com análises de 2 ou mais
+  vídeos diferentes. O ângulo sem análise (EE11) e a correção de Aka e Shiro do mesmo vídeo não contam.
 
 O cenário é o dos testes de análises (`test_api_analises.py`): dois dojos, A e B, e um segundo kendoca em A.
 """
@@ -23,7 +23,7 @@ from test_api_analises import _pedir, _pose, _trabalhador
 from test_api_compartilhamento import _conceder
 from test_api_dojos import V1, Pessoa, _codigo
 from test_api_midia import Midia, _acoes, _declarar, _enviar, _sessao, consentir
-from test_api_resultado import _analisada
+from test_api_resultado import _analisada, _corrigir
 
 from senpai_backend.privacidade.termos import VERSAO
 
@@ -75,10 +75,12 @@ def test_luta_aceita_quatro_videos(cen: Midia) -> None:
     assert _acoes(cen.mundo, dojo).count("video.criado") == 4
 
 
-def test_treino_aceita_um_video(cen: Midia) -> None:
+def test_treino_aceita_quatro_videos(cen: Midia) -> None:
+    """Os outros ângulos do treino são só para ver (EE11); o limite é o mesmo da luta (#213)."""
     k, dojo = cen.a.kendoca, cen.a.id
     sessao = _sessao(k, dojo, "treino")
-    assert _novo(k, dojo, sessao).status_code == 201
+    for _ in range(4):
+        assert _novo(k, dojo, sessao).status_code == 201
     r = _novo(k, dojo, sessao)
     assert r.status_code == 409 and _codigo(r) == "limite-videos"
 
@@ -86,12 +88,12 @@ def test_treino_aceita_um_video(cen: Midia) -> None:
 def test_expirado_nao_conta_e_descartado_conta(cen: Midia) -> None:
     k, dojo = cen.a.kendoca, cen.a.id
     sessao = _sessao(k, dojo, "treino")
-    primeiro = _novo(k, dojo, sessao).json()["video"]["id"]
-    cen.mundo.sql("UPDATE app.video SET situacao = 'expirado' WHERE id = :v", v=primeiro)
-    segundo = _novo(k, dojo, sessao)
-    assert segundo.status_code == 201, segundo.text
+    ids = [_novo(k, dojo, sessao).json()["video"]["id"] for _ in range(4)]
+    cen.mundo.sql("UPDATE app.video SET situacao = 'expirado' WHERE id = :v", v=ids[0])
+    quinto = _novo(k, dojo, sessao)
+    assert quinto.status_code == 201, quinto.text
     # O descartado continua contando: pode já ter keypoints e análise.
-    assert k.delete(f"/dojos/{dojo}/videos/{segundo.json()['video']['id']}").status_code == 204
+    assert k.delete(f"/dojos/{dojo}/videos/{ids[1]}").status_code == 204
     r = _novo(k, dojo, sessao)
     assert r.status_code == 409 and _codigo(r) == "limite-videos"
 
@@ -99,7 +101,8 @@ def test_expirado_nao_conta_e_descartado_conta(cen: Midia) -> None:
 def test_limite_por_sessao(cen: Midia) -> None:
     k, dojo = cen.a.kendoca, cen.a.id
     uma, outra = _sessao(k, dojo, "treino"), _sessao(k, dojo, "treino")
-    assert _novo(k, dojo, uma).status_code == 201
+    for _ in range(4):
+        assert _novo(k, dojo, uma).status_code == 201
     assert _novo(k, dojo, outra).status_code == 201
 
 
@@ -223,19 +226,31 @@ def test_quatro_videos_com_analise_e_painel(cen: Midia) -> None:
     assert _painel(k, dojo) == [simples]
 
 
-def test_painel_conta_videos_disponiveis_e_descartados(cen: Midia) -> None:
+def test_painel_conta_so_videos_com_analise(cen: Midia) -> None:
     k, dojo = cen.a.kendoca, cen.a.id
     sessao = _sessao(k, dojo, "luta")
     primeiro = _video_pronto(k, dojo, sessao)
     analise = _analise_do_video(cen, sessao, primeiro, "cam0")
-    # Um vídeo pendente (nunca enviado) não faz da sessão uma luta com várias câmeras.
+    # Ângulos sem análise (EE11), enviados, pendentes ou descartados, não tiram a luta do painel (#213).
+    _video_pronto(k, dojo, sessao)
     pendente = _declarar(k, dojo, sessao, mp4(2_000))["video"]["id"]
-    assert _painel(k, dojo) == [analise]
-    # Descartado antes do envio, continua sem contar.
     assert k.delete(f"/dojos/{dojo}/videos/{pendente}").status_code == 204
     assert _painel(k, dojo) == [analise]
+    # Com a análise de um segundo vídeo, a luta sai até a análise fundida (F08-05).
     segundo = _video_pronto(k, dojo, sessao)
+    _analise_do_video(cen, sessao, segundo, "cam1")
     assert _painel(k, dojo) == []
-    # Enviado e depois descartado, conta: a câmera filmou a luta.
+    # Descartar o vídeo não apaga a análise dele: a luta continua fora.
     assert k.delete(f"/dojos/{dojo}/videos/{segundo}").status_code == 204
     assert _painel(k, dojo) == []
+
+
+def test_correcao_nao_conta_como_segundo_video(cen: Midia) -> None:
+    k, dojo = cen.a.kendoca, cen.a.id
+    sessao = _sessao(k, dojo, "luta")
+    original = _analise_do_video(cen, sessao, _video_pronto(k, dojo, sessao), "cam0")
+    r = _corrigir(k, dojo, original)
+    assert r.status_code == 202, r.text
+    assert _trabalhador(cen.mundo).executar_uma()
+    corrigida = k.get(f"/dojos/{dojo}/tarefas/{r.json()['id']}").json()["analise_id"]
+    assert _painel(k, dojo) == [corrigida]
