@@ -188,6 +188,11 @@ function observar(textoPerda) {
       if (rodada.encerrada) {
         return;
       }
+      video.requestVideoFrameCallback(quadro);
+      // Ao fechar a conexão, o Chrome entrega um último quadro vazio, sem `receiveTime`: não é um quadro da câmera.
+      if (meta.receiveTime === undefined) {
+        return;
+      }
       // Só o meio da imagem, que a tela de teste deve ocupar.
       contexto.drawImage(video, meta.width / 4, meta.height / 4, meta.width / 2, meta.height / 2, 0, 0, 16, 9);
       const pixels = contexto.getImageData(0, 0, 16, 9).data;
@@ -196,11 +201,10 @@ function observar(textoPerda) {
         luz += 0.2126 * pixels[i] + 0.7152 * pixels[i + 1] + 0.0722 * pixels[i + 2];
       }
       rodada.quadros.push({
-        chegada: performance.timeOrigin + (meta.receiveTime ?? meta.expectedDisplayTime),
+        chegada: performance.timeOrigin + meta.receiveTime,
         apresentacao: performance.timeOrigin + meta.expectedDisplayTime,
         luz: luz / (pixels.length / 4),
       });
-      video.requestVideoFrameCallback(quadro);
     };
     video.requestVideoFrameCallback(quadro);
 
@@ -409,6 +413,12 @@ async function emitir(atrasoMs) {
   await destino.setRemoteDescription(origem.localDescription);
   await destino.setLocalDescription(await destino.createAnswer());
   await origem.setRemoteDescription(destino.localDescription);
+  // Como numa queda: a fonte para antes, e o sistema fecha a conexão depois.
+  window.__encerrar = async () => {
+    origem.close();
+    await new Promise((fim) => setTimeout(fim, 2_000));
+    destino.close();
+  };
 }
 
 async function autoteste() {
@@ -429,6 +439,8 @@ async function autoteste() {
     await pagina.evaluate(emitir, atrasoMs);
     const coleta = criarColeta();
     await new Promise((fim) => setTimeout(fim, 25_000));
+    await pagina.evaluate(() => window.__encerrar());
+    await new Promise((fim) => setTimeout(fim, 1_000));
     await coleta.ler([pagina]);
     const trocas = await pagina.evaluate(() => window.__trocas);
     const [rodada] = coleta.rodadas.values();
@@ -436,20 +448,23 @@ async function autoteste() {
     console.log(`Atraso acrescentado: ${atrasoMs} ms. Medido:`, JSON.stringify(resultado.atrasoMs));
     console.log(`  Quadros: ${JSON.stringify(resultado.quadros)}`);
     await contexto.close();
-    return resultado.atrasoMs.chegada;
+    return resultado;
   };
   try {
     medidas = await Promise.all([0, 300].map(medirAtraso));
   } finally {
     await navegador.close();
   }
-  const [base, atrasada] = medidas;
+  const [base, atrasada] = medidas.map((m) => m.atrasoMs.chegada);
+  const pausa = Math.max(...medidas.map((m) => m.intervalosMs.maximo));
+  const semQuadroFalso = pausa < 1_500;
+  console.log(`Maior intervalo entre quadros: ${pausa} ms (com o quadro vazio do fechamento, passaria de 2000).`);
   if (base.n < 5 || atrasada.n < 5) {
     console.log("Autoteste: FALHOU (menos de 5 trocas medidas).");
     return 1;
   }
   const diferenca = atrasada.p50 - base.p50;
-  const passou = Math.abs(diferenca - 300) <= 35;
+  const passou = semQuadroFalso && Math.abs(diferenca - 300) <= 35;
   console.log(`Diferença entre as medianas: ${arredondar(diferenca)} ms (esperado: 300 ± 35).`);
   console.log(passou ? "Autoteste: passou." : "Autoteste: FALHOU.");
   return passou ? 0 : 1;

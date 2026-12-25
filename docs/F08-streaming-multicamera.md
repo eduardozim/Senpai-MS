@@ -319,7 +319,23 @@ Mede a fonte RTSP com um celular de verdade, sem meta de desempenho e sem mudan�
   - `--autoteste`, com 300 ms de atraso acrescentado a um vídeo local: a diferença medida ficou entre 287 e 307 ms em 4 execuções;
   - com o celular falso pelo gateway, uma execução: a rodada foi registrada, e a senha da fonte não apareceu nos dados colhidos;
   - na mesma execução, com o celular falso desligado de uma vez, o aviso de fonte perdida apareceu 10,2 s depois do último quadro. É mais que os 5 s da W6 porque a conexão entre o navegador e o gateway só caiu cerca de 5 s depois do último quadro.
-- **Pendente:** a medição com o celular real.
+- **Medição com o celular real (2026-12-25):** Motorola Edge 50 Pro, Android 16, app SenpAI Camera sem usuário e senha, em modo release; 1280×720 a 30 fps. Celular e computador no mesmo Wi-Fi de 5 GHz (802.11ac), com sinal forte, e a depuração por Wi-Fi ligada. Uma câmera por luta, sem gravação, no servidor de desenvolvimento.
+
+  | | Rodada 1 | Rodada 2 | Rodada 3 | Rodada longa |
+  | --- | --- | --- | --- | --- |
+  | Duração do vídeo | 4 min 33 s | cerca de 4 min | cerca de 2 min 25 s | 20 min 48 s |
+  | Trocas medidas | 54 | 60 | 55 | 492 |
+  | Atraso até a chegada ao navegador, mediana / 95% (ms) | 155 / 188 | 149 / 184 | 154 / 197 | 149 / 186 |
+  | Atraso até a exibição, mediana / 95% (ms) | 202 / 230 | 181 / 209 | 188 / 244 | 181 / 216 |
+  | Quadros por segundo | 29,1 | cerca de 29,1 | cerca de 29,0 | 29,2 |
+  | Quadros descartados pelo navegador | 14 de 8.163 | 13 de 7.227 | 2 de 4.339 | 13 de 37.333 |
+  | Pacotes perdidos, do gateway ao navegador | 0 | 0 | 0 | 0 |
+
+  - **Rodada longa:** o vídeo continuou depois dos 15 min do token de leitura. Os quadros por minuto ficaram estáveis, e a mediana acumulada do atraso não subiu. O responsável relatou que o celular, na tomada, não esquentou.
+  - **Pausas:** na rodada longa, 48 intervalos entre quadros passaram de 100 ms, e só o do início passou de 500 ms. Eles se concentraram perto dos 15 e dos 20 min, sem causa conhecida.
+  - **Fim da fonte:** o aviso de fonte perdida apareceu 10,7 s depois do último quadro na rodada 1, em que o responsável parou o app, e 11,9 s na rodada longa. A W6 previa 5 s. O gateway encerra a sessão assim que a fonte cai, mas o navegador só vê a conexão cair cerca de 5 s depois, e a tela espera mais 5 s. A correção pede proposta própria.
+- **Correção da ferramenta (2026-12-25):** ao fechar a conexão, o Chrome entrega um último quadro vazio, sem `receiveTime`, que alongava a duração e distorcia o fps e o tempo do aviso no arquivo final. Agora ele é ignorado, e o `--autoteste` confere isso. Com a câmera simulada, a ferramenta corrigida registrou a rodada, e o aviso de fonte perdida levou 12,6 s. Nos números acima, o efeito já foi descontado: nas rodadas 1 e longa, pelas leituras de antes do fechamento; nas rodadas 2 e 3, por cálculo ("cerca de"). O atraso não era afetado.
+- **Não medido:** as quedas de Wi-Fi de 3 s e de 30 s (N5), que ficam para a correção do aviso; mais de uma câmera, outro celular, Wi-Fi fraco e câmera IP real. Os números que a tela mostra (N3), como os quadros com pose, não foram anotados.
 
 ## Conexão direta com outra câmera (F08-08e, #244, aprovada em 2026-12-25)
 
