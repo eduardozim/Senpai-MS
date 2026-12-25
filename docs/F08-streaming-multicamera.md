@@ -344,7 +344,7 @@ Na F08-08d, o aviso levou de 10,7 a 11,9 s com um celular real, porque a espera 
 | # | Decisão |
 | --- | --- |
 | Q1 | **Vigiar a chegada do vídeo**, e não só a conexão: uma vez por segundo, a tela confere no `getStats` se chegaram quadros novos (`analise/whep.ts`) |
-| Q2 | **Com 2 s sem quadros,** o cartão mostra "Sem sinal da câmera", um aviso provisório que some se o vídeo voltar |
+| Q2 | **Com 2 s sem quadros,** o cartão mostra, sobre a imagem, "Sem sinal da câmera", um aviso provisório que some se o vídeo voltar |
 | Q3 | **Com 5 s sem quadros,** a câmera é dada como perdida, como na W6: a captura dela para, e as outras continuam |
 | Q4 | **Sem reconexão automática** por enquanto; ela pede proposta própria |
 
@@ -362,7 +362,8 @@ Na F08-08d, o aviso levou de 10,7 a 11,9 s com um celular real, porque a espera 
   | Parar no app | 5,4 s | o celular fechou a conexão |
 
   - **A queda curta também perdeu a câmera.** O vídeo não voltou nem em 10 s, o limite do gateway. Esperar mais que 5 s na tela não a teria salvado; só a reconexão automática (Q4) resolveria.
-  - **Nas duas quedas de Wi-Fi, a página mostrou cerca de 1 quadro por segundo durante uns 40 s antes da queda,** embora o navegador tenha recebido cerca de 30 por segundo. É o que o navegador faz com uma janela escondida ou minimizada, mas isso não foi confirmado. Por isso, esses dois tempos têm até 1 s de imprecisão. A captura da luta ao vivo usa o mesmo mecanismo, e pode perder quadros da mesma forma: a conferir, à parte.
+  - **Avisos sobre a imagem:** nesse teste, o responsável não viu o "Sem sinal da câmera", que ficava embaixo do vídeo e dos números, por cerca de 3 s. Os dois avisos passaram para cima da imagem. Conferido depois só com a câmera simulada.
+  - **Sem explicação:** nas duas quedas de Wi-Fi, a página mostrou cerca de 1 quadro por segundo durante uns 40 s antes da queda, embora o navegador recebesse cerca de 30. O responsável informou que a janela não estava minimizada. Cobrir ou minimizar a janela, ou abrir outra aba, não reproduziu o caso pelo Playwright, que mantém a página como visível; num Chrome comum não foi testado. Por isso, esses dois tempos têm até 1 s de imprecisão. A captura da luta ao vivo usa o mesmo mecanismo, e pode perder quadros da mesma forma: a investigar à parte.
 
 ## Conexão direta com outra câmera (F08-08e, #244, aprovada em 2026-12-25)
 
