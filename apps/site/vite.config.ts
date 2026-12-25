@@ -34,9 +34,11 @@ export default defineConfig({
     rolldownOptions: {
       input: {
         inicio: "index.html",
+        recursos: "recursos/index.html",
         tecnologia: "tecnologia/index.html",
         metodologia: "metodologia/index.html",
         dojo: "dojo/index.html",
+        perguntas: "perguntas/index.html",
         ambientes: "ambientes/index.html",
       },
     },

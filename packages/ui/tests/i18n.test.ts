@@ -26,10 +26,15 @@ describe("iniciarI18n", () => {
     expect(document.documentElement.lang).toBe("pt-BR");
   });
 
-  it("EN e JA em branco caem no português (pendência registrada)", async () => {
-    const i18n = await iniciarI18n({ idioma: "ja" });
+  it("EN e JA traduzem os rótulos comuns e chaves em branco caem no português", async () => {
+    const i18n = await iniciarI18n({
+      idioma: "ja",
+      namespace: "app",
+      recursos: { "pt-BR": { app: { aviso: "Texto padrão" } }, ja: { app: { aviso: "" } } },
+    });
     expect(i18n.language).toBe("ja");
-    expect(i18n.t("tema.escuro")).toBe("Escuro");
+    expect(i18n.t("tema.escuro", { ns: "comum" })).toBe("ダーク");
+    expect(i18n.t("aviso")).toBe("Texto padrão");
     expect(document.documentElement.lang).toBe("ja");
   });
 
@@ -40,7 +45,7 @@ describe("iniciarI18n", () => {
       recursos: { "pt-BR": { app: { ola: "Olá" } }, en: { app: { ola: "Hello" } } },
     });
     expect(i18n.t("ola")).toBe("Hello");
-    expect(i18n.t("tema.claro", { ns: "comum" })).toBe("Claro");
+    expect(i18n.t("tema.claro", { ns: "comum" })).toBe("Light");
   });
 
   it("detecta pelo navegador quando não há escolha guardada", async () => {

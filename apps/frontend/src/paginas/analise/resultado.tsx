@@ -1,5 +1,6 @@
 import { Botao } from "@senpai/ui";
 import { useQuery } from "@tanstack/react-query";
+import { BookOpen } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
@@ -328,9 +329,18 @@ export function ResultadoAnalise() {
   const ressalvas = documento?.flags ?? fundido?.flags ?? [];
 
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-bold">{titulo}</h2>
+    <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-1.5 rounded-lg border border-borda bg-superficie p-5 shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <h2 className="text-xl font-bold">{titulo}</h2>
+          <Link
+            to="/guia?secao=resultados"
+            className="inline-flex items-center gap-1.5 text-sm font-medium text-secundaria underline underline-offset-4"
+          >
+            <BookOpen aria-hidden="true" className="size-4" />
+            {t("guia.atalho_resultados")}
+          </Link>
+        </div>
         <p className="text-sm text-texto-suave">
           {t("resultado.criada_em", { data: datas.instante(analise.criada_em) })}
           {analise.perfil !== null &&

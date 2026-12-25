@@ -1,244 +1,495 @@
 {
-  "titulo": "",
-  "exemplo": "",
+  "titulo": "SenpAI: Kendo technique analysis",
+  "exemplo": "Illustrative example",
   "nav": {
-    "rotulo": "",
-    "tecnologia": "",
-    "metodologia": "",
-    "dojo": ""
+    "rotulo": "Site pages",
+    "recursos": "Features",
+    "tecnologia": "Technology",
+    "metodologia": "Methodology",
+    "dojo": "Dojo",
+    "perguntas": "FAQ"
   },
   "entrar": {
-    "rotulo": "",
-    "carregando": "",
-    "indisponivel": ""
+    "rotulo": "Sign in",
+    "carregando": "Loading system access",
+    "indisponivel": "System access is currently unavailable. Please try again later."
+  },
+  "cta": {
+    "titulo": "Bring video clarity to your next keiko.",
+    "texto": "Create your account to review practices and matches directly in your browser—no installation required and built with respect for the dojo.",
+    "metodologia": "Explore methodology",
+    "recursos": "Explore features",
+    "tecnologia": "Explore technology",
+    "dojo": "For your dojo",
+    "perguntas": "Read FAQ"
+  },
+  "player_desktop": {
+    "etiqueta": "Desktop view · Player & timeline",
+    "titulo": "Review every strike frame by frame, with clear evidence.",
+    "linha_tempo": "Strike timeline",
+    "duracao": "00:00 — 00:42",
+    "tempo": "{{valor}} s",
+    "escolher_golpe": "Select sample strike on the timeline",
+    "cenarios": {
+      "men": {
+        "botao": "Men · Aka",
+        "imagem": "Editorial scene of two kendoka in shiai with Bamboo Shinai pose overlay during a men strike",
+        "medicao_nome": "Fumikomi timing (Men)",
+        "medicao_texto": "Front foot landed {{ms}} ms before shinai contact.",
+        "avaliacao_estado": "Valid",
+        "avaliacao_texto": "Measured criteria met the tolerances of the dojo-approved profile.",
+        "confianca_estado": "Clear visibility",
+        "confianca_texto": "Torso, arms, and legs stayed visible through the lunge from this angle.",
+        "dica": "Strong coordination between lunge and impact. Use slow motion to review hip stability right after the cut with your sensei."
+      },
+      "kote": {
+        "botao": "Kote · Shiro",
+        "imagem": "Editorial scene of two kendoka in shiai with dashed low-confidence overlay on the legs",
+        "medicao_nome": "Fumikomi timing (Kote)",
+        "medicao_texto": "Foot landed {{ms}} ms after hand arrival at the target.",
+        "avaliacao_estado": "Inconclusive on legs",
+        "avaliacao_texto": "Without stable ankle tracking, the criterion stays inconclusive instead of receiving an invented score.",
+        "confianca_estado": "Low on legs",
+        "confianca_texto": "The hakama and opponent crossing occluded the legs on part of the frames (dashed lines).",
+        "dica": "The side view captured the arms well, while the hakama hid the rear foot. Adding a second camera angle reduces this blind spot in matches."
+      }
+    }
   },
   "inicio": {
     "hero": {
       "titulo": "See your Kendo in detail.",
-      "etiqueta": "",
-      "texto": "",
+      "etiqueta": "01 / SenpAI Training",
+      "texto": "Computer vision for Kendo practices and matches. SenpAI estimates posture from training video, evaluates technical criteria for each strike, and shows what was measured and what could not be measured—giving sensei and student clear evidence to discuss.",
       "assinatura": "Evolve at your own pace.",
-      "comecar": "",
-      "ilustracao": ""
+      "comecar": "Get started",
+      "conhecer": "Explore features",
+      "ilustracao": "Editorial illustration of a traditional dojo with a kendoka in chudan-no-kamae and a pose skeleton overlay",
+      "destaques": {
+        "navegador": "Runs in your browser, no install",
+        "cameras": "Recorded or live with up to 4 cameras",
+        "privacidade": "Privacy by default, built for dojos"
+      }
+    },
+    "publicos": {
+      "etiqueta": "Built for dojo routines",
+      "titulo": "A veteran training partner for every role in Kendo.",
+      "kendoca": {
+        "titulo": "For kendoka",
+        "texto": "Review kamae, posture, and fumikomi timing in slow motion, track progress across weeks, and bring sharper questions to your sensei."
+      },
+      "sensei": {
+        "titulo": "For sensei & instructors",
+        "texto": "Inspect analyses shared by students, record strike-level feedback, and organize drills, goals, and written reviews in one place."
+      },
+      "gestor": {
+        "titulo": "For dojo managers",
+        "texto": "Manage invitations, roles, audit trails, and minor safeguards with strict dojo isolation and transparent consent controls."
+      }
     },
     "telemetria": {
-      "titulo": "",
-      "postura": "",
-      "fumikomi": "",
-      "ms": ""
+      "titulo": "SenpAI Vision · Telemetry",
+      "postura": "Posture",
+      "fumikomi": "Fumikomi timing",
+      "ms": "{{valor}} ms"
     },
     "faz": {
-      "titulo": "",
+      "titulo": "What SenpAI does",
       "navegador": {
-        "titulo": "",
-        "texto": ""
+        "titulo": "Browser-based pose estimation",
+        "texto": "Pose estimation runs right in your browser—using your GPU via WebGPU when available and falling back to CPU—without requiring raw video uploads."
       },
       "medicao": {
-        "titulo": "",
-        "texto": ""
+        "titulo": "Explicit measurement",
+        "texto": "Every criterion outputs valid, invalid, or inconclusive. Anything unmeasured never receives a default score."
       },
       "dojo": {
-        "titulo": "",
-        "texto": ""
+        "titulo": "Built for the dojo",
+        "texto": "Sensei, students, and guardians collaborate in one system with practitioner-controlled sharing and complete isolation between dojos."
       }
     },
     "como": {
-      "titulo": "",
+      "titulo": "How it works",
       "passo1": {
-        "titulo": "",
-        "texto": ""
+        "titulo": "Record or stream practice",
+        "texto": "Upload a recorded session or connect up to four cameras (webcams and smartphones as video sources) during a match."
       },
       "passo2": {
-        "titulo": "",
-        "texto": ""
+        "titulo": "Estimate pose locally",
+        "texto": "Your browser tracks body keypoints frame by frame using YOLO26 Pose over WebGPU or CPU."
       },
       "passo3": {
-        "titulo": "",
-        "texto": ""
+        "titulo": "Evaluate clear criteria",
+        "texto": "Versioned Kendo rules evaluate each pillar and explicitly flag whenever visibility is insufficient."
       },
       "passo4": {
-        "titulo": "",
-        "texto": ""
+        "titulo": "Review with your sensei",
+        "texto": "Inspect the timeline, replay strikes in slow motion, and plan your next practice focus with your instructor."
       }
     },
     "privacidade": {
-      "titulo": "",
-      "menores": "",
-      "treino": "",
-      "escolhas": ""
+      "titulo": "Privacy by default",
+      "saiba_mais": "Read privacy FAQ",
+      "menores": "Accounts for minors require confirmation from a legal guardian.",
+      "treino": "Dojo data is never used to train AI models without separate, revocable consent.",
+      "escolhas": "Theme and language preferences stay only in your browser. This site uses no tracking cookies or third-party fonts."
+    }
+  },
+  "recursos": {
+    "titulo_aba": "Features · SenpAI",
+    "etiqueta": "05 / Features",
+    "titulo": "From solo keiko to four-camera matches.",
+    "texto": "Every SenpAI module is crafted for real Kendo practice on desktop browsers, balancing ease of use with transparent technical evidence.",
+    "lutas": {
+      "etiqueta": "Shiai · Match analysis",
+      "titulo": "Strike timeline, visual evidence, and instructor review.",
+      "texto": "Jump straight to impact moments, inspect every technical criterion frame by frame, and keep a clear history of instructor notes.",
+      "imagem": "Editorial kendo match scene with Bamboo Shinai pose skeleton overlay",
+      "pontos": {
+        "p1": "Clickable timeline markers to jump directly to each strike (Men, Kote, Do, Tsuki).",
+        "p2": "Clear Aka and Shiro side tracking, with manual side correction that preserves history.",
+        "p3": "Instructor reviews per strike and structured exports in JSON and Markdown."
+      }
+    },
+    "keiko": {
+      "etiqueta": "Keiko · Solo & drill training",
+      "titulo": "Track posture and consistency across sessions.",
+      "texto": "Built for daily technical practice: review measured pillars session by session without blurring unobserved segments.",
+      "imagem": "Editorial scene of a kendoka performing an overhead suburi strike in a sunlit wooden dojo",
+      "pontos": {
+        "p1": "Structured pillar evaluation with explicit explanations for any unmeasured item.",
+        "p2": "Performance dashboard over time with individual progression charts per pillar.",
+        "p3": "Date and type filters accessible to the practitioner and authorized instructors."
+      }
+    },
+    "ensino": {
+      "etiqueta": "Dojo · Teaching & governance",
+      "titulo": "Drills, goals, and sensei reviews tied to real practice.",
+      "texto": "Organize dojo instruction without scattered spreadsheets: instructors and managers view only the students who choose to share.",
+      "imagem": "Editorial scene of a sensei and student discussing posture inside a traditional dojo",
+      "pontos": {
+        "p1": "Instructor-managed drills, training goals, and structured feedback records.",
+        "p2": "Private by default, with sharing granted and revoked at any time by the kendoka.",
+        "p3": "Access audit logs, role-based invitations, and dedicated guardian flows for minors."
+      }
+    },
+    "multicamera": {
+      "etiqueta": "Live & Multi-camera",
+      "titulo": "Up to four synchronized angles—including smartphones as cameras.",
+      "texto": "Reduce occlusion from bogu and opponent crossings by combining webcams, OBS, and smartphones streaming into your desktop browser.",
+      "conectada": "Active",
+      "fusao": "In fused analysis, angles are synchronized and merged without duplicating the same strike, favoring the clearest viewpoint.",
+      "grade": {
+        "cam1": {
+          "nome": "Angle 1 · Left side",
+          "fonte": "USB webcam or primary computer camera"
+        },
+        "cam2": {
+          "nome": "Angle 2 · Right side",
+          "fonte": "Tripod smartphone via RTSP/WebRTC gateway"
+        },
+        "cam3": {
+          "nome": "Angle 3 · Rear diagonal",
+          "fonte": "Secondary camera or OBS virtual scene"
+        },
+        "cam4": {
+          "nome": "Angle 4 · Front diagonal",
+          "fonte": "Complementary angle to reduce blind spots"
+        }
+      }
     }
   },
   "tecnologia": {
-    "titulo_aba": "",
-    "etiqueta": "",
-    "titulo": "",
-    "texto": "",
+    "titulo_aba": "Technology · SenpAI",
+    "etiqueta": "02 / Technology",
+    "titulo": "Pose in the browser, Kendo rules in the result.",
+    "texto": "SenpAI tracks body keypoints frame by frame, applies Kendo rules from an approved profile, and keeps three things separate: what was measured, how it was evaluated, and how much confidence we have in the reading.",
     "player": {
-      "titulo": "",
-      "ilustracao": "",
-      "alerta": "",
+      "titulo": "How a strike appears in the player",
+      "ilustracao": "Player illustration: a kendoka in chudan-no-kamae with pose skeleton; legs covered by the hakama appear as dashed lines",
+      "alerta": "Low confidence on legs",
       "medicao": {
-        "titulo": "",
-        "nome": "",
-        "texto": ""
+        "titulo": "Measurement",
+        "nome": "Fumikomi timing",
+        "texto": "The foot landed {{ms}} ms before the hand."
       },
       "avaliacao": {
-        "titulo": "",
-        "estado": "",
-        "texto": ""
+        "titulo": "Evaluation",
+        "estado": "Valid",
+        "texto": "Within the tolerance of the dojo-approved profile."
       },
       "confianca": {
-        "titulo": "",
-        "estado": "",
-        "texto": ""
+        "titulo": "Confidence",
+        "estado": "Low on legs",
+        "texto": "The hakama occluded the legs in part of the frames. Dashed lines highlight those segments."
       },
       "dica": {
-        "titulo": "",
-        "texto": ""
+        "titulo": "SenpAI tip",
+        "texto": "Replay this strike in slow motion and talk with your sensei about rear-foot recovery."
+      }
+    },
+    "fluxo": {
+      "titulo": "From camera to insight in three stages",
+      "captura": {
+        "titulo": "1. Flexible dojo capture",
+        "texto": "Use recorded videos (MP4/WebM) or live capture with up to 4 sources—webcams, OBS, and smartphones via gateway."
+      },
+      "pose": {
+        "titulo": "2. Local browser inference",
+        "texto": "YOLO26 Pose extracts keypoints right in your browser (WebGPU with automatic CPU fallback). Uploading the raw video is optional."
+      },
+      "regras": {
+        "titulo": "3. Versioned rule engine",
+        "texto": "Keypoints are evaluated by auditable Kendo rules, producing timestamped evidence, explicit verdicts, and low-confidence alerts."
       }
     },
     "dentro": {
-      "titulo": "",
+      "titulo": "Under the hood",
       "navegador": {
-        "titulo": "",
-        "texto": ""
+        "titulo": "Pose in your browser",
+        "texto": "YOLO26 Pose runs in your browser via WebGPU when supported, falling back to CPU otherwise. The server does not run pose inference."
       },
       "regras": {
-        "titulo": "",
-        "texto": ""
+        "titulo": "Versioned Kendo rules",
+        "texto": "Every criterion follows a versioned profile with an identified approver. Changing any rule requires explicit approval."
       },
       "explicita": {
-        "titulo": "",
-        "texto": ""
+        "titulo": "Explicit measurement",
+        "texto": "Each criterion returns valid, invalid, or inconclusive. Anything unmeasured never gets a score."
       },
       "confianca": {
-        "titulo": "",
-        "texto": ""
+        "titulo": "Confidence separated from technique",
+        "texto": "Pose confidence measures how clearly the body was seen—never whether a strike was good. Both are always shown separately."
       },
       "tempo": {
-        "titulo": "",
-        "texto": ""
+        "titulo": "Real video frame timing",
+        "texto": "All timing measurements use the actual frame rate of each recording."
       }
     }
   },
   "metodologia": {
-    "titulo_aba": "",
-    "etiqueta": "",
-    "titulo": "",
-    "texto": "",
+    "titulo_aba": "Methodology · SenpAI",
+    "etiqueta": "03 / Methodology",
+    "titulo": "SenpAI supports. The sensei teaches.",
+    "texto": "SenpAI measures what video reveals about body mechanics. Presence, spirit, and judgment remain in the dojo, with sensei and shinpans.",
+    "imagem": "Editorial scene of a kendo practitioner executing an aligned suburi movement inside a traditional dojo",
     "senpai": {
-      "titulo": "",
-      "texto": "",
+      "titulo": "Where SenpAI helps",
+      "texto": "Criteria evaluated by the system on each strike:",
       "impacto": {
-        "nome": "",
-        "texto": ""
+        "nome": "Target impact",
+        "texto": "where and when the shinai reaches the target"
       },
       "fumikomi": {
-        "nome": "",
-        "texto": ""
+        "nome": "Fumikomi timing",
+        "texto": "timing between foot stamp and hand arrival"
       },
       "postura": {
-        "nome": "",
-        "texto": ""
+        "nome": "Posture",
+        "texto": "body alignment throughout the strike"
       },
       "zanshin": {
-        "nome": "",
-        "texto": ""
+        "nome": "Physical zanshin",
+        "texto": "post-strike posture as a geometric approximation"
       },
       "hasuji": {
-        "nome": "",
-        "texto": ""
+        "nome": "Hasuji",
+        "texto": "cutting angle and direction of the shinai"
       },
       "seme": {
-        "nome": "",
-        "texto": ""
+        "nome": "Seme",
+        "texto": "forward pressure before the strike without retreating"
       }
     },
     "dojo": {
-      "titulo": "",
-      "texto": "",
+      "titulo": "What belongs to the sensei and dojo",
+      "texto": "What no video can measure alone:",
       "maai": {
-        "nome": "",
-        "texto": ""
+        "nome": "Maai",
+        "texto": "reading distance against a live opponent"
       },
       "kiai": {
-        "nome": "",
-        "texto": ""
+        "nome": "Kiai",
+        "texto": "voice, breath, and fighting spirit"
       },
       "reigi": {
-        "nome": "",
-        "texto": ""
+        "nome": "Etiquette",
+        "texto": "reigi and respect on and off the shiai-jo"
       },
       "zanshin": {
-        "nome": "",
-        "texto": ""
+        "nome": "Mental zanshin",
+        "texto": "unbroken alertness after the strike"
       },
       "shinpan": {
-        "nome": "",
-        "texto": ""
+        "nome": "Shinpan decisions",
+        "texto": "SenpAI never awards ippon"
+      }
+    },
+    "vereditos": {
+      "titulo": "Three explicit outcomes for every criterion",
+      "valido": {
+        "nome": "Valid",
+        "texto": "Required keypoints were clearly visible and met the thresholds of the approved rule profile."
+      },
+      "invalido": {
+        "nome": "Invalid",
+        "texto": "The movement was clearly measured and fell outside the technical threshold—a clear cue for the next keiko."
+      },
+      "inconclusivo": {
+        "nome": "Inconclusive",
+        "texto": "Visibility or tracking was insufficient on that segment (e.g. bogu occlusion or partial framing). The system reports uncertainty instead of guessing."
       }
     },
     "leitura": {
-      "titulo": "",
+      "titulo": "How to read a result",
       "tres": {
-        "titulo": "",
-        "texto": ""
+        "titulo": "Three separate questions",
+        "texto": "What was measured, how it was evaluated, and how reliable the visibility was always appear separately—never as a lone number."
       },
       "inconclusivo": {
-        "titulo": "",
-        "texto": ""
+        "titulo": "Inconclusive is an answer",
+        "texto": "When video does not show enough, the criterion remains inconclusive instead of receiving a fabricated score."
       },
       "conversa": {
-        "titulo": "",
-        "texto": ""
+        "titulo": "Conversation closes the loop",
+        "texto": "The result starts a sharper conversation between sensei and student rather than acting as the final word."
       }
     },
     "dica": {
-      "titulo": "",
-      "texto": ""
+      "titulo": "How SenpAI communicates",
+      "texto": "In 8 of 12 executions, the rear foot landed after the strike. Replay those clips in slow motion and discuss fumikomi timing with your sensei at the next practice."
     }
   },
   "dojo": {
-    "titulo_aba": "",
-    "etiqueta": "",
-    "titulo": "",
-    "texto": "",
+    "titulo_aba": "Dojo · SenpAI",
+    "etiqueta": "04 / Dojo & Evolution",
+    "titulo": "Your dojo's progression, week by week.",
+    "texto": "Instructors follow students in a single dashboard: analyzed sessions, evaluated criteria, and inconclusive items. Each dojo sees only its own data.",
+    "imagem": "Editorial scene of a sensei guiding a kendo student on posture inside a traditional dojo",
     "resumo": {
-      "titulo": "",
-      "sessoes": "",
-      "golpes": "",
-      "validos": "",
-      "inconclusivos": ""
+      "titulo": "Monthly summary",
+      "sessoes": "Analyzed sessions",
+      "golpes": "Evaluated strikes",
+      "validos": "Valid criteria",
+      "inconclusivos": "Inconclusive criteria"
     },
     "grafico": {
-      "titulo": "",
-      "descricao": "",
-      "semana": "",
-      "semana_curta": "",
-      "valor": "",
-      "leitura": ""
+      "titulo": "Strikes with valid posture, by week",
+      "descricao": "Bar chart: the share of strikes with valid posture rose from {{inicio}} in week 1 to {{fim}} in week 8.",
+      "semana": "Week",
+      "semana_curta": "W{{numero}}",
+      "valor": "Valid posture",
+      "leitura": "Each bar shows the share of weekly strikes where posture was valid. Inconclusive strikes stay out of the ratio instead of counting as pass or fail."
+    },
+    "papeis": {
+      "titulo": "The right access for every role",
+      "kendoca": {
+        "titulo": "Kendoka",
+        "texto": "Analyzes personal practices and matches, reviews history and charts, and controls sharing."
+      },
+      "professor": {
+        "titulo": "Sensei / Instructor",
+        "texto": "Reviews shared strikes, assigns drills and goals, and writes feedback for each student."
+      },
+      "gestor": {
+        "titulo": "Dojo manager",
+        "texto": "Invites members, manages roles and grades, and monitors dojo audit logs."
+      },
+      "responsavel": {
+        "titulo": "Legal guardian",
+        "texto": "Confirms minor accounts, manages consents, and oversees privacy settings for young practitioners."
+      }
     },
     "privacidade": {
-      "titulo": "",
-      "consentimento": "",
-      "menores": "",
-      "isolamento": "",
-      "treino": ""
+      "titulo": "Dojo recording and minors",
+      "consentimento": "Agree on recording with the dojo and, for minors, with legal guardians before filming.",
+      "menores": "Accounts for minors require confirmation from a legal guardian.",
+      "isolamento": "Each dojo sees only its own data.",
+      "treino": "Dojo data is never used to train models without explicit authorization."
+    }
+  },
+  "perguntas": {
+    "titulo_aba": "FAQ · SenpAI",
+    "etiqueta": "06 / Frequently Asked Questions",
+    "titulo": "Common questions about SenpAI.",
+    "texto": "Straightforward answers on hardware requirements, Kendo methodology, and data privacy in the dojo.",
+    "grupos": {
+      "sistema": {
+        "titulo": "System & hardware",
+        "instalacao": {
+          "pergunta": "Do I need to install desktop software?",
+          "resposta": "No. SenpAI runs directly in desktop browsers on Windows, Linux, and macOS with an internet connection. The pose model loads right inside your browser when you start an analysis."
+        },
+        "gpu": {
+          "pergunta": "Do I need an expensive graphics card?",
+          "resposta": "No. When your browser supports WebGPU with a compatible GPU, SenpAI uses hardware acceleration automatically. Without WebGPU, it falls back to CPU and clearly displays the active mode."
+        },
+        "celular": {
+          "pergunta": "Can I use a smartphone to record or analyze?",
+          "resposta": "The full review workspace is designed for desktop computers where timeline scrubbing is comfortable. Smartphones work great for recording practice or acting as a live camera source connected to your computer."
+        },
+        "multicamera": {
+          "pergunta": "How many cameras can I use in a single match?",
+          "resposta": "Up to four angles per session—combining recorded files, USB webcams, OBS, or smartphones via gateway. Fused analysis merges angles without double-counting strikes."
+        }
+      },
+      "kendo": {
+        "titulo": "Kendo & methodology",
+        "sensei": {
+          "pergunta": "Does SenpAI replace the sensei?",
+          "resposta": "Never. SenpAI acts like a supportive veteran partner (senpai): it organizes visual evidence of body mechanics to enrich the conversation between student and sensei."
+        },
+        "ippon": {
+          "pergunta": "Does the system judge whether a strike is Ippon?",
+          "resposta": "No. Ippon involves Ki-Ken-Tai-Ichi, Kiai, Maai, mental Zanshin, and human shinpan judgment. SenpAI evaluates only geometric and timing criteria visible in video and never outputs match scores."
+        },
+        "inconclusivo": {
+          "pergunta": "Why do some criteria show up as 'Inconclusive'?",
+          "resposta": "Because SenpAI follows explicit measurement: when bogu, hakama, or framing prevent a reliable reading, the system reports that it could not be measured instead of filling in a synthetic grade."
+        },
+        "confianca": {
+          "pergunta": "Does high pose confidence mean a good strike?",
+          "resposta": "No. Pose confidence only indicates how clearly the camera detected body joints. Measurement, technical evaluation, and confidence are always displayed separately."
+        }
+      },
+      "privacidade": {
+        "titulo": "Privacy, LGPD/GDPR & minors",
+        "videos": {
+          "pergunta": "Are my videos automatically uploaded to the cloud?",
+          "resposta": "No. By default, pose estimation runs in your browser and only skeleton keypoints are sent for rule evaluation. Uploading the video file is optional and disabled by default."
+        },
+        "menores": {
+          "pergunta": "How does SenpAI handle minor practitioners?",
+          "resposta": "Minor accounts require a legal guardian's email and confirmation, and the guardian manages consents and privacy choices directly in their account panel."
+        },
+        "treino_ia": {
+          "pergunta": "Are our dojo's videos or data used to train AI?",
+          "resposta": "Not by default. Any use of data for model training requires separate, explicit consent that can be revoked at any time."
+        },
+        "isolamento": {
+          "pergunta": "Can other dojos view our students' practices?",
+          "resposta": "No. Data is isolated per dojo across authentication and database policies. Even within the same dojo, analyses remain private by default until a kendoka chooses to share with an instructor."
+        }
+      }
     }
   },
   "rodape": {
-    "aviso": ""
+    "descricao": "Computer vision for Kendo practices and matches, uniting explicit measurement, privacy by default, and respect for the dojo.",
+    "navegacao": "Footer navigation",
+    "explorar": "Explore",
+    "inicio": "Home",
+    "postura": "Stance & respect",
+    "aviso": "SenpAI supports training and does not replace shinpan decisions."
   },
   "ambientes": {
-    "titulo": "",
-    "texto": "",
-    "vazio": "",
-    "carregando": "",
+    "titulo": "Environments",
+    "texto": "Access to non-production environments. Data in these environments is not real.",
+    "vazio": "No environments available at the moment.",
+    "carregando": "Loading environments",
     "nomes": {
-      "dev": "",
-      "test": "",
-      "homologacao": ""
+      "dev": "Development",
+      "test": "Test",
+      "homologacao": "Staging"
     },
-    "voltar": ""
+    "voltar": "Back to home page"
   }
 }

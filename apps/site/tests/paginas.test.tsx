@@ -7,6 +7,8 @@ import { Ambientes } from "../src/paginas/ambientes";
 import { Dojo } from "../src/paginas/dojo";
 import { Inicio } from "../src/paginas/inicio";
 import { Metodologia } from "../src/paginas/metodologia";
+import { Perguntas } from "../src/paginas/perguntas";
+import { Recursos } from "../src/paginas/recursos";
 import { Tecnologia } from "../src/paginas/tecnologia";
 import { renderizar } from "./apoio";
 
@@ -17,7 +19,7 @@ describe("homepage", () => {
     await renderizar(<Inicio carregarEntrada={() => Promise.resolve("https://app.exemplo/entrar")} />);
     expect(await screen.findByRole("link", { name: "Entrar" })).toHaveAttribute("href", "https://app.exemplo/entrar");
     expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Seu Kendo, visto em detalhes.");
-    expect(screen.getByText("Evolua no seu tempo.")).toBeInTheDocument();
+    expect(screen.getAllByText("Evolua no seu tempo.").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/mostra o que foi medido e o que não deu para medir/)).toBeInTheDocument();
     for (const titulo of ["O que o SenpAI faz", "Como funciona", "Privacidade por padrão"]) {
       expect(screen.getByRole("heading", { level: 2, name: titulo })).toBeInTheDocument();
@@ -25,13 +27,21 @@ describe("homepage", () => {
     expect(screen.getAllByRole("listitem").length).toBeGreaterThanOrEqual(10);
     expect(screen.getByRole("img", { name: /dojo tradicional com um kendoka em chudan-no-kamae/ })).toBeInTheDocument();
     expect(screen.getByText("01 / SenpAI Training")).toBeInTheDocument();
-    // Começar agora leva ao cadastro do mesmo sistema do Entrar.
-    expect(screen.getByRole("link", { name: "Começar agora" })).toHaveAttribute("href", "https://app.exemplo/cadastro");
+    // Começar agora leva ao cadastro do mesmo sistema do Entrar (aparece na abertura e na chamada final).
+    for (const link of screen.getAllByRole("link", { name: "Começar agora" })) {
+      expect(link).toHaveAttribute("href", "https://app.exemplo/cadastro");
+    }
     // O cartão de telemetria é exemplo e diz isso na tela (handoff v2.1; ADR 0015, decisão 9).
     const cartao = screen.getByRole("figure", { name: "SenpAI Vision · Telemetria" });
     expect(cartao).toHaveTextContent("Exemplo ilustrativo");
     expect(cartao).toHaveTextContent("94,2%");
     expect(cartao).toHaveTextContent("-33 ms");
+    // Prévia interativa do player desktop alterna entre golpe válido e trecho de baixa confiança.
+    const playerDesktop = screen.getByRole("region", { name: /Revise cada golpe quadro a quadro/ });
+    expect(playerDesktop).toHaveClass("dark");
+    expect(within(playerDesktop).getByText("Exemplo ilustrativo")).toBeInTheDocument();
+    await userEvent.click(within(playerDesktop).getByRole("button", { name: /Kote · Shiro/ }));
+    expect(within(playerDesktop).getByText("Baixa confiança nas pernas")).toBeInTheDocument();
     expect(screen.getByText("O SenpAI apoia o treino e não substitui a decisão dos shinpans.")).toBeInTheDocument();
     expect(document.title).toBe("SenpAI: análise de técnica de kendo");
   });
@@ -76,13 +86,17 @@ describe("homepage", () => {
     expect(screen.queryByRole("link", { name: "Entrar" })).toBeNull();
   });
 
-  it("trocar o idioma mantém o texto em português enquanto EN e JA estão em branco", async () => {
+  it("trocar o idioma traduz a página para inglês e japonês e adapta o separador decimal", async () => {
     await renderizar(<Inicio carregarEntrada={() => Promise.resolve(null)} />);
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Idioma" }), "en");
     expect(document.documentElement.lang).toBe("en");
-    expect(screen.getByRole("heading", { level: 2, name: "Como funciona" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("See your Kendo in detail.");
+    expect(screen.getByRole("heading", { level: 2, name: "How it works" })).toBeInTheDocument();
     // O separador decimal segue o idioma.
     expect(screen.getByRole("figure")).toHaveTextContent("94.2%");
+    await userEvent.selectOptions(screen.getByRole("combobox", { name: "Language" }), "ja");
+    expect(document.documentElement.lang).toBe("ja");
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("あなたの剣道を、細部まで。");
   });
 
   it("sem configuração, Começar agora não aparece", async () => {
@@ -142,11 +156,17 @@ describe("subpágina de ambientes", () => {
 describe("páginas do handoff v2.1 (#184)", () => {
   const entrada = () => Promise.resolve("https://app.exemplo/entrar");
 
-  it("a navegação leva às três páginas e marca a aberta", async () => {
+  it("a navegação leva às cinco páginas e marca a aberta", async () => {
     await renderizar(<Tecnologia carregarEntrada={entrada} />);
     const nav = screen.getByRole("navigation", { name: "Páginas do site" });
     const links = within(nav).getAllByRole("link");
-    expect(links.map((link) => link.getAttribute("href"))).toEqual(["/tecnologia/", "/metodologia/", "/dojo/"]);
+    expect(links.map((link) => link.getAttribute("href"))).toEqual([
+      "/recursos/",
+      "/tecnologia/",
+      "/metodologia/",
+      "/dojo/",
+      "/perguntas/",
+    ]);
     expect(within(nav).getByRole("link", { name: "Tecnologia" })).toHaveAttribute("aria-current", "page");
     expect(within(nav).getByRole("link", { name: "Dojo" })).not.toHaveAttribute("aria-current");
     expect(await screen.findByRole("link", { name: "Entrar" })).toHaveAttribute("href", "https://app.exemplo/entrar");
@@ -237,7 +257,31 @@ describe("páginas do handoff v2.1 (#184)", () => {
   it("Dojo em inglês: números com o formato do idioma", async () => {
     await renderizar(<Dojo carregarEntrada={entrada} />);
     await userEvent.selectOptions(screen.getByRole("combobox", { name: "Idioma" }), "en");
-    expect(screen.getByRole("region", { name: "Resumo do mês" })).toHaveTextContent("318");
-    expect(screen.getByRole("figure", { name: "Golpes com postura válida, por semana" })).toHaveTextContent("78%");
+    expect(screen.getByRole("region", { name: "Monthly summary" })).toHaveTextContent("318");
+    expect(screen.getByRole("figure", { name: "Strikes with valid posture, by week" })).toHaveTextContent("78%");
+  });
+
+  it("Recursos: apresenta lutas, keiko, ensino e seção escura de 4 câmeras", async () => {
+    await renderizar(<Recursos carregarEntrada={entrada} />);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent(
+      "Do keiko individual à luta com quatro câmeras.",
+    );
+    expect(screen.getByText("05 / Recursos")).toBeInTheDocument();
+    const multi = screen.getByRole("region", { name: /Até quatro ângulos sincronizados/ });
+    expect(multi).toHaveClass("dark");
+    expect(within(multi).getByText("Exemplo ilustrativo")).toBeInTheDocument();
+    expect(within(multi).getAllByRole("listitem")).toHaveLength(4);
+    expect(document.title).toBe("Recursos · SenpAI");
+  });
+
+  it("Perguntas: exibe acordeões acessíveis agrupados por tema", async () => {
+    await renderizar(<Perguntas carregarEntrada={entrada} />);
+    expect(screen.getByRole("heading", { level: 1 })).toHaveTextContent("Dúvidas comuns sobre o SenpAI.");
+    expect(screen.getByText("06 / Perguntas Frequentes")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Sistema e equipamentos" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Kendo e metodologia" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 2, name: "Privacidade, LGPD e menores" })).toBeInTheDocument();
+    expect(screen.getByText("O SenpAI substitui o sensei?")).toBeInTheDocument();
+    expect(document.title).toBe("Perguntas frequentes · SenpAI");
   });
 });

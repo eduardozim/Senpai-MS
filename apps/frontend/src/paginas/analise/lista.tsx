@@ -140,8 +140,14 @@ export function ListaAnalises() {
                     ? "luta"
                     : "treino";
               return (
-                <li key={item.analise_id} className="flex flex-col gap-1 rounded-md border border-borda p-3 text-sm">
-                  <Link to={caminhoResultado(dojo.id, item.analise_id)} className="font-medium underline">
+                <li
+                  key={item.analise_id}
+                  className="flex flex-col gap-1.5 rounded-lg border border-borda bg-superficie p-4 text-sm shadow-xs transition-colors hover:border-secundaria"
+                >
+                  <Link
+                    to={caminhoResultado(dojo.id, item.analise_id)}
+                    className="font-titulo text-base font-semibold text-primaria underline-offset-4 hover:underline"
+                  >
                     {t(`resultado.lista.item_${tipo}`, { data: datas.instante(item.criada_em), n: item.angulos ?? 0 })}
                   </Link>
                   {item.contagem !== null && (
@@ -238,7 +244,7 @@ export function FiltrosHistorico({
   const id = useId();
   return (
     <form
-      className="flex flex-wrap items-end gap-3"
+      className="flex flex-wrap items-end gap-3 rounded-lg border border-borda bg-superficie p-4 shadow-xs"
       aria-label={t("resultado.lista.filtros")}
       onSubmit={(evento) => {
         evento.preventDefault();

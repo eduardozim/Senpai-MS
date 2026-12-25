@@ -1,14 +1,14 @@
 {
   "marca": {
-    "rotulo": ""
+    "rotulo": "SenpAI、トップページ"
   },
   "tema": {
-    "rotulo": "",
-    "claro": "",
-    "escuro": "",
-    "sistema": ""
+    "rotulo": "テーマ",
+    "claro": "ライト",
+    "escuro": "ダーク",
+    "sistema": "システム設定"
   },
   "idioma": {
-    "rotulo": ""
+    "rotulo": "言語"
   }
 }

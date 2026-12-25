@@ -1,14 +1,14 @@
 {
   "marca": {
-    "rotulo": ""
+    "rotulo": "SenpAI, home page"
   },
   "tema": {
-    "rotulo": "",
-    "claro": "",
-    "escuro": "",
-    "sistema": ""
+    "rotulo": "Theme",
+    "claro": "Light",
+    "escuro": "Dark",
+    "sistema": "System"
   },
   "idioma": {
-    "rotulo": ""
+    "rotulo": "Language"
   }
 }

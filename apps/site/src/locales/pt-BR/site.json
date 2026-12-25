@@ -3,23 +3,88 @@
   "exemplo": "Exemplo ilustrativo",
   "nav": {
     "rotulo": "Páginas do site",
+    "recursos": "Recursos",
     "tecnologia": "Tecnologia",
     "metodologia": "Metodologia",
-    "dojo": "Dojo"
+    "dojo": "Dojo",
+    "perguntas": "Perguntas"
   },
   "entrar": {
     "rotulo": "Entrar",
     "carregando": "Carregando o acesso ao sistema",
     "indisponivel": "O acesso ao sistema está indisponível no momento. Tente de novo mais tarde."
   },
+  "cta": {
+    "titulo": "Leve a clareza do vídeo para o próximo keiko.",
+    "texto": "Crie sua conta gratuita para analisar treinos e lutas no navegador, sem instalar nada e com total respeito ao dojo.",
+    "metodologia": "Ver metodologia",
+    "recursos": "Explorar recursos",
+    "tecnologia": "Ver tecnologia",
+    "dojo": "Para o seu dojo",
+    "perguntas": "Tirar dúvidas"
+  },
+  "player_desktop": {
+    "etiqueta": "Visão no computador · Player e linha do tempo",
+    "titulo": "Revise cada golpe quadro a quadro, sem achismos.",
+    "linha_tempo": "Linha do tempo de golpes",
+    "duracao": "00:00 — 00:42",
+    "tempo": "{{valor}} s",
+    "escolher_golpe": "Escolher golpe de exemplo na linha do tempo",
+    "cenarios": {
+      "men": {
+        "botao": "Men · Aka",
+        "imagem": "Cena editorial de dois kendokas em shiai com sobreposição de pose em Bambu Shinai durante execução de men",
+        "medicao_nome": "Sincronia do fumikomi (Men)",
+        "medicao_texto": "O pé da frente tocou o piso {{ms}} ms antes da chegada do shinai.",
+        "avaliacao_estado": "Válido",
+        "avaliacao_texto": "Critérios medidos dentro da tolerância do perfil aprovado pelo dojo.",
+        "confianca_estado": "Boa visibilidade",
+        "confianca_texto": "Tronco, braços e pernas visíveis ao longo do avanço neste ângulo.",
+        "dica": "Boa coordenação entre avanço e impacto. Use a câmera lenta para conferir com seu sensei a estabilidade do quadril logo após o corte."
+      },
+      "kote": {
+        "botao": "Kote · Shiro",
+        "imagem": "Cena editorial de dois kendokas em shiai com trecho tracejado de baixa confiança nas pernas",
+        "medicao_nome": "Sincronia do fumikomi (Kote)",
+        "medicao_texto": "O pé tocou o piso {{ms}} ms depois da chegada da mão ao alvo.",
+        "avaliacao_estado": "Inconclusivo nas pernas",
+        "avaliacao_texto": "Sem leitura estável dos tornozelos, o critério fica marcado como inconclusivo em vez de ganhar nota inventada.",
+        "confianca_estado": "Baixa nas pernas",
+        "confianca_texto": "O hakama e o cruzamento do oponente encobriram as pernas em parte dos quadros (trecho tracejado).",
+        "dica": "A posição lateral ajudou a ver os braços, mas o hakama encobriu o pé de trás. Em lutas, combinar um segundo ângulo reduz esse ponto cego."
+      }
+    }
+  },
   "inicio": {
     "hero": {
       "titulo": "Seu Kendo, visto em detalhes.",
       "etiqueta": "01 / SenpAI Training",
-      "texto": "O SenpAI estima a postura do kendoka no vídeo do treino, avalia os critérios técnicos de cada golpe e mostra o que foi medido e o que não deu para medir, para sensei e aluno conversarem com base no que o vídeo mostra.",
+      "texto": "Visão computacional para treinos e lutas de Kendo. O SenpAI estima a postura do kendoka no vídeo do treino, avalia os critérios técnicos de cada golpe e mostra o que foi medido e o que não deu para medir, para sensei e aluno conversarem com base em evidências claras.",
       "assinatura": "Evolua no seu tempo.",
       "comecar": "Começar agora",
-      "ilustracao": "Ilustração de um dojo tradicional com um kendoka em chudan-no-kamae e o esqueleto de pose desenhado sobre ele"
+      "conhecer": "Conhecer os recursos",
+      "ilustracao": "Ilustração editorial de um dojo tradicional com um kendoka em chudan-no-kamae e o esqueleto de pose desenhado sobre ele",
+      "destaques": {
+        "navegador": "Roda no navegador, sem instalar",
+        "cameras": "Gravação ou ao vivo com até 4 câmeras",
+        "privacidade": "Privacidade por padrão e foco no dojo"
+      }
+    },
+    "publicos": {
+      "etiqueta": "Feito para a rotina do dojo",
+      "titulo": "Um parceiro veterano para cada papel no Kendo.",
+      "kendoca": {
+        "titulo": "Para kendocas",
+        "texto": "Revise seu kamae, postura e sincronia do fumikomi em câmera lenta, acompanhe sua evolução ao longo das semanas e leve perguntas precisas ao sensei."
+      },
+      "sensei": {
+        "titulo": "Para senseis e professores",
+        "texto": "Consulte as análises compartilhadas pelos alunos, registre revisões por golpe e organize atividades, metas e pareceres em um só lugar."
+      },
+      "gestor": {
+        "titulo": "Para gestores de dojo",
+        "texto": "Administre convites, papéis, auditoria e proteção de menores com isolamento completo entre dojos e controle transparente de consentimentos."
+      }
     },
     "telemetria": {
       "titulo": "SenpAI Vision · Telemetria",
@@ -31,41 +96,106 @@
       "titulo": "O que o SenpAI faz",
       "navegador": {
         "titulo": "Pose estimada no navegador",
-        "texto": "A estimativa de pose roda no seu próprio navegador, com a placa de vídeo quando houver e o processador quando não houver."
+        "texto": "A estimativa de pose roda no seu próprio navegador, com a placa de vídeo quando houver e o processador quando não houver — sem precisar enviar o vídeo bruto se não quiser."
       },
       "medicao": {
         "titulo": "Medição explícita",
-        "texto": "Cada critério sai como válido, inválido ou inconclusivo. O que não foi medido não ganha nota."
+        "texto": "Cada critério sai como válido, inválido ou inconclusivo. O que não foi medido não ganha nota, evitando falsos diagnósticos."
       },
       "dojo": {
         "titulo": "Feito para o dojo",
-        "texto": "Sensei, alunos e responsáveis usam o mesmo sistema, e cada dojo vê só os próprios dados."
+        "texto": "Sensei, alunos e responsáveis usam o mesmo sistema, com compartilhamento sob controle do praticante e isolamento total entre dojos."
       }
     },
     "como": {
       "titulo": "Como funciona",
       "passo1": {
-        "titulo": "Grave o treino",
-        "texto": "Use o vídeo de um treino, gravado com o celular ou com outra câmera."
+        "titulo": "Grave ou transmita o treino",
+        "texto": "Envie um vídeo gravado ou conecte até quatro câmeras (webcams e smartphones como fonte) durante a luta."
       },
       "passo2": {
-        "titulo": "Estime a pose",
-        "texto": "O navegador acompanha os pontos do corpo quadro a quadro."
+        "titulo": "Estime a pose no navegador",
+        "texto": "O navegador acompanha os pontos do corpo quadro a quadro usando YOLO26 Pose via WebGPU ou processador."
       },
       "passo3": {
-        "titulo": "Avalie os critérios",
-        "texto": "As regras de kendo do perfil aprovado avaliam cada critério e dizem quando não há dados suficientes."
+        "titulo": "Avalie com critérios claros",
+        "texto": "As regras de kendo de um perfil versionado avaliam cada pilar e avisam quando não há visibilidade suficiente."
       },
       "passo4": {
-        "titulo": "Revise junto",
-        "texto": "Sensei e aluno revisam o resultado e decidem o que treinar."
+        "titulo": "Revise com o sensei",
+        "texto": "Consulte a linha do tempo, compare trechos em câmera lenta e alinhe o próximo objetivo de treino com seu professor."
       }
     },
     "privacidade": {
       "titulo": "Privacidade por padrão",
-      "menores": "Contas de menores de idade dependem da confirmação de um responsável.",
-      "treino": "Os dados do dojo não são usados para treinar modelos sem autorização específica.",
-      "escolhas": "Tema e idioma ficam guardados só no seu navegador. Este site não usa cookies."
+      "saiba_mais": "Ver perguntas sobre privacidade",
+      "menores": "Contas de menores de idade dependem da confirmação de um responsável legal.",
+      "treino": "Os dados do dojo não são usados para treinar modelos de IA sem autorização específica e revogável.",
+      "escolhas": "Tema e idioma ficam guardados só no seu navegador. Este site não usa cookies de rastreamento nem fontes de terceiros."
+    }
+  },
+  "recursos": {
+    "titulo_aba": "Recursos · SenpAI",
+    "etiqueta": "05 / Recursos",
+    "titulo": "Do keiko individual à luta com quatro câmeras.",
+    "texto": "Cada módulo do SenpAI foi desenhado para apoiar a prática real do Kendo no computador do praticante ou do dojo, mantendo simplicidade no uso e rigor nas evidências.",
+    "lutas": {
+      "etiqueta": "Shiai · Análise de lutas",
+      "titulo": "Linha do tempo de golpes, evidências e revisão humana.",
+      "texto": "Identifique momentos de impacto, revise cada critério técnico quadro a quadro e mantenha o registro histórico das observações do professor.",
+      "imagem": "Cena editorial de luta de kendo com sobreposição de esqueleto em Bambu Shinai",
+      "pontos": {
+        "p1": "Marcadores clicáveis na linha do tempo para ir direto a cada golpe (Men, Kote, Do, Tsuki).",
+        "p2": "Separação explícita entre lados Aka e Shiro, com correção manual preservando o histórico.",
+        "p3": "Revisão por golpe feita pelo professor e exportação dos resultados em JSON e Markdown."
+      }
+    },
+    "keiko": {
+      "etiqueta": "Keiko · Treinos individuais",
+      "titulo": "Acompanhe postura e constância ao longo das sessões.",
+      "texto": "Ideal para revisar treinos técnicos no dia a dia: visualize os pilares medidos em cada sessão sem misturar o que não pôde ser observado.",
+      "imagem": "Cena editorial de kendoka executando golpe de suburi em dojo de madeira iluminado",
+      "pontos": {
+        "p1": "Avaliação estruturada por pilares de treino com indicação clara de itens não medidos.",
+        "p2": "Painel de desempenho por período com gráficos individuais de evolução por pilar.",
+        "p3": "Filtros por data e tipo de análise, acessíveis ao aluno e ao professor autorizado."
+      }
+    },
+    "ensino": {
+      "etiqueta": "Dojo · Ensino e governança",
+      "titulo": "Atividades, metas e pareceres conectados ao vídeo.",
+      "texto": "Estruture o acompanhamento pedagógico do dojo sem planilhas dispersas: professores e gestores têm visão organizada dos alunos que compartilham suas análises.",
+      "imagem": "Cena editorial de sensei e aluno conversando sobre postura em um dojo tradicional",
+      "pontos": {
+        "p1": "Cadastro de atividades, metas de evolução e pareceres registrados pelo sensei.",
+        "p2": "Compartilhamento privado por padrão, concedido e revogável pelo próprio kendoca.",
+        "p3": "Auditoria de acessos, convites por papel e fluxo dedicado para responsáveis de menores."
+      }
+    },
+    "multicamera": {
+      "etiqueta": "Ao vivo & Multi-câmera",
+      "titulo": "Até quatro ângulos sincronizados — inclusive com celular como câmera.",
+      "texto": "Reduza oclusões do bogu e do cruzamento entre praticantes combinando webcams, OBS e smartphones transmitindo vídeo para o navegador do computador.",
+      "conectada": "Ativa",
+      "fusao": "Na análise fundida, os ângulos são sincronizados e combinados sem duplicar o mesmo golpe, priorizando o enquadramento com melhor visibilidade.",
+      "grade": {
+        "cam1": {
+          "nome": "Ângulo 1 · Lateral esquerda",
+          "fonte": "Webcam USB ou câmera principal do computador"
+        },
+        "cam2": {
+          "nome": "Ângulo 2 · Lateral direita",
+          "fonte": "Smartphone no tripé via gateway RTSP/WebRTC"
+        },
+        "cam3": {
+          "nome": "Ângulo 3 · Diagonal fundo",
+          "fonte": "Segunda câmera ou cena enviada pelo OBS"
+        },
+        "cam4": {
+          "nome": "Ângulo 4 · Diagonal frente",
+          "fonte": "Câmera complementar para reduzir pontos cegos"
+        }
+      }
     }
   },
   "tecnologia": {
@@ -97,6 +227,21 @@
         "texto": "Reveja este golpe em câmera lenta e converse com seu sensei sobre a recuperação do pé de trás."
       }
     },
+    "fluxo": {
+      "titulo": "Da câmera ao diagnóstico em três etapas",
+      "captura": {
+        "titulo": "1. Captura flexível no dojo",
+        "texto": "Trabalhe com arquivos gravados (MP4/WebM) ou captura ao vivo com até 4 fontes — webcams, OBS e smartphones como câmera via gateway."
+      },
+      "pose": {
+        "titulo": "2. Inferência local no navegador",
+        "texto": "O modelo YOLO26 Pose extrai os pontos anatômicos direto no seu navegador (WebGPU com fallback automático para CPU). Enviar o vídeo ao servidor é opcional."
+      },
+      "regras": {
+        "titulo": "3. Motor de regras versionado",
+        "texto": "Os keypoints passam por regras auditáveis de Kendo, gerando evidências por timestamp, vereditos explícitos e alertas de baixa confiança."
+      }
+    },
     "dentro": {
       "titulo": "Por dentro",
       "navegador": {
@@ -126,6 +271,7 @@
     "etiqueta": "03 / Metodologia",
     "titulo": "O SenpAI apoia. O sensei ensina.",
     "texto": "O SenpAI mede o que o vídeo mostra da mecânica do corpo. O que depende de presença, intenção e julgamento continua no dojo, com o sensei e os shinpans.",
+    "imagem": "Cena editorial de praticante de kendo realizando movimento de suburi com postura alinhada em um dojo tradicional",
     "senpai": {
       "titulo": "Onde o SenpAI ajuda",
       "texto": "Critérios que o sistema avalia em cada golpe:",
@@ -178,6 +324,21 @@
         "texto": "o SenpAI não dá ippon"
       }
     },
+    "vereditos": {
+      "titulo": "Os três resultados possíveis em cada critério",
+      "valido": {
+        "nome": "Válido",
+        "texto": "Os pontos necessários foram observados com visibilidade suficiente e atenderam aos limites do perfil aprovado."
+      },
+      "invalido": {
+        "nome": "Inválido",
+        "texto": "O movimento foi medido com clareza e ficou fora do critério técnico definido — ótimo ponto de partida para ajustar no próximo keiko."
+      },
+      "inconclusivo": {
+        "nome": "Inconclusivo",
+        "texto": "Faltou visibilidade ou dados confiáveis naquele trecho (por exemplo, oclusão do bogu ou ângulo parcial). O sistema assume a incerteza em vez de chutar."
+      }
+    },
     "leitura": {
       "titulo": "Como ler um resultado",
       "tres": {
@@ -203,6 +364,7 @@
     "etiqueta": "04 / Dojo & Evolução",
     "titulo": "A evolução do dojo, semana a semana.",
     "texto": "O sensei acompanha os alunos num painel só: sessões analisadas, critérios avaliados e o que ficou inconclusivo. Cada dojo vê só os próprios dados.",
+    "imagem": "Cena editorial de um sensei orientando um aluno de kendo sobre a postura em um dojo tradicional",
     "resumo": {
       "titulo": "Resumo do mês",
       "sessoes": "Sessões analisadas",
@@ -218,6 +380,25 @@
       "valor": "Postura válida",
       "leitura": "Cada barra mostra a parte dos golpes da semana em que a postura saiu válida. Os golpes com postura inconclusiva ficam fora da conta, em vez de contar como erro ou acerto."
     },
+    "papeis": {
+      "titulo": "Cada papel com o acesso certo",
+      "kendoca": {
+        "titulo": "Kendoca",
+        "texto": "Analisa seus treinos e lutas, consulta histórico e desempenho e decide com quem compartilhar."
+      },
+      "professor": {
+        "titulo": "Professor / Sensei",
+        "texto": "Revisa golpes compartilhados, cria atividades e metas e registra pareceres para cada aluno."
+      },
+      "gestor": {
+        "titulo": "Gestor do dojo",
+        "texto": "Convida membros, organiza papéis e graduações e acompanha o registro de auditoria do dojo."
+      },
+      "responsavel": {
+        "titulo": "Responsável de menor",
+        "texto": "Confirma a conta, autoriza consentimentos e acompanha a privacidade de praticantes menores de idade."
+      }
+    },
     "privacidade": {
       "titulo": "Gravação no dojo e menores de idade",
       "consentimento": "Combine a gravação com o dojo e, no caso de menores de idade, com os responsáveis antes de gravar.",
@@ -226,7 +407,77 @@
       "treino": "Os dados do dojo não são usados para treinar modelos sem autorização específica."
     }
   },
+  "perguntas": {
+    "titulo_aba": "Perguntas frequentes · SenpAI",
+    "etiqueta": "06 / Perguntas Frequentes",
+    "titulo": "Dúvidas comuns sobre o SenpAI.",
+    "texto": "Respostas diretas sobre requisitos de equipamento, metodologia de Kendo e proteção de dados no dojo.",
+    "grupos": {
+      "sistema": {
+        "titulo": "Sistema e equipamentos",
+        "instalacao": {
+          "pergunta": "Preciso instalar algum programa no computador?",
+          "resposta": "Não. O SenpAI funciona direto no navegador em computadores Windows, Linux e macOS, com conexão à internet. O modelo de pose é carregado pelo próprio navegador quando você inicia uma análise."
+        },
+        "gpu": {
+          "pergunta": "Preciso de uma placa de vídeo cara para usar?",
+          "resposta": "Não é obrigatório. Quando o navegador suporta WebGPU com placa de vídeo compatível, o SenpAI usa aceleração gráfica automaticamente. Sem WebGPU, o sistema usa o processador (CPU) e indica claramente o modo ativo."
+        },
+        "celular": {
+          "pergunta": "Posso usar o celular para gravar ou analisar?",
+          "resposta": "O painel completo de análise foi feito para computador, onde a revisão na linha do tempo é mais confortável. O celular funciona muito bem para gravar o treino ou como câmera ao vivo conectada ao computador."
+        },
+        "multicamera": {
+          "pergunta": "Quantas câmeras posso usar em uma mesma luta?",
+          "resposta": "Até quatro ângulos por sessão — combinando arquivos gravados, webcams USB, OBS ou smartphones via gateway. A análise fundida combina os ângulos sem duplicar o mesmo golpe."
+        }
+      },
+      "kendo": {
+        "titulo": "Kendo e metodologia",
+        "sensei": {
+          "pergunta": "O SenpAI substitui o sensei?",
+          "resposta": "Nunca. O SenpAI tem a postura de um parceiro veterano (senpai): organiza evidências visuais de mecânica corporal para enriquecer a conversa entre aluno e sensei."
+        },
+        "ippon": {
+          "pergunta": "O sistema decide se o golpe foi Ippon?",
+          "resposta": "Não. Ippon envolve Ki-Ken-Tai-Ichi, Kiai, Maai, Zanshin mental e julgamento humano dos shinpans. O SenpAI avalia apenas critérios geométricos e temporais visíveis no vídeo e não emite placar de arbitragem."
+        },
+        "inconclusivo": {
+          "pergunta": "Por que alguns critérios aparecem como 'Inconclusivo'?",
+          "resposta": "Porque o SenpAI pratica medição explícita: quando o bogu, o hakama ou o enquadramento impedem uma leitura confiável, o sistema informa que não deu para medir em vez de preencher uma nota artificial."
+        },
+        "confianca": {
+          "pergunta": "Alta confiança na pose significa que o golpe foi bom?",
+          "resposta": "Não. A confiança indica apenas quão bem a câmera conseguiu enxergar as articulações. Por isso, medição, avaliação técnica e confiança aparecem sempre separadas."
+        }
+      },
+      "privacidade": {
+        "titulo": "Privacidade, LGPD e menores",
+        "videos": {
+          "pergunta": "Meus vídeos vão automaticamente para a nuvem?",
+          "resposta": "Não. Por padrão, a estimativa de pose roda no seu navegador e somente os pontos do esqueleto (keypoints) são enviados para aplicar as regras. O envio do arquivo de vídeo é opcional e desligado por padrão."
+        },
+        "menores": {
+          "pergunta": "Como o SenpAI trata praticantes menores de idade?",
+          "resposta": "Contas de menores exigem o e-mail e a confirmação de um responsável legal, que gerencia consentimentos e decisões de privacidade diretamente no painel da conta."
+        },
+        "treino_ia": {
+          "pergunta": "Os vídeos ou dados do meu dojo treinam a inteligência artificial?",
+          "resposta": "Não por padrão. Qualquer uso de dados para melhoria de modelos depende de consentimento separado e explícito, que pode ser revogado a qualquer momento."
+        },
+        "isolamento": {
+          "pergunta": "Outros dojos conseguem ver os treinos dos nossos alunos?",
+          "resposta": "Não. O sistema é isolado por dojo no banco de dados e na autenticação. Mesmo dentro do mesmo dojo, as análises de cada kendoca são privadas por padrão até que ele escolha compartilhar com o professor."
+        }
+      }
+    }
+  },
   "rodape": {
+    "descricao": "Visão computacional para treinos e lutas de Kendo, unindo medição explícita, privacidade por padrão e respeito ao dojo.",
+    "navegacao": "Navegação do rodapé",
+    "explorar": "Explorar",
+    "inicio": "Início",
+    "postura": "Postura e respeito",
     "aviso": "O SenpAI apoia o treino e não substitui a decisão dos shinpans."
   },
   "ambientes": {

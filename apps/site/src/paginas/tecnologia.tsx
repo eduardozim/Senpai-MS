@@ -1,7 +1,8 @@
 import { Estado } from "@senpai/ui";
-import { Clock, Cpu, Gauge, ListChecks, ScrollText, Sparkles, TriangleAlert } from "lucide-react";
+import { Camera, Clock, Cpu, Gauge, Layers, ListChecks, ScrollText, Sparkles, TriangleAlert } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
+import { ChamadaFinal } from "../componentes/chamada-final";
 import { IlustracaoDojo } from "../componentes/ilustracao-dojo";
 import { Abertura, Pagina, SeloExemplo } from "../componentes/pagina";
 
@@ -11,6 +12,12 @@ const DENTRO = [
   { chave: "explicita", Icone: ListChecks },
   { chave: "confianca", Icone: Gauge },
   { chave: "tempo", Icone: Clock },
+] as const;
+
+const FLUXO = [
+  { chave: "captura", Icone: Camera },
+  { chave: "pose", Icone: Cpu },
+  { chave: "regras", Icone: Layers },
 ] as const;
 
 /** Número de demonstração do painel do player (exemplo ilustrativo; ADR 0015, decisão 9). */
@@ -26,14 +33,14 @@ export function Tecnologia({ carregarEntrada }: { carregarEntrada?: () => Promis
 
   return (
     <Pagina atual="tecnologia" titulo="tecnologia.titulo_aba" carregarEntrada={carregarEntrada}>
-      {() => (
+      {(acesso) => (
         <>
           <Abertura prefixo="tecnologia" />
 
           {/* O player é sempre escuro (handoff v2.1): a classe .dark troca os tokens só nesta seção. */}
           <section
             aria-labelledby="player"
-            className="dark flex flex-col gap-6 rounded-lg bg-fundo p-6 text-texto md:p-10"
+            className="dark flex flex-col gap-6 rounded-lg border border-borda bg-fundo p-6 text-texto shadow-xl md:p-10"
           >
             <div className="flex flex-wrap items-center justify-between gap-3">
               <h2 id="player" className="text-[1.75rem] font-semibold">
@@ -97,20 +104,48 @@ export function Tecnologia({ carregarEntrada }: { carregarEntrada?: () => Promis
             </div>
           </section>
 
+          <section aria-labelledby="fluxo-tecnico" className="flex flex-col gap-6">
+            <h2 id="fluxo-tecnico" className="text-[1.75rem] font-semibold">
+              {t("tecnologia.fluxo.titulo")}
+            </h2>
+            <ol className="grid gap-5 md:grid-cols-3">
+              {FLUXO.map(({ chave, Icone }, indice) => (
+                <li
+                  key={chave}
+                  className="flex flex-col gap-3 rounded-lg border border-borda border-t-4 border-t-madeira/70 bg-superficie p-6 shadow-xs"
+                >
+                  <div className="flex items-center justify-between">
+                    <Icone aria-hidden="true" className="size-6 text-primaria" />
+                    <span className="font-titulo text-sm font-bold text-secundaria tabular-nums">
+                      {String(indice + 1).padStart(2, "0")}
+                    </span>
+                  </div>
+                  <h3 className="text-lg font-semibold">{t(`tecnologia.fluxo.${chave}.titulo`)}</h3>
+                  <p className="text-sm text-texto-suave">{t(`tecnologia.fluxo.${chave}.texto`)}</p>
+                </li>
+              ))}
+            </ol>
+          </section>
+
           <section aria-labelledby="dentro" className="flex flex-col gap-6">
             <h2 id="dentro" className="text-[1.75rem] font-semibold">
               {t("tecnologia.dentro.titulo")}
             </h2>
             <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
               {DENTRO.map(({ chave, Icone }) => (
-                <li key={chave} className="flex flex-col gap-2 rounded-lg border border-borda bg-superficie p-5">
+                <li
+                  key={chave}
+                  className="flex flex-col gap-2 rounded-lg border border-borda bg-superficie p-6 shadow-xs"
+                >
                   <Icone aria-hidden="true" className="size-6 text-primaria" />
-                  <h3 className="text-lg">{t(`tecnologia.dentro.${chave}.titulo`)}</h3>
+                  <h3 className="text-lg font-semibold">{t(`tecnologia.dentro.${chave}.titulo`)}</h3>
                   <p className="text-texto-suave">{t(`tecnologia.dentro.${chave}.texto`)}</p>
                 </li>
               ))}
             </ul>
           </section>
+
+          <ChamadaFinal acesso={acesso} linkSecundario={{ href: "/recursos/", chave: "cta.recursos" }} />
         </>
       )}
     </Pagina>

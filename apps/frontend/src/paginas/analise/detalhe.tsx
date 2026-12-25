@@ -1,4 +1,4 @@
-import { cn } from "@senpai/ui";
+import { cn, Estado, type TipoEstado } from "@senpai/ui";
 import type { ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -64,6 +64,13 @@ export function useMotivo() {
 /** Conteúdo a mais de cada golpe, como as revisões (F07-06c). */
 type ExtraDoGolpe = (golpe: Golpe) => ReactNode;
 
+const ESTADO_VEREDITO: Record<string, TipoEstado> = {
+  VALIDO: "sucesso",
+  INVALIDO: "erro",
+  INCONCLUSIVO: "atencao",
+  INDETERMINADO: "neutro",
+};
+
 function GolpeAvaliado({
   golpe,
   numero,
@@ -80,28 +87,43 @@ function GolpeAvaliado({
   const motivo = useMotivo();
   const { evaluation: avaliacao, context: contexto } = golpe;
   const decisao = avaliacao.decision;
+  const tipoEstado = ESTADO_VEREDITO[decisao.status] ?? "neutro";
   return (
-    <li className="flex flex-col gap-2 rounded-md border border-borda p-3 text-sm">
-      <div className="flex flex-wrap items-center gap-2">
-        <span className="font-medium">
+    <li className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-4 text-sm shadow-xs">
+      <div className="flex flex-wrap items-center gap-2 border-b border-borda pb-2">
+        <span className="font-titulo text-base font-semibold">
           {t("resultado.luta.golpe", { n: numero, tipo: t(`resultado.tipos.${avaliacao.strike_type}`) })}
         </span>
         <MarcaLado lado={avaliacao.attacker_id} />
-        <span className="font-medium">{t(`resultado.vereditos.${decisao.status}`)}</span>
+        <Estado tipo={tipoEstado}>{t(`resultado.vereditos.${decisao.status}`)}</Estado>
         <Momento tempoMs={avaliacao.timestamps_ms.impact} irPara={irPara} />
       </div>
-      <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
+      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
         {PILARES_GOLPE.map((pilar) => {
           const nota = avaliacao.pillars[pilar];
           const semMedida = avaliacao.unmeasured[pilar];
           return (
             <div key={pilar} className="contents">
               <dt className="text-texto-suave">{t(`resultado.pilares.${pilar}`)}</dt>
-              <dd>
-                {nota === null
-                  ? t("resultado.nao_medido", { motivo: motivo(semMedida ?? "nao_informado") })
-                  : porcento(nota)}
-                {avaliacao.approximated.includes(pilar) && ` · ${t("resultado.aproximado")}`}
+              <dd className="flex flex-wrap items-center gap-2 tabular-nums">
+                {nota === null ? (
+                  <span className="text-texto-suave">
+                    {t("resultado.nao_medido", { motivo: motivo(semMedida ?? "nao_informado") })}
+                  </span>
+                ) : (
+                  <>
+                    <span className="font-medium">{porcento(nota)}</span>
+                    <span aria-hidden="true" className="inline-block h-1.5 w-20 overflow-hidden rounded-full bg-fundo">
+                      <span
+                        className="block h-full rounded-full bg-primaria"
+                        style={{ width: `${String(Math.min(100, Math.max(0, Math.round(nota * 100))))}%` }}
+                      />
+                    </span>
+                  </>
+                )}
+                {avaliacao.approximated.includes(pilar) && (
+                  <span className="text-xs text-texto-suave">{` · ${t("resultado.aproximado")}`}</span>
+                )}
               </dd>
             </div>
           );

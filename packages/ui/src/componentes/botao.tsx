@@ -5,14 +5,15 @@ import type { ComponentProps } from "react";
 import { cn } from "../utils";
 
 export const variantesBotao = cva(
-  "inline-flex items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap transition-colors " +
+  "inline-flex items-center justify-center gap-2 rounded-md font-medium whitespace-nowrap transition-all duration-150 " +
+    "active:scale-[0.99] motion-reduce:active:scale-100 " +
     "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secundaria " +
     "disabled:pointer-events-none disabled:opacity-50 aria-disabled:pointer-events-none aria-disabled:opacity-50",
   {
     variants: {
       variante: {
-        primaria: "bg-primaria text-primaria-texto hover:opacity-90",
-        secundaria: "bg-secundaria text-secundaria-texto hover:opacity-90",
+        primaria: "bg-primaria text-primaria-texto shadow-xs hover:opacity-90",
+        secundaria: "bg-secundaria text-secundaria-texto shadow-xs hover:opacity-90",
         contorno: "border border-borda bg-superficie text-texto hover:bg-fundo",
         fantasma: "text-texto hover:bg-superficie",
       },
