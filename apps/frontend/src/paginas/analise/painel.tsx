@@ -125,9 +125,9 @@ export function PainelDesempenho() {
 
 function Indicador({ rotulo, valor }: { rotulo: string; valor: number }) {
   return (
-    <div className="flex flex-col gap-1 rounded-md border border-borda bg-superficie p-3">
+    <div className="flex flex-col gap-1 rounded-lg border border-borda border-t-4 border-t-madeira/60 bg-superficie p-4 shadow-xs">
       <dt className="text-sm text-texto-suave">{rotulo}</dt>
-      <dd className="text-3xl font-semibold">{String(valor)}</dd>
+      <dd className="font-titulo text-3xl font-bold text-primaria tabular-nums">{String(valor)}</dd>
     </div>
   );
 }
@@ -187,8 +187,11 @@ function SecaoLutas({ pontos, dojoId }: { pontos: PontoLuta[]; dojoId: string })
   const atual = destaque === null ? null : (pontos[destaque] ?? null);
 
   return (
-    <section className="flex flex-col gap-2" aria-labelledby={idTitulo}>
-      <h3 id={idTitulo} className="font-medium">
+    <section
+      className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-5 shadow-xs"
+      aria-labelledby={idTitulo}
+    >
+      <h3 id={idTitulo} className="text-base font-bold">
         {t("painel.lutas.titulo")}
       </h3>
       <p className="text-sm text-texto-suave">{lados}</p>
@@ -348,8 +351,11 @@ function SecaoTreinos({
   const rotulo = (medida: MedidaTreino) =>
     medida === "geral" ? t("resultado.treino.geral") : t(`resultado.pilares_treino.${medida}`);
   return (
-    <section className="flex flex-col gap-2" aria-labelledby={idTitulo}>
-      <h3 id={idTitulo} className="font-medium">
+    <section
+      className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-5 shadow-xs"
+      aria-labelledby={idTitulo}
+    >
+      <h3 id={idTitulo} className="text-base font-bold">
         {t("painel.treinos.titulo")}
       </h3>
       <p className="text-sm text-texto-suave">{t("painel.treinos.nota")}</p>

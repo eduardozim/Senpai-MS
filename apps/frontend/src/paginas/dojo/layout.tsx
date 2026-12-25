@@ -120,11 +120,27 @@ export function LayoutDojo() {
   const contexto: ContextoDojo = { dojo: dojo.data, gerencia, ensina, papeis };
 
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
-      <h1 className="text-2xl font-bold">{dojo.data.nome}</h1>
+    <div className="flex max-w-6xl flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-col gap-1">
+          <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{dojo.data.nome}</h1>
+          {papeis.length > 0 && (
+            <div className="flex flex-wrap gap-1.5">
+              {papeis.map((papel) => (
+                <span
+                  key={papel}
+                  className="rounded-full border border-borda bg-superficie px-2.5 py-0.5 text-xs font-medium text-texto-suave"
+                >
+                  {t(`papeis.${papel}`)}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      </div>
       {abas.length > 1 && (
-        <nav aria-label={t("dojo.abas.rotulo")}>
-          <ul className="flex flex-wrap gap-2 border-b border-borda">
+        <nav aria-label={t("dojo.abas.rotulo")} className="overflow-x-auto">
+          <ul className="flex flex-wrap gap-1 border-b border-borda">
             {abas.map((aba) => (
               <li key={aba.para}>
                 <NavLink
@@ -132,9 +148,11 @@ export function LayoutDojo() {
                   end={aba.fim}
                   className={({ isActive }) =>
                     cn(
-                      "-mb-px inline-block border-b-2 px-3 py-2 text-sm",
+                      "-mb-px inline-block rounded-t-sm border-b-2 px-3 py-2.5 text-sm transition-colors",
                       "focus-visible:outline-2 focus-visible:outline-secundaria",
-                      isActive ? "border-primaria font-bold" : "border-transparent text-texto-suave",
+                      isActive
+                        ? "border-aka bg-superficie/60 font-semibold text-texto"
+                        : "border-transparent text-texto-suave hover:bg-superficie/40 hover:text-texto",
                     )
                   }
                 >

@@ -11,7 +11,7 @@ const conferir = (condicao, mensagem) => {
 // O Vite escreve as aspas dos atributos como entidades (&#39;); o navegador as decodifica.
 const decodificar = (html) => html.replaceAll("&#39;", "'").replaceAll("&quot;", '"').replaceAll("&amp;", "&");
 const inicio = decodificar(readFileSync("dist/index.html", "utf8"));
-const publicas = ["tecnologia", "metodologia", "dojo"].map((nome) => ({
+const publicas = ["recursos", "tecnologia", "metodologia", "dojo", "perguntas"].map((nome) => ({
   nome,
   html: existsSync(`dist/${nome}/index.html`) ? decodificar(readFileSync(`dist/${nome}/index.html`, "utf8")) : "",
 }));

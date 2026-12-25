@@ -19,23 +19,24 @@
     "tentar": ""
   },
   "menu": {
-    "rotulo": "",
-    "recolher": "",
-    "expandir": "",
-    "inicio": "",
-    "conta": "",
-    "dojo": "",
-    "motor": "",
-    "admin": ""
+    "rotulo": "Main navigation",
+    "recolher": "Collapse menu",
+    "expandir": "Expand menu",
+    "inicio": "Home",
+    "conta": "Account",
+    "dojo": "Dojo",
+    "motor": "Analysis engine",
+    "guia": "User guide",
+    "admin": "Administration"
   },
   "cabecalho": {
-    "sair": "",
-    "marca": ""
+    "sair": "Sign out",
+    "marca": "SenpAI, home"
   },
   "papeis": {
-    "gestor": "",
-    "professor": "",
-    "kendoca": ""
+    "gestor": "Manager",
+    "professor": "Instructor",
+    "kendoca": "Kendoka"
   },
   "graduacoes": {
     "nao_informada": "Not informed",
@@ -58,12 +59,135 @@
     "dan10": "10th Dan"
   },
   "inicio": {
-    "titulo": "",
-    "ola": "",
+    "titulo": "Home",
+    "assinatura": "Evolve at your own pace.",
+    "ola": "Hello, {{nome}}",
+    "subtitulo": "Manage your dojos, run browser-based analyses, and review your technical progression.",
+    "abrir_guia": "User guide",
+    "guia": {
+      "etiqueta": "Getting started",
+      "titulo": "New here? Learn the complete SenpAI workflow.",
+      "texto": "See in a few minutes how to prepare the browser engine, frame your training video clearly, and read measurement, evaluation, and low-confidence alerts.",
+      "acao": "Open tutorial",
+      "fechar": "Dismiss welcome card"
+    },
     "vinculos": {
-      "titulo": "",
-      "vazio": "",
-      "item": ""
+      "titulo": "Your dojos",
+      "vazio": "You do not belong to a dojo yet.",
+      "vazio_ajuda": "Ask your dojo manager or instructor for an invitation to unlock analyses, drills, and coaching.",
+      "ver_passos": "See getting started",
+      "abrir": "Open dojo",
+      "item": "{{papel}} since {{data}}"
+    }
+  },
+  "acesso_painel": {
+    "rotulo": "SenpAI overview",
+    "assinatura": "Evolve at your own pace.",
+    "titulo": "See your Kendo in detail.",
+    "texto": "Review posture, fumikomi timing, and technical criteria on video with respect for the sensei and privacy by default.",
+    "imagem": "Kendoka in chudan-no-kamae inside a traditional dojo",
+    "garantias": {
+      "navegador": "Local pose estimation in your browser, with nothing to install.",
+      "explicita": "Explicit measurement: unobserved criteria never get a fabricated score.",
+      "privacidade": "Dojo isolation, minor safeguards, and revocable sharing."
+    }
+  },
+  "guia": {
+    "etiqueta": "Tutorial · SenpAI",
+    "titulo": "System user guide",
+    "texto": "Everything you need to prepare your browser, film with clear visibility, and review results together with your sensei.",
+    "navegacao": "User guide sections",
+    "exemplo": "Illustrative example",
+    "atalho_gravacao": "Recording & analysis tips",
+    "atalho_resultados": "How to read this result?",
+    "abas": {
+      "primeiros-passos": "Getting started",
+      "gravacao": "Recording & framing",
+      "analise": "Matches, live & drills",
+      "resultados": "Reading results"
+    },
+    "primeiros": {
+      "titulo": "How to get started with SenpAI",
+      "p1": {
+        "titulo": "Confirm your dojo membership",
+        "texto": "Every practice and analysis belongs to a dojo. Accept an invitation from your instructor or manager to unlock dojo tabs."
+      },
+      "p2": {
+        "titulo": "Enable service consent",
+        "texto": "Before your first analysis, grant service consent under Account → Consents. For minors, a legal guardian provides confirmation."
+      },
+      "p3": {
+        "titulo": "Prepare the browser engine",
+        "texto": "On your first analysis, the browser downloads and verifies YOLO26 Pose, using WebGPU when available or CPU automatically."
+      },
+      "p4": {
+        "titulo": "Share with your sensei when ready",
+        "texto": "Your analyses stay private by default. Under Account → Sharing, choose which instructor may view them and revoke anytime."
+      },
+      "ir_consentimentos": "Go to consents",
+      "ir_motor": "Test analysis engine",
+      "ir_dojo": "Open my dojo"
+    },
+    "gravacao": {
+      "titulo": "Recording and framing best practices",
+      "imagem": "Illustrative scene of two kendoka sparring in side view inside a well-lit dojo",
+      "legenda": "Side framing with full bodies visible minimizes low-confidence segments.",
+      "enquadramento": {
+        "titulo": "Keep the full body in frame",
+        "texto": "Keep head, hands, torso, and feet inside the frame throughout the lunge so posture and fumikomi can be measured."
+      },
+      "luz": {
+        "titulo": "Prefer even lighting",
+        "texto": "Avoid strong backlighting behind practitioners. Diffused light helps separate dark keikogi from the wooden floor."
+      },
+      "angulo": {
+        "titulo": "Place the camera to the side",
+        "texto": "A stable side angle on a tripod gives the clearest reading of forward lunge, cutting line, and foot contact."
+      },
+      "multicamera": {
+        "titulo": "Combine up to 4 angles in matches",
+        "texto": "When bogu or crossings cause occlusion, add extra angles (webcam, OBS, or smartphone via gateway) and run fused analysis."
+      }
+    },
+    "analise": {
+      "titulo": "Choose the right mode for each session",
+      "luta": {
+        "titulo": "New match (recorded file)",
+        "texto": "Select an existing MP4 or WebM video. Your browser processes frames, detects strikes, and builds the Aka/Shiro timeline."
+      },
+      "ao_vivo": {
+        "titulo": "Live match (up to 4 cameras)",
+        "texto": "Connect local webcams or smartphones over the RTSP/WebRTC gateway to capture multiple angles live and fuse results."
+      },
+      "treino": {
+        "titulo": "New practice (Keiko)",
+        "texto": "Evaluate solo drills and technical sessions by pillar, tracking consistency across weeks in the Performance dashboard."
+      },
+      "privacidade_titulo": "What stays on your computer vs. what goes to the server",
+      "privacidade_texto": "Pose estimation always runs locally in your browser. By default only skeleton keypoints are sent for Kendo rule evaluation; uploading the video file is optional and off by default."
+    },
+    "resultados": {
+      "titulo": "Understanding measurements, verdicts, and confidence",
+      "vereditos": {
+        "valido": {
+          "nome": "Valid",
+          "texto": "Measured criteria stayed within the tolerances of the approved rule profile."
+        },
+        "invalido": {
+          "nome": "Invalid",
+          "texto": "Keypoints were clearly measured and fell outside the expected threshold—a clear cue for the next keiko."
+        },
+        "inconclusivo": {
+          "nome": "Inconclusive",
+          "texto": "Visibility was not reliable enough to measure safely. The system flags uncertainty instead of inventing a score."
+        }
+      },
+      "overlay_titulo": "Reading pose lines over video",
+      "linha_continua_titulo": "Solid line (Bamboo Shinai)",
+      "linha_continua_texto": "Joints detected with clear visibility on this frame.",
+      "linha_tracejada_titulo": "Dashed line + amber alert",
+      "linha_tracejada_texto": "Low visibility on that segment (e.g. legs covered by hakama or bogu occlusion). Pose confidence is not technical quality.",
+      "sensei": "Use timeline markers and frame-by-frame stepping (keyboard arrows) to review moments with your sensei. SenpAI supports practice and never replaces shinpan decisions."
     }
   },
   "entrar": {
@@ -627,6 +751,7 @@
     "so_kendoca": "",
     "sem_consentimento": "",
     "ir_consentimentos": "",
+    "etapas_rotulo": "Analysis steps",
     "passo_motor": "",
     "passo_video": "",
     "passo_envio": "",

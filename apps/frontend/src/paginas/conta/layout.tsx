@@ -21,10 +21,10 @@ export function LayoutConta() {
   ];
 
   return (
-    <div className="flex max-w-3xl flex-col gap-6">
-      <h1 className="text-2xl font-bold">{t("conta.titulo")}</h1>
+    <div className="flex max-w-5xl flex-col gap-6">
+      <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">{t("conta.titulo")}</h1>
       <nav aria-label={t("conta.abas.rotulo")}>
-        <ul className="flex flex-wrap gap-2 border-b border-borda">
+        <ul className="flex flex-wrap gap-1 border-b border-borda">
           {abas.map((aba) => (
             <li key={aba.para}>
               <NavLink
@@ -32,9 +32,11 @@ export function LayoutConta() {
                 end={aba.fim}
                 className={({ isActive }) =>
                   cn(
-                    "-mb-px inline-block border-b-2 px-3 py-2 text-sm",
+                    "-mb-px inline-block rounded-t-sm border-b-2 px-3 py-2.5 text-sm transition-colors",
                     "focus-visible:outline-2 focus-visible:outline-secundaria",
-                    isActive ? "border-primaria font-bold" : "border-transparent text-texto-suave",
+                    isActive
+                      ? "border-aka bg-superficie/60 font-semibold text-texto"
+                      : "border-transparent text-texto-suave hover:bg-superficie/40 hover:text-texto",
                   )
                 }
               >

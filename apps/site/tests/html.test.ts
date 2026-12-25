@@ -4,6 +4,8 @@ import paginaAmbientes from "../ambientes/index.html?raw";
 import paginaDojo from "../dojo/index.html?raw";
 import paginaInicio from "../index.html?raw";
 import paginaMetodologia from "../metodologia/index.html?raw";
+import paginaPerguntas from "../perguntas/index.html?raw";
+import paginaRecursos from "../recursos/index.html?raw";
 import paginaTecnologia from "../tecnologia/index.html?raw";
 import faviconSistema from "../../frontend/public/favicon.svg?raw";
 import favicon from "../public/favicon.svg?raw";
@@ -29,8 +31,8 @@ describe("favicon (identidade visual v2.0, #175)", () => {
   });
 });
 
-/** As páginas públicas do handoff v2.1 (#184). */
-const PUBLICAS = [paginaTecnologia, paginaMetodologia, paginaDojo];
+/** As páginas públicas do site (handoff v2.1 + páginas explicativas comerciais). */
+const PUBLICAS = [paginaRecursos, paginaTecnologia, paginaMetodologia, paginaDojo, paginaPerguntas];
 
 describe("páginas", () => {
   it("só a subpágina de ambientes pede para não ser indexada", () => {

@@ -26,6 +26,7 @@
     "conta": "Conta",
     "dojo": "Dojo",
     "motor": "Motor de análise",
+    "guia": "Guia de uso",
     "admin": "Administração"
   },
   "cabecalho": {
@@ -59,11 +60,134 @@
   },
   "inicio": {
     "titulo": "Início",
+    "assinatura": "Evolua no seu tempo.",
     "ola": "Olá, {{nome}}",
+    "subtitulo": "Acompanhe seus dojos, inicie análises no navegador e consulte sua evolução técnica.",
+    "abrir_guia": "Guia de uso",
+    "guia": {
+      "etiqueta": "Primeiros passos",
+      "titulo": "Novo por aqui? Conheça o fluxo completo do SenpAI.",
+      "texto": "Veja em poucos minutos como preparar o motor no navegador, enquadrar bem o vídeo do treino e interpretar medição, avaliação e baixa confiança.",
+      "acao": "Abrir tutorial",
+      "fechar": "Ocultar cartão de boas-vindas"
+    },
     "vinculos": {
       "titulo": "Seus dojos",
       "vazio": "Você ainda não tem vínculo com um dojo.",
+      "vazio_ajuda": "Peça um convite ao gestor ou professor do seu dojo para liberar análises, atividades e acompanhamento.",
+      "ver_passos": "Ver primeiros passos",
+      "abrir": "Abrir dojo",
       "item": "{{papel}} desde {{data}}"
+    }
+  },
+  "acesso_painel": {
+    "rotulo": "Apresentação do SenpAI",
+    "assinatura": "Evolua no seu tempo.",
+    "titulo": "Seu Kendo, visto em detalhes.",
+    "texto": "Revise postura, sincronia do fumikomi e critérios técnicos em vídeo com total respeito ao sensei e privacidade por padrão.",
+    "imagem": "Kendoka em chudan-no-kamae em um dojo tradicional",
+    "garantias": {
+      "navegador": "Estimativa de pose local no seu navegador, sem instalar nada.",
+      "explicita": "Medição explícita: o que não foi observado não recebe nota.",
+      "privacidade": "Isolamento por dojo, proteção de menores e compartilhamento revogável."
+    }
+  },
+  "guia": {
+    "etiqueta": "Tutorial · SenpAI",
+    "titulo": "Guia de uso do sistema",
+    "texto": "Tudo o que você precisa para configurar o navegador, gravar com boa visibilidade e ler os resultados junto ao seu sensei.",
+    "navegacao": "Seções do guia de uso",
+    "exemplo": "Exemplo ilustrativo",
+    "atalho_gravacao": "Dicas de gravação e análise",
+    "atalho_resultados": "Como ler este resultado?",
+    "abas": {
+      "primeiros-passos": "Primeiros passos",
+      "gravacao": "Gravação e enquadramento",
+      "analise": "Lutas, ao vivo e treinos",
+      "resultados": "Leitura de resultados"
+    },
+    "primeiros": {
+      "titulo": "Como começar no SenpAI",
+      "p1": {
+        "titulo": "Confirme seu vínculo no dojo",
+        "texto": "Todo treino e análise pertence a um dojo. Aceite o convite do professor ou gestor para liberar as abas do seu dojo."
+      },
+      "p2": {
+        "titulo": "Ative o consentimento de serviço",
+        "texto": "Antes da primeira análise, confirme o consentimento de serviço na aba Conta → Consentimentos. Para menores de idade, o responsável faz essa confirmação."
+      },
+      "p3": {
+        "titulo": "Prepare o motor no navegador",
+        "texto": "Na primeira análise, o navegador baixa e valida o modelo YOLO26 Pose. Ele usa WebGPU quando disponível ou CPU automaticamente."
+      },
+      "p4": {
+        "titulo": "Compartilhe com seu sensei quando quiser",
+        "texto": "Suas análises são privadas por padrão. Em Conta → Compartilhamentos, você decide com qual professor compartilhar e pode revogar a qualquer momento."
+      },
+      "ir_consentimentos": "Ir para consentimentos",
+      "ir_motor": "Testar motor de análise",
+      "ir_dojo": "Abrir meu dojo"
+    },
+    "gravacao": {
+      "titulo": "Boas práticas de gravação e enquadramento",
+      "imagem": "Cena ilustrativa de dois kendokas em luta vistos de perfil em um dojo bem iluminado",
+      "legenda": "Enquadramento lateral com corpo inteiro visível reduz trechos de baixa confiança.",
+      "enquadramento": {
+        "titulo": "Mostre o corpo inteiro no quadro",
+        "texto": "Mantenha cabeça, mãos, tronco e pés dentro da imagem durante todo o avanço para permitir a medição de postura e fumikomi."
+      },
+      "luz": {
+        "titulo": "Prefira iluminação uniforme",
+        "texto": "Evite contra-luz forte atrás dos praticantes. Uma luz difusa ajuda a destacar o keikogi escuro sobre o piso do dojo."
+      },
+      "angulo": {
+        "titulo": "Posicione a câmera na lateral",
+        "texto": "Um ângulo lateral estável (tripé ou apoio fixo) entrega a leitura mais clara do avanço, da linha do corte e do contato do pé."
+      },
+      "multicamera": {
+        "titulo": "Combine até 4 ângulos em lutas",
+        "texto": "Em lutas com oclusão pelo bogu ou cruzamentos, use ângulos extras (webcam, OBS ou smartphone via gateway) e execute a análise fundida."
+      }
+    },
+    "analise": {
+      "titulo": "Escolha o modo certo para cada sessão",
+      "luta": {
+        "titulo": "Nova luta (arquivo gravado)",
+        "texto": "Envie um vídeo MP4 ou WebM já gravado. O navegador processa os quadros, detecta os golpes e gera a linha do tempo com Aka e Shiro."
+      },
+      "ao_vivo": {
+        "titulo": "Luta ao vivo (até 4 câmeras)",
+        "texto": "Conecte webcams locais ou smartphones via gateway RTSP/WebRTC para capturar múltiplos ângulos em tempo real e fundir os resultados."
+      },
+      "treino": {
+        "titulo": "Novo treino (Keiko)",
+        "texto": "Avalie treinos individuais ou exercícios técnicos por pilares, acompanhando a constância ao longo das semanas no Painel de Desempenho."
+      },
+      "privacidade_titulo": "O que fica no seu computador e o que vai ao servidor",
+      "privacidade_texto": "A estimativa de pose roda sempre no navegador. Por padrão, apenas os pontos do esqueleto (keypoints) são enviados para aplicar as regras de Kendo. Enviar o arquivo de vídeo para revê-lo depois no player é opcional e vem desligado."
+    },
+    "resultados": {
+      "titulo": "Como interpretar medições, vereditos e confiança",
+      "vereditos": {
+        "valido": {
+          "nome": "Válido",
+          "texto": "Os critérios medidos ficaram dentro das tolerâncias do perfil de regras aprovado."
+        },
+        "invalido": {
+          "nome": "Inválido",
+          "texto": "Os pontos foram medidos com clareza e o critério ficou fora do padrão esperado — útil para ajustar no próximo treino."
+        },
+        "inconclusivo": {
+          "nome": "Inconclusivo",
+          "texto": "Não houve visibilidade suficiente para medir com segurança. O sistema assume a limitação em vez de inventar uma nota."
+        }
+      },
+      "overlay_titulo": "Leitura das linhas de pose sobre o vídeo",
+      "linha_continua_titulo": "Linha contínua (Bambu Shinai)",
+      "linha_continua_texto": "Articulações detectadas com boa visibilidade neste quadro.",
+      "linha_tracejada_titulo": "Linha tracejada + alerta âmbar",
+      "linha_tracejada_texto": "Baixa confiança naquele trecho (ex.: pernas cobertas pelo hakama ou oclusão pelo bogu). Confiança não mede qualidade técnica.",
+      "sensei": "Use os marcadores da linha do tempo e o avanço quadro a quadro (setas do teclado) para revisar os lances com seu sensei. O SenpAI apoia o treino e não substitui a decisão dos shinpans."
     }
   },
   "entrar": {
@@ -627,6 +751,7 @@
     "so_kendoca": "Só quem é kendoca neste dojo analisa os próprios vídeos.",
     "sem_consentimento": "Falta o seu consentimento de serviço neste dojo. Sem ele, a análise não é aceita.",
     "ir_consentimentos": "Ir para os consentimentos",
+    "etapas_rotulo": "Etapas da análise",
     "passo_motor": "1. Motor",
     "passo_video": "2. Vídeo",
     "passo_envio": "3. Envio",

@@ -1,5 +1,6 @@
-import { Botao } from "@senpai/ui";
+import { Botao, cn } from "@senpai/ui";
 import { useQuery } from "@tanstack/react-query";
+import { BookOpen } from "lucide-react";
 import { useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
@@ -335,10 +336,49 @@ function Fluxo({ tipo, modelo }: { tipo: Tipo; modelo: ModeloConfig }) {
 
   const prontoParaProcessar = motor.estado.fase === "pronto" && arquivo !== null;
   const ocupadoMotor = motor.estado.fase === "baixando" || motor.estado.fase === "abrindo";
+  const passoAtual =
+    motor.estado.fase !== "pronto" ? 1 : etapa.fase === "escolher" || etapa.fase === "processando" ? 2 : 3;
 
   return (
     <div className="flex flex-col gap-6">
-      <section className="flex flex-col gap-2">
+      <ol aria-label={t("analise.etapas_rotulo")} className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        {(
+          [
+            [1, "analise.passo_motor"],
+            [2, "analise.passo_video"],
+            [3, "analise.passo_envio"],
+          ] as const
+        ).map(([numero, chave]) => (
+          <li
+            key={numero}
+            className={cn(
+              "flex items-center gap-3 rounded-md border px-4 py-2.5 text-sm",
+              passoAtual === numero
+                ? "border-primaria bg-superficie font-semibold text-texto shadow-xs"
+                : passoAtual > numero
+                  ? "border-sucesso/50 bg-superficie/70 text-texto-suave"
+                  : "border-borda bg-fundo/50 text-texto-suave",
+            )}
+          >
+            <span
+              aria-hidden="true"
+              className={cn(
+                "inline-flex size-6 shrink-0 items-center justify-center rounded-full font-titulo text-xs font-bold tabular-nums",
+                passoAtual === numero
+                  ? "bg-primaria text-primaria-texto"
+                  : passoAtual > numero
+                    ? "bg-sucesso text-secundaria-texto"
+                    : "border border-borda bg-superficie text-texto-suave",
+              )}
+            >
+              {String(numero)}
+            </span>
+            <span className="truncate">{t(chave)}</span>
+          </li>
+        ))}
+      </ol>
+
+      <section className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-5 shadow-xs">
         <h2 className="text-lg font-bold">{t("analise.passo_motor")}</h2>
         {motor.estado.fase !== "pronto" && (
           <div>
@@ -350,7 +390,7 @@ function Fluxo({ tipo, modelo }: { tipo: Tipo; modelo: ModeloConfig }) {
         <SituacaoMotor estado={motor.estado} />
       </section>
 
-      <section className="flex flex-col gap-2">
+      <section className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-5 shadow-xs">
         <h2 className="text-lg font-bold">{t("analise.passo_video")}</h2>
         {etapa.fase === "escolher" && (
           <>
@@ -401,7 +441,7 @@ function Fluxo({ tipo, modelo }: { tipo: Tipo; modelo: ModeloConfig }) {
       </section>
 
       {etapa.fase === "processado" && arquivo !== null && (
-        <section className="flex flex-col gap-3">
+        <section className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-5 shadow-xs">
           <h2 className="text-lg font-bold">{t("analise.passo_envio")}</h2>
           <Processamento resultado={etapa.resultado} />
           <OpcaoDoVideo
@@ -542,7 +582,16 @@ export function NovaAnalise({ tipo }: { tipo: Tipo }) {
   const servico = consentimentos.data.some((c) => c.finalidade === "servico" && c.revogado_em === null);
   return (
     <div className="flex flex-col gap-4">
-      {titulo}
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        {titulo}
+        <Link
+          to="/guia?secao=gravacao"
+          className="inline-flex items-center gap-1.5 text-sm font-medium text-secundaria underline underline-offset-4"
+        >
+          <BookOpen aria-hidden="true" className="size-4" />
+          {t("guia.atalho_gravacao")}
+        </Link>
+      </div>
       <p className="text-texto-suave">{t("analise.texto")}</p>
       {servico ? (
         <Fluxo tipo={tipo} modelo={config.modelo} />

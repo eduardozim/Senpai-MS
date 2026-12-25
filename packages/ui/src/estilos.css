@@ -33,6 +33,7 @@
   --texto: #1e1e1e;
   --texto-suave: #4a4a4a;
   --borda: #d6cfc2;
+  --madeira: #6e4c34;
   --primaria: #1b2a4a;
   --primaria-texto: #f4f0e8;
   --secundaria: #806039;
@@ -62,6 +63,7 @@
   --texto: #f4f0e8;
   --texto-suave: #b6c2d5;
   --borda: rgba(244, 240, 232, 0.14);
+  --madeira: #9b7756;
   --primaria: #c8a97e;
   --primaria-texto: #101827;
   --secundaria: #c8a97e;
@@ -87,6 +89,7 @@
   --color-texto: var(--texto);
   --color-texto-suave: var(--texto-suave);
   --color-borda: var(--borda);
+  --color-madeira: var(--madeira);
   --color-primaria: var(--primaria);
   --color-primaria-texto: var(--primaria-texto);
   --color-secundaria: var(--secundaria);
@@ -137,5 +140,33 @@
   time,
   data {
     font-variant-numeric: tabular-nums;
+  }
+
+  /* Acordeão nativo (<details class="acordeao">): sem marcador padrão e animação progressiva respeitando movimento. */
+  details.acordeao > summary {
+    list-style: none;
+  }
+
+  details.acordeao > summary::-webkit-details-marker {
+    display: none;
+  }
+
+  details.acordeao::details-content {
+    interpolate-size: allow-keywords;
+    overflow: clip;
+    contain: layout;
+  }
+
+  details.acordeao:not([open])::details-content {
+    block-size: 0;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    details.acordeao::details-content {
+      transition: block-size, content-visibility, display;
+      transition-duration: 0.25s;
+      transition-timing-function: ease-in-out;
+      transition-behavior: allow-discrete;
+    }
   }
 }

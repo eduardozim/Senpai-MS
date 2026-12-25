@@ -1,3 +1,4 @@
+import { Estado } from "@senpai/ui";
 import { useTranslation } from "react-i18next";
 
 import type { Analise, Tipo } from "../../analise/envio";
@@ -45,10 +46,12 @@ export function ResumoAnalise({ analise, tipo, resultado }: { analise: Analise; 
   const praticantes = tipo === "treino" ? lista(documento.kenshis).length : null;
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-3 rounded-lg border border-borda border-l-4 border-l-sucesso bg-superficie p-5 shadow-xs">
       {/* O aviso de fim vai para o leitor de tela; o título continua título. */}
-      <div role="status">
-        <h2 className="text-lg font-bold">{t("analise.resumo.titulo")}</h2>
+      <div role="status" className="flex items-center gap-2">
+        <h2 className="text-lg font-bold">
+          <Estado tipo="sucesso">{t("analise.resumo.titulo")}</Estado>
+        </h2>
       </div>
       <p className="text-sm">
         {t("analise.quadros", { quadros: resultado.quadros.length, comPessoa: resultado.comPessoa })}
