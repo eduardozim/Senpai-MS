@@ -353,7 +353,16 @@ Na F08-08d, o aviso levou de 10,7 a 11,9 s com um celular real, porque a espera 
   - câmera parada por 3 s: "Sem sinal" em 2,4 s, o aviso sumiu em até 1,4 s depois da volta, e a luta seguiu;
   - câmera travada, com a conexão aberta: aviso de perda em 5,9 s;
   - câmera desligada: aviso de perda em 5,4 s (antes, de 10,2 a 12,6 s).
-- **Pendente:** repetir com o celular real: parar o app e desligar o Wi-Fi por 3 s e por 30 s (N5).
+- **Conferido com o celular real (2026-12-25),** o mesmo aparelho e a mesma rede da F08-08d, uma execução de cada (N5):
+
+  | Queda | Aviso de perda, do último quadro | O que o gateway registrou |
+  | --- | --- | --- |
+  | Wi-Fi do celular desligado por cerca de 3 s | 5,8 s | sem dados do celular por 10 s, e a fonte caiu |
+  | Wi-Fi do celular desligado por cerca de 30 s | 5,9 s | sem dados do celular por 10 s, e a fonte caiu |
+  | Parar no app | 5,4 s | o celular fechou a conexão |
+
+  - **A queda curta também perdeu a câmera.** O vídeo não voltou nem em 10 s, o limite do gateway. Esperar mais que 5 s na tela não a teria salvado; só a reconexão automática (Q4) resolveria.
+  - **Nas duas quedas de Wi-Fi, a página mostrou cerca de 1 quadro por segundo durante uns 40 s antes da queda,** embora o navegador tenha recebido cerca de 30 por segundo. É o que o navegador faz com uma janela escondida ou minimizada, mas isso não foi confirmado. Por isso, esses dois tempos têm até 1 s de imprecisão. A captura da luta ao vivo usa o mesmo mecanismo, e pode perder quadros da mesma forma: a conferir, à parte.
 
 ## Conexão direta com outra câmera (F08-08e, #244, aprovada em 2026-12-25)
 

@@ -106,7 +106,7 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | F06-03 | [#239](https://github.com/eduardozim/Senpai-MS/issues/239) | Backend: commit da transação roda depois de enviar a resposta | tipo:bug, fase:F04+ | closed |
 | F08-08d | [#241](https://github.com/eduardozim/Senpai-MS/issues/241) | F08-08d: medição da fonte RTSP com um celular real | tipo:melhoria, fase:F04+ | closed |
 | F08-08e | [#244](https://github.com/eduardozim/Senpai-MS/issues/244) | F08-08e: conexão direta com câmera RTSP, com ou sem usuário e senha | tipo:melhoria, fase:F04+ | closed |
-| F08-08c | [#247](https://github.com/eduardozim/Senpai-MS/issues/247) | Luta ao vivo: aviso de câmera RTSP perdida demora de 10 a 12 s | tipo:bug, fase:F04+ | open |
+| F08-08c | [#247](https://github.com/eduardozim/Senpai-MS/issues/247) | Luta ao vivo: aviso de câmera RTSP perdida demora de 10 a 12 s | tipo:bug, fase:F04+ | closed |
 | MOB-A1 | [Senpai_Mobile_Android#1](https://github.com/eduardozim/Senpai_Mobile_Android/issues/1) | Autenticação do cliente móvel (SenpAI Mobile): sessão por Authorization: Bearer | tipo:melhoria, seguranca, fase:F04+ | open |
 | MOB-A2 | [Senpai_Mobile_Android#2](https://github.com/eduardozim/Senpai_Mobile_Android/issues/2) | Preparação física do usuário (SenpAI Mobile): consentimento pessoal e backup na nuvem | tipo:melhoria, seguranca, dados, fase:F04+ | open |
 | MOB-A3A4 | [Senpai_Mobile_Android#3](https://github.com/eduardozim/Senpai_Mobile_Android/issues/3) | Preparação física: tarefas, fotos e IA por adaptador com provedor falso (SenpAI Mobile A3 + A4) | tipo:melhoria, seguranca, dados, fase:F04+ | open |
