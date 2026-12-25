@@ -101,11 +101,33 @@ def test_endereco_aceito() -> None:
 
 
 @pytest.mark.parametrize(
+    ("endereco", "normalizado"),
+    [
+        # Câmera IP sem usuário e senha (F08-08e, #244).
+        ("rtsp://192.168.50.10:8554/live", "rtsp://192.168.50.10:8554/live"),
+        ("rtsp://192.168.50.10", "rtsp://192.168.50.10:554"),
+        # Caminho com parâmetros, com e sem usuário e senha.
+        ("rtsp://192.168.50.10/cam/realmonitor?channel=1&subtype=0", None),
+        ("rtsp://u:p@192.168.50.10/cam/realmonitor?channel=1&subtype=0", None),
+        ("rtsp://192.168.50.10/?" + "a" * 198, None),  # 200 no total, o limite
+    ],
+)
+def test_endereco_sem_senha_e_com_parametros(endereco: str, normalizado: str | None) -> None:
+    esperado = normalizado or endereco.replace("192.168.50.10/", "192.168.50.10:554/")
+    assert gateway.validar_endereco(endereco, REDES) == esperado
+
+
+@pytest.mark.parametrize(
     "endereco",
     [
         "http://u:p@192.168.50.10:8554/live",  # esquema
-        "rtsp://192.168.50.10:8554/live",  # sem usuário
-        "rtsp://u@192.168.50.10:8554/live",  # sem senha
+        "rtsp://u@192.168.50.10:8554/live",  # só o usuário
+        "rtsp://@192.168.50.10:8554/live",  # `@` sem usuário nem senha
+        "rtsp://:@192.168.50.10:8554/live",
+        "rtsp://192.168.51.10:8554/live",  # sem senha, fora das redes
+        "rtsp://8.8.8.8:8554/live",
+        "rtsp://celular.local:8554/live",
+        "rtsp://192.168.50.10:80/live",
         "rtsp://u:@192.168.50.10:8554/live",
         "rtsp://:p@192.168.50.10:8554/live",
         "rtsp://u:p@celular.local:8554/live",  # nome de host
@@ -119,7 +141,13 @@ def test_endereco_aceito() -> None:
         "rtsp://u:p@192.168.50.10:0/live",
         "rtsp://u:p@192.168.50.10:70000/live",
         "rtsp://u:p@192.168.50.10:porta/live",
-        "rtsp://u:p@192.168.50.10:8554/live?token=x",  # query
+        "rtsp://192.168.50.10:8554/live?",  # `?` sem parâmetros
+        "rtsp://192.168.50.10:8554/live?a=1?b=2",  # dois `?`
+        "rtsp://192.168.50.10:8554/live?url=http://x",  # caracteres fora da lista
+        "rtsp://192.168.50.10:8554/live?a=%2F",
+        "rtsp://192.168.50.10:8554/live?a=1@8.8.8.8",
+        "rtsp://192.168.50.10:8554/live?" + "a" * 195,  # caminho e parâmetros, 201
+        "rtsp://u:p?a=1@192.168.50.10:8554/live",  # `?` na senha, sem codificar
         "rtsp://u:p@192.168.50.10:8554/live#x",  # fragmento
         "rtsp://u:p@192.168.50.10:8554/li ve",  # espaço
         "rtsp://u:p@192.168.50.10:8554/live%2F..",  # codificação no caminho
@@ -404,6 +432,15 @@ def test_por_trocar_renovar_e_tirar(cen: Midia, capsys: pytest.CaptureFixture[st
 
 
 @pytest.mark.postgres
+def test_por_camera_sem_usuario_e_senha(cen: Midia) -> None:
+    k, dojo, sessao, falso = _preparar(cen)
+    camera = "rtsp://192.168.50.10:554/cam/realmonitor?channel=1&subtype=0"
+    r = _por(k, dojo, abrir(k, dojo, sessao), camera)
+    assert r.status_code == 200, r.text
+    assert list(falso.caminhos.values()) == [camera] and "192.168.50.10" not in r.text
+
+
+@pytest.mark.postgres
 def test_recusas(cen: Midia) -> None:
     k, dojo, sessao, falso = _preparar(cen)
     transmissao = abrir(k, dojo, sessao)
@@ -411,6 +448,7 @@ def test_recusas(cen: Midia) -> None:
 
     r = _por(k, dojo, transmissao, ENDERECO.replace("192.168.50.10", "192.168.60.10"))
     assert _codigo(r) == "endereco-recusado" and SENHA_CELULAR not in r.text
+    assert _codigo(_por(k, dojo, transmissao, "rtsp://so-usuario@192.168.50.10:8554/live")) == "endereco-recusado"
     r = k.client.put(V1 + caminho, json={"endereco": "x" * 513})
     assert _codigo(r) == "entrada-invalida" and "xxx" not in r.text
     assert _codigo(k.client.put(V1 + caminho, json={})) == "entrada-invalida"

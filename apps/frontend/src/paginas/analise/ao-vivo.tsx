@@ -1,7 +1,7 @@
 import { Botao } from "@senpai/ui";
 import type { EngineEvent } from "@senpai/browser-engine";
 import { useQuery } from "@tanstack/react-query";
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type ChangeEvent } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 
@@ -32,6 +32,15 @@ import {
   type CameraDisponivel,
   type Gravacao,
 } from "../../analise/camera";
+import {
+  CAMINHO_APP,
+  montarEndereco,
+  pareceEndereco,
+  PORTA_APP,
+  separarEndereco,
+  type CamposRtsp,
+  type FalhaRtsp,
+} from "../../analise/endereco-rtsp";
 import {
   criarSessao,
   declararVideo,
@@ -341,54 +350,125 @@ function OpcaoGravacao({
   );
 }
 
+const CAMPOS_VAZIOS: CamposRtsp = { ip: "", porta: PORTA_APP, caminho: CAMINHO_APP, usuario: "", senha: "" };
+
 /**
- * Cadastro de um celular (app SenpAI Camera) ou de uma câmera IP (F08-08c, #237; W1 e W7). O endereço, que leva a
- * senha da fonte, fica só no campo até ser adicionado; depois, só na memória da tela, até o começo da luta.
+ * Conexão direta com um celular (app SenpAI Camera) ou uma câmera IP (F08-08c, #237; F08-08e, #244; P5 a P8). Os
+ * dados ficam só nos campos até a câmera ser adicionada; depois, só na memória da tela, até o começo da luta. Um
+ * endereço inteiro, colado em qualquer campo, é separado neles.
  */
 function AdicionarFonteRtsp({
   desabilitado,
   aoAdicionar,
 }: {
   desabilitado: boolean;
-  aoAdicionar: (endereco: string) => void;
+  aoAdicionar: (endereco: string, nome: string) => void;
 }) {
   const { t } = useTranslation();
-  const [endereco, setEndereco] = useState("");
-  const [invalido, setInvalido] = useState(false);
+  const [nome, setNome] = useState("");
+  const [campos, setCampos] = useState(CAMPOS_VAZIOS);
+  const [semAcesso, setSemAcesso] = useState(false);
+  const [falha, setFalha] = useState<FalhaRtsp | null>(null);
+
+  const preencher = (separados: CamposRtsp) => {
+    setCampos(separados);
+    setFalha(null);
+    if (separados.usuario !== "" || separados.senha !== "") {
+      setSemAcesso(false);
+    }
+  };
+  const campo = (chave: keyof CamposRtsp) => ({
+    rotulo: t(`ao_vivo.rtsp.campos.${chave}`),
+    autoComplete: "off",
+    autoCapitalize: "none",
+    spellCheck: false,
+    disabled: desabilitado,
+    value: campos[chave],
+    onChange: (evento: ChangeEvent<HTMLInputElement>) => {
+      const { value } = evento.target;
+      setCampos((atual) => ({ ...atual, [chave]: value }));
+    },
+  });
+
   return (
     <form
-      className="flex flex-col gap-2 rounded-md border border-borda p-3"
+      className="flex flex-col gap-3 rounded-md border border-borda p-3"
+      onPaste={(evento) => {
+        const texto = evento.clipboardData.getData("text");
+        const separados = pareceEndereco(texto) ? separarEndereco(texto) : null;
+        if (separados !== null) {
+          evento.preventDefault();
+          preencher(separados);
+        }
+      }}
       onSubmit={(evento) => {
         evento.preventDefault();
-        const texto = endereco.trim();
-        if (!/^rtsp:\/\//i.test(texto)) {
-          setInvalido(true);
+        // O endereço inteiro digitado no campo do IP: separa e deixa a pessoa conferir antes de adicionar.
+        const separados = pareceEndereco(campos.ip) ? separarEndereco(campos.ip) : null;
+        if (separados !== null) {
+          preencher(separados);
           return;
         }
-        setInvalido(false);
-        setEndereco("");
-        aoAdicionar(texto);
+        const montado = montarEndereco(campos, semAcesso);
+        if ("falha" in montado) {
+          setFalha(montado.falha);
+          return;
+        }
+        setNome("");
+        setCampos(CAMPOS_VAZIOS);
+        setSemAcesso(false);
+        setFalha(null);
+        aoAdicionar(montado.endereco, nome.trim());
       }}
     >
       <h3 className="font-medium">{t("ao_vivo.rtsp.titulo")}</h3>
       <p className="text-sm text-texto-suave">{t("ao_vivo.rtsp.texto")}</p>
-      <Campo
-        rotulo={t("ao_vivo.rtsp.endereco")}
-        type="password"
-        autoComplete="off"
-        spellCheck={false}
-        value={endereco}
-        disabled={desabilitado}
-        onChange={(evento) => {
-          setEndereco(evento.target.value);
-        }}
-      />
-      <Alerta>{invalido ? t("ao_vivo.rtsp.formato") : null}</Alerta>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <Campo
+          rotulo={t("ao_vivo.rtsp.campos.nome")}
+          autoComplete="off"
+          maxLength={40}
+          disabled={desabilitado}
+          value={nome}
+          onChange={(evento) => {
+            setNome(evento.target.value);
+          }}
+        />
+        <Campo {...campo("ip")} inputMode="url" />
+        <Campo {...campo("porta")} inputMode="numeric" />
+        <Campo {...campo("caminho")} />
+        {!semAcesso && (
+          <>
+            <Campo {...campo("usuario")} />
+            <Campo {...campo("senha")} />
+          </>
+        )}
+      </div>
+      <p className="text-sm text-texto-suave">{t("ao_vivo.rtsp.dica_porta")}</p>
+      <label className="flex items-center gap-2 text-sm">
+        <input
+          type="checkbox"
+          checked={semAcesso}
+          disabled={desabilitado}
+          onChange={(evento) => {
+            setSemAcesso(evento.target.checked);
+            setCampos((atual) => ({ ...atual, usuario: "", senha: "" }));
+            setFalha(null);
+          }}
+        />
+        {t("ao_vivo.rtsp.sem_acesso")}
+      </label>
+      {semAcesso && (
+        <p role="note" className="text-sm font-medium">
+          {t("ao_vivo.rtsp.aviso_sem_acesso")}
+        </p>
+      )}
+      <Alerta>{falha === null ? null : t(`ao_vivo.rtsp.falhas.${falha}`)}</Alerta>
       <p role="note" className="text-sm">
         {t("ao_vivo.rtsp.sem_criptografia")}
       </p>
       <div>
-        <Botao type="submit" disabled={desabilitado || endereco.trim() === ""}>
+        <Botao type="submit" disabled={desabilitado || campos.ip.trim() === ""}>
           {t("ao_vivo.rtsp.adicionar")}
         </Botao>
       </div>
@@ -566,12 +646,12 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
     }
   };
 
-  const adicionarFonte = (endereco: string) => {
+  const adicionarFonte = (endereco: string, nome: string) => {
     recomecarMotores();
     numeroFonte.current += 1;
     const fonte = {
       id: `${PREFIXO_RTSP}${crypto.randomUUID()}`,
-      rotulo: t("ao_vivo.rtsp.rotulo", { n: numeroFonte.current }),
+      rotulo: nome === "" ? t("ao_vivo.rtsp.rotulo", { n: numeroFonte.current }) : nome,
     };
     enderecos.current.set(fonte.id, endereco);
     setFontes((atual) => [...atual, fonte]);

@@ -3,11 +3,15 @@
  * dependência nova. A oferta vai inteira, depois da coleta ICE (sem trickle), com o token de leitura no
  * `Authorization: Bearer`. A conexão só é dada como pronta quando chega mídia (a trilha deixa de estar muda).
  *
+ * Quando a câmera não dá vídeo ao gateway (F08-08e, #244), ele responde 400 depois de uns 10 s, igual para senha errada,
+ * caminho errado, IP sem câmera e porta fechada (medido no MediaMTX 1.23.0). A tela não tem como dizer qual foi, e nem
+ * deve, para não servir de sonda da rede: é `fonte-sem-resposta`. `whep-indisponivel` é o gateway fora do ar.
+ *
  * Sem reconexão nesta etapa (W6): uma queda do ICE por mais de `perdaMs`, ou o fim da trilha, avisa uma vez.
  */
 
 export class ErroWhep extends Error {
-  constructor(readonly motivo: "whep-recusado" | "whep-indisponivel" | "sem-video") {
+  constructor(readonly motivo: "whep-recusado" | "whep-indisponivel" | "fonte-sem-resposta" | "sem-video") {
     super(motivo);
     this.name = "ErroWhep";
   }
@@ -161,7 +165,7 @@ export async function lerWhep(opcoes: OpcoesWhep): Promise<LeituraWhep> {
       throw new ErroWhep("whep-recusado");
     }
     if (!resposta.ok) {
-      throw new ErroWhep("whep-indisponivel");
+      throw new ErroWhep("fonte-sem-resposta");
     }
     const local = resposta.headers.get("Location");
     sessao = local === null ? null : new URL(local, url).href;

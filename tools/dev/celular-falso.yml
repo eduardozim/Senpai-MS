@@ -1,6 +1,9 @@
 # Celular falso do E2E local (F08-08c, #237; W9): MediaMTX que serve uma imagem de teste por RTSP com Digest, como o
 # app SenpAI Mobile depois da M1. Usado só por tools/dev/celular-falso.sh. O usuário e a senha de leitura vêm do
 # ambiente (MTX_AUTHINTERNALUSERS_1_USER e _PASS), novos a cada partida.
+#
+# Também faz de câmera IP sem usuário e senha (F08-08e, #244), em dois caminhos: `aberta` (H.264) e `h265`, que o
+# WebRTC não entrega a todo navegador. Os dois só geram imagem enquanto alguém lê.
 logLevel: warn
 authMethod: internal
 authInternalUsers:
@@ -10,7 +13,6 @@ authInternalUsers:
     ips: [127.0.0.1/32, "::1/128"]
     permissions:
       - action: publish
-        path: live
   # O gateway lê com o usuário e a senha da partida.
   - user: definido-pelo-ambiente
     pass: definido-pelo-ambiente
@@ -18,6 +20,15 @@ authInternalUsers:
     permissions:
       - action: read
         path: live
+  # A câmera sem senha: qualquer um lê, sem se identificar.
+  - user: any
+    pass:
+    ips: []
+    permissions:
+      - action: read
+        path: aberta
+      - action: read
+        path: h265
 
 api: false
 metrics: false
@@ -41,3 +52,15 @@ paths:
       -c:v libx264 -preset ultrafast -tune zerolatency -profile:v baseline -bf 0 -g 30 -pix_fmt yuv420p
       -f rtsp -rtsp_transport tcp rtsp://localhost:8554/live
     runOnInitRestart: yes
+  aberta:
+    runOnDemand: >-
+      ffmpeg -hide_banner -loglevel error -re -f lavfi -i testsrc2=size=1280x720:rate=30
+      -c:v libx264 -preset ultrafast -tune zerolatency -profile:v baseline -bf 0 -g 30 -pix_fmt yuv420p
+      -f rtsp -rtsp_transport tcp rtsp://localhost:8554/aberta
+    runOnDemandRestart: yes
+  h265:
+    runOnDemand: >-
+      ffmpeg -hide_banner -loglevel error -re -f lavfi -i testsrc2=size=640x360:rate=15
+      -c:v libx265 -preset ultrafast -tune zerolatency -x265-params log-level=error -bf 0 -g 15 -pix_fmt yuv420p
+      -f rtsp -rtsp_transport tcp rtsp://localhost:8554/h265
+    runOnDemandRestart: yes

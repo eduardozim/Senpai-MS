@@ -1,6 +1,6 @@
 # ADR 0016: gateway RTSP para WebRTC, sem pose no servidor
 
-- **Situação:** aceita (decisões G1 a G10 aprovadas pelo responsável em 2026-12-24)
+- **Situação:** aceita (decisões G1 a G10 aprovadas pelo responsável em 2026-12-24); decisão 4 revista em 2026-12-25 ([#244](https://github.com/eduardozim/Senpai-MS/issues/244); veja o adendo)
 - **Data:** 2026-12-24
 - **Decisão de:** responsável pelo produto.
 - **Issue:** [#231](https://github.com/eduardozim/Senpai-MS/issues/231).
@@ -80,6 +80,16 @@
     - Vitest do WHEP, com um `RTCPeerConnection` falso.
     - E2E local com o MediaMTX e uma fonte RTSP de teste gerada pelo `ffmpeg`. No CI, esse E2E fica pulado sem o gateway.
     - Medição com um celular real (F08-08d): atraso, fps, quadros perdidos e reconexão, sem meta.
+
+## Adendo de 2026-12-25: câmera sem usuário e senha (F08-08e, [#244](https://github.com/eduardozim/Senpai-MS/issues/244))
+
+Muda só a decisão 4 (G4), pelas decisões P5 a P8 da [proposta de conexão das câmeras](../F08-proposta-celular-na-conta.md), aprovadas pelo responsável em 2026-12-25.
+
+- **Usuário e senha passam a ser opcionais:** os dois ou nenhum. Só um dos dois continua recusado. Há câmera IP que não tem usuário e senha.
+- **Na tela, é uma escolha explícita:** a pessoa marca "Esta câmera não usa usuário e senha" e lê o aviso de que qualquer pessoa na rede pode ver a câmera. O app SenpAI Camera continua sempre com senha (M1).
+- **O caminho aceita `?` e parâmetros,** que muitas câmeras IP usam para escolher o canal.
+- **Não muda:** só IPv4 nas redes permitidas, nada no banco nem nos logs, até 4 fontes por sessão e só o titular da luta. As câmeras não ficam guardadas para a próxima luta.
+- **Risco aceito:** o SenpAI não confirma que o dono da câmera autorizou o uso. Numa câmera sem senha, também não há essa barreira na própria câmera.
 
 ## Alternativas descartadas
 
