@@ -485,6 +485,7 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
   const [cameras, setCameras] = useState<CameraDisponivel[] | null>(null);
   const [fontes, setFontes] = useState<CameraDisponivel[]>([]);
   const [erroCameras, setErroCameras] = useState<string | null>(null);
+  const [procurando, setProcurando] = useState(false);
   const [escolhidas, setEscolhidas] = useState<string[]>([]);
   const [fluxos, setFluxos] = useState<Record<string, MediaStream>>({});
   const [motor, setMotor] = useState<EstadoMotor>({ fase: "parado" });
@@ -598,13 +599,43 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
 
   // --- Câmeras -------------------------------------------------------------------------------------------------
 
+  /**
+   * Procura as câmeras do computador, quantas vezes a pessoa quiser. As marcadas continuam; a que foi desconectada sai
+   * da lista e deixa de contar no limite. Uma falha que não diz quais câmeras existem mantém a lista anterior.
+   */
   const procurarCameras = async () => {
     setErroCameras(null);
+    setProcurando(true);
+    let achadas: CameraDisponivel[] | null = null;
     try {
-      setCameras(await listarCameras());
+      achadas = await listarCameras();
     } catch (erro) {
-      setErroCameras(erro instanceof ErroCamera ? erro.motivo : "camera-indisponivel");
+      const motivo = erro instanceof ErroCamera ? erro.motivo : "camera-indisponivel";
+      setErroCameras(motivo);
+      if (motivo === "sem-camera" && cameras !== null) {
+        achadas = [];
+      }
     }
+    setProcurando(false);
+    if (achadas === null) {
+      return;
+    }
+    const presentes = new Set(achadas.map((camera) => camera.id));
+    const sumidas = escolhidas.filter((id) => !ehRtsp(id) && !presentes.has(id));
+    setCameras(achadas);
+    if (sumidas.length === 0) {
+      return;
+    }
+    recomecarMotores();
+    for (const id of sumidas) {
+      const fluxo = fluxosAbertos.current.get(id);
+      if (fluxo !== undefined) {
+        fecharCamera(fluxo);
+        fluxosAbertos.current.delete(id);
+      }
+    }
+    setEscolhidas((atual) => atual.filter((id) => !sumidas.includes(id)));
+    setFluxos((atual) => Object.fromEntries(Object.entries(atual).filter(([id]) => !sumidas.includes(id))));
   };
 
   const alternarCamera = async (camera: CameraDisponivel, ligar: boolean) => {
@@ -1176,13 +1207,22 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
         <section className="flex flex-col gap-2">
           <h2 className="text-lg font-bold">{t("ao_vivo.passo_cameras")}</h2>
           <p className="text-sm text-texto-suave">{t("ao_vivo.cameras_texto", { maximo: CAMERAS_MAXIMAS })}</p>
-          {cameras === null ? (
-            <div>
-              <Botao type="button" onClick={() => void procurarCameras()}>
-                {t("ao_vivo.procurar")}
-              </Botao>
-            </div>
-          ) : (
+          <div className="flex flex-wrap items-center gap-3">
+            <Botao
+              type="button"
+              variante={cameras === null ? "primaria" : "contorno"}
+              disabled={procurando}
+              onClick={() => void procurarCameras()}
+            >
+              {cameras === null ? t("ao_vivo.procurar") : t("ao_vivo.procurar_de_novo")}
+            </Botao>
+            <p role="status" className="text-sm text-texto-suave">
+              {procurando
+                ? t("ao_vivo.procurando")
+                : cameras !== null && t("ao_vivo.encontradas", { total: cameras.length })}
+            </p>
+          </div>
+          {cameras !== null && (
             <ul className="flex flex-col gap-1">
               {cameras.map((camera) => {
                 const marcada = escolhidas.includes(camera.id);

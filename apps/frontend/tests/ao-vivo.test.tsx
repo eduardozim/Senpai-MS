@@ -575,6 +575,47 @@ describe("luta ao vivo", () => {
     expect(screen.getByText(/Detalhe técnico/)).toBeInTheDocument();
   });
 
+  it("procurar de novo: acha a câmera nova, mantém a marcada e desmarca a desconectada", async () => {
+    const usuario = userEvent.setup();
+    const todas = roteiro.cameras;
+    roteiro.cameras = todas.slice(0, 1);
+    await montarSistema(base(), { historico: [CAMINHO], config: CONFIG });
+    await usuario.click(await screen.findByRole("button", { name: "Procurar câmeras deste computador" }));
+    await usuario.click(await screen.findByLabelText("Câmera Falsa 1"));
+    expect(screen.getByText("Câmeras encontradas neste computador: 1")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Câmera Falsa 2")).toBeNull();
+
+    const deNovo = screen.getByRole("button", { name: "Procurar de novo neste computador" });
+    roteiro.cameras = todas.slice(0, 2);
+    await usuario.click(deNovo);
+    await usuario.click(await screen.findByLabelText("Câmera Falsa 2"));
+    expect(screen.getByLabelText("Câmera Falsa 1")).toBeChecked();
+    await usuario.click(screen.getByRole("button", { name: "Preparar o motor" }));
+    expect(await screen.findByText(/^\d motores? para 2 câmeras$/)).toBeInTheDocument();
+
+    // A primeira saiu: só ela é desmarcada, e o motor é preparado de novo para o número certo.
+    roteiro.cameras = todas.slice(1, 2);
+    await usuario.click(deNovo);
+    await waitFor(() => {
+      expect(screen.queryByLabelText("Câmera Falsa 1")).toBeNull();
+    });
+    expect(screen.getByLabelText("Câmera Falsa 2")).toBeChecked();
+    expect(camera(1)).toHaveAccessibleName("Câmera 1: Câmera Falsa 2");
+    expect(screen.getByRole("button", { name: "Preparar o motor" })).toBeEnabled();
+
+    // Uma falha que não diz quais câmeras existem mantém a lista; sem nenhuma câmera, ela fica vazia.
+    roteiro.erroLista = "camera-negada";
+    await usuario.click(deNovo);
+    expect(await screen.findByText("O navegador não deu permissão para usar a câmera.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Câmera Falsa 2")).toBeChecked();
+    roteiro.erroLista = "sem-camera";
+    await usuario.click(deNovo);
+    expect(await screen.findByText("Câmeras encontradas neste computador: 0")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Câmera Falsa 2")).toBeNull();
+    roteiro.erroLista = null;
+    roteiro.cameras = todas;
+  });
+
   it("falha ao abrir a sessão e motor que cai durante a luta", async () => {
     const usuario = userEvent.setup();
     const primeira = await montarSistema(
