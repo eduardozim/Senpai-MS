@@ -367,15 +367,11 @@ function AdicionarFonteRtsp({
   const { t } = useTranslation();
   const [nome, setNome] = useState("");
   const [campos, setCampos] = useState(CAMPOS_VAZIOS);
-  const [semAcesso, setSemAcesso] = useState(false);
   const [falha, setFalha] = useState<FalhaRtsp | null>(null);
 
   const preencher = (separados: CamposRtsp) => {
     setCampos(separados);
     setFalha(null);
-    if (separados.usuario !== "" || separados.senha !== "") {
-      setSemAcesso(false);
-    }
   };
   const campo = (chave: keyof CamposRtsp) => ({
     rotulo: t(`ao_vivo.rtsp.campos.${chave}`),
@@ -409,14 +405,13 @@ function AdicionarFonteRtsp({
           preencher(separados);
           return;
         }
-        const montado = montarEndereco(campos, semAcesso);
+        const montado = montarEndereco(campos);
         if ("falha" in montado) {
           setFalha(montado.falha);
           return;
         }
         setNome("");
         setCampos(CAMPOS_VAZIOS);
-        setSemAcesso(false);
         setFalha(null);
         aoAdicionar(montado.endereco, nome.trim());
       }}
@@ -437,32 +432,11 @@ function AdicionarFonteRtsp({
         <Campo {...campo("ip")} inputMode="url" />
         <Campo {...campo("porta")} inputMode="numeric" />
         <Campo {...campo("caminho")} />
-        {!semAcesso && (
-          <>
-            <Campo {...campo("usuario")} />
-            <Campo {...campo("senha")} />
-          </>
-        )}
+        <Campo {...campo("usuario")} />
+        <Campo {...campo("senha")} />
       </div>
       <p className="text-sm text-texto-suave">{t("ao_vivo.rtsp.dica_porta")}</p>
-      <label className="flex items-center gap-2 text-sm">
-        <input
-          type="checkbox"
-          checked={semAcesso}
-          disabled={desabilitado}
-          onChange={(evento) => {
-            setSemAcesso(evento.target.checked);
-            setCampos((atual) => ({ ...atual, usuario: "", senha: "" }));
-            setFalha(null);
-          }}
-        />
-        {t("ao_vivo.rtsp.sem_acesso")}
-      </label>
-      {semAcesso && (
-        <p role="note" className="text-sm font-medium">
-          {t("ao_vivo.rtsp.aviso_sem_acesso")}
-        </p>
-      )}
+      <p className="text-sm text-texto-suave">{t("ao_vivo.rtsp.dica_acesso")}</p>
       <Alerta>{falha === null ? null : t(`ao_vivo.rtsp.falhas.${falha}`)}</Alerta>
       <p role="note" className="text-sm">
         {t("ao_vivo.rtsp.sem_criptografia")}

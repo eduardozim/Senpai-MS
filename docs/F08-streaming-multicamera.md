@@ -326,7 +326,7 @@ Mede a fonte RTSP com um celular de verdade, sem meta de desempenho e sem mudan�
 Decisões P5 a P8 da [proposta de conexão das câmeras](F08-proposta-celular-na-conta.md). Mudam a decisão 4 do [ADR 0016](adr/0016-gateway-rtsp-webrtc.md), a B4 e a W1.
 
 - **Campos separados:** nome (opcional), IP, porta, caminho, usuário e senha. O endereço inteiro, colado em qualquer campo, é separado neles (`analise/endereco-rtsp.ts`). A tela codifica os símbolos do usuário e da senha.
-- **Câmera sem usuário e senha:** só com a caixa marcada, com o aviso. O backend aceita os dois ou nenhum.
+- **Câmera sem usuário e senha:** usuário e senha são opcionais na tela e no backend, os dois ou nenhum, com um aviso fixo (revista em 2026-12-25, a pedido do responsável: antes, só com uma caixa marcada).
 - **Mensagens separadas:**
 
   | Situação | Motivo | Como a tela sabe |

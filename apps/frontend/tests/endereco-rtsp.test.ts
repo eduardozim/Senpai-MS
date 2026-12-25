@@ -37,18 +37,20 @@ describe("separar um endereço colado (F08-08e, #244)", () => {
 
 describe("montar o endereço para o backend", () => {
   it("com usuário e senha, e os símbolos codificados", () => {
-    expect(montarEndereco(CAMPOS, false)).toEqual({
+    expect(montarEndereco(CAMPOS)).toEqual({
       endereco: "rtsp://teste:SenhaDeTeste@192.168.50.20:8554/live",
     });
-    expect(montarEndereco({ ...CAMPOS, usuario: " teste ", senha: "s@nhá:/?#% !" }, false)).toEqual({
+    expect(montarEndereco({ ...CAMPOS, usuario: " teste ", senha: "s@nhá:/?#% !" })).toEqual({
       endereco: "rtsp://teste:s%40nh%C3%A1%3A%2F%3F%23%25%20!@192.168.50.20:8554/live",
     });
   });
 
-  it("sem usuário e senha, só com a escolha explícita", () => {
-    expect(montarEndereco(CAMPOS, true)).toEqual({ endereco: "rtsp://192.168.50.20:8554/live" });
-    for (const falta of [{ usuario: "" }, { senha: "" }, { usuario: " ", senha: "" }]) {
-      expect(montarEndereco({ ...CAMPOS, ...falta }, false)).toEqual({ falha: "acesso" });
+  it("usuário e senha opcionais: os dois ou nenhum", () => {
+    expect(montarEndereco({ ...CAMPOS, usuario: " ", senha: "" })).toEqual({
+      endereco: "rtsp://192.168.50.20:8554/live",
+    });
+    for (const falta of [{ usuario: "" }, { senha: "" }]) {
+      expect(montarEndereco({ ...CAMPOS, ...falta })).toEqual({ falha: "acesso" });
     }
   });
 
@@ -59,23 +61,23 @@ describe("montar o endereço para o backend", () => {
     [" cam/realmonitor?channel=1&subtype=0 ", "/cam/realmonitor?channel=1&subtype=0"],
     ["?channel=1", "?channel=1"],
   ])("caminho %j", (caminho, esperado) => {
-    expect(montarEndereco({ ...CAMPOS, caminho }, true)).toEqual({
+    expect(montarEndereco({ ...CAMPOS, caminho, usuario: "", senha: "" })).toEqual({
       endereco: `rtsp://192.168.50.20:8554${esperado}`,
     });
   });
 
   it("aponta o campo a corrigir", () => {
     for (const ip of ["", "192.168.50", "192.168.50.256", "192.168.050.020", "camera.local", "rtsp://x:y"]) {
-      expect(montarEndereco({ ...CAMPOS, ip }, false)).toEqual({ falha: "ip" });
+      expect(montarEndereco({ ...CAMPOS, ip })).toEqual({ falha: "ip" });
     }
     for (const porta of ["", "0", "80", "1023", "65536", "porta"]) {
-      expect(montarEndereco({ ...CAMPOS, porta }, false)).toEqual({ falha: "porta" });
+      expect(montarEndereco({ ...CAMPOS, porta })).toEqual({ falha: "porta" });
     }
     for (const porta of ["554", "1024", "65535"]) {
-      expect(montarEndereco({ ...CAMPOS, porta }, false)).toHaveProperty("endereco");
+      expect(montarEndereco({ ...CAMPOS, porta })).toHaveProperty("endereco");
     }
     for (const caminho of ["/livé", "/a b", "/a?", "/a?b=1?c=2", "/a#b", `/${"a".repeat(200)}`]) {
-      expect(montarEndereco({ ...CAMPOS, caminho }, false)).toEqual({ falha: "caminho" });
+      expect(montarEndereco({ ...CAMPOS, caminho })).toEqual({ falha: "caminho" });
     }
   });
 });

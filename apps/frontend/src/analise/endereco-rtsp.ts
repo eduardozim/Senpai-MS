@@ -54,8 +54,8 @@ function portaValida(porta: string): boolean {
   return numero === Number(PORTA_RTSP) || (numero >= 1024 && numero <= 65535);
 }
 
-/** O endereço para o backend, ou o primeiro campo a corrigir. `semAcesso`: a câmera não usa usuário e senha (P6). */
-export function montarEndereco(campos: CamposRtsp, semAcesso: boolean): { endereco: string } | { falha: FalhaRtsp } {
+/** O endereço para o backend, ou o primeiro campo a corrigir. Usuário e senha são opcionais: os dois ou nenhum (P6). */
+export function montarEndereco(campos: CamposRtsp): { endereco: string } | { falha: FalhaRtsp } {
   const ip = campos.ip.trim();
   const porta = campos.porta.trim();
   const usuario = campos.usuario.trim();
@@ -70,7 +70,7 @@ export function montarEndereco(campos: CamposRtsp, semAcesso: boolean): { endere
   if (!/^(?:\/[A-Za-z0-9._~-]*)*(?:\?[A-Za-z0-9._~=&-]+)?$/.test(caminho) || caminho.length > 200) {
     return { falha: "caminho" };
   }
-  if (semAcesso) {
+  if (usuario === "" && campos.senha === "") {
     return { endereco: `rtsp://${ip}:${porta}${caminho}` };
   }
   if (usuario === "" || campos.senha === "") {

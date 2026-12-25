@@ -1,6 +1,7 @@
 # Proposta: conectar celulares e câmeras RTSP na luta ao vivo
 
 > **Situação:** decisões P1 a P9 aprovadas pelo responsável em 2026-12-25. A primeira etapa, a F08-08e (conexão direta), está na [#244](https://github.com/eduardozim/Senpai-MS/issues/244). As outras etapas ainda pedem proposta e aprovação próprias.
+> **Revisão de 2026-12-25, a pedido do responsável:** o app SenpAI Camera deixa de ter usuário e senha. Onde este documento diz que o app sempre transmite com senha, vale esta revisão: a M10 e a P9 perdem o objeto, a M6 fica só com a pausa e a volta, e a exigência de senha no anúncio (seção 4.2) sai da F08-08f.
 > **Data:** 2026-12-25, revista no mesmo dia a pedido do responsável: câmera de outra pessoa e câmera sem usuário e senha. **Fase:** F08 (#206). **Origem:** medição com o celular real (F08-08d, #241).
 > **Vale para dois repositórios:** Senpai-MS (backend, tela e ambiente local) e Senpai_Mobile_Android (app). A seção 5 é a parte da trilha Mobile.
 > **Código lido, sem alterar:** Senpai-MS `main` em `afa8613`; app `master` em `f49884f`.
@@ -15,7 +16,7 @@ Hoje a pessoa copia do celular um endereço com senha e o digita no computador. 
 | --- | --- | --- |
 | **Meu celular** | Aparece sozinho na lista, pela conta da pessoa | Ninguém digita |
 | **Câmera ou celular de outra pessoa** | Pelos dados que o dono informa | Obrigatórios no app SenpAI Camera; nas outras câmeras, os que ela tiver |
-| **Câmera IP sem senha** (não é smartphone) | Pelo IP, porta e caminho | Não tem: a pessoa marca "Esta câmera não usa usuário e senha" |
+| **Câmera IP sem senha** (não é smartphone) | Pelo IP, porta e caminho | Não tem: a pessoa deixa os dois em branco |
 
 Para o próprio celular, a mudança é esta:
 
@@ -98,13 +99,12 @@ O resto não muda: só IPv4 nas redes permitidas, nada guardado no banco nem nos
 | IP | obrigatório |
 | Porta | 8554 para o app e 554 para câmera IP, editável |
 | Caminho | `/live` para o app; o da câmera está no manual dela |
-| Usuário e senha | obrigatórios, a não ser com a caixa abaixo marcada |
-| "Esta câmera não usa usuário e senha" | desmarcada por padrão; ao marcar, os dois campos somem e aparece um aviso |
+| Usuário e senha | opcionais: os dois ou nenhum (revista em 2026-12-25, a pedido do responsável: antes, só com uma caixa marcada) |
 
 - **Colar o endereço inteiro** continua possível: a tela o separa nos campos.
 - **Símbolos na senha** são convertidos pela tela, para a pessoa digitar a senha como ela é.
 - **Aviso da câmera sem senha:** "Qualquer pessoa nesta rede pode ver esta câmera. Use só numa rede de confiança."
-- **Se a pessoa marcar a caixa para um celular com o app,** o celular recusa, e a tela pede o usuário e a senha. O app nunca transmite sem senha.
+- **Se a pessoa deixar os dois em branco para um celular com o app,** o celular recusa, e a tela pede o usuário e a senha. O app nunca transmite sem senha.
 - **Câmera de outra pessoa:** quem dá acesso é o dono, ao informar os dados. A câmera não fica guardada na conta de quem usou: na próxima luta, os dados são pedidos de novo.
 
 **Limite do navegador:** a câmera precisa mandar H.264 sem quadros B. Muitas câmeras IP vêm em H.265, e é preciso mudar isso na configuração delas. Se o vídeo não abrir por isso, a tela sugere essa troca.
@@ -161,7 +161,7 @@ Aprovadas em 2026-12-25, como recomendadas.
 | P3 | A renovação conta como uso da sessão do app? | **Sim.** Sem isso, a câmera cairia da lista após 60 min. O limite de 12 h continua |
 | P4 | Como o celular alcança a API no teste? | **`adb reverse`** agora; HTTPS no Wi-Fi em proposta própria, logo depois |
 | P5 | Conectar em câmera de outra pessoa ou câmera IP? | **Sim,** pela conexão direta (pedido do responsável em 2026-12-25) |
-| P6 | Aceitar câmera sem usuário e senha? | **Sim, só com a caixa marcada** e com o aviso (pedido do responsável em 2026-12-25). O app continua sempre com senha |
+| P6 | Aceitar câmera sem usuário e senha? | **Sim,** com o aviso (pedido do responsável em 2026-12-25; no mesmo dia, ele dispensou a caixa de confirmação). O app continua sempre com senha |
 | P7 | Aceitar `?` e parâmetros no caminho? | **Sim.** Sem isso, parte das câmeras IP não conecta |
 | P8 | Guardar as câmeras IP do dojo para a próxima luta? | **Não agora.** Exigiria guardar a senha no banco e definir quem pode usá-las; pede proposta própria |
 | P9 | Encurtar a senha do app para 12 caracteres? | **Sim.** É mais fácil de digitar, vale só para uma transmissão e só na rede local |
@@ -184,7 +184,7 @@ Cada etapa tem issue, PR e aprovação próprios.
 
 ## 8. Testes
 
-- **Conexão direta (pytest e Vitest):** com usuário e senha; sem os dois; só com um deles (recusado); caminho com `?`; IP fora da rede, ainda recusado sem senha; endereço colado e separado nos campos; senha com símbolos; caixa marcada e desmarcada.
+- **Conexão direta (pytest e Vitest):** com usuário e senha; sem os dois; só com um deles (recusado); caminho com `?`; IP fora da rede, ainda recusado sem senha; endereço colado e separado nos campos; senha com símbolos.
 - **Backend do celular na conta (pytest):** anúncio, renovação, vencimento, pausa e desligamento; câmera de outra conta; limite de 4; câmera em uso; sessão revogada; endereço fora da rede; modo móvel desligado. A matriz de autorização ganha as três rotas. Um teste confere que o endereço não aparece em respostas, logs nem auditoria.
 - **Tela (Vitest):** lista vazia, pronta, pausada e em uso; câmera que some antes de começar; cada mensagem de erro.
 - **App:** testes Flutter do anúncio com o `servidor_falso.dart` que já existe, e testes Kotlin da permanência da senha entre pausa e volta.
@@ -196,7 +196,7 @@ Cada etapa tem issue, PR e aprovação próprios.
 
 1. com a conta já aberta nos dois lados, a pessoa liga a câmera, marca o celular e começa a luta sem copiar nem digitar nada;
 2. a pessoa conecta o celular de outra com o usuário e a senha mostrados no app, sem que ele saia da tela;
-3. a pessoa conecta uma fonte RTSP sem usuário e senha, depois de marcar a caixa.
+3. a pessoa conecta uma fonte RTSP sem usuário e senha, só com o IP, a porta e o caminho.
 
 ## 9. Riscos e limites
 

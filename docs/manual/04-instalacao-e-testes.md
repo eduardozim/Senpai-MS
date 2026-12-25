@@ -91,7 +91,7 @@ O sistema roda em contêineres no Docker Desktop: banco, API, trabalhador, site 
   2. Rode `tools/dev/ligar.sh --gateway`. Ele gera um segredo novo a cada partida, só no processo, e mostra o endereço do WebRTC no fim.
   3. O WebRTC fica só em `127.0.0.1`. Para assistir de outro computador, rode com `SENPAI_GATEWAY_IP=<IP deste computador>` antes do comando.
   4. Rodar o `ligar.sh` sem `--gateway` desliga o gateway e a fonte RTSP.
-  5. Na luta ao vivo, use "Outra câmera (RTSP)". Preencha IP, porta, caminho, usuário e senha, ou cole o endereço que o app SenpAI Camera mostra. Numa câmera IP sem usuário e senha, marque a caixa. O vídeo aparece ao começar. Com o Docker no WSL em modo NAT, o `SENPAI_GATEWAY_IP` não funciona.
+  5. Na luta ao vivo, use "Outra câmera (RTSP)". Preencha IP, porta, caminho, usuário e senha, ou cole o endereço que o app SenpAI Camera mostra. Numa câmera sem usuário e senha, deixe os dois em branco. O vídeo aparece ao começar. Com o Docker no WSL em modo NAT, o `SENPAI_GATEWAY_IP` não funciona.
 - **Repetir não quebra nada:** com tudo no ar, rodar o `ligar.sh` de novo não recria nenhum contêiner.
 - **Endereços:**
   - site: `http://localhost:8090`;

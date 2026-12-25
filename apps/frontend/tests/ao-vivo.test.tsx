@@ -692,8 +692,8 @@ describe("luta ao vivo", () => {
       ["IP", ""],
       ["Porta", "8554"],
       ["Caminho", "/live"],
-      ["Usuário", ""],
-      ["Senha", ""],
+      ["Usuário (opcional)", ""],
+      ["Senha (opcional)", ""],
     ] as const) {
       expect(screen.getByLabelText(campo)).toHaveValue(valor);
     }
@@ -748,14 +748,14 @@ describe("luta ao vivo", () => {
   it("colar em qualquer campo separa o endereço; digitado no IP, separa ao adicionar, para conferir", async () => {
     const usuario = userEvent.setup();
     await montarSistema({ ...base(), ...LUTA }, { historico: [CAMINHO], config: CONFIG });
-    await usuario.click(await screen.findByLabelText("Senha"));
+    await usuario.click(await screen.findByLabelText("Senha (opcional)"));
     await usuario.paste("rtsp://teste:a%40b@192.168.50.30:1554/cam?channel=1");
     const conferir = () => {
       expect(screen.getByLabelText("IP")).toHaveValue("192.168.50.30");
       expect(screen.getByLabelText("Porta")).toHaveValue("1554");
       expect(screen.getByLabelText("Caminho")).toHaveValue("/cam?channel=1");
-      expect(screen.getByLabelText("Usuário")).toHaveValue("teste");
-      expect(screen.getByLabelText("Senha")).toHaveValue("a@b");
+      expect(screen.getByLabelText("Usuário (opcional)")).toHaveValue("teste");
+      expect(screen.getByLabelText("Senha (opcional)")).toHaveValue("a@b");
     };
     conferir();
 
@@ -766,13 +766,13 @@ describe("luta ao vivo", () => {
     expect(screen.queryByRole("region", { name: /^Câmera 1/ })).toBeNull();
 
     // Colar um texto comum num campo continua sendo colar.
-    await usuario.clear(screen.getByLabelText("Senha"));
-    await usuario.click(screen.getByLabelText("Senha"));
+    await usuario.clear(screen.getByLabelText("Senha (opcional)"));
+    await usuario.click(screen.getByLabelText("Senha (opcional)"));
     await usuario.paste("outra");
-    expect(screen.getByLabelText("Senha")).toHaveValue("outra");
+    expect(screen.getByLabelText("Senha (opcional)")).toHaveValue("outra");
   });
 
-  it("câmera sem usuário e senha: só com a caixa marcada, com aviso, e com o nome dado", async () => {
+  it("câmera sem usuário e senha: basta deixar os dois em branco; com o nome dado", async () => {
     const usuario = userEvent.setup();
     const FONTE_0 = FONTE.replace(TR[1] ?? "", TR[0] ?? "");
     const { chamadas } = await montarSistema(
@@ -780,29 +780,18 @@ describe("luta ao vivo", () => {
       { historico: [CAMINHO], config: CONFIG },
     );
     await usuario.type(await screen.findByLabelText("Nome (opcional)"), "Câmera do fundo");
-    await usuario.type(screen.getByLabelText("IP"), "192.168.50.30");
-    await usuario.click(screen.getByRole("button", { name: "Adicionar" }));
-    expect(screen.getByRole("alert")).toHaveTextContent(/^Preencha o usuário e a senha/);
-
-    const caixa = screen.getByLabelText("Esta câmera não usa usuário e senha");
-    await usuario.click(caixa);
-    expect(screen.queryByRole("alert")).toBeNull();
-    expect(screen.queryByLabelText("Usuário")).toBeNull();
-    expect(screen.queryByLabelText("Senha")).toBeNull();
-    expect(screen.getByText(/^Qualquer pessoa nesta rede pode ver esta câmera/)).toBeInTheDocument();
-
-    // Um endereço colado com usuário e senha desmarca a caixa; sem eles, ela fica como está.
-    await usuario.click(screen.getByLabelText("IP"));
-    await usuario.paste(ENDERECO);
-    expect(caixa).not.toBeChecked();
-    await usuario.click(caixa);
     await usuario.click(screen.getByLabelText("IP"));
     await usuario.paste("rtsp://192.168.50.30/cam/realmonitor?channel=1");
-    expect(caixa).toBeChecked();
+    expect(screen.getByText(/pode ser vista por qualquer pessoa na mesma rede/)).toBeInTheDocument();
+
+    // Só um dos dois é recusado; os dois em branco servem.
+    await usuario.type(screen.getByLabelText("Usuário (opcional)"), "teste");
+    await usuario.click(screen.getByRole("button", { name: "Adicionar" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(/^Falta o usuário ou a senha/);
+    await usuario.clear(screen.getByLabelText("Usuário (opcional)"));
 
     await usuario.click(screen.getByRole("button", { name: "Adicionar" }));
     expect(camera(1)).toHaveAccessibleName("Câmera 1: Câmera do fundo");
-    expect(caixa).not.toBeChecked();
     await usuario.click(screen.getByRole("button", { name: "Preparar o motor" }));
     await usuario.click(await screen.findByRole("button", { name: "Começar a luta ao vivo" }));
     await waitFor(() => {

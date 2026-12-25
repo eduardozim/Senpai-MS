@@ -86,7 +86,7 @@
 Muda só a decisão 4 (G4), pelas decisões P5 a P8 da [proposta de conexão das câmeras](../F08-proposta-celular-na-conta.md), aprovadas pelo responsável em 2026-12-25.
 
 - **Usuário e senha passam a ser opcionais:** os dois ou nenhum. Só um dos dois continua recusado. Há câmera IP que não tem usuário e senha.
-- **Na tela, é uma escolha explícita:** a pessoa marca "Esta câmera não usa usuário e senha" e lê o aviso de que qualquer pessoa na rede pode ver a câmera. O app SenpAI Camera continua sempre com senha (M1).
+- **Na tela, basta deixar os dois campos em branco** (revista em 2026-12-25, a pedido do responsável: antes, só com uma caixa marcada). Um texto fixo avisa que uma câmera sem senha pode ser vista por qualquer pessoa na mesma rede. **A M1 (G9) também foi revista no mesmo dia, a pedido do responsável:** o app SenpAI Camera passa a transmitir sem usuário e senha, porque digitá-los a cada transmissão não servia para o uso. Risco aceito: enquanto transmite, a câmera pode ser vista por qualquer aparelho no mesmo Wi-Fi. Publicar continua restrito ao próprio celular.
 - **O caminho aceita `?` e parâmetros,** que muitas câmeras IP usam para escolher o canal.
 - **Não muda:** só IPv4 nas redes permitidas, nada no banco nem nos logs, até 4 fontes por sessão e só o titular da luta. As câmeras não ficam guardadas para a próxima luta.
 - **Risco aceito:** o SenpAI não confirma que o dono da câmera autorizou o uso. Numa câmera sem senha, também não há essa barreira na própria câmera.

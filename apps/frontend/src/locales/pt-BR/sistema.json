@@ -1360,17 +1360,16 @@
         "ip": "IP",
         "porta": "Porta",
         "caminho": "Caminho",
-        "usuario": "Usuário",
-        "senha": "Senha"
+        "usuario": "Usuário (opcional)",
+        "senha": "Senha (opcional)"
       },
       "dica_porta": "No app SenpAI Camera, a porta é 8554 e o caminho é /live. Numa câmera IP, a porta costuma ser 554, e o caminho está no manual dela.",
-      "sem_acesso": "Esta câmera não usa usuário e senha",
-      "aviso_sem_acesso": "Qualquer pessoa nesta rede pode ver esta câmera. Use só numa rede de confiança.",
+      "dica_acesso": "Preencha o usuário e a senha só se a câmera pedir. Uma câmera sem senha pode ser vista por qualquer pessoa na mesma rede.",
       "falhas": {
         "ip": "Confira o IP: são quatro números separados por ponto, como 192.168.1.20.",
         "porta": "Confira a porta: 554 ou um número de 1024 a 65535.",
         "caminho": "Confira o caminho: só letras sem acento, números e os símbolos / . _ ~ - e, depois de um ?, também = e &.",
-        "acesso": "Preencha o usuário e a senha. Se a câmera não tiver nenhum dos dois, marque a caixa."
+        "acesso": "Falta o usuário ou a senha: preencha os dois ou deixe os dois em branco."
       },
       "adicionar": "Adicionar",
       "remover": "Remover {{camera}}",
@@ -1382,7 +1381,7 @@
     "erros_rtsp": {
       "whep-recusado": "O gateway recusou o vídeo da fonte. Tente começar de novo.",
       "whep-indisponivel": "O gateway não respondeu. Confira se o sistema foi ligado com o gateway.",
-      "fonte-sem-resposta": "A câmera recusou a conexão ou não respondeu. Confira o IP, a porta, o caminho, o usuário e a senha, e se ela está transmitindo.",
+      "fonte-sem-resposta": "A câmera recusou a conexão ou não respondeu. Confira o IP, a porta e o caminho, e se ela está transmitindo. Se ela pede usuário e senha, preencha os dois.",
       "sem-video": "A câmera conectou, mas não mandou imagem em 20 s. No celular, deixe o app aberto na tela da câmera. Numa câmera IP, troque o formato do vídeo de H.265 para H.264."
     },
     "falha_fonte": "{{camera}}: {{motivo}}"

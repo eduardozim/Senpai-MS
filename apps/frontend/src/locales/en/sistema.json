@@ -1364,8 +1364,7 @@
         "senha": ""
       },
       "dica_porta": "",
-      "sem_acesso": "",
-      "aviso_sem_acesso": "",
+      "dica_acesso": "",
       "falhas": {
         "ip": "",
         "porta": "",

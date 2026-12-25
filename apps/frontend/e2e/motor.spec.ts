@@ -485,16 +485,13 @@ test.describe("análise de um vídeo", () => {
     const endereco = readFileSync(arquivo ?? "", "utf8").trim();
 
     /** Abre a tela, cadastra a fonte RTSP como a única câmera e prepara o motor. */
-    async function prepararComFonte(rtsp: string, semSenha = false) {
+    async function prepararComFonte(rtsp: string) {
       await pagina.goto(`/dojo/${dojoId}/lutas/ao-vivo`);
       // O endereço inteiro no campo do IP é separado nos campos; o segundo clique adiciona (F08-08e, #244).
       const ip = pagina.getByLabel("IP", { exact: true });
       await ip.fill(rtsp);
       await pagina.getByRole("button", { name: "Adicionar" }).click();
       await expect(ip).toHaveValue(/^[\d.]+$/);
-      if (semSenha) {
-        await pagina.getByLabel("Esta câmera não usa usuário e senha").check();
-      }
       await pagina.getByRole("button", { name: "Adicionar" }).click();
       await expect(ip).toHaveValue("");
       const fonte = pagina.getByRole("region", { name: "Câmera 1: Celular ou câmera IP 1" });
@@ -516,7 +513,7 @@ test.describe("análise de um vídeo", () => {
 
     // A câmera sem usuário e senha, com parâmetros no caminho: a imagem chega, e a luta é cancelada.
     const aberta = `rtsp://${new URL(endereco).host}/aberta?channel=1&subtype=0`;
-    const semSenha = await prepararComFonte(aberta, true);
+    const semSenha = await prepararComFonte(aberta);
     await pagina.getByRole("button", { name: "Começar a luta ao vivo" }).click();
     await expect(semSenha.getByRole("status").first()).toHaveText("ao vivo", { timeout: 60_000 });
     await expect(semSenha.getByText(/^[1-9]\d* no servidor/)).toBeVisible({ timeout: 60_000 });
