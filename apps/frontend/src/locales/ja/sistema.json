@@ -1279,6 +1279,9 @@
     "passo_cameras": "",
     "cameras_texto": "",
     "procurar": "",
+    "procurar_de_novo": "",
+    "procurando": "",
+    "encontradas": "",
     "previa": "",
     "camera": "",
     "passo_motor": "",
@@ -1352,11 +1355,25 @@
     "rtsp": {
       "titulo": "",
       "texto": "",
-      "endereco": "",
+      "campos": {
+        "nome": "",
+        "ip": "",
+        "porta": "",
+        "caminho": "",
+        "usuario": "",
+        "senha": ""
+      },
+      "dica_porta": "",
+      "dica_acesso": "",
+      "falhas": {
+        "ip": "",
+        "porta": "",
+        "caminho": "",
+        "acesso": ""
+      },
       "adicionar": "",
       "remover": "",
       "rotulo": "",
-      "formato": "",
       "sem_criptografia": "",
       "ao_comecar": "",
       "perdida": ""
@@ -1364,6 +1381,7 @@
     "erros_rtsp": {
       "whep-recusado": "",
       "whep-indisponivel": "",
+      "fonte-sem-resposta": "",
       "sem-video": ""
     },
     "falha_fonte": ""

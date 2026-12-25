@@ -8,8 +8,9 @@ navegador por WebRTC (WHEP); a pose continua no navegador (decisão 4 do ADR 000
   `SENPAI_GATEWAY_REDES` (as redes de onde o endereço pode vir, separadas por vírgula) e `SENPAI_GATEWAY_WHEP_URL`
   (padrão `http://127.0.0.1:8889`). As três primeiras vêm juntas ou nenhuma; sem elas, o recurso fica desligado.
   Valores inválidos impedem a API de subir; a mensagem cita a variável, não o valor.
-- **Endereço** (G4 e B4): `rtsp://usuario:senha@IP:porta/caminho`, com IPv4 dentro das redes configuradas. O endereço
-  e a senha nunca vão para o banco, os logs ou as respostas: só para o caminho do gateway.
+- **Endereço** (G4 e B4, revistas na F08-08e, #244): `rtsp://usuario:senha@IP:porta/caminho?parametros`, com IPv4
+  dentro das redes configuradas. Usuário e senha vêm os dois ou nenhum: há câmera IP que não tem. O endereço e a senha
+  nunca vão para o banco, os logs ou as respostas: só para o caminho do gateway.
 - **Caminho** (B2): `t-<transmissão>-<expiração em segundos>`. A expiração (2 h) vai no nome, e a limpeza (B8) apaga os
   vencidos sem consultar o banco.
 - **Token de leitura** (G5 e B5): assinado com HMAC-SHA256 (`Chaves.assinar_gateway`), válido por 15 minutos, com a
@@ -57,6 +58,7 @@ PORTA_MINIMA = 1024
 # Caracteres que dispensam codificação na parte do usuário e da senha (RFC 3986), e a codificação `%XX`.
 _CREDENCIAL = re.compile(r"(?:[A-Za-z0-9._~!$&'()*+,;=-]|%[0-9A-Fa-f]{2})+")
 _CAMINHO_RTSP = re.compile(r"(?:/[A-Za-z0-9._~-]*)*")
+_PARAMETROS = re.compile(r"[A-Za-z0-9._~=&-]+")
 _NOME = re.compile(r"t-([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})-([0-9]{1,12})")
 # Redes que nunca valem, mesmo dentro de uma rede privada declarada.
 _PROIBIDAS = (
@@ -145,15 +147,15 @@ def validar_endereco(texto: str, redes: Iterable[ipaddress.IPv4Network]) -> str:
         porta = partes.port
     except ValueError:
         raise EnderecoRecusado from None
-    if partes.scheme != "rtsp" or partes.query or partes.fragment or "?" in texto or "#" in texto:
+    if partes.scheme != "rtsp" or "#" in texto:
         raise EnderecoRecusado
-    usuario, senha = partes.username, partes.password
-    if usuario is None or senha is None or partes.netloc.count("@") != 1:
-        raise EnderecoRecusado
-    for credencial in (usuario, senha):
-        if len(credencial) > CREDENCIAL_MAXIMA or _CREDENCIAL.fullmatch(credencial) is None:
-            raise EnderecoRecusado
-    hospedeiro = partes.netloc.rpartition("@")[2]
+    # Sem `@`, a fonte não pede usuário e senha; com `@`, os dois são obrigatórios.
+    acesso, arroba, hospedeiro = partes.netloc.rpartition("@")
+    if arroba:
+        usuario, _, senha = acesso.partition(":")
+        for credencial in (usuario, senha):
+            if len(credencial) > CREDENCIAL_MAXIMA or _CREDENCIAL.fullmatch(credencial) is None:
+                raise EnderecoRecusado
     host = hospedeiro if porta is None else hospedeiro.rsplit(":", 1)[0]
     try:
         ip = ipaddress.IPv4Address(host)
@@ -164,9 +166,16 @@ def validar_endereco(texto: str, redes: Iterable[ipaddress.IPv4Network]) -> str:
     porta = PORTA_RTSP if porta is None else porta
     if porta != PORTA_RTSP and not PORTA_MINIMA <= porta <= 65535:
         raise EnderecoRecusado
-    if len(partes.path) > CAMINHO_MAXIMO or _CAMINHO_RTSP.fullmatch(partes.path) is None:
+    caminho = partes.path
+    if _CAMINHO_RTSP.fullmatch(caminho) is None:
         raise EnderecoRecusado
-    return f"rtsp://{usuario}:{senha}@{ip}:{porta}{partes.path}"
+    if "?" in texto:
+        if _PARAMETROS.fullmatch(partes.query) is None:
+            raise EnderecoRecusado
+        caminho = f"{caminho}?{partes.query}"
+    if len(caminho) > CAMINHO_MAXIMO:
+        raise EnderecoRecusado
+    return f"rtsp://{acesso}{arroba}{ip}:{porta}{caminho}"
 
 
 # --- Caminho e token ----------------------------------------------------------------------------------------------

@@ -2082,7 +2082,7 @@ export interface components {
         FonteRtsp: {
             /**
              * Endereco
-             * @description `rtsp://usuario:senha@IP:porta/caminho`, com o IP numa das redes permitidas; nunca é devolvido nem guardado
+             * @description `rtsp://usuario:senha@IP:porta/caminho`, com o IP numa das redes permitidas; numa câmera sem usuário e senha, `rtsp://IP:porta/caminho`. Só um dos dois é recusado. Nunca é devolvido nem guardado
              */
             endereco: string;
         };
@@ -10913,7 +10913,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problema"];
                 };
             };
-            /** @description Endereço RTSP recusado: use rtsp://usuario:senha@IP:porta/caminho, na rede local permitida (`endereco-recusado`); Entrada inválida (`entrada-invalida`) */
+            /** @description Endereço RTSP recusado: use um IP da rede local permitida, com usuário e senha ou sem os dois (`endereco-recusado`); Entrada inválida (`entrada-invalida`) */
             422: {
                 headers: {
                     [name: string]: unknown;

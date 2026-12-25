@@ -166,14 +166,15 @@ describe("lerWhep", () => {
     expect(conexao.fechada).toBe(true);
   });
 
-  it("outro erro do gateway ou falha de rede: indisponível", async () => {
-    for (const buscar of [
-      buscador(() => new Response(null, { status: 500 })).buscar,
-      vi.fn(() => Promise.reject(new TypeError("Failed to fetch"))) as unknown as typeof fetch,
-    ]) {
+  it("gateway fora do ar é indisponível; gateway que responde com erro é a câmera sem resposta", async () => {
+    for (const [buscar, motivo] of [
+      [buscador(() => new Response(null, { status: 400 })).buscar, "fonte-sem-resposta"],
+      [buscador(() => new Response(null, { status: 500 })).buscar, "fonte-sem-resposta"],
+      [vi.fn(() => Promise.reject(new TypeError("Failed to fetch"))) as unknown as typeof fetch, "whep-indisponivel"],
+    ] as const) {
       const falha = lerWhep(opcoes(new ConexaoFalsa(), buscar)).catch((e: unknown) => e);
       await vi.advanceTimersByTimeAsync(0);
-      expect(((await falha) as ErroWhep).motivo).toBe("whep-indisponivel");
+      expect(((await falha) as ErroWhep).motivo).toBe(motivo);
     }
   });
 

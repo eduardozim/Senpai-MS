@@ -246,7 +246,7 @@ Detalham a G1 a G7 para o Compose e o backend. A tela que usa a fonte RTSP vem n
 | B1 | **Serviço `gateway`** no perfil `stream`, com o MediaMTX 1.23.0 fixado por digest e `infrastructure/docker/gateway/mediamtx.yml` montado só para leitura. Ficam ligados só o WebRTC e a API de controle, esta sem porta publicada; o resto (RTSP, RTMP, HLS, SRT, MoQ, gravação, reprodução, métricas, pprof e a interface web) fica desligado. **Refinamento da G7, mais restrito:** o WHEP (8889/TCP) e a mídia (8189/UDP) ficam em `127.0.0.1`. Só com `SENPAI_GATEWAY_IP` no ambiente eles se abrem na rede local |
 | B2 | **Um caminho por fonte,** `t-<transmissão>-<expiração>`, com o endereço como `source`, `sourceOnDemand` (puxa o vídeo só enquanto alguém assiste), `rtspTransport: tcp` e `maxReaders: 2` |
 | B3 | **Rotas**, com as regras da transmissão (só o titular, kendoca, com a transmissão aberta): <ul><li>`PUT .../transmissoes/{id}/fonte-rtsp`: cria ou troca o endereço; devolve o endereço WHEP, o token e as expirações;</li><li>`POST .../fonte-rtsp/token`: renova o token;</li><li>`DELETE .../fonte-rtsp`: tira a fonte.</li></ul> O fim, o cancelamento e a falha da transmissão também apagam o caminho. Se o gateway falhar nessa hora, a transmissão encerra assim mesmo, e a limpeza (B8) apaga o caminho depois |
-| B4 | **Validação do endereço:** <ul><li>IPv4 numa das redes de `SENPAI_GATEWAY_REDES` (sem a variável, o recurso fica desligado);</li><li>na partida, cada rede tem de ser privada e ficar fora de loopback e de link-local;</li><li>porta 554 ou de 1024 a 65535;</li><li>sem query nem fragmento;</li><li>usuário e senha de 1 a 128 caracteres visíveis;</li><li>caminho de até 200 caracteres.</li></ul> A recusa é `422 endereco-recusado` e não repete o endereço na resposta |
+| B4 | **Validação do endereço:** <ul><li>IPv4 numa das redes de `SENPAI_GATEWAY_REDES` (sem a variável, o recurso fica desligado);</li><li>na partida, cada rede tem de ser privada e ficar fora de loopback e de link-local;</li><li>porta 554 ou de 1024 a 65535;</li><li>parâmetros depois de `?` aceitos, só com letras, números e `. _ ~ - = &`, e sem fragmento (revista na F08-08e; antes, sem query);</li><li>usuário e senha de 1 a 128 caracteres visíveis, os dois ou nenhum (revista na F08-08e; antes, obrigatórios);</li><li>caminho de até 200 caracteres, com os parâmetros.</li></ul> A recusa é `422 endereco-recusado` e não repete o endereço na resposta |
 | B5 | **Token de leitura assinado**, refinamento da G5, mais restrito: HMAC-SHA256 com uma chave derivada de `SENPAI_CHAVE_SEGREDOS`. Vale 15 min e leva a transmissão, o dojo, o usuário e o caminho. Nada fica guardado. A revogação vem do gancho, que confere o estado a cada pedido |
 | B6 | **Gancho do MediaMTX:** `POST /api/v1/interno/gateway/autorizar`, fora do OpenAPI, com o segredo comparado em tempo constante. Responde 200 só a: <ul><li>`read` por WebRTC com um token válido para o caminho, a transmissão aberta e ativa, a conta ativa e o titular ainda kendoca no dojo;</li><li>`api` com o usuário de serviço e o segredo.</li></ul> O resto recebe 401. O nginx responde 404 a `/api/v1/interno/` |
 | B7 | **Cliente da API de controle** com `urllib`, Basic e 3 s de tempo limite. Se falhar, a resposta é `503 gateway-indisponivel`. Sem dependência nova |
@@ -279,7 +279,7 @@ Detalham a G1 a G7 para o Compose e o backend. A tela que usa a fonte RTSP vem n
 
 | # | Decisão |
 | --- | --- |
-| W1 | **Cadastro na preparação:** "Adicionar celular ou câmera IP", com o endereço `rtsp://…` num campo de senha, sem preenchimento automático. O endereço fica só na memória da tela até o começo e é apagado no fim ou no cancelamento. A fonte entra no limite de 4 câmeras, como "Celular ou câmera IP N" |
+| W1 | **Cadastro na preparação:** "Adicionar celular ou câmera IP", com o endereço `rtsp://…` num campo de texto visível, sem preenchimento automático (era campo de senha; mudou em 2026-12-25, a pedido do responsável, para conferir o que se digita). O endereço fica só na memória da tela até o começo e é apagado no fim ou no cancelamento. A fonte entra no limite de 4 câmeras, como "Celular ou câmera IP N". **Revista na F08-08e:** campos separados no lugar do endereço único |
 | W2 | **Conexão ao começar, sem prévia:** a fonte só pode ser cadastrada numa transmissão que já existe. No "Começar", a tela cria a transmissão, cadastra a fonte, conecta o WHEP e espera a mídia por até 20 s; só então vem o início comum (gravação e instante zero). Uma falha desfaz o começo de todas as câmeras, com o motivo e o nome da fonte |
 | W3 | **Cliente WHEP** (`analise/whep.ts`): `RTCPeerConnection` só para receber vídeo, oferta completa depois da coleta ICE (até 2 s, sem trickle), `Authorization: Bearer` com o token, `DELETE` da sessão no fim. Sem dependência nova |
 | W4 | **Instante do quadro:** na fonte RTSP, a chegada ao navegador (`receiveTime`), como na G8; nas câmeras do navegador, nada muda |
@@ -321,6 +321,28 @@ Mede a fonte RTSP com um celular de verdade, sem meta de desempenho e sem mudan�
   - na mesma execução, com o celular falso desligado de uma vez, o aviso de fonte perdida apareceu 10,2 s depois do último quadro. É mais que os 5 s da W6 porque a conexão entre o navegador e o gateway só caiu cerca de 5 s depois do último quadro.
 - **Pendente:** a medição com o celular real.
 
+## Conexão direta com outra câmera (F08-08e, #244, aprovada em 2026-12-25)
+
+Decisões P5 a P8 da [proposta de conexão das câmeras](F08-proposta-celular-na-conta.md). Mudam a decisão 4 do [ADR 0016](adr/0016-gateway-rtsp-webrtc.md), a B4 e a W1.
+
+- **Campos separados:** nome (opcional), IP, porta, caminho, usuário e senha. O endereço inteiro, colado em qualquer campo, é separado neles (`analise/endereco-rtsp.ts`). A tela codifica os símbolos do usuário e da senha.
+- **Câmera sem usuário e senha:** usuário e senha são opcionais na tela e no backend, os dois ou nenhum, com um aviso fixo (revista em 2026-12-25, a pedido do responsável: antes, só com uma caixa marcada).
+- **Mensagens separadas:**
+
+  | Situação | Motivo | Como a tela sabe |
+  | --- | --- | --- |
+  | Gateway fora do ar | `whep-indisponivel` | o pedido WHEP não tem resposta |
+  | Câmera recusou ou não respondeu | `fonte-sem-resposta` | o gateway responde com erro |
+  | Câmera conectada, sem imagem | `sem-video` | nenhuma mídia em 20 s |
+
+- **Medido em 2026-12-25,** com o MediaMTX 1.23.0, câmeras simuladas e o Chrome instalado:
+  - senha errada, acesso sem senha a uma câmera que pede, caminho errado, IP sem câmera e porta fechada dão a mesma resposta: 400, depois de cerca de 10 s. A tela não tem como dizer qual foi;
+  - a fonte sem usuário e senha, com e sem `?` no caminho, entregou imagem;
+  - a câmera em H.265 tocou no Chrome desta máquina. Num navegador sem H.265, o gateway aceita a leitura, mas nenhuma imagem chega. Por isso, a mensagem de "sem imagem" sugere o H.264.
+- **E2E local em 2026-12-25** (`e2e/motor.spec.ts`, Chromium do Playwright): a câmera simulada sem usuário e senha, com `?` no caminho, transmitiu da tela ao servidor, e a luta foi cancelada; a com usuário e senha transmitiu e parou; o IP fora da rede foi recusado. A senha e o endereço não apareceram nos logs da API nem do gateway.
+- **Câmera simulada:** o `tools/dev/celular-falso.sh` serve também `aberta` (H.264) e `h265`, sem usuário e senha.
+- **Não testado:** uma câmera IP real.
+
 ## Etapas
 
 Cada etapa tem proposta, issue, PR e merge próprios. A proposta de cada uma traz os detalhes (arquivos, contratos, migrações e testes) para aprovação.
@@ -334,7 +356,7 @@ Cada etapa tem proposta, issue, PR e merge próprios. A proposta de cada uma tra
 | F08-05 | **Análise fundida:** o backend junta as análises dos vídeos com a fusão da F08-02. O resultado traz as evidências de cada câmera e nenhum golpe duplicado. Nova versão do contrato de análise, sem quebrar as análises já gravadas. A correção gera uma análise nova, sem sobrescrever | F08-02, F08-03 |
 | F08-06 | **Fontes ao vivo no navegador:** webcam, USB e OBS; pontos por WebSocket com backpressure, reconexão e cancelamento; relógio sincronizado com o servidor | F08-05 |
 | F08-07 | **Smartphone como fonte:** incorporada à F08-08, pelo app SenpAI Mobile (II7 revista) | F08-06 |
-| F08-08 | **RTSP pelo gateway** (II8, G1 a G10): <ul><li>08a: decisões e ADR 0016;</li><li>08b: gateway no Compose e backend;</li><li>08c: tela da luta ao vivo e E2E local;</li><li>08d: medição com um celular real.</li></ul> Em paralelo, a trilha Mobile faz os ajustes M1 a M5 no app | F08-06 |
+| F08-08 | **RTSP pelo gateway** (II8, G1 a G10): <ul><li>08a: decisões e ADR 0016;</li><li>08b: gateway no Compose e backend;</li><li>08c: tela da luta ao vivo e E2E local;</li><li>08d: medição com um celular real;</li><li>08e: conexão direta, com ou sem usuário e senha;</li><li>08f a 08i: celular na conta ([proposta](F08-proposta-celular-na-conta.md)).</li></ul> Em paralelo, a trilha Mobile faz os ajustes M1 a M5 no app | F08-06 |
 | F08-09 | **Medições e aceite:** testes de 1 a 4 fontes, métricas do gate, relatório de aceite | todas |
 
 ## Métricas do gate

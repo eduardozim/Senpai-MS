@@ -192,7 +192,8 @@ class FonteRtsp(BaseModel):
         min_length=1,
         max_length=gateway.ENDERECO_MAXIMO,
         description=(
-            "`rtsp://usuario:senha@IP:porta/caminho`, com o IP numa das redes permitidas; nunca é devolvido nem guardado"
+            "`rtsp://usuario:senha@IP:porta/caminho`, com o IP numa das redes permitidas; numa câmera sem usuário e "
+            "senha, `rtsp://IP:porta/caminho`. Só um dos dois é recusado. Nunca é devolvido nem guardado"
         ),
     )
 

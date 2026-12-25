@@ -720,6 +720,7 @@ O gateway (MediaMTX 1.23.0, [ADR 0016](adr/0016-gateway-rtsp-webrtc.md)) puxa o 
    ```
    - Defina `SENPAI_E2E_RTSP_ARQUIVO` com o arquivo que o script indicou, além das variáveis da seção 16. O teste fica em `e2e/motor.spec.ts`, depois da luta ao vivo.
    - O endereço do celular falso, com a senha, fica só nesse arquivo.
+   - O mesmo contêiner faz de câmera IP sem usuário e senha, nos caminhos `/aberta` (H.264) e `/h265` (F08-08e). O teste usa o primeiro.
    - No fim, rode `tools/dev/celular-falso.sh --parar` e `tools/dev/ligar.sh`.
 7. **Medição com um celular real (F08-08d):** o celular com o app SenpAI Camera e o computador ficam no mesmo Wi-Fi, numa rede de confiança.
    ```bash

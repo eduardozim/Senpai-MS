@@ -316,7 +316,7 @@
     "limite-transmissoes": "A sessão já tem o máximo de 4 transmissões abertas.",
     "transmissao-encerrada": "A transmissão já foi concluída, cancelada, abandonada ou falhou.",
     "gateway-indisponivel": "O gateway de vídeo RTSP não está ligado ou não respondeu.",
-    "endereco-recusado": "Endereço RTSP recusado. Use rtsp://usuario:senha@IP:porta/caminho, com um IP da rede local permitida.",
+    "endereco-recusado": "Endereço RTSP recusado. Use um IP da rede local permitida, com usuário e senha ou sem os dois.",
     "fonte-ausente": "Esta transmissão não tem fonte RTSP no gateway.",
     "video-nao-enviado": "O arquivo do vídeo ainda não foi enviado.",
     "generico": "Não foi possível concluir. Tente de novo.",
@@ -1278,7 +1278,10 @@
     "texto": "Até 4 câmeras deste computador (webcam, câmera USB ou a câmera virtual do OBS). A pose de cada câmera é calculada neste navegador, e só os pontos vão para o servidor, enquanto a luta acontece. Ao parar, a análise de cada câmera é pedida.",
     "passo_cameras": "1. Câmeras",
     "cameras_texto": "Escolha até {{maximo}} câmeras. O navegador pede a permissão para usar a câmera.",
-    "procurar": "Procurar câmeras",
+    "procurar": "Procurar câmeras deste computador",
+    "procurar_de_novo": "Procurar de novo neste computador",
+    "procurando": "Procurando…",
+    "encontradas": "Câmeras encontradas neste computador: {{total}}",
     "previa": "Imagem da câmera {{camera}}",
     "camera": "Câmera {{n}}: {{camera}}",
     "passo_motor": "2. Motor",
@@ -1350,13 +1353,27 @@
       "camera-indisponivel": "Não foi possível usar a câmera neste navegador."
     },
     "rtsp": {
-      "titulo": "Celular ou câmera IP",
-      "texto": "No app SenpAI Camera, copie o endereço que ele mostra e cole aqui. O vídeo passa pelo gateway do SenpAI e aparece ao começar a luta.",
-      "endereco": "Endereço RTSP",
+      "titulo": "Outra câmera (RTSP)",
+      "texto": "O celular de outra pessoa com o app SenpAI Camera, ou uma câmera IP. Preencha os dados ou cole o endereço inteiro em qualquer campo. O vídeo passa pelo gateway do SenpAI e aparece ao começar a luta.",
+      "campos": {
+        "nome": "Nome (opcional)",
+        "ip": "IP",
+        "porta": "Porta",
+        "caminho": "Caminho",
+        "usuario": "Usuário (opcional)",
+        "senha": "Senha (opcional)"
+      },
+      "dica_porta": "No app SenpAI Camera, a porta é 8554 e o caminho é /live. Numa câmera IP, a porta costuma ser 554, e o caminho está no manual dela.",
+      "dica_acesso": "Preencha o usuário e a senha só se a câmera pedir. Uma câmera sem senha pode ser vista por qualquer pessoa na mesma rede.",
+      "falhas": {
+        "ip": "Confira o IP: são quatro números separados por ponto, como 192.168.1.20.",
+        "porta": "Confira a porta: 554 ou um número de 1024 a 65535.",
+        "caminho": "Confira o caminho: só letras sem acento, números e os símbolos / . _ ~ - e, depois de um ?, também = e &.",
+        "acesso": "Falta o usuário ou a senha: preencha os dois ou deixe os dois em branco."
+      },
       "adicionar": "Adicionar",
       "remover": "Remover {{camera}}",
       "rotulo": "Celular ou câmera IP {{n}}",
-      "formato": "O endereço começa com rtsp://.",
       "sem_criptografia": "O vídeo passa sem criptografia pelo Wi-Fi. Use só uma rede de confiança.",
       "ao_comecar": "O vídeo aparece ao começar.",
       "perdida": "Conexão com a fonte perdida. Os pontos recebidos até aqui continuam na luta."
@@ -1364,7 +1381,8 @@
     "erros_rtsp": {
       "whep-recusado": "O gateway recusou o vídeo da fonte. Tente começar de novo.",
       "whep-indisponivel": "O gateway não respondeu. Confira se o sistema foi ligado com o gateway.",
-      "sem-video": "A fonte não mandou vídeo em 20 s. Confira o endereço e se o app está transmitindo."
+      "fonte-sem-resposta": "A câmera recusou a conexão ou não respondeu. Confira o IP, a porta e o caminho, e se ela está transmitindo. Se ela pede usuário e senha, preencha os dois.",
+      "sem-video": "A câmera conectou, mas não mandou imagem em 20 s. No celular, deixe o app aberto na tela da câmera. Numa câmera IP, troque o formato do vídeo de H.265 para H.264."
     },
     "falha_fonte": "{{camera}}: {{motivo}}"
   }

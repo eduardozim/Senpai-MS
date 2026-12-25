@@ -424,7 +424,7 @@ test.describe("análise de um vídeo", () => {
     await pagina.getByRole("link", { name: "Luta ao vivo" }).click();
     await expect(pagina).toHaveURL(`/dojo/${dojoId}/lutas/ao-vivo`);
 
-    await pagina.getByRole("button", { name: "Procurar câmeras" }).click();
+    await pagina.getByRole("button", { name: "Procurar câmeras deste computador" }).click();
     const lista = pagina.getByRole("listitem").getByRole("checkbox");
     await expect(lista.first()).toBeVisible();
     const quantas = Math.min(await lista.count(), 2);
@@ -487,9 +487,13 @@ test.describe("análise de um vídeo", () => {
     /** Abre a tela, cadastra a fonte RTSP como a única câmera e prepara o motor. */
     async function prepararComFonte(rtsp: string) {
       await pagina.goto(`/dojo/${dojoId}/lutas/ao-vivo`);
-      await pagina.getByLabel("Endereço RTSP").fill(rtsp);
+      // O endereço inteiro no campo do IP é separado nos campos; o segundo clique adiciona (F08-08e, #244).
+      const ip = pagina.getByLabel("IP", { exact: true });
+      await ip.fill(rtsp);
       await pagina.getByRole("button", { name: "Adicionar" }).click();
-      await expect(pagina.getByLabel("Endereço RTSP")).toHaveValue("");
+      await expect(ip).toHaveValue(/^[\d.]+$/);
+      await pagina.getByRole("button", { name: "Adicionar" }).click();
+      await expect(ip).toHaveValue("");
       const fonte = pagina.getByRole("region", { name: "Câmera 1: Celular ou câmera IP 1" });
       await expect(fonte.getByText("O vídeo aparece ao começar.")).toBeVisible();
       await expect(fonte.getByText(/sem criptografia pelo Wi-Fi/)).toBeVisible();
@@ -506,6 +510,16 @@ test.describe("análise de um vídeo", () => {
       timeout: 30_000,
     });
     expect(await pagina.content()).not.toContain("10.255.255.1");
+
+    // A câmera sem usuário e senha, com parâmetros no caminho: a imagem chega, e a luta é cancelada.
+    const aberta = `rtsp://${new URL(endereco).host}/aberta?channel=1&subtype=0`;
+    const semSenha = await prepararComFonte(aberta);
+    await pagina.getByRole("button", { name: "Começar a luta ao vivo" }).click();
+    await expect(semSenha.getByRole("status").first()).toHaveText("ao vivo", { timeout: 60_000 });
+    await expect(semSenha.getByText(/^[1-9]\d* no servidor/)).toBeVisible({ timeout: 60_000 });
+    await pagina.getByRole("button", { name: "Cancelar", exact: true }).click();
+    await pagina.getByRole("alertdialog").getByRole("button").first().click();
+    await expect(pagina.getByText(/^A luta ao vivo foi cancelada/)).toBeVisible({ timeout: 30_000 });
 
     const fonte = await prepararComFonte(endereco);
     await pagina.getByRole("button", { name: "Começar a luta ao vivo" }).click();

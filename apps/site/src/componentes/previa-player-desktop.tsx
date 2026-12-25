@@ -50,6 +50,8 @@ export function PreviaPlayerDesktop({ idTitulo = "player-desktop" }: { idTitulo?
   const cenario = CENARIOS[ativo];
   const decimal = new Intl.NumberFormat(i18n.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
   const inteiro = new Intl.NumberFormat(i18n.language, { signDisplay: "exceptZero" });
+  // A frase já diz "antes" ou "depois": o valor vai sem sinal.
+  const semSinal = new Intl.NumberFormat(i18n.language);
 
   return (
     <section
@@ -153,7 +155,7 @@ export function PreviaPlayerDesktop({ idTitulo = "player-desktop" }: { idTitulo?
                 {t("inicio.telemetria.ms", { valor: inteiro.format(cenario.ms) })}
               </span>
               <span className="text-sm text-texto-suave">
-                {t(`player_desktop.cenarios.${ativo}.medicao_texto`, { ms: inteiro.format(Math.abs(cenario.ms)) })}
+                {t(`player_desktop.cenarios.${ativo}.medicao_texto`, { ms: semSinal.format(Math.abs(cenario.ms)) })}
               </span>
             </dd>
           </div>

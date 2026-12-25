@@ -378,7 +378,7 @@ describe("luta ao vivo", () => {
 
   /** Procura e escolhe as câmeras, prepara o motor e, se pedido, liga a gravação com a declaração. */
   async function prepararAte(usuario: ReturnType<typeof userEvent.setup>, { gravar = false, cameras = 2 } = {}) {
-    await usuario.click(await screen.findByRole("button", { name: "Procurar câmeras" }));
+    await usuario.click(await screen.findByRole("button", { name: "Procurar câmeras deste computador" }));
     for (let i = 1; i <= cameras; i += 1) {
       await usuario.click(await screen.findByLabelText(`Câmera Falsa ${String(i)}`));
     }
@@ -401,7 +401,7 @@ describe("luta ao vivo", () => {
     await usuario.click(await screen.findByRole("link", { name: "Luta ao vivo" }));
     expect(await screen.findByRole("heading", { name: "Luta ao vivo" })).toBeInTheDocument();
     expect(local(roteador)).toBe(CAMINHO);
-    expect(screen.getByRole("button", { name: "Procurar câmeras" })).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Procurar câmeras deste computador" })).toBeInTheDocument();
   });
 
   it("recusa quem não é kendoca, sem modelo e sem consentimento", async () => {
@@ -553,14 +553,14 @@ describe("luta ao vivo", () => {
     roteiro.erroLista = "camera-negada";
     const usuario = userEvent.setup();
     const primeira = await montarSistema(base(), { historico: [CAMINHO], config: CONFIG });
-    await usuario.click(await screen.findByRole("button", { name: "Procurar câmeras" }));
+    await usuario.click(await screen.findByRole("button", { name: "Procurar câmeras deste computador" }));
     expect(await screen.findByText("O navegador não deu permissão para usar a câmera.")).toBeInTheDocument();
     primeira.unmount();
 
     roteiro.erroLista = null;
     roteiro.erroAbrir = "camera-indisponivel";
     const segunda = await montarSistema(base(), { historico: [CAMINHO], config: CONFIG });
-    await usuario.click(await screen.findByRole("button", { name: "Procurar câmeras" }));
+    await usuario.click(await screen.findByRole("button", { name: "Procurar câmeras deste computador" }));
     await usuario.click(await screen.findByLabelText("Câmera Falsa 1"));
     expect(await screen.findByText("Não foi possível usar a câmera neste navegador.")).toBeInTheDocument();
     expect(screen.getByLabelText("Câmera Falsa 1")).not.toBeChecked();
@@ -573,6 +573,47 @@ describe("luta ao vivo", () => {
     await usuario.click(screen.getByRole("button", { name: "Começar a luta ao vivo" }));
     expect(await screen.findByText("Não foi possível usar a câmera neste navegador.")).toBeInTheDocument();
     expect(screen.getByText(/Detalhe técnico/)).toBeInTheDocument();
+  });
+
+  it("procurar de novo: acha a câmera nova, mantém a marcada e desmarca a desconectada", async () => {
+    const usuario = userEvent.setup();
+    const todas = roteiro.cameras;
+    roteiro.cameras = todas.slice(0, 1);
+    await montarSistema(base(), { historico: [CAMINHO], config: CONFIG });
+    await usuario.click(await screen.findByRole("button", { name: "Procurar câmeras deste computador" }));
+    await usuario.click(await screen.findByLabelText("Câmera Falsa 1"));
+    expect(screen.getByText("Câmeras encontradas neste computador: 1")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Câmera Falsa 2")).toBeNull();
+
+    const deNovo = screen.getByRole("button", { name: "Procurar de novo neste computador" });
+    roteiro.cameras = todas.slice(0, 2);
+    await usuario.click(deNovo);
+    await usuario.click(await screen.findByLabelText("Câmera Falsa 2"));
+    expect(screen.getByLabelText("Câmera Falsa 1")).toBeChecked();
+    await usuario.click(screen.getByRole("button", { name: "Preparar o motor" }));
+    expect(await screen.findByText(/^\d motores? para 2 câmeras$/)).toBeInTheDocument();
+
+    // A primeira saiu: só ela é desmarcada, e o motor é preparado de novo para o número certo.
+    roteiro.cameras = todas.slice(1, 2);
+    await usuario.click(deNovo);
+    await waitFor(() => {
+      expect(screen.queryByLabelText("Câmera Falsa 1")).toBeNull();
+    });
+    expect(screen.getByLabelText("Câmera Falsa 2")).toBeChecked();
+    expect(camera(1)).toHaveAccessibleName("Câmera 1: Câmera Falsa 2");
+    expect(screen.getByRole("button", { name: "Preparar o motor" })).toBeEnabled();
+
+    // Uma falha que não diz quais câmeras existem mantém a lista; sem nenhuma câmera, ela fica vazia.
+    roteiro.erroLista = "camera-negada";
+    await usuario.click(deNovo);
+    expect(await screen.findByText("O navegador não deu permissão para usar a câmera.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Câmera Falsa 2")).toBeChecked();
+    roteiro.erroLista = "sem-camera";
+    await usuario.click(deNovo);
+    expect(await screen.findByText("Câmeras encontradas neste computador: 0")).toBeInTheDocument();
+    expect(screen.queryByLabelText("Câmera Falsa 2")).toBeNull();
+    roteiro.erroLista = null;
+    roteiro.cameras = todas;
   });
 
   it("falha ao abrir a sessão e motor que cai durante a luta", async () => {
@@ -605,7 +646,7 @@ describe("luta ao vivo", () => {
     );
     const usuario = userEvent.setup();
     await montarSistema(base(), { historico: [CAMINHO], config: CONFIG });
-    await usuario.click(await screen.findByRole("button", { name: "Procurar câmeras" }));
+    await usuario.click(await screen.findByRole("button", { name: "Procurar câmeras deste computador" }));
     await usuario.click(await screen.findByLabelText("Câmera Falsa 1"));
     await usuario.click(screen.getByRole("button", { name: "Preparar o motor" }));
     expect(await screen.findByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
@@ -626,13 +667,14 @@ describe("luta ao vivo", () => {
   };
 
   async function adicionarCelular(usuario: ReturnType<typeof userEvent.setup>, endereco = ENDERECO) {
-    await usuario.type(screen.getByLabelText("Endereço RTSP"), endereco);
+    await usuario.click(screen.getByLabelText("IP"));
+    await usuario.paste(endereco);
     await usuario.click(screen.getByRole("button", { name: "Adicionar" }));
   }
 
   /** Uma câmera do navegador e o celular, com o motor pronto. */
   async function prepararComCelular(usuario: ReturnType<typeof userEvent.setup>) {
-    await usuario.click(await screen.findByRole("button", { name: "Procurar câmeras" }));
+    await usuario.click(await screen.findByRole("button", { name: "Procurar câmeras deste computador" }));
     await usuario.click(await screen.findByLabelText("Câmera Falsa 1"));
     await adicionarCelular(usuario);
     await usuario.click(screen.getByRole("button", { name: "Preparar o motor" }));
@@ -646,7 +688,15 @@ describe("luta ao vivo", () => {
       { historico: [CAMINHO], config: CONFIG },
     );
     await prepararComCelular(usuario);
-    expect(screen.getByLabelText("Endereço RTSP")).toHaveValue("");
+    for (const [campo, valor] of [
+      ["IP", ""],
+      ["Porta", "8554"],
+      ["Caminho", "/live"],
+      ["Usuário (opcional)", ""],
+      ["Senha (opcional)", ""],
+    ] as const) {
+      expect(screen.getByLabelText(campo)).toHaveValue(valor);
+    }
     const cartao = camera(2);
     expect(cartao).toHaveAccessibleName("Câmera 2: Celular ou câmera IP 1");
     expect(within(cartao).getByText("O vídeo aparece ao começar.")).toBeInTheDocument();
@@ -673,26 +723,82 @@ describe("luta ao vivo", () => {
     expect(roteiro.leituras[0]?.fechada).toBe(true);
   });
 
-  it("endereço sem rtsp:// é recusado na tela; remover tira a fonte; o limite de 4 vale também para ela", async () => {
+  it("campo a corrigir é apontado na tela; remover tira a fonte; o limite de 4 vale também para ela", async () => {
     const usuario = userEvent.setup();
     await montarSistema({ ...base(), ...LUTA }, { historico: [CAMINHO], config: CONFIG });
-    await usuario.click(await screen.findByRole("button", { name: "Procurar câmeras" }));
+    await usuario.click(await screen.findByRole("button", { name: "Procurar câmeras deste computador" }));
     await adicionarCelular(usuario, "http://192.168.50.20/live");
-    expect(screen.getByRole("alert")).toHaveTextContent("O endereço começa com rtsp://.");
+    expect(screen.getByRole("alert")).toHaveTextContent(/^Confira o IP/);
     expect(screen.queryByText("Celular ou câmera IP 1")).toBeNull();
 
-    await usuario.clear(screen.getByLabelText("Endereço RTSP"));
+    await usuario.clear(screen.getByLabelText("IP"));
     for (let i = 0; i < 2; i += 1) {
       await adicionarCelular(usuario);
     }
     await usuario.click(screen.getByLabelText("Câmera Falsa 1"));
     await usuario.click(screen.getByLabelText("Câmera Falsa 2"));
-    expect(screen.getByLabelText("Endereço RTSP")).toBeDisabled();
+    expect(screen.getByLabelText("IP")).toBeDisabled();
 
     await usuario.click(screen.getByRole("button", { name: "Remover Celular ou câmera IP 1" }));
     expect(screen.queryByRole("region", { name: /Celular ou câmera IP 1$/ })).toBeNull();
     expect(screen.getByRole("region", { name: "Câmera 3: Celular ou câmera IP 2" })).toBeInTheDocument();
-    expect(screen.getByLabelText("Endereço RTSP")).toBeEnabled();
+    expect(screen.getByLabelText("IP")).toBeEnabled();
+  });
+
+  it("colar em qualquer campo separa o endereço; digitado no IP, separa ao adicionar, para conferir", async () => {
+    const usuario = userEvent.setup();
+    await montarSistema({ ...base(), ...LUTA }, { historico: [CAMINHO], config: CONFIG });
+    await usuario.click(await screen.findByLabelText("Senha (opcional)"));
+    await usuario.paste("rtsp://teste:a%40b@192.168.50.30:1554/cam?channel=1");
+    const conferir = () => {
+      expect(screen.getByLabelText("IP")).toHaveValue("192.168.50.30");
+      expect(screen.getByLabelText("Porta")).toHaveValue("1554");
+      expect(screen.getByLabelText("Caminho")).toHaveValue("/cam?channel=1");
+      expect(screen.getByLabelText("Usuário (opcional)")).toHaveValue("teste");
+      expect(screen.getByLabelText("Senha (opcional)")).toHaveValue("a@b");
+    };
+    conferir();
+
+    await usuario.clear(screen.getByLabelText("IP"));
+    await usuario.type(screen.getByLabelText("IP"), "rtsp://teste:a%40b@192.168.50.30:1554/cam?channel=1");
+    await usuario.click(screen.getByRole("button", { name: "Adicionar" }));
+    conferir();
+    expect(screen.queryByRole("region", { name: /^Câmera 1/ })).toBeNull();
+
+    // Colar um texto comum num campo continua sendo colar.
+    await usuario.clear(screen.getByLabelText("Senha (opcional)"));
+    await usuario.click(screen.getByLabelText("Senha (opcional)"));
+    await usuario.paste("outra");
+    expect(screen.getByLabelText("Senha (opcional)")).toHaveValue("outra");
+  });
+
+  it("câmera sem usuário e senha: basta deixar os dois em branco; com o nome dado", async () => {
+    const usuario = userEvent.setup();
+    const FONTE_0 = FONTE.replace(TR[1] ?? "", TR[0] ?? "");
+    const { chamadas } = await montarSistema(
+      { ...base(), ...LUTA, [`PUT ${FONTE_0}`]: fonteSaida },
+      { historico: [CAMINHO], config: CONFIG },
+    );
+    await usuario.type(await screen.findByLabelText("Nome (opcional)"), "Câmera do fundo");
+    await usuario.click(screen.getByLabelText("IP"));
+    await usuario.paste("rtsp://192.168.50.30/cam/realmonitor?channel=1");
+    expect(screen.getByText(/pode ser vista por qualquer pessoa na mesma rede/)).toBeInTheDocument();
+
+    // Só um dos dois é recusado; os dois em branco servem.
+    await usuario.type(screen.getByLabelText("Usuário (opcional)"), "teste");
+    await usuario.click(screen.getByRole("button", { name: "Adicionar" }));
+    expect(screen.getByRole("alert")).toHaveTextContent(/^Falta o usuário ou a senha/);
+    await usuario.clear(screen.getByLabelText("Usuário (opcional)"));
+
+    await usuario.click(screen.getByRole("button", { name: "Adicionar" }));
+    expect(camera(1)).toHaveAccessibleName("Câmera 1: Câmera do fundo");
+    await usuario.click(screen.getByRole("button", { name: "Preparar o motor" }));
+    await usuario.click(await screen.findByRole("button", { name: "Começar a luta ao vivo" }));
+    await waitFor(() => {
+      expect(chamadas.find((c) => c.metodo === "PUT" && c.caminho === FONTE_0)?.corpo).toEqual({
+        endereco: "rtsp://192.168.50.30:554/cam/realmonitor?channel=1",
+      });
+    });
   });
 
   it("endereço recusado pelo backend: mostra o motivo com o nome da fonte e cancela as transmissões", async () => {
@@ -713,17 +819,17 @@ describe("luta ao vivo", () => {
     expect(roteiro.capturas).toHaveLength(0);
   });
 
-  it("sem vídeo do gateway: a mensagem diz o que conferir", async () => {
-    roteiro.erroWhep = "sem-video";
+  it.each([
+    ["whep-indisponivel", /^Celular ou câmera IP 1: O gateway não respondeu\./],
+    ["fonte-sem-resposta", /^Celular ou câmera IP 1: A câmera recusou a conexão ou não respondeu\./],
+    ["sem-video", /^Celular ou câmera IP 1: A câmera conectou, mas não mandou imagem em 20 s\..* H\.264\.$/],
+  ])("sem vídeo do gateway (%s): a mensagem diz o que conferir", async (motivo, mensagem) => {
+    roteiro.erroWhep = motivo;
     const usuario = userEvent.setup();
     await montarSistema({ ...base(), ...LUTA, [`PUT ${FONTE}`]: fonteSaida }, { historico: [CAMINHO], config: CONFIG });
     await prepararComCelular(usuario);
     await usuario.click(screen.getByRole("button", { name: "Começar a luta ao vivo" }));
-    expect(
-      await screen.findByText(
-        "Celular ou câmera IP 1: A fonte não mandou vídeo em 20 s. Confira o endereço e se o app está transmitindo.",
-      ),
-    ).toBeInTheDocument();
+    expect(await screen.findByText(mensagem)).toBeInTheDocument();
     expect(roteiro.capturas).toHaveLength(0);
   });
 
