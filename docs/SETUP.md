@@ -721,3 +721,13 @@ O gateway (MediaMTX 1.23.0, [ADR 0016](adr/0016-gateway-rtsp-webrtc.md)) puxa o 
    - Defina `SENPAI_E2E_RTSP_ARQUIVO` com o arquivo que o script indicou, além das variáveis da seção 16. O teste fica em `e2e/motor.spec.ts`, depois da luta ao vivo.
    - O endereço do celular falso, com a senha, fica só nesse arquivo.
    - No fim, rode `tools/dev/celular-falso.sh --parar` e `tools/dev/ligar.sh`.
+7. **Medição com um celular real (F08-08d):** o celular com o app SenpAI Camera e o computador ficam no mesmo Wi-Fi, numa rede de confiança.
+   ```bash
+   SENPAI_GATEWAY_REDES=<rede do Wi-Fi, como 192.168.1.0/24> tools/dev/ligar.sh --gateway
+   npm run dev -w apps/frontend          # em outro terminal
+   node tools/dev/medir-celular.mjs
+   ```
+   - Abrem duas janelas: o sistema e a tela de teste, que alterna entre claro e escuro a cada 2 a 3 s. Evite se alguém por perto tiver fotossensibilidade.
+   - Filme só a tela de teste, sem pessoas, com ela ocupando a imagem. Na janela do sistema, entre na conta, adicione o celular e comece a luta ao vivo com a gravação desligada. No fim, cancele a luta.
+   - Cada luta é uma rodada, com um JSON próprio em `senpai-medicao-celular`, na pasta temporária. Fechar a janela do sistema termina a medição.
+   - `node tools/dev/medir-celular.mjs --autoteste` confere a medida do atraso em cerca de 30 s, sem o sistema e sem o celular.

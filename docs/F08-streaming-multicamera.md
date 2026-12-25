@@ -301,6 +301,26 @@ Detalham a G1 a G7 para o Compose e o backend. A tela que usa a fonte RTSP vem n
   - `SENPAI_GATEWAY_IP` (navegador em outro computador) não funciona com o Docker no WSL em modo NAT. O modo espelhado do WSL ou um portproxy pedem proposta própria;
   - quando a análise chegar ao build (#5), a CSP do sistema vai precisar liberar o endereço do gateway em `connect-src`.
 
+## Medição com um celular real (F08-08d, #241, aprovada em 2026-12-24)
+
+Mede a fonte RTSP com um celular de verdade, sem meta de desempenho e sem mudança no produto. O resultado orienta a proposta de reconexão (W6).
+
+| # | Decisão |
+| --- | --- |
+| N1 | **Ferramenta** `tools/dev/medir-celular.mjs`, com o Playwright já instalado e o Chrome da máquina, num perfil temporário. A pessoa entra na conta e opera a tela; o script só lê as estatísticas do WebRTC |
+| N2 | **Atraso de ponta a ponta:** uma tela de teste alterna entre claro e escuro a cada 2 a 3 s, e o celular a filma. O atraso vai da troca na tela até a troca no vídeo recebido, e inclui câmera, app, Wi-Fi, gateway e navegador |
+| N3 | **Quadros e perdas:** recebidos, decodificados e descartados, pacotes perdidos, travamentos e intervalos entre quadros, mais os números que a tela da luta ao vivo mostra |
+| N4 | **Rodadas:** 3 de 2 min para o atraso e 1 de 20 min para a estabilidade, além dos 15 min do token de leitura |
+| N5 | **Quedas:** Wi-Fi do celular desligado por 3 s e por 30 s, e "Parar" no app |
+| N6 | **Privacidade:** só a tela de teste é filmada, sem pessoas; gravação desligada e luta cancelada no fim. O resultado não guarda imagem, endereço, senha nem token |
+| N7 | **Registro:** com o modelo do celular, a versão do app e as condições da rede, sem IPs. Os números valem só para esse conjunto |
+
+- **Conferência da ferramenta (2026-12-24),** com o Chrome instalado:
+  - `--autoteste`, com 300 ms de atraso acrescentado a um vídeo local: a diferença medida ficou entre 287 e 307 ms em 4 execuções;
+  - com o celular falso pelo gateway, uma execução: a rodada foi registrada, e a senha da fonte não apareceu nos dados colhidos;
+  - na mesma execução, com o celular falso desligado de uma vez, o aviso de fonte perdida apareceu 10,2 s depois do último quadro. É mais que os 5 s da W6 porque a conexão entre o navegador e o gateway só caiu cerca de 5 s depois do último quadro.
+- **Pendente:** a medição com o celular real.
+
 ## Etapas
 
 Cada etapa tem proposta, issue, PR e merge próprios. A proposta de cada uma traz os detalhes (arquivos, contratos, migrações e testes) para aprovação.
