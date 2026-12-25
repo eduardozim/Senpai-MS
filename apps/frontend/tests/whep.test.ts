@@ -59,6 +59,16 @@ class ConexaoFalsa implements ConexaoPar {
     });
     return Promise.resolve();
   }
+  /** Quadros recebidos até agora; `null` imita um navegador que não os informa. */
+  quadros: number | null = 1;
+  getStats(): Promise<Map<string, unknown>> {
+    return Promise.resolve(
+      new Map<string, unknown>([
+        ["T1", { type: "transport" }],
+        ["R1", { type: "inbound-rtp", kind: "video", framesReceived: this.quadros ?? undefined }],
+      ]),
+    );
+  }
   close() {
     this.fechada = true;
   }
@@ -197,11 +207,12 @@ describe("lerWhep", () => {
   });
 
   describe("depois de pronta", () => {
-    async function pronta(aoPerder: () => void) {
+    async function pronta(aoPerder: () => void, aoSinal: (comSinal: boolean) => void = vi.fn()) {
       const conexao = new ConexaoFalsa("imediata");
+      conexao.quadros = null;
       conexao.trilha = new TrilhaFalsa(false);
       const leitura = await lerWhep(
-        opcoes(conexao, buscador(() => resposta201()).buscar, { aoPerder, perdaMs: 5_000 }),
+        opcoes(conexao, buscador(() => resposta201()).buscar, { aoPerder, aoSinal, perdaMs: 5_000 }),
       );
       return { conexao, leitura };
     }
@@ -240,6 +251,71 @@ describe("lerWhep", () => {
       await vi.advanceTimersByTimeAsync(10_000);
       segunda.conexao.trilha.terminar();
       expect(outro).not.toHaveBeenCalled();
+    });
+
+    /** Passa `segundos`, com ou sem quadros novos em cada um. */
+    async function passar(conexao: ConexaoFalsa, segundos: number, comVideo: boolean) {
+      for (let i = 0; i < segundos; i++) {
+        conexao.quadros = (conexao.quadros ?? 0) + (comVideo ? 30 : 0);
+        await vi.advanceTimersByTimeAsync(1_000);
+      }
+    }
+
+    it("uma pausa curta mostra a falta de sinal, e a volta do vídeo a apaga, sem perder a fonte (#247)", async () => {
+      const aoPerder = vi.fn();
+      const aoSinal = vi.fn();
+      const { conexao } = await pronta(aoPerder, aoSinal);
+      await passar(conexao, 3, true);
+      await passar(conexao, 1, false);
+      expect(aoSinal).not.toHaveBeenCalled();
+      await passar(conexao, 1, false);
+      expect(aoSinal.mock.calls).toEqual([[false]]);
+      await passar(conexao, 2, false);
+      await passar(conexao, 1, true);
+      expect(aoSinal.mock.calls).toEqual([[false], [true]]);
+      // A contagem recomeça: mais 4 s de pausa ainda não são a perda.
+      await passar(conexao, 4, false);
+      expect(aoPerder).not.toHaveBeenCalled();
+    });
+
+    it("5 s sem quadro novo é a perda, mesmo com a conexão de pé, e avisa uma vez só (#247)", async () => {
+      const aoPerder = vi.fn();
+      const { conexao } = await pronta(aoPerder);
+      await passar(conexao, 3, true);
+      await passar(conexao, 4, false);
+      expect(aoPerder).not.toHaveBeenCalled();
+      await passar(conexao, 1, false);
+      expect(aoPerder).toHaveBeenCalledTimes(1);
+      conexao.mudar("disconnected");
+      await passar(conexao, 10, false);
+      conexao.mudar("failed");
+      conexao.trilha.terminar();
+      expect(aoPerder).toHaveBeenCalledTimes(1);
+    });
+
+    it("sem a contagem de quadros, ou com falha ao lê-la, vale só o estado da conexão (#247)", async () => {
+      const aoPerder = vi.fn();
+      const aoSinal = vi.fn();
+      const { conexao } = await pronta(aoPerder, aoSinal);
+      await vi.advanceTimersByTimeAsync(10_000);
+      conexao.getStats = () => Promise.reject(new Error("fechada"));
+      await vi.advanceTimersByTimeAsync(10_000);
+      expect(aoSinal).not.toHaveBeenCalled();
+      expect(aoPerder).not.toHaveBeenCalled();
+    });
+
+    it("fechar durante a falta de sinal apaga o aviso, e nada mais é conferido (#247)", async () => {
+      const aoPerder = vi.fn();
+      const aoSinal = vi.fn();
+      const { conexao, leitura } = await pronta(aoPerder, aoSinal);
+      await passar(conexao, 2, true);
+      await passar(conexao, 3, false);
+      const lendo = vi.advanceTimersByTimeAsync(1_000);
+      await leitura.fechar();
+      await lendo;
+      await passar(conexao, 10, false);
+      expect(aoSinal.mock.calls).toEqual([[false], [true]]);
+      expect(aoPerder).not.toHaveBeenCalled();
     });
   });
 });

@@ -89,6 +89,8 @@ interface Painel {
   passo: Passo | null;
   tarefa: Tarefa | null;
   avisos: string[];
+  /** O vídeo da fonte RTSP parou de chegar e ainda pode voltar (#247). */
+  semSinal: boolean;
   erro: string | null;
 }
 
@@ -99,6 +101,7 @@ const PAINEL_VAZIO: Painel = {
   passo: null,
   tarefa: null,
   avisos: [],
+  semSinal: false,
   erro: null,
 };
 
@@ -248,6 +251,11 @@ function CartaoCamera({
           </>
         )}
       </dl>
+      {painel.semSinal && (
+        <p role="status" className="text-sm font-medium">
+          {t("ao_vivo.rtsp.sem_sinal")}
+        </p>
+      )}
       {painel.passo !== null && tarefa === null && painel.erro === null && (
         <p role="status" className="text-sm">
           {t(`ao_vivo.passos.${painel.passo}`)}
@@ -673,6 +681,7 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
   /** A fonte RTSP caiu depois de pronta (W6): a captura dessa câmera para, e as outras continuam. */
   const perderFonte = (id: string) => {
     pararCaptura(id);
+    atualizar(id, { semSinal: false });
     avisar(id, t("ao_vivo.rtsp.perdida"));
   };
 
@@ -780,6 +789,9 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
       token: fonte.token,
       aoPerder: () => {
         perderFonte(camera.id);
+      },
+      aoSinal: (comSinal) => {
+        atualizar(camera.id, { semSinal: !comSinal });
       },
     });
     leituras.current.set(camera.id, leitura);

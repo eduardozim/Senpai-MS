@@ -7,7 +7,9 @@
  * caminho errado, IP sem câmera e porta fechada (medido no MediaMTX 1.23.0). A tela não tem como dizer qual foi, e nem
  * deve, para não servir de sonda da rede: é `fonte-sem-resposta`. `whep-indisponivel` é o gateway fora do ar.
  *
- * Sem reconexão nesta etapa (W6): uma queda do ICE por mais de `perdaMs`, ou o fim da trilha, avisa uma vez.
+ * Sem reconexão nesta etapa (W6): a perda avisa uma vez. Ela vem da falta de vídeo (#247; Q1 a Q3), conferida uma vez
+ * por segundo, porque o navegador leva cerca de 5 s para notar a queda da conexão. A queda do ICE por mais de
+ * `perdaMs` e o fim da trilha também contam.
  */
 
 export class ErroWhep extends Error {
@@ -29,6 +31,8 @@ export interface ConexaoPar {
   createOffer(): Promise<{ type: string; sdp?: string }>;
   setLocalDescription(descricao: { type: string; sdp?: string }): Promise<void>;
   setRemoteDescription(descricao: { type: "answer"; sdp: string }): Promise<void>;
+  /** As estatísticas do WebRTC; delas só se usam os quadros de vídeo recebidos. */
+  getStats(): Promise<{ forEach(ver: (item: unknown) => void): void }>;
   close(): void;
 }
 
@@ -37,6 +41,8 @@ export interface OpcoesWhep {
   token: string;
   /** Chamada uma vez, se a conexão cair depois de pronta. */
   aoPerder?: () => void;
+  /** O vídeo parou de chegar (`false`) ou voltou (`true`), antes de a fonte ser dada como perdida (Q2). */
+  aoSinal?: (comSinal: boolean) => void;
   criarConexao?: () => ConexaoPar;
   criarFluxo?: (trilhas: MediaStreamTrack[]) => MediaStream;
   buscar?: typeof fetch;
@@ -44,6 +50,11 @@ export interface OpcoesWhep {
   esperaVideoMs?: number;
   perdaMs?: number;
 }
+
+/** Conferências seguidas sem quadro novo, uma por segundo: aviso provisório (Q2) e perda (Q3). */
+const CONFERENCIA_MS = 1_000;
+const CONFERENCIAS_SEM_SINAL = 2;
+const CONFERENCIAS_PERDIDA = 5;
 
 export interface LeituraWhep {
   fluxo: MediaStream;
@@ -84,6 +95,18 @@ function coletaIce(conexao: ConexaoPar, ms: number): Promise<void> {
   });
 }
 
+/** Os quadros de vídeo recebidos até agora, ou `null` se o navegador não os informa. */
+async function quadrosRecebidos(conexao: ConexaoPar): Promise<number | null> {
+  let quadros: number | null = null;
+  (await conexao.getStats()).forEach((item) => {
+    const rtp = item as { type?: string; kind?: string; framesReceived?: number };
+    if (rtp.type === "inbound-rtp" && rtp.kind === "video") {
+      quadros = rtp.framesReceived ?? null;
+    }
+  });
+  return quadros;
+}
+
 /** A trilha com mídia: a remota nasce muda e deixa de estar quando chegam os primeiros pacotes. */
 function midiaChegou(trilha: MediaStreamTrack): Promise<void> {
   if (!trilha.muted) {
@@ -105,6 +128,7 @@ export async function lerWhep(opcoes: OpcoesWhep): Promise<LeituraWhep> {
     url,
     token,
     aoPerder,
+    aoSinal,
     criarConexao = padraoConexao,
     criarFluxo = padraoFluxo,
     buscar = fetch,
@@ -117,6 +141,15 @@ export async function lerWhep(opcoes: OpcoesWhep): Promise<LeituraWhep> {
   let fechada = false;
   let perdida = false;
   let espera: ReturnType<typeof setTimeout> | undefined;
+  let conferencia: ReturnType<typeof setTimeout> | undefined;
+  let comSinal = true;
+
+  const sinalizar = (novo: boolean) => {
+    if (comSinal !== novo) {
+      comSinal = novo;
+      aoSinal?.(novo);
+    }
+  };
 
   const fechar = async () => {
     if (fechada) {
@@ -124,6 +157,8 @@ export async function lerWhep(opcoes: OpcoesWhep): Promise<LeituraWhep> {
     }
     fechada = true;
     clearTimeout(espera);
+    clearTimeout(conferencia);
+    sinalizar(true);
     conexao.onconnectionstatechange = null;
     conexao.close();
     if (sessao !== null) {
@@ -137,7 +172,33 @@ export async function lerWhep(opcoes: OpcoesWhep): Promise<LeituraWhep> {
       return;
     }
     perdida = true;
+    clearTimeout(espera);
+    clearTimeout(conferencia);
     aoPerder?.();
+  };
+
+  /**
+   * Confere se chegou quadro novo. Conta conferências, e não o relógio: se o navegador segurar os temporizadores (a
+   * máquina suspensa, por exemplo), a volta não é tomada por perda.
+   */
+  const vigiar = (anterior: number | null, paradas: number) => {
+    conferencia = setTimeout(() => {
+      void quadrosRecebidos(conexao)
+        .catch(() => null)
+        .then((atual) => {
+          if (fechada || perdida) {
+            return;
+          }
+          // Sem a contagem não há o que comparar: vale só o estado da conexão.
+          const seguidas = atual !== null && atual === anterior ? paradas + 1 : 0;
+          if (seguidas >= CONFERENCIAS_PERDIDA) {
+            perder();
+            return;
+          }
+          sinalizar(seguidas < CONFERENCIAS_SEM_SINAL);
+          vigiar(atual, seguidas);
+        });
+    }, CONFERENCIA_MS);
   };
 
   try {
@@ -192,6 +253,7 @@ export async function lerWhep(opcoes: OpcoesWhep): Promise<LeituraWhep> {
       }
     };
     recebida.addEventListener("ended", perder, { once: true });
+    vigiar(null, 0);
     return { fluxo: criarFluxo([recebida]), fechar };
   } catch (erro) {
     await fechar();

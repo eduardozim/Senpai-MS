@@ -284,7 +284,7 @@ Detalham a G1 a G7 para o Compose e o backend. A tela que usa a fonte RTSP vem n
 | W3 | **Cliente WHEP** (`analise/whep.ts`): `RTCPeerConnection` só para receber vídeo, oferta completa depois da coleta ICE (até 2 s, sem trickle), `Authorization: Bearer` com o token, `DELETE` da sessão no fim. Sem dependência nova |
 | W4 | **Instante do quadro:** na fonte RTSP, a chegada ao navegador (`receiveTime`), como na G8; nas câmeras do navegador, nada muda |
 | W5 | **Gravação:** o mesmo `MediaRecorder`, com a escolha e a declaração atuais |
-| W6 | **Perda da conexão:** sem reconexão automática. ICE caído por mais de 5 s, ou fim da trilha: o cartão avisa, a captura dessa câmera para, as outras continuam e "Parar" guarda os pontos recebidos. A reconexão, com a renovação do token, fica para depois da medição da 08d |
+| W6 | **Perda da conexão:** sem reconexão automática. ICE caído por mais de 5 s, ou fim da trilha (completada pela Q1 a Q3, #247: também 5 s sem vídeo): o cartão avisa, a captura dessa câmera para, as outras continuam e "Parar" guarda os pontos recebidos. A reconexão, com a renovação do token, fica para depois da medição da 08d |
 | W7 | **Aviso:** "O vídeo passa sem criptografia pelo Wi-Fi. Use só uma rede de confiança.", no cadastro e no cartão. O aviso de app sem a M1 (G9) saiu: o backend já recusa endereço sem usuário e senha (B4) |
 | W8 | **Rede:** o gateway aceita o ICE também por TCP (`webrtcLocalTCPAddress: :8189` e a porta `127.0.0.1:8189/tcp`), além do UDP |
 | W9 | **Celular falso:** `tools/dev/celular-falso.sh` sobe a variante `bluenviron/mediamtx:1.23.0-ffmpeg` (MIT, por digest, só para desenvolvimento, fora do Compose) com uma imagem de teste H.264 sem quadros B e Digest com usuário e senha novos a cada partida. O endereço vai para um arquivo fora do repositório. O `ligar.sh --gateway` aceita `SENPAI_GATEWAY_REDES` do ambiente do processo |
@@ -336,6 +336,24 @@ Mede a fonte RTSP com um celular de verdade, sem meta de desempenho e sem mudan�
   - **Fim da fonte:** o aviso de fonte perdida apareceu 10,7 s depois do último quadro na rodada 1, em que o responsável parou o app, e 11,9 s na rodada longa. A W6 previa 5 s. O gateway encerra a sessão assim que a fonte cai, mas o navegador só vê a conexão cair cerca de 5 s depois, e a tela espera mais 5 s. A correção pede proposta própria.
 - **Correção da ferramenta (2026-12-25):** ao fechar a conexão, o Chrome entrega um último quadro vazio, sem `receiveTime`, que alongava a duração e distorcia o fps e o tempo do aviso no arquivo final. Agora ele é ignorado, e o `--autoteste` confere isso. Com a câmera simulada, a ferramenta corrigida registrou a rodada, e o aviso de fonte perdida levou 12,6 s. Nos números acima, o efeito já foi descontado: nas rodadas 1 e longa, pelas leituras de antes do fechamento; nas rodadas 2 e 3, por cálculo ("cerca de"). O atraso não era afetado.
 - **Não medido:** as quedas de Wi-Fi de 3 s e de 30 s (N5), que ficam para a correção do aviso; mais de uma câmera, outro celular, Wi-Fi fraco e câmera IP real. Os números que a tela mostra (N3), como os quadros com pose, não foram anotados.
+
+## Aviso de câmera perdida (#247, aprovado em 2026-12-25)
+
+Na F08-08d, o aviso levou de 10,7 a 11,9 s com um celular real, porque a espera da tela se somava aos cerca de 5 s que o navegador leva para notar a queda da conexão. Estas decisões completam a W6.
+
+| # | Decisão |
+| --- | --- |
+| Q1 | **Vigiar a chegada do vídeo**, e não só a conexão: uma vez por segundo, a tela confere no `getStats` se chegaram quadros novos (`analise/whep.ts`) |
+| Q2 | **Com 2 s sem quadros,** o cartão mostra "Sem sinal da câmera", um aviso provisório que some se o vídeo voltar |
+| Q3 | **Com 5 s sem quadros,** a câmera é dada como perdida, como na W6: a captura dela para, e as outras continuam |
+| Q4 | **Sem reconexão automática** por enquanto; ela pede proposta própria |
+
+- **Precisão:** a conferência é de 1 em 1 segundo, e por isso cada aviso pode sair até cerca de 1 s depois do limite. São contadas as conferências, e não o relógio: uma máquina que volta da suspensão não perde a câmera por isso.
+- **Conferido com a câmera simulada (2026-12-25), uma execução de cada queda e duas da pausa:**
+  - câmera parada por 3 s: "Sem sinal" em 2,4 s, o aviso sumiu em até 1,4 s depois da volta, e a luta seguiu;
+  - câmera travada, com a conexão aberta: aviso de perda em 5,9 s;
+  - câmera desligada: aviso de perda em 5,4 s (antes, de 10,2 a 12,6 s).
+- **Pendente:** repetir com o celular real: parar o app e desligar o Wi-Fi por 3 s e por 30 s (N5).
 
 ## Conexão direta com outra câmera (F08-08e, #244, aprovada em 2026-12-25)
 
