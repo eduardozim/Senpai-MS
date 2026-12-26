@@ -109,7 +109,7 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | F08-08c | [#247](https://github.com/eduardozim/Senpai-MS/issues/247) | Luta ao vivo: aviso de câmera RTSP perdida demora de 10 a 12 s | tipo:bug, fase:F04+ | closed |
 | F08-08d | [#249](https://github.com/eduardozim/Senpai-MS/issues/249) | Investigar: 1 quadro apresentado por segundo em duas medições da fonte RTSP | — | open |
 | F08-06b | [#250](https://github.com/eduardozim/Senpai-MS/issues/250) | Luta ao vivo: a captura para quando a janela fica escondida | — | closed |
-| F08-08 | [#252](https://github.com/eduardozim/Senpai-MS/issues/252) | Análise: tempos errados quando falta um trecho no meio da transmissão | — | open |
+| F08-08 | [#252](https://github.com/eduardozim/Senpai-MS/issues/252) | Análise: tempos errados quando falta um trecho no meio da transmissão | — | closed |
 | F08-08 | [#253](https://github.com/eduardozim/Senpai-MS/issues/253) | Luta ao vivo: reconexão automática da câmera RTSP | — | open |
 | MOB-A1 | [Senpai_Mobile_Android#1](https://github.com/eduardozim/Senpai_Mobile_Android/issues/1) | Autenticação do cliente móvel (SenpAI Mobile): sessão por Authorization: Bearer | tipo:melhoria, seguranca, fase:F04+ | open |
 | MOB-A2 | [Senpai_Mobile_Android#2](https://github.com/eduardozim/Senpai_Mobile_Android/issues/2) | Preparação física do usuário (SenpAI Mobile): consentimento pessoal e backup na nuvem | tipo:melhoria, seguranca, dados, fase:F04+ | open |

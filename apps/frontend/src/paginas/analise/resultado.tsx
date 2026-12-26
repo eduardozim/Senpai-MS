@@ -20,6 +20,7 @@ import { CorrigirLados } from "./correcao";
 import { DetalheLuta, DetalheTreino } from "./detalhe";
 import { TelaFundida } from "./fundida";
 import { VideosDaSessao } from "./grade";
+import { AvisoInterrupcoes } from "./interrupcoes";
 import { LadoDaLuta } from "./lado";
 import { Player, type ControlePlayer, type Imagem } from "./player";
 import { RevisoesDoGolpe } from "./revisoes";
@@ -373,6 +374,9 @@ export function ResultadoAnalise() {
             ))}
           </ul>
         </div>
+      )}
+      {documento?.schema_version === "match-analysis.v1" && (
+        <AvisoInterrupcoes interrupcoes={documento.interruptions} />
       )}
       {fundido !== null ? (
         <TelaFundida

@@ -397,10 +397,13 @@ Parte A da reconexão automática. Se a câmera cai e volta na mesma transmissã
 | # | Decisão |
 | --- | --- |
 | RC1 | **Interrupção:** mais de 1 s entre dois quadros. É tempo não medido, e o fps sai só dos trechos com imagem |
-| RC2 | **Os pontos guardados não mudam.** Mostrar no resultado quando e por quanto tempo houve interrupção pede mudança no formato do resultado, que é fechado: **pendente de aprovação** |
+| RC2 | **Os pontos guardados não mudam, e o resultado mostra a interrupção:** quando e por quanto tempo. O formato ganha o campo opcional `interruptions` (`senpai-schemas` 0.7.0), aprovado em 2026-12-25 |
 | RC3 | **Regras de Kendo, limiares e modelo não mudam.** Sem interrupção, o resultado é o mesmo |
 
 - **Como funciona** (`analises/interrupcoes.py`): o rastreamento usa só os quadros recebidos, como antes. Depois dele, cada interrupção vira um trecho sem pose, no ritmo dos trechos com imagem. As contagens de quadros e o progresso continuam só com os recebidos. Vale para a análise da luta e para a fundida, também em vídeos enviados com uma falta assim.
+- **No resultado:** `interruptions` traz o início e o fim de cada falta, na análise da luta e, por câmera, na fundida (no tempo do vídeo daquela câmera). O campo só existe quando houve falta; os resultados guardados continuam válidos, sem migração.
+- **Na tela e no Markdown exportado:** um aviso como "A câmera ficou sem imagem de 70,0 s a 85,0 s. Golpes nesse trecho não foram medidos.", em segundos, como no player. O golpe com impacto até 0,5 s depois da volta leva a nota "Logo após uma interrupção da câmera"; o veredito não muda. O aviso também sai no resumo, ao fim da análise.
+- **Reversão:** reverter o commit; os resultados já gravados com `interruptions` precisam ser refeitos, porque o esquema antigo recusa o campo.
 - **Dois limites técnicos, além da RC1:**
   - a falta também precisa passar de três vezes o intervalo mediano; sem isso, uma gravação com menos de 1 quadro por segundo seria toda interrupção;
   - acima de 108 mil posições vazias numa análise (1 h a 30 quadros por segundo), a falta não é tratada, e o cálculo segue como antes. Protege a memória do servidor de um instante absurdo enviado pelo cliente.
@@ -411,7 +414,7 @@ Parte A da reconexão automática. Se a câmera cai e volta na mesma transmissã
   | 1,5 s | 90 | 70 | 85 | 14 | 6 |
   | 3 s | 63 | 40 | 61 | 17 | 13 |
 
-- **Limite conhecido: golpes a mais junto da falta.** Dos 19 golpes a mais, 16 saíram até 0,35 s depois da volta: em geral, o golpe aconteceu durante a falta, e só o fim do movimento foi visto. Saíram VALIDO 1 (falta de 1,5 s) e 3 (falta de 3 s), os mesmos números de antes. Marcar ou descartar esses golpes seria mudança de regra e pede decisão própria.
+- **Limite conhecido: golpes a mais junto da falta.** Dos 19 golpes a mais, 16 saíram até 0,35 s depois da volta: em geral, o golpe aconteceu durante a falta, e só o fim do movimento foi visto. Saíram VALIDO 1 (falta de 1,5 s) e 3 (falta de 3 s), os mesmos números de antes. Eles levam a nota na tela. Descartá-los ou mudar o veredito seria mudança de regra e pede decisão própria.
 - **Fora desta parte:** a análise de treino não trata interrupções, porque a transmissão ao vivo é só de luta. Se os lutadores trocarem de lado durante a falta, Aka e Shiro podem sair trocados, porque o rastreamento segue pela última posição vista; a correção de lados do resultado continua valendo. Nada disso foi medido com lutas reais.
 - **Parte B (#253):** a reconexão da câmera na tela, ainda não feita.
 

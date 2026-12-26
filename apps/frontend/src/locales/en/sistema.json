@@ -981,6 +981,14 @@
       "PARCIAL": "",
       "NAO_DETECTADO": ""
     },
+    "interrupcao": {
+      "titulo": "",
+      "trecho": "",
+      "trecho_angulo": "",
+      "explicacao": "",
+      "logo_apos": "",
+      "logo_apos_angulo": ""
+    },
     "luta": {
       "contagem": "",
       "lado": "",

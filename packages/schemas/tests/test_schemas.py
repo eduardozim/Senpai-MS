@@ -513,3 +513,16 @@ def test_fused_match_analysis_v1_accepts_valid_and_rejects_ippon_and_one_camera(
     other_flag["flags"] = ["leitura_incompleta"]
     with pytest.raises(jsonschema.ValidationError):
         s.validate(other_flag)
+
+
+# --- interruptions (#252) ------------------------------------------------------------
+
+@pytest.mark.parametrize("make, target", [(_match, lambda d: d), (_fused, lambda d: d["cameras"][0])])
+def test_interruptions_are_optional_and_validated(make, target):
+    doc = make()
+    target(doc)["interruptions"] = [{"start_ms": 0, "end_ms": 1500.5}]
+    s.validate(doc)
+    for invalid in ([], [{"start_ms": 1}], [{"start_ms": -1, "end_ms": 2}], [{"start_ms": 1, "end_ms": 2, "x": 0}]):
+        target(doc)["interruptions"] = invalid
+        with pytest.raises(jsonschema.ValidationError):
+            s.validate(doc)

@@ -640,6 +640,8 @@ describe("tela de nova análise", () => {
         [`GET /api/v1/dojos/${A}/analises/${ANALISE}`]: analise({
           counts: { VALIDO: 2, INVALIDO: 1, INCONCLUSIVO: 0 },
           flags: ["limites_nao_detectados", "ressalva_nova"],
+          schema_version: "match-analysis.v1",
+          interruptions: [{ start_ms: 1000, end_ms: 3500 }],
         }),
       },
       { historico: [`/dojo/${A}/lutas/nova`], config: CONFIG },
@@ -672,6 +674,7 @@ describe("tela de nova análise", () => {
     expect(screen.getByText(/não um placar/)).toBeInTheDocument();
     expect(screen.getByText("O início e o fim da luta (sonkyo) não foram encontrados.")).toBeInTheDocument();
     expect(screen.getByText("ressalva_nova")).toBeInTheDocument();
+    expect(screen.getByText("A câmera ficou sem imagem de 1,0 s a 3,5 s.")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Ver o resultado" })).toHaveAttribute(
       "href",
       `/dojo/${A}/analises/${ANALISE}`,

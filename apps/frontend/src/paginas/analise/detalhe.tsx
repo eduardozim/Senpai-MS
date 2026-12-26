@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import {
   contagemPorLado,
+  logoAposInterrupcao,
   PILARES_GOLPE,
   PILARES_TREINO,
   type DocumentoLuta,
@@ -76,9 +77,11 @@ function GolpeAvaliado({
   numero,
   irPara,
   extra,
+  aposInterrupcao,
 }: {
   golpe: Golpe;
   numero: number;
+  aposInterrupcao: boolean;
   irPara: IrPara;
   extra?: ExtraDoGolpe | undefined;
 }) {
@@ -98,6 +101,7 @@ function GolpeAvaliado({
         <Estado tipo={tipoEstado}>{t(`resultado.vereditos.${decisao.status}`)}</Estado>
         <Momento tempoMs={avaliacao.timestamps_ms.impact} irPara={irPara} />
       </div>
+      {aposInterrupcao && <p>{t("resultado.interrupcao.logo_apos")}</p>}
       <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5">
         {PILARES_GOLPE.map((pilar) => {
           const nota = avaliacao.pillars[pilar];
@@ -257,6 +261,7 @@ export function DetalheLuta({
                 numero={indice + 1}
                 irPara={irPara}
                 extra={extra}
+                aposInterrupcao={logoAposInterrupcao(documento.interruptions, golpe.evaluation.timestamps_ms.impact)}
               />
             ))}
           </ol>
@@ -270,6 +275,9 @@ export function DetalheLuta({
                   <MarcaLado lado={golpe.attacker_id} />
                   <Momento tempoMs={golpe.timestamps_ms.impact} irPara={irPara} />
                   <span>{motivo(golpe.reason)}</span>
+                  {logoAposInterrupcao(documento.interruptions, golpe.timestamps_ms.impact) && (
+                    <span>{t("resultado.interrupcao.logo_apos")}</span>
+                  )}
                 </li>
               ))}
             </ul>

@@ -3,6 +3,7 @@ import type { TFunction } from "i18next";
 import type { Analise } from "./envio";
 import {
   contagemPorLado,
+  logoAposInterrupcao,
   PILARES_GOLPE,
   PILARES_TREINO,
   type Documento,
@@ -60,6 +61,15 @@ function luta(documento: DocumentoLuta, { t, decimal }: Contexto): string[] {
   const segundos = (ms: number) => decimal(ms / 1000, 2);
   const saida: string[] = [];
   const contagem = contagemPorLado(documento);
+  const interrupcoes = documento.interruptions ?? [];
+  if (interrupcoes.length > 0) {
+    saida.push(`## ${t("resultado.interrupcao.titulo")}`, "");
+    for (const i of interrupcoes) {
+      const tempos = { inicio: decimal(i.start_ms / 1000, 1), fim: decimal(i.end_ms / 1000, 1) };
+      saida.push(`- ${t("resultado.interrupcao.trecho", tempos)}`);
+    }
+    saida.push("", t("resultado.interrupcao.explicacao"), "");
+  }
   saida.push(`## ${t("resultado.luta.contagem")}`, "");
   saida.push(`| ${[t("resultado.luta.lado"), ...COLUNAS.map((c) => t(`resultado.vereditos.${c}`))].join(" | ")} |`);
   saida.push(`|${" --- |".repeat(COLUNAS.length + 1)}`);
@@ -105,6 +115,9 @@ function luta(documento: DocumentoLuta, { t, decimal }: Contexto): string[] {
     }
     if (golpe.context.simultaneous) {
       saida.push(`- ${t("resultado.contexto.simultaneo")}`);
+    }
+    if (logoAposInterrupcao(documento.interruptions, avaliacao.timestamps_ms.impact)) {
+      saida.push(`- ${t("resultado.interrupcao.logo_apos")}`);
     }
     saida.push("");
   });

@@ -69,6 +69,19 @@ export interface ContagemRastreio {
   absent: number;
 }
 
+/** Trecho do meio da luta sem nenhum quadro recebido da câmera, no tempo do vídeo dela (#252; RC2). */
+export interface Interrupcao {
+  start_ms: number;
+  end_ms: number;
+}
+
+/** Até quanto depois da volta da imagem um golpe leva a ressalva: o começo do movimento pode ter ficado de fora. */
+const LOGO_APOS_MS = 500;
+
+export function logoAposInterrupcao(interrupcoes: Interrupcao[] | undefined, impactoMs: number): boolean {
+  return (interrupcoes ?? []).some((i) => impactoMs > i.start_ms && impactoMs <= i.end_ms + LOGO_APOS_MS);
+}
+
 export interface DocumentoLuta {
   schema_version: "match-analysis.v1";
   video: { sha256: string | null; width: number; height: number };
@@ -76,6 +89,8 @@ export interface DocumentoLuta {
   fps: number;
   profile: { key: string; version: number };
   flags: string[];
+  /** Só existe quando houve interrupção. */
+  interruptions?: Interrupcao[];
   tracking: { frames: number; aka: ContagemRastreio; shiro: ContagemRastreio };
   bounds: { status: "DELIMITADA" | "PARCIAL" | "NAO_DETECTADO" };
   strikes: Golpe[];
@@ -212,6 +227,8 @@ export interface CameraFundida {
   offset_ms: number;
   frames: number;
   sides_swapped: boolean;
+  /** No tempo do vídeo desta câmera (sem o `offset_ms`); só existe quando houve interrupção. */
+  interruptions?: Interrupcao[];
 }
 
 export interface CandidatoFundido {

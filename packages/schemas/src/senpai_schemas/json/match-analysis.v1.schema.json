@@ -113,6 +113,12 @@
         "enum": ["leitura_incompleta", "fps_variavel", "limites_nao_detectados", "limites_parciais", "sem_imagem"]
       }
     },
+    "interruptions": {
+      "type": "array",
+      "description": "Opcional (0.7.0, #252): trechos do meio da luta sem nenhum quadro recebido, do último quadro antes da falta ao primeiro depois dela. Ausente quando não houve interrupção. É tempo não medido: o fps e as contagens de frames são só dos quadros recebidos.",
+      "minItems": 1,
+      "items": {"$ref": "#/$defs/interruption"}
+    },
     "tracking": {
       "type": "object",
       "description": "Frames por origem da pose de cada combatente. Só os observados entram na análise.",
@@ -181,6 +187,15 @@
     }
   },
   "$defs": {
+    "interruption": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start_ms", "end_ms"],
+      "properties": {
+        "start_ms": {"type": "number", "minimum": 0},
+        "end_ms": {"type": "number", "exclusiveMinimum": 0}
+      }
+    },
     "attacker": {"enum": ["AKA", "SHIRO"]},
     "instant": {
       "type": "object",

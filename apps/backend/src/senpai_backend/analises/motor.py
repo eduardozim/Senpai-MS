@@ -18,7 +18,8 @@ prontos, e quadros sem imagem. Nenhuma regra muda.
   progresso soma os quadros de todos os ângulos.
 - **Interrupção no meio da luta** (#252; RC1 a RC3): quando faltam quadros por mais de 1 s, o fps sai só dos trechos com
   imagem, e a falta entra na análise como tempo sem pose (`analises.interrupcoes`). As contagens de quadros continuam só
-  com os recebidos, e a ressalva `fps_variavel` continua como antes. O treino não passa por aqui.
+  com os recebidos, e a ressalva `fps_variavel` continua como antes. O documento traz as faltas em `interruptions`, só
+  quando há alguma. O treino não passa por aqui.
 """
 
 from __future__ import annotations
@@ -145,13 +146,14 @@ def analisar_luta(
 ) -> dict[str, Any]:
     """Documento `match-analysis.v1`, com a ressalva `sem_imagem`; com `inverter_lados`, Aka e Shiro trocados."""
     _conferir_perfil(perfil)
-    analise, lido, recebido = _analise_da_luta(quadros, perfil, fps_declarado, controle, inverter_lados)
-    documento = match_document(analise, lido, video_sha256)
+    luta = _analise_da_luta(quadros, perfil, fps_declarado, controle, inverter_lados)
+    documento = match_document(luta.analise, luta.lido, video_sha256)
     documento["tracking"] = {
-        "frames": len(recebido),
-        "aka": track_counts(recebido.aka),
-        "shiro": track_counts(recebido.shiro),
+        "frames": len(luta.recebido),
+        "aka": track_counts(luta.recebido.aka),
+        "shiro": track_counts(luta.recebido.shiro),
     }
+    _com_interrupcoes(documento, luta.faltas)
     return _sem_imagem(documento, MATCH_ANALYSIS_V1)
 
 
@@ -162,14 +164,26 @@ def _conferir_perfil(perfil: kr.ProfileVersion) -> None:
         raise ErroAnalise("perfil-invalido") from None
 
 
+@dataclass(frozen=True)
+class _Luta:
+    analise: MatchAnalysis
+    lido: ReadReport
+    recebido: TrackedVideo  # só os quadros recebidos, sem as interrupções abertas
+    faltas: tuple[interrupcoes.Interrupcao, ...]
+
+
+def _com_interrupcoes(destino: dict[str, Any], faltas: Sequence[interrupcoes.Interrupcao]) -> None:
+    if faltas:
+        destino["interruptions"] = [{"start_ms": f.inicio_ms, "end_ms": f.fim_ms} for f in faltas]
+
+
 def _analise_da_luta(
     quadros: Sequence[PoseFrame],
     perfil: kr.ProfileVersion,
     fps_declarado: float | None,
     controle: Controle | None,
     inverter_lados: bool,
-) -> tuple[MatchAnalysis, ReadReport, TrackedVideo]:
-    """A análise, a leitura e o rastreamento só com os quadros recebidos (sem as interrupções abertas)."""
+) -> _Luta:
     if not quadros:
         raise ErroAnalise("sem-quadros")
     lido = leitura(quadros, fps_declarado)
@@ -191,7 +205,7 @@ def _analise_da_luta(
         analise = analyze_tracks(interrupcoes.abrir_rastreado(rastreado, faltas), lido.fps, perfil)
     except PipelineError as erro:
         raise ErroAnalise(_FALHAS_DO_MOTOR.get(erro.code, "erro-interno")) from None
-    return analise, lido, rastreado
+    return _Luta(analise, lido, rastreado, faltas)
 
 
 @dataclass(frozen=True)
@@ -225,16 +239,18 @@ def fundir_luta(
     """Documento `fused-match-analysis.v1`, com a ressalva `sem_imagem` (F08-05a, #219)."""
     _conferir_perfil(perfil)
     fontes: list[FusionSource] = []
+    faltas: list[tuple[interrupcoes.Interrupcao, ...]] = []
     lidos = 0
     for angulo in angulos:
         parcial = None if controle is None else _ControleSomado(controle, lidos)
-        analise, _, _ = _analise_da_luta(angulo.quadros, perfil, angulo.fps_declarado, parcial, angulo.inverter_lados)
+        luta = _analise_da_luta(angulo.quadros, perfil, angulo.fps_declarado, parcial, angulo.inverter_lados)
+        faltas.append(luta.faltas)
         lidos += len(angulo.quadros)
         fontes.append(
             FusionSource(
                 camera_id=angulo.video_id,
                 label=str(angulo.numero),
-                analysis=analise,
+                analysis=luta.analise,
                 offset_ms=angulo.deslocamento_ms,
                 analysis_id=angulo.analise_id,
                 video_sha256=angulo.video_sha256,
@@ -246,8 +262,9 @@ def fundir_luta(
     except ValueError:
         raise ErroAnalise("perfil-invalido") from None
     documento: dict[str, Any] = fused_match_document(fundida, [SEM_IMAGEM])
-    for camera, angulo in zip(documento["cameras"], angulos, strict=True):
+    for camera, angulo, da_camera in zip(documento["cameras"], angulos, faltas, strict=True):
         camera["frames"] = len(angulo.quadros)
+        _com_interrupcoes(camera, da_camera)
     validate(documento, FUSED_MATCH_ANALYSIS_V1)
     return documento
 

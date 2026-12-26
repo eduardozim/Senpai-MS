@@ -4,6 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import {
   contagemFundidaPorLado,
+  logoAposInterrupcao,
   PILARES_FUNDIDA,
   type DocumentoFundido,
   type GolpeFundido,
@@ -14,6 +15,7 @@ import { useNumeros } from "../../numeros";
 import { caminhoResultado } from "./caminhos";
 import { MarcaLado, porcento, TabelaContagem, useMotivo } from "./detalhe";
 import { VideosDaSessao, type PedidoTempo } from "./grade";
+import { AvisoInterrupcoes } from "./interrupcoes";
 import { LadoDaLuta } from "./lado";
 
 const COLUNAS = ["VALIDO", "INVALIDO", "INCONCLUSIVO"] as const;
@@ -73,9 +75,12 @@ function GolpeDaLuta({
   golpe,
   numero,
   rotulo,
+  interrompidos,
   verNosVideos,
 }: {
   golpe: GolpeFundido;
+  /** Ângulos que voltaram de uma interrupção logo antes deste golpe. */
+  interrompidos: string[];
   numero: number;
   rotulo: (cameraId: string) => string;
   verNosVideos: (tempoMs: number) => void;
@@ -107,6 +112,9 @@ function GolpeDaLuta({
         {golpe.inconclusive_cameras > 0 &&
           ` · ${t("resultado.fundida.inconclusivos", { n: golpe.inconclusive_cameras })}`}
       </p>
+      {interrompidos.map((n) => (
+        <p key={n}>{t("resultado.interrupcao.logo_apos_angulo", { n })}</p>
+      ))}
       {golpe.reason !== null && <p>{t("resultado.fundida.motivo", { motivo: motivo(golpe.reason) })}</p>}
       {golpe.technique_reason !== null && (
         <p>{t("resultado.fundida.tecnica", { motivo: motivo(golpe.technique_reason) })}</p>
@@ -192,6 +200,9 @@ export function TelaFundida({ dojoId, analiseId, sessaoId, titular, documento }:
             </li>
           ))}
         </ul>
+        {documento.cameras.map((camera) => (
+          <AvisoInterrupcoes key={camera.camera_id} interrupcoes={camera.interruptions} angulo={camera.label} />
+        ))}
         <p className="text-xs text-texto-suave">
           {t("resultado.fundida.parametros", {
             janela: decimal(documento.fusion.window_ms, 0),
@@ -214,6 +225,10 @@ export function TelaFundida({ dojoId, analiseId, sessaoId, titular, documento }:
                 golpe={golpe}
                 numero={indice + 1}
                 rotulo={rotulo}
+                interrompidos={documento.cameras
+                  // As interrupções estão no tempo do vídeo; o golpe, no tempo comum da grade.
+                  .filter((c) => logoAposInterrupcao(c.interruptions, golpe.impact_ms - c.offset_ms))
+                  .map((c) => c.label)}
                 verNosVideos={verNosVideos}
               />
             ))}

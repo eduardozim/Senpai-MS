@@ -923,6 +923,18 @@ describe("tela do resultado", () => {
     expect((await screen.findAllByRole("button", { name: "Tentar de novo" })).length).toBeGreaterThanOrEqual(1);
   });
 
+  it("luta com uma interrupção da câmera: o trecho e a ressalva nos golpes logo depois (#252)", async () => {
+    const documento = documentoLuta({ interruptions: [{ start_ms: 100, end_ms: 450 }] });
+    await montarSistema(
+      { ...base(), [`GET /api/v1/dojos/${A}/analises/${ANALISE}`]: analise(documento, { pose_id: null }) },
+      { historico: [`/dojo/${A}/analises/${ANALISE}`] },
+    );
+    expect(await screen.findByText("A câmera ficou sem imagem de 0,1 s a 0,5 s.")).toBeInTheDocument();
+    expect(screen.getByText("Golpes nesse trecho não foram medidos.")).toBeInTheDocument();
+    // O golpe sem tipo determinado, em 0,50 s, leva a ressalva; os de 1,00 s e 1,50 s, não.
+    expect(screen.getAllByText(/^Logo após uma interrupção da câmera/)).toHaveLength(1);
+  });
+
   it("luta sem golpes e sem pose guardada", async () => {
     await montarSistema(
       {
@@ -1328,6 +1340,16 @@ describe("exportação do resultado", () => {
     expect(linhas.at(-2)).toBe(
       "Exportado do SenpAI em [2026-12-20T12:00:00Z]. Avaliação técnica, não decisão de arbitragem nem dos shinpans.",
     );
+  });
+
+  it("Markdown da luta com uma interrupção da câmera (#252)", async () => {
+    const comFalta = documentoLuta({ interruptions: [{ start_ms: 300, end_ms: 900 }] });
+    const texto = paraMarkdown(corpo(comFalta), comFalta as unknown as DocumentoLuta, await contexto());
+    expect(texto).toContain("## Interrupções da câmera\n\n- A câmera ficou sem imagem de 0,3 s a 0,9 s.");
+    // Só o golpe de 1,00 s vem logo após a volta; o de 1,50 s, não.
+    expect(texto.match(/Logo após uma interrupção da câmera/g)).toHaveLength(1);
+    const sem = paraMarkdown(corpo(documentoLuta()), documentoLuta() as unknown as DocumentoLuta, await contexto());
+    expect(sem).not.toContain("Interrup");
   });
 
   it("Markdown da luta sem golpes e do treino com diagnóstico", async () => {
@@ -2522,6 +2544,26 @@ describe("análise fundida dos ângulos (F08-05b)", () => {
     const outraVigente = new Map(vigentes).set(V2.id, { ...(vigentes.get(V2.id) as Item), id: NOVA });
     expect(fundidaDesatualizada(doc, outraVigente, [V1, V2] as Video[])).toBe(true);
     expect(fundidaDesatualizada(doc, new Map([...vigentes].slice(0, 1)), [V1, V2] as Video[])).toBe(true);
+  });
+
+  it("fundida com um ângulo interrompido: o trecho no tempo do vídeo e a ressalva no golpe (#252)", async () => {
+    const documento = documentoFundido();
+    // O segundo ângulo está 500 ms adiante: o golpe de 1200 ms da grade é o instante 700 ms do vídeo dele.
+    Object.assign(documento.cameras[1] as object, { interruptions: [{ start_ms: 100, end_ms: 650 }] });
+    await montarSistema(
+      rotasFundida([sessao([V1, V2], [...ANGULOS, daSessao(FUNDIDA, null)])], {
+        [`GET /api/v1/dojos/${A}/analises/${FUNDIDA}`]: analise(documento, {
+          id: FUNDIDA,
+          esquema: "fused-match-analysis.v1",
+          video_id: null,
+          pose_id: null,
+        }),
+      }),
+      { historico: [`/dojo/${A}/analises/${FUNDIDA}`] },
+    );
+    expect(await screen.findByText("O ângulo 2 ficou sem imagem de 0,1 s a 0,7 s do vídeo dele.")).toBeInTheDocument();
+    expect(screen.getAllByText(/^Logo após uma interrupção no ângulo 2/)).toHaveLength(1);
+    expect(screen.queryByText(/ângulo 1 ficou sem imagem/)).toBeNull();
   });
 
   it("tela da fundida: contagem, ângulos, golpes com o quórum e os motivos, e Ver nos vídeos", async () => {

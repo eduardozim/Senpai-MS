@@ -83,6 +83,8 @@ def test_tempos_certos_depois_da_interrupcao(semente: int, perfil: kr.ProfileVer
         assert sum(doc["tracking"][lado].values()) == len(cortados)
     assert doc["bounds"]["match_end"]["frame"] <= cortados[-1].frame_index
     assert "fps_variavel" in doc["flags"]
+    assert doc["interruptions"] == [{"start_ms": antes, "end_ms": quadros[meio + 23].timestamp_ms}]
+    assert "interruptions" not in inteira
 
 
 def test_progresso_conta_so_os_quadros_recebidos(perfil: kr.ProfileVersion) -> None:
@@ -108,6 +110,8 @@ def test_fusao_alinhada_com_uma_camera_interrompida(perfil: kr.ProfileVersion) -
 
     doc = motor.fundir_luta([angulo(quadros, 1), angulo(cortados, 2)], perfil)
     assert [c["frames"] for c in doc["cameras"]] == [len(quadros), len(cortados)]
+    assert "interruptions" not in doc["cameras"][0]
+    assert len(doc["cameras"][1]["interruptions"]) == 1
     assert doc["cameras"][1]["fps"] == pytest.approx(FPS_DA_CENA)
     inteira = motor.fundir_luta([angulo(quadros, 1), angulo(quadros, 2)], perfil)
     assert len(doc["strikes"]) == len(inteira["strikes"])
