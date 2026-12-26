@@ -416,7 +416,50 @@ Parte A da reconexão automática. Se a câmera cai e volta na mesma transmissã
 
 - **Limite conhecido: golpes a mais junto da falta.** Dos 19 golpes a mais, 16 saíram até 0,35 s depois da volta: em geral, o golpe aconteceu durante a falta, e só o fim do movimento foi visto. Saíram VALIDO 1 (falta de 1,5 s) e 3 (falta de 3 s), os mesmos números de antes. Eles levam a nota na tela. Descartá-los ou mudar o veredito seria mudança de regra e pede decisão própria.
 - **Fora desta parte:** a análise de treino não trata interrupções, porque a transmissão ao vivo é só de luta. Se os lutadores trocarem de lado durante a falta, Aka e Shiro podem sair trocados, porque o rastreamento segue pela última posição vista; a correção de lados do resultado continua valendo. Nada disso foi medido com lutas reais.
-- **Parte B (#253):** a reconexão da câmera na tela, ainda não feita.
+- **Parte B (#253):** a reconexão da câmera na tela, na seção seguinte.
+
+## Reconexão automática da câmera RTSP (#253, aprovada em 2026-12-25)
+
+Parte B. Uma queda curta do Wi-Fi, ou sair do app no celular, deixa de tirar a câmera da luta. Revê a W6 e a Q4. Conta com a M6 da trilha Mobile, finalizada e testada segundo o responsável: o app volta sozinho no mesmo endereço.
+
+| # | Decisão |
+| --- | --- |
+| RC4 | **Com 5 s sem vídeo,** o cartão mostra "Reconectando à câmera…" sobre a imagem, e a tela tenta logo e de novo 2 s depois de cada falha, por até 2 minutos. Depois, a câmera é dada como perdida |
+| RC5 | **Mesma transmissão e mesmo relógio.** As outras câmeras não param, e a falta aparece no resultado (#252) |
+| RC6 | **Cada tentativa renova o token de leitura** pela rota existente. O endereço da câmera continua fora da memória da tela; fica só o do gateway. Se a fonte saiu do gateway (reinício ou 2 h), a câmera é dada como perdida na hora |
+| RC7 | **Gateway sem resposta, câmera que recusa e tempo esgotado** querem dizer "tente de novo". "Parar" e "Cancelar" funcionam durante a reconexão, e a conexão que chegar tarde é fechada |
+| RC8 | **O vídeo gravado dessa câmera termina na primeira queda,** com um aviso no cartão. Os pontos continuam |
+| RC9 | **Cada tentativa espera o primeiro vídeo por até 10 s;** a primeira conexão da luta continua com 20 s |
+
+- **Onde:** `analise/reconexao.ts` (tentativas, prazo e cancelamento) e `paginas/analise/ao-vivo.tsx`. Backend sem mudança.
+- **Queda enquanto as câmeras abrem:** a reconexão começa junto com a luta.
+- **Testado em 2026-12-26 no computador de desenvolvimento,** com o gateway de verdade, uma webcam falsa e o celular falso. Uma execução por situação:
+
+  | Situação | Aviso "Reconectando…" | Resultado |
+  | --- | --- | --- |
+  | App congelado por 9 s | 5,6 s | voltou 0,1 s depois de religar |
+  | Rede fora por 15 s | 6,2 s | voltou 3,9 s depois de religar |
+  | App reiniciado | 5,8 s | voltou 4,1 s depois do reinício |
+  | Sem volta | 6,6 s | câmera perdida aos 126 s |
+  | Gateway reiniciado | não medido | câmera perdida aos 6 s |
+  | "Parar" durante a reconexão | — | resultado em 1,9 s |
+
+  A webcam seguiu enviando nas quedas curtas e na queda sem volta. As três quedas curtas apareceram no resultado do celular, e nenhuma no da webcam.
+- **Dois defeitos achados nesse teste e corrigidos junto:**
+  - o vídeo gravado da fonte RTSP não era guardado, com ou sem queda: o navegador informa os quadros por segundo com mais casas do que a API aceita. Agora vão com 3 casas;
+  - o primeiro cálculo do motor na GPU leva cerca de 2 s (1,9 s medidos, contra 40 a 80 ms nos seguintes), e o começo de toda luta saía como interrupção da câmera (#252). Agora cada motor calcula uma imagem vazia em "Preparar o motor".
+- **Janela escondida:** num Chrome comum, com a página escondida, a captura religou em menos de 0,2 s com uma fonte WebRTC local. A queda completa com a janela escondida não foi testada.
+- **Testado em 2026-12-26 com um celular real** (app SenpAI Camera com a M6, sem usuário e senha, uma câmera, WebGPU), numa luta de 102 s conduzida pelo responsável. A câmera caiu 3 vezes e voltou sozinha nas 3, na mesma transmissão:
+
+  | Queda | Sem imagem no resultado | O que o gateway registrou |
+  | --- | --- | --- |
+  | 1 | de 20,3 s a 37,2 s | conexão fechada pelo celular; 503 na primeira tentativa |
+  | 2 | de 42,1 s a 70,5 s | tempo esgotado (TCP) |
+  | 3 | de 78,4 s a 98,4 s | conexão fechada pelo celular; 503 na primeira tentativa |
+
+  Os tempos incluem o período em que o celular ficou fora. Depois de um 503, o gateway conseguiu a imagem 5 a 7 s mais tarde. O resultado não teve interrupção falsa no começo. Nenhum lutador foi acompanhado na imagem: o teste vale para a conexão, e não para a análise.
+- **Pendente com o celular real:** a gravação do vídeo e uma queda com a janela do navegador minimizada, que não apareceram nesse teste.
+- **Fora:** celular que volta com outro IP e webcam desconectada. Se a imagem voltar com outro tamanho (o celular girado, por exemplo), os quadros dela não entram, como antes.
 
 ## Conexão direta com outra câmera (F08-08e, #244, aprovada em 2026-12-25)
 

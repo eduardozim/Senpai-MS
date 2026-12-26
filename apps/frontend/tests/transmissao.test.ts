@@ -510,6 +510,38 @@ describe("motores da luta ao vivo", () => {
     );
     expect(naoErro.falhas).toEqual(["texto"]);
   });
+
+  it("aquece cada motor ao abrir; o que falha no primeiro cálculo é fechado, e vale o modo que ficou (#253)", async () => {
+    const abertos = [motorFalso("webgpu"), motorFalso("webgpu")];
+    const calculos = abertos.map((m) => vi.spyOn(m.cliente, "infer"));
+    calculos[1]?.mockRejectedValue(new Error("GPU sem memória"));
+    let vez = 0;
+    const abrir = () => Promise.resolve(abertos[vez++]);
+    const { motores, falhas } = await abrirMotores(new ArrayBuffer(1), 2, abrir, 8);
+    expect(calculos.map((c) => c.mock.calls.length)).toEqual([1, 1]);
+    expect(calculos[0]?.mock.calls[0]?.[0].pixels.byteLength).toBe(1280 * 720 * 4);
+    expect(motores).toHaveLength(1);
+    expect(falhas).toEqual(["GPU sem memória"]);
+    expect(abertos.map((m) => m.fechado)).toEqual([false, true]);
+
+    // A GPU caiu no aquecimento, e o motor seguiu na CPU: o limite de motores é o da CPU.
+    const caiu = await abrirMotores(
+      new ArrayBuffer(1),
+      4,
+      () => {
+        const motor = motorFalso("cpu");
+        motor.pronto = { mode: "webgpu", gpu: null, fallbackReason: null };
+        return Promise.resolve(motor);
+      },
+      4,
+    );
+    expect(caiu.motores).toHaveLength(2);
+    expect(caiu.motores[0]?.pronto).toEqual({
+      mode: "cpu",
+      gpu: null,
+      fallbackReason: "a GPU falhou no primeiro cálculo",
+    });
+  });
 });
 
 describe("câmera da luta ao vivo", () => {

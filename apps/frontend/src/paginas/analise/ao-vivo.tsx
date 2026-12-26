@@ -5,7 +5,7 @@ import { useCallback, useEffect, useId, useRef, useState, type ChangeEvent } fro
 import { useTranslation } from "react-i18next";
 import { Link, useNavigate } from "react-router";
 
-import { exigir } from "../../api/cliente";
+import { ErroApi, exigir } from "../../api/cliente";
 import { useSistema } from "../../api/contexto";
 import type { components } from "../../api/esquema";
 import type { ModeloConfig } from "../../config";
@@ -52,6 +52,7 @@ import {
   type VideoDeclarado,
 } from "../../analise/envio";
 import { useJanelaEscondida } from "../../analise/janela";
+import { reconectar } from "../../analise/reconexao";
 import { abrirSocket, acompanharTarefa, encerrada, type SocketLike } from "../../analise/tarefa";
 import {
   criarTransmissao,
@@ -78,6 +79,8 @@ export const CAMERAS_MAXIMAS = 4;
 /** Prefixo do identificador das fontes RTSP pelo gateway (F08-08c, #237), para separá-las das câmeras do navegador. */
 const PREFIXO_RTSP = "rtsp-";
 const ehRtsp = (id: string) => id.startsWith(PREFIXO_RTSP);
+/** Espera do primeiro vídeo em cada tentativa de reconexão (RC9); na primeira conexão, vale a do `lerWhep`. */
+const ESPERA_RECONEXAO_MS = 10_000;
 
 type TransmissaoSaida = components["schemas"]["TransmissaoSaida"];
 type Metricas = TransmissaoSaida["metricas"];
@@ -91,8 +94,11 @@ interface Painel {
   passo: Passo | null;
   tarefa: Tarefa | null;
   avisos: string[];
-  /** Fonte RTSP (#247): `sem` é a falta de vídeo que ainda pode voltar; `perdido` é definitivo nesta luta. */
-  sinal: "ok" | "sem" | "perdido";
+  /**
+   * Fonte RTSP: `sem` é a falta de vídeo há pouco (#247); `reconectando`, as novas tentativas (#253); `perdido` é
+   * definitivo nesta luta.
+   */
+  sinal: "ok" | "sem" | "reconectando" | "perdido";
   erro: string | null;
 }
 
@@ -115,6 +121,12 @@ interface Ativa {
   captura: Camera;
   gravacao: Gravacao | null;
 }
+
+const TEXTO_DO_SINAL = {
+  sem: "ao_vivo.rtsp.sem_sinal",
+  reconectando: "ao_vivo.rtsp.reconectando",
+  perdido: "ao_vivo.rtsp.perdida",
+} as const;
 
 type Etapa =
   | { fase: "preparar" }
@@ -199,8 +211,7 @@ function CartaoCamera({
   const { t } = useTranslation();
   const { decimal } = useNumeros();
   const { estado, medidas, metricas, tarefa } = painel;
-  const avisoDeSinal =
-    painel.sinal === "ok" ? null : t(painel.sinal === "sem" ? "ao_vivo.rtsp.sem_sinal" : "ao_vivo.rtsp.perdida");
+  const avisoDeSinal = painel.sinal === "ok" ? null : t(TEXTO_DO_SINAL[painel.sinal]);
   return (
     <section
       aria-label={t("ao_vivo.camera", { n: numero, camera: camera.rotulo })}
@@ -507,7 +518,13 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
   // Fontes RTSP (W1 a W3): o endereço só até o começo; a leitura WHEP enquanto a luta dura.
   const enderecos = useRef(new Map<string, string>());
   const leituras = useRef(new Map<string, LeituraWhep>());
+  /** O endereço de cada fonte no gateway (não o da câmera), para reconectar: a renovação só devolve o token. */
+  const enderecosWhep = useRef(new Map<string, string>());
   const numeroFonte = useRef(0);
+  // Reconexão das fontes RTSP (#253): como cancelar a de cada câmera, se a luta já começou e quem caiu antes disso.
+  const reconexoes = useRef(new Map<string, () => void>());
+  const lutaNoAr = useRef(false);
+  const caidasNoInicio = useRef(new Set<string>());
 
   const pararCaptura = useCallback((id: string) => {
     capturas.current.get(id)?.();
@@ -528,6 +545,17 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
     [atualizar],
   );
 
+  /** Desiste das reconexões em curso; as câmeras ficam como perdidas. */
+  const cancelarReconexoes = useCallback(() => {
+    lutaNoAr.current = false;
+    caidasNoInicio.current.clear();
+    for (const [id, cancelarUma] of reconexoes.current) {
+      cancelarUma();
+      atualizar(id, { sinal: "perdido" });
+    }
+    reconexoes.current.clear();
+  }, [atualizar]);
+
   const fecharMotores = useCallback(() => {
     geracao.current += 1;
     const atuais = motores.current;
@@ -546,6 +574,7 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
   }, []);
 
   const pararTudo = useCallback(() => {
+    cancelarReconexoes();
     for (const ativa of ativas.current) {
       pararCaptura(ativa.camera.id);
       ativa.transmissao.fechar();
@@ -557,7 +586,8 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
     fluxosAbertos.current.clear();
     fecharLeituras();
     enderecos.current.clear();
-  }, [pararCaptura, fecharLeituras]);
+    enderecosWhep.current.clear();
+  }, [cancelarReconexoes, pararCaptura, fecharLeituras]);
 
   // Ao sair da tela: para as câmeras, fecha os WebSockets (sem avisar o servidor) e encerra os motores.
   useEffect(
@@ -695,11 +725,113 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
     setEscolhidas((atual) => atual.filter((escolhida) => escolhida !== id));
   };
 
-  /** A fonte RTSP caiu depois de pronta (W6): a captura dessa câmera para, e as outras continuam. */
-  const perderFonte = (id: string) => {
-    pararCaptura(id);
-    atualizar(id, { sinal: "perdido" });
+  /** Liga a captura da câmera ao vídeo do cartão; a transmissão e o relógio são os da `ativa`. */
+  const ligarCaptura = async (ativa: Ativa, fluxo: MediaStream): Promise<() => void> => {
+    const video = await videoDa(ativa.camera.id);
+    if (video === undefined) {
+      throw new ErroCamera("camera-indisponivel");
+    }
+    return capturar(
+      video,
+      fluxo,
+      (quadro) => {
+        ativa.captura.aoQuadro(quadro);
+      },
+      // Só vale sem o leitor direto (J2): a fonte RTSP usa a chegada ao navegador (W4, G8).
+      ehRtsp(ativa.camera.id) ? "chegada" : "captura",
+    );
   };
+
+  /**
+   * A fonte RTSP caiu depois de pronta (#253; RC4 a RC8): a captura dela para, a gravação termina ali, e a tela tenta
+   * reconectar na mesma transmissão. As outras câmeras continuam.
+   */
+  const perderFonte = (id: string) => {
+    if (!lutaNoAr.current) {
+      caidasNoInicio.current.add(id);
+      return;
+    }
+    const ativa = ativas.current.find((a) => a.camera.id === id);
+    if (ativa === undefined) {
+      return;
+    }
+    reconexoes.current.get(id)?.();
+    pararCaptura(id);
+    void leituras.current.get(id)?.fechar();
+    leituras.current.delete(id);
+    if (ativa.gravacao !== null) {
+      // O vídeo novo é outra trilha: o arquivo fica com o trecho até a primeira queda (RC8).
+      const arquivo = ativa.gravacao.parar();
+      arquivo.catch(() => undefined);
+      ativa.gravacao = { parar: () => arquivo };
+      avisar(id, t("ao_vivo.avisos.video_ate_a_queda"));
+    }
+    atualizar(id, { sinal: "reconectando" });
+    reconexoes.current.set(
+      id,
+      reconectar({
+        tentar: (sinal) => reabrirFonte(ativa, sinal),
+        // Um 4xx da API não muda com o tempo: a fonte saiu do gateway ou a transmissão terminou.
+        definitiva: (erro) => erro instanceof ErroApi && erro.status >= 400 && erro.status < 500,
+        aoVoltar: () => {
+          reconexoes.current.delete(id);
+          atualizar(id, { sinal: "ok" });
+        },
+        aoDesistir: () => {
+          reconexoes.current.delete(id);
+          atualizar(id, { sinal: "perdido" });
+        },
+      }),
+    );
+  };
+
+  /** Uma tentativa: token novo, vídeo pelo WHEP e captura. O endereço da câmera não passa pela tela (RC6). */
+  const reabrirFonte = async (ativa: Ativa, sinal: AbortSignal) => {
+    const id = ativa.camera.id;
+    const { token } = await exigir(
+      cliente.POST("/api/v1/dojos/{dojo_id}/transmissoes/{transmissao_id}/fonte-rtsp/token", {
+        params: { path: { dojo_id: dojo.id, transmissao_id: ativa.transmissaoId } },
+        signal: sinal,
+      }),
+    );
+    const leitura = await lerFonte(id, token, ESPERA_RECONEXAO_MS);
+    let desligar: (() => void) | null = null;
+    try {
+      sinal.throwIfAborted();
+      leituras.current.set(id, leitura);
+      desligar = await ligarCaptura(ativa, leitura.fluxo);
+      sinal.throwIfAborted();
+    } catch (erro) {
+      // Chegou tarde (a pessoa parou, ou o prazo acabou) ou a captura não ligou: nada fica aberto.
+      desligar?.();
+      if (leituras.current.get(id) === leitura) {
+        leituras.current.delete(id);
+      }
+      void leitura.fechar();
+      throw erro;
+    }
+    capturas.current.set(id, desligar);
+    ativa.fluxo = leitura.fluxo;
+    fluxosAbertos.current.set(id, leitura.fluxo);
+    setFluxos((atual) => ({ ...atual, [id]: leitura.fluxo }));
+  };
+
+  /** O vídeo da fonte pelo WHEP, com os avisos de sinal e de perda no cartão. */
+  const lerFonte = (id: string, token: string, esperaVideoMs?: number) =>
+    lerWhep({
+      url: enderecosWhep.current.get(id) ?? "",
+      token,
+      aoPerder: () => {
+        perderFonte(id);
+      },
+      aoSinal: (comSinal) => {
+        // Durante a reconexão, o aviso dela é que vale.
+        if (!reconexoes.current.has(id)) {
+          atualizar(id, { sinal: comSinal ? "ok" : "sem" });
+        }
+      },
+      ...(esperaVideoMs === undefined ? {} : { esperaVideoMs }),
+    });
 
   // --- Motores -------------------------------------------------------------------------------------------------
 
@@ -800,16 +932,8 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
         body: { endereco },
       }),
     );
-    const leitura = await lerWhep({
-      url: fonte.whep_url,
-      token: fonte.token,
-      aoPerder: () => {
-        perderFonte(camera.id);
-      },
-      aoSinal: (comSinal) => {
-        atualizar(camera.id, { sinal: comSinal ? "ok" : "sem" });
-      },
-    });
+    enderecosWhep.current.set(camera.id, fonte.whep_url);
+    const leitura = await lerFonte(camera.id, fonte.token);
     leituras.current.set(camera.id, leitura);
     fluxosAbertos.current.set(camera.id, leitura.fluxo);
     setFluxos((atual) => ({ ...atual, [camera.id]: leitura.fluxo }));
@@ -820,6 +944,7 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
     const tipo = comGravacao ? tipoDeGravacao() : null;
     setEtapa({ fase: "iniciando" });
     setPaineis({});
+    cancelarReconexoes();
     let sessaoId: string;
     const abertas: { camera: CameraDisponivel; fluxo: MediaStream; id: string }[] = [];
     const criadas: string[] = [];
@@ -905,6 +1030,8 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
             atualizar(camera.id, { medidas });
           },
           aoFalhar: (erro) => {
+            reconexoes.current.get(camera.id)?.();
+            reconexoes.current.delete(camera.id);
             pararCaptura(camera.id);
             atualizar(camera.id, { erro: t("ao_vivo.avisos.motor_falhou", { detalhe: detalheDe(erro) }) });
           },
@@ -919,22 +1046,7 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
     }
     try {
       for (const ativa of lista) {
-        const video = await videoDa(ativa.camera.id);
-        if (video === undefined) {
-          throw new ErroCamera("camera-indisponivel");
-        }
-        capturas.current.set(
-          ativa.camera.id,
-          await capturar(
-            video,
-            ativa.fluxo,
-            (quadro) => {
-              ativa.captura.aoQuadro(quadro);
-            },
-            // Só vale sem o leitor direto (J2): a fonte RTSP usa a chegada ao navegador (W4, G8).
-            ehRtsp(ativa.camera.id) ? "chegada" : "captura",
-          ),
-        );
+        capturas.current.set(ativa.camera.id, await ligarCaptura(ativa, ativa.fluxo));
       }
     } catch (erro) {
       await cancelarTudo();
@@ -946,6 +1058,13 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
       return;
     }
     setEtapa({ fase: "ao-vivo", sessaoId });
+    lutaNoAr.current = true;
+    // A fonte que caiu enquanto as câmeras abriam começa a reconectar agora.
+    const caidas = [...caidasNoInicio.current];
+    caidasNoInicio.current.clear();
+    for (const id of caidas) {
+      perderFonte(id);
+    }
   };
 
   const cancelarPorHttp = (transmissaoId: string) =>
@@ -1067,6 +1186,7 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
     const sessaoId = etapa.sessaoId;
     setConfirmarCancelamento(false);
     setEtapa({ fase: "encerrando", sessaoId });
+    cancelarReconexoes();
     const lista = ativas.current;
     for (const ativa of lista) {
       pararCaptura(ativa.camera.id);
@@ -1163,6 +1283,7 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
   // --- Cancelar ------------------------------------------------------------------------------------------------
 
   async function cancelarTudo() {
+    cancelarReconexoes();
     const lista = ativas.current;
     for (const ativa of lista) {
       pararCaptura(ativa.camera.id);

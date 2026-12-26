@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { capturaComJanelaEscondida, capturar, type QuadroCapturado } from "../src/analise/camera";
+import { capturaComJanelaEscondida, capturar, medidasDa, type QuadroCapturado } from "../src/analise/camera";
 
 /** Um `MediaStreamTrackProcessor` falso: o teste entrega os quadros. */
 class LeitorFalso {
@@ -24,6 +24,20 @@ class LeitorFalso {
 const quadroFalso = () => ({ displayWidth: 4, displayHeight: 2, close: vi.fn() });
 const fluxoCom = (readyState: string) => ({ getVideoTracks: () => [{ readyState }] }) as unknown as MediaStream;
 const passar = () => new Promise((fim) => setTimeout(fim, 0));
+
+describe("medidas da câmera", () => {
+  const comFps = (frameRate?: number) =>
+    ({
+      getVideoTracks: () => [{ getSettings: () => ({ width: 1280, height: 720, frameRate }) }],
+    }) as unknown as MediaStream;
+
+  it("arredonda os quadros por segundo a 3 casas, como a API aceita (#253)", () => {
+    expect(medidasDa(comFps(28.052346809364046))).toEqual({ largura: 1280, altura: 720, fps: 28.052 });
+    expect(medidasDa(comFps(30)).fps).toBe(30);
+    expect(medidasDa(comFps(0)).fps).toBeNull();
+    expect(medidasDa(comFps()).fps).toBeNull();
+  });
+});
 
 describe("captura da câmera (#250)", () => {
   let video: HTMLVideoElement;

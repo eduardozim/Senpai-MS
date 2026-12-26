@@ -7,7 +7,7 @@
  * caminho errado, IP sem câmera e porta fechada (medido no MediaMTX 1.23.0). A tela não tem como dizer qual foi, e nem
  * deve, para não servir de sonda da rede: é `fonte-sem-resposta`. `whep-indisponivel` é o gateway fora do ar.
  *
- * Sem reconexão nesta etapa (W6): a perda avisa uma vez. Ela vem da falta de vídeo (#247; Q1 a Q3), conferida uma vez
+ * A perda avisa uma vez; quem reconecta é a tela, com uma leitura nova (`reconexao.ts`, #253). A perda vem da falta de vídeo (#247; Q1 a Q3), conferida uma vez
  * por segundo, porque o navegador leva cerca de 5 s para notar a queda da conexão. A queda do ICE por mais de
  * `perdaMs` e o fim da trilha também contam.
  */

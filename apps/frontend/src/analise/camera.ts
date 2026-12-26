@@ -72,7 +72,8 @@ export function medidasDa(fluxo: MediaStream): { largura: number; altura: number
   return {
     largura: ajustes.width ?? 0,
     altura: ajustes.height ?? 0,
-    fps: ajustes.frameRate !== undefined && ajustes.frameRate > 0 ? ajustes.frameRate : null,
+    // A fonte RTSP informa um valor medido, com mais casas do que a API aceita (#253).
+    fps: ajustes.frameRate !== undefined && ajustes.frameRate > 0 ? Math.round(ajustes.frameRate * 1000) / 1000 : null,
   };
 }
 
