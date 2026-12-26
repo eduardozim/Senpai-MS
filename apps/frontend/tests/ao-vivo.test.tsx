@@ -36,11 +36,14 @@ const roteiro = vi.hoisted(() => ({
   instantes: [] as string[],
   // Fonte RTSP pelo gateway (F08-08c): o erro da leitura WHEP e as leituras abertas.
   erroWhep: null as null | string,
+  // Segura a próxima leitura WHEP até o teste soltar (#253).
+  segurarWhep: null as null | Promise<void>,
   leituras: [] as {
     url: string;
     token: string;
     aoPerder?: () => void;
     aoSinal?: (comSinal: boolean) => void;
+    esperaVideoMs?: number;
     fechada: boolean;
   }[],
 }));
@@ -55,13 +58,15 @@ vi.mock("../src/analise/whep", async (original) => {
       }
       const leitura = { ...opcoes, fechada: false };
       roteiro.leituras.push(leitura);
-      return Promise.resolve({
+      return (roteiro.segurarWhep ?? Promise.resolve()).then(() => ({
         fluxo: { id: "whep" } as unknown as MediaStream,
         fechar: () => {
           leitura.fechada = true;
+          // Como o `lerWhep`: ao fechar, o aviso provisório sai.
+          opcoes.aoSinal?.(true);
           return Promise.resolve();
         },
-      });
+      }));
     },
   };
 });
@@ -362,6 +367,7 @@ describe("luta ao vivo", () => {
     roteiro.recusarVideo = false;
     roteiro.instantes = [];
     roteiro.erroWhep = null;
+    roteiro.segurarWhep = null;
     roteiro.leituras = [];
     WsFalso.criados = [];
     WsFalso.tarefaFinal = (id) => tarefa(id, "", { situacao: "concluida", analise_id: ANALISE });
@@ -871,9 +877,127 @@ describe("luta ao vivo", () => {
     expect(roteiro.capturas).toHaveLength(0);
   });
 
+  const TOKEN = `POST ${FONTE}/token`;
+  const tokenNovo = { status: 200, corpo: { token: "token-novo", token_expira_em: "2026-12-24T10:30:00Z" } };
+
+  /** A luta no ar com uma câmera do navegador e o celular. */
+  async function lutaComCelular(usuario: ReturnType<typeof userEvent.setup>, extra: Record<string, unknown>) {
+    const montado = await montarSistema(
+      { ...base(), ...LUTA, [`PUT ${FONTE}`]: fonteSaida, ...extra },
+      { historico: [CAMINHO], config: CONFIG },
+    );
+    await prepararComCelular(usuario);
+    return montado;
+  }
+  const comecar = async (usuario: ReturnType<typeof userEvent.setup>) => {
+    await usuario.click(screen.getByRole("button", { name: "Começar a luta ao vivo" }));
+    expect(await screen.findByRole("button", { name: "Parar" })).toBeEnabled();
+    expect(roteiro.capturas).toHaveLength(2);
+  };
+
+  it("queda do celular: reconecta na mesma transmissão, com token novo, e a luta segue (#253)", async () => {
+    const usuario = userEvent.setup();
+    const { chamadas, roteador } = await lutaComCelular(usuario, { [TOKEN]: tokenNovo });
+    await usuario.click(screen.getByLabelText(/Gravar/));
+    await usuario.click(await screen.findByLabelText(/declar/i));
+    await comecar(usuario);
+    await quadros(2);
+    for (const vez of [1, 2]) {
+      const caida = roteiro.leituras.at(-1);
+      let soltar: () => void = () => undefined;
+      roteiro.segurarWhep = new Promise((r) => {
+        soltar = r;
+      });
+      caida?.aoPerder?.();
+      expect(await within(camera(2)).findByText(/^Reconectando à câmera/)).toBeInTheDocument();
+      expect(within(camera(1)).queryByText(/^Reconectando/)).toBeNull();
+      expect(caida?.fechada).toBe(true);
+      expect(roteiro.capturas[vez]?.parada).toBe(true);
+      soltar();
+      await waitFor(() => {
+        expect(within(camera(2)).queryByText(/^Reconectando/)).toBeNull();
+      });
+      expect(roteiro.capturas).toHaveLength(2 + vez);
+    }
+    expect(roteiro.capturas.map((c) => c.parada)).toEqual([false, true, true, false]);
+    expect(roteiro.leituras.slice(1).map(({ url, token, esperaVideoMs }) => ({ url, token, esperaVideoMs }))).toEqual(
+      Array(2).fill({ url: fonteSaida.corpo.whep_url, token: "token-novo", esperaVideoMs: 10_000 }),
+    );
+    // O endereço só foi ao servidor uma vez, e nenhuma transmissão nova foi aberta.
+    expect(chamadas.filter((c) => c.metodo === "PUT" && c.caminho === FONTE)).toHaveLength(1);
+    expect(chamadas.filter((c) => c.metodo === "POST" && c.caminho.endsWith("/transmissoes"))).toHaveLength(2);
+    expect(within(camera(2)).getByText(/^A gravação desta câmera termina na primeira queda/)).toBeInTheDocument();
+    expect(within(camera(1)).queryByText(/^A gravação desta câmera termina/)).toBeNull();
+
+    roteiro.capturas[3]?.aoQuadro(capturado(performance.now()));
+    expect(await within(camera(2)).findByText("3 no servidor, 0 esperando", {}, { timeout: 2000 })).toBeVisible();
+    await usuario.click(screen.getByRole("button", { name: "Parar" }));
+    await waitFor(() => {
+      expect(local(roteador)).toBe(`/dojo/${A}/analises/${ANALISE}`);
+    });
+    expect(roteiro.leituras.every((l) => l.fechada)).toBe(true);
+  });
+
+  it("gateway sem resposta: tenta de novo; Parar no meio fecha a conexão que chega tarde (#253)", async () => {
+    const usuario = userEvent.setup();
+    const { chamadas, roteador } = await lutaComCelular(usuario, {
+      [TOKEN]: [problema(503, "gateway-indisponivel"), tokenNovo],
+    });
+    await comecar(usuario);
+    await quadros(2);
+    let soltar: () => void = () => undefined;
+    roteiro.segurarWhep = new Promise((r) => {
+      soltar = r;
+    });
+    roteiro.leituras[0]?.aoPerder?.();
+    await waitFor(
+      () => {
+        expect(roteiro.leituras).toHaveLength(2);
+      },
+      { timeout: 4000 },
+    );
+    expect(chamadas.filter((c) => c.caminho === `${FONTE}/token`)).toHaveLength(2);
+    expect(within(camera(2)).getByText(/^Reconectando/)).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Parar" }));
+    soltar();
+    await waitFor(() => {
+      expect(roteiro.leituras[1]?.fechada).toBe(true);
+    });
+    expect(roteiro.capturas).toHaveLength(2);
+    await waitFor(() => {
+      expect(local(roteador)).toBe(`/dojo/${A}/analises/${ANALISE}`);
+    });
+  });
+
+  it("queda enquanto as câmeras abrem: a reconexão começa com a luta; Cancelar no meio a encerra (#253)", async () => {
+    const usuario = userEvent.setup();
+    const { chamadas } = await lutaComCelular(usuario, { [TOKEN]: problema(503, "gateway-indisponivel") });
+    let soltar: () => void = () => undefined;
+    roteiro.segurarWhep = new Promise((r) => {
+      soltar = r;
+    });
+    await usuario.click(screen.getByRole("button", { name: "Começar a luta ao vivo" }));
+    await waitFor(() => {
+      expect(roteiro.leituras).toHaveLength(1);
+    });
+    roteiro.leituras[0]?.aoPerder?.();
+    soltar();
+    expect(await within(camera(2)).findByText(/^Reconectando/)).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Cancelar" }));
+    await usuario.click(screen.getByRole("button", { name: "Sim, cancelar e apagar" }));
+    const tentativas = chamadas.filter((c) => c.caminho === `${FONTE}/token`).length;
+    await new Promise((pronto) => setTimeout(pronto, 2300));
+    expect(chamadas.filter((c) => c.caminho === `${FONTE}/token`)).toHaveLength(tentativas);
+    expect(roteiro.leituras).toHaveLength(1);
+  });
+
   it("fonte perdida durante a luta: avisa no cartão e para só a captura dela", async () => {
     const usuario = userEvent.setup();
-    await montarSistema({ ...base(), ...LUTA, [`PUT ${FONTE}`]: fonteSaida }, { historico: [CAMINHO], config: CONFIG });
+    // A fonte já saiu do gateway (reinício ou 2 h): não adianta tentar de novo (RC6).
+    await montarSistema(
+      { ...base(), ...LUTA, [`PUT ${FONTE}`]: fonteSaida, [TOKEN]: problema(409, "fonte-ausente") },
+      { historico: [CAMINHO], config: CONFIG },
+    );
     await prepararComCelular(usuario);
     await usuario.click(screen.getByRole("button", { name: "Começar a luta ao vivo" }));
     await waitFor(() => {

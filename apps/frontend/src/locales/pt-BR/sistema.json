@@ -1356,6 +1356,7 @@
       "sem_quadros": "Esta câmera não enviou nenhum quadro e ficou fora da análise.",
       "motor_falhou": "O motor desta câmera parou com erro: {{detalhe}}",
       "gravacao_falhou": "A gravação desta câmera não começou; os pontos continuam sendo enviados.",
+      "video_ate_a_queda": "A gravação desta câmera termina na primeira queda do vídeo. Os pontos continuam se ela voltar.",
       "video_falhou": "O vídeo desta câmera não foi guardado: {{motivo}}",
       "video_vazio": "A gravação desta câmera ficou vazia e não foi enviada.",
       "falhou": "A transmissão desta câmera falhou ({{codigo}})."
@@ -1390,6 +1391,7 @@
       "sem_criptografia": "O vídeo passa sem criptografia pelo Wi-Fi. Use só uma rede de confiança.",
       "ao_comecar": "O vídeo aparece ao começar.",
       "sem_sinal": "Sem sinal da câmera. Esperando o vídeo voltar…",
+      "reconectando": "Reconectando à câmera… A luta continua, e esta câmera volta sozinha se o vídeo voltar em até 2 minutos.",
       "perdida": "Conexão com a fonte perdida. Os pontos recebidos até aqui continuam na luta."
     },
     "erros_rtsp": {

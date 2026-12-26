@@ -416,7 +416,25 @@ Parte A da reconexão automática. Se a câmera cai e volta na mesma transmissã
 
 - **Limite conhecido: golpes a mais junto da falta.** Dos 19 golpes a mais, 16 saíram até 0,35 s depois da volta: em geral, o golpe aconteceu durante a falta, e só o fim do movimento foi visto. Saíram VALIDO 1 (falta de 1,5 s) e 3 (falta de 3 s), os mesmos números de antes. Eles levam a nota na tela. Descartá-los ou mudar o veredito seria mudança de regra e pede decisão própria.
 - **Fora desta parte:** a análise de treino não trata interrupções, porque a transmissão ao vivo é só de luta. Se os lutadores trocarem de lado durante a falta, Aka e Shiro podem sair trocados, porque o rastreamento segue pela última posição vista; a correção de lados do resultado continua valendo. Nada disso foi medido com lutas reais.
-- **Parte B (#253):** a reconexão da câmera na tela, ainda não feita.
+- **Parte B (#253):** a reconexão da câmera na tela, na seção seguinte.
+
+## Reconexão automática da câmera RTSP (#253, aprovada em 2026-12-25)
+
+Parte B. Uma queda curta do Wi-Fi, ou sair do app no celular, deixa de tirar a câmera da luta. Revê a W6 e a Q4. Conta com a M6 da trilha Mobile, finalizada e testada segundo o responsável: o app volta sozinho no mesmo endereço.
+
+| # | Decisão |
+| --- | --- |
+| RC4 | **Com 5 s sem vídeo,** o cartão mostra "Reconectando à câmera…" sobre a imagem, e a tela tenta logo e de novo 2 s depois de cada falha, por até 2 minutos. Depois, a câmera é dada como perdida |
+| RC5 | **Mesma transmissão e mesmo relógio.** As outras câmeras não param, e a falta aparece no resultado (#252) |
+| RC6 | **Cada tentativa renova o token de leitura** pela rota existente. O endereço da câmera continua fora da memória da tela; fica só o do gateway. Se a fonte saiu do gateway (reinício ou 2 h), a câmera é dada como perdida na hora |
+| RC7 | **Gateway sem resposta, câmera que recusa e tempo esgotado** querem dizer "tente de novo". "Parar" e "Cancelar" funcionam durante a reconexão, e a conexão que chegar tarde é fechada |
+| RC8 | **O vídeo gravado dessa câmera termina na primeira queda,** com um aviso no cartão. Os pontos continuam |
+| RC9 | **Cada tentativa espera o primeiro vídeo por até 10 s;** a primeira conexão da luta continua com 20 s |
+
+- **Onde:** `analise/reconexao.ts` (tentativas, prazo e cancelamento) e `paginas/analise/ao-vivo.tsx`. Backend sem mudança.
+- **Queda enquanto as câmeras abrem:** a reconexão começa junto com a luta.
+- **Testado em 2026-12-25 só com testes automáticos** (câmera, gateway e motor falsos). **Pendente:** a queda e a volta com o gateway de verdade, com o celular falso e com o celular real, também com a janela escondida.
+- **Fora:** celular que volta com outro IP e webcam desconectada. Se a imagem voltar com outro tamanho (o celular girado, por exemplo), os quadros dela não entram, como antes.
 
 ## Conexão direta com outra câmera (F08-08e, #244, aprovada em 2026-12-25)
 

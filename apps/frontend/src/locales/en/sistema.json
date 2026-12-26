@@ -1356,6 +1356,7 @@
       "sem_quadros": "",
       "motor_falhou": "",
       "gravacao_falhou": "",
+      "video_ate_a_queda": "",
       "video_falhou": "",
       "video_vazio": "",
       "falhou": ""
@@ -1390,6 +1391,7 @@
       "sem_criptografia": "",
       "ao_comecar": "",
       "sem_sinal": "",
+      "reconectando": "",
       "perdida": ""
     },
     "erros_rtsp": {
