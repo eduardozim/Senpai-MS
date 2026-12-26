@@ -76,6 +76,7 @@ O sistema roda em contêineres no Docker Desktop: banco, API, trabalhador, site 
 | Ligar depois de atualizar o código (`git pull`, merge) | `tools/dev/ligar.sh --construir` |
 | Ligar para testes locais sem MFA | `tools/dev/ligar.sh --sem-mfa` |
 | Ligar com o gateway, para o celular ou uma câmera IP na luta ao vivo | `tools/dev/ligar.sh --gateway` (veja abaixo) |
+| Ligar aceitando o app SenpAI Camera na conta, pelo Wi-Fi ou pelo cabo | `tools/dev/ligar.sh --celular` (docs/SETUP.md, seção 18) |
 | Desligar | `tools/dev/desligar.sh` |
 | Ver as opções | `tools/dev/ligar.sh --ajuda` |
 

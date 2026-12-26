@@ -723,8 +723,11 @@ O gateway (MediaMTX 1.23.0, [ADR 0016](adr/0016-gateway-rtsp-webrtc.md)) puxa o 
    - O mesmo contêiner faz de câmera IP sem usuário e senha, nos caminhos `/aberta` (H.264) e `/h265` (F08-08e). O teste usa o primeiro.
    - No fim, rode `tools/dev/celular-falso.sh --parar` e `tools/dev/ligar.sh`.
 7. **Celular na conta (F08-08f):** `tools/dev/ligar.sh --celular` liga o gateway e aceita o app SenpAI Camera, só nesta execução. Pede `SENPAI_GATEWAY_REDES` com a rede do Wi-Fi, como o `--gateway`.
-   - O celular chega à API pelo adb, com a depuração ligada: `adb reverse tcp:8080 tcp:8080`. No app, o servidor é `http://127.0.0.1:8080`. O vídeo continua pelo Wi-Fi.
-   - Na luta ao vivo, os celulares aparecem em "Seus celulares" (F08-08g). A parte do app (M7 a M9) ainda não existe.
+   - **Pelo Wi-Fi (F08-08i):** o script abre a porta 8443 com HTTPS, só com as rotas do app, e mostra o endereço e o código a conferir no app. A porta fica aberta na rede até você ligar sem `--celular` ou desligar. O uso no app depende da etapa 3 da #262.
+   - **Certificado:** fica em `%LOCALAPPDATA%\SenpAI\celular` e é reaproveitado. Não copie nem envie o `chave.pem`. Para trocar o certificado, tire os dois arquivos da pasta; o app vai pedir o código novo.
+   - **Se o celular não alcançar o computador:** confira se os dois estão no mesmo Wi-Fi, sem ser o de visitantes, e se o firewall libera a porta 8443 na rede privada.
+   - **Pelo cabo,** com a depuração ligada: `adb reverse tcp:8080 tcp:8080`. No app, o servidor é `http://127.0.0.1:8080`. O vídeo continua pelo Wi-Fi.
+   - Na luta ao vivo, os celulares aparecem em "Seus celulares" (F08-08g). O app precisa dos itens M7 a M9.
 8. **Medição com um celular real (F08-08d):** o celular com o app SenpAI Camera e o computador ficam no mesmo Wi-Fi, numa rede de confiança.
    ```bash
    SENPAI_GATEWAY_REDES=<rede do Wi-Fi, como 192.168.1.0/24> tools/dev/ligar.sh --gateway

@@ -42,6 +42,18 @@ A identidade da F06 ([ADR 0010](0010-backend-e-apis.md), decisões P3 e P5) entr
 - **Token do app roubado:** permitiria anunciar uma câmera falsa na conta da pessoa. Ela só entra numa luta se a pessoa a escolher, e a sessão pode ser revogada em Conta.
 - **Ambiente local:** o Compose passa a repassar `SENPAI_API_CLIENTE_MOBILE` à API. O `ligar.sh --celular` a liga só naquela execução; sem a opção, o app fica desligado mesmo com a variável no `.env`.
 
+## Adendo de 2026-12-26: a API pelo Wi-Fi, com HTTPS (F08-08i, [#262](https://github.com/eduardozim/Senpai-MS/issues/262))
+
+O app deixa de depender do cabo e do `adb reverse`. Decisões WF1 a WF5, aprovadas pelo responsável em 2026-12-26.
+
+- **Certificado próprio (WF1 e WF5).** Criado na primeira vez, só para este computador, com validade de 5 anos, em `%LOCALAPPDATA%\SenpAI\celular`, fora do repositório. A pessoa confere no app, uma vez, um código de 16 dígitos (o começo do SHA-256 do certificado). O app guarda o SHA-256 inteiro e recusa qualquer outro certificado.
+- **Só as rotas do app (WF2).** Um nginx em HTTPS na porta 8443 (`infrastructure/docker/celular/celular.conf`) encaminha uma lista fechada de métodos e caminhos, e só com o cabeçalho do cliente. O resto responde 404, inclusive administração, dojos, lutas e a lista de câmeras, que é do navegador. Um teste confere a lista com o `openapi.json`.
+- **Aberta só com `ligar.sh --celular`.** Ligar sem a opção, ou desligar, fecha a porta. Ela abre em todas as redes do computador: com o Docker no WSL, um IP só não funciona.
+- **Firewall (WF3):** o SenpAI não muda o firewall. Nesta máquina, não foi preciso liberar nada.
+- **IP que muda (WF4):** o app usa o IP. O nome do computador não foi encontrado pelo celular. Se o IP mudar, a pessoa digita o novo; o código continua o mesmo.
+- **Sem log de acesso nessa porta,** que levaria o IP e os identificadores do caminho.
+- **Riscos aceitos:** com a porta aberta, qualquer aparelho no Wi-Fi pode tentar entrar na conta; valem a senha, o MFA e os limites de tentativas. Para a API, todos os celulares chegam pelo mesmo IP: muitas senhas erradas num aparelho podem bloquear os outros por um tempo. O vídeo continua sem criptografia (ADR 0016).
+
 ## Consequências
 
 - O token do app fica no Keystore do Android (`flutter_secure_storage`); o banco continua guardando só o SHA-256.
