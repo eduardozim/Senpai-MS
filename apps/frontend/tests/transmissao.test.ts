@@ -638,6 +638,12 @@ describe("câmera da luta ao vivo", () => {
     await esvaziar();
     terceira.camera.aoQuadro(capturado(5000, 8, 2));
     expect(terceira.pular).toHaveBeenCalledTimes(1);
+    // A tela fica sabendo na hora; de volta ao tamanho do começo, os quadros entram de novo (#264).
+    expect(terceira.aoMedir).toHaveBeenLastCalledWith(expect.objectContaining({ tamanhoMudou: true, largura: 4 }));
+    terceira.camera.aoQuadro(capturado(5100, 4, 2));
+    outra.pendentes[2]?.responder();
+    await esvaziar();
+    expect(terceira.aoMedir).toHaveBeenLastCalledWith(expect.objectContaining({ tamanhoMudou: false, quadros: 2 }));
     expect(pular).not.toHaveBeenCalled();
   });
 
