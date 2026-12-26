@@ -795,6 +795,88 @@ describe("tela do resultado", () => {
     expect(chamadas.filter((c) => c.caminho.endsWith(`/videos/${VIDEO}/url`))).toHaveLength(2);
   });
 
+  it("vídeo que acaba antes da luta: segue só com o esqueleto, sem ninguém na interrupção, e volta ao vídeo (#260)", async () => {
+    const usuario = userEvent.setup();
+    let relogio = 0;
+    const pedidos: FrameRequestCallback[] = [];
+    vi.spyOn(performance, "now").mockImplementation(() => relogio);
+    vi.stubGlobal("requestAnimationFrame", (passo: FrameRequestCallback) => pedidos.push(passo));
+    vi.stubGlobal("cancelAnimationFrame", vi.fn());
+    const tocar = vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(() => Promise.resolve());
+    await montarSistema(
+      {
+        ...rotasLuta(documentoLuta({ interruptions: [{ start_ms: 500, end_ms: 1000 }] }), { video_id: VIDEO }),
+        [`GET /api/v1/dojos/${A}/videos/${VIDEO}/url`]: urlVideo(1),
+      },
+      { historico: [RESULTADO] },
+    );
+    const video = await screen.findByLabelText<HTMLVideoElement>("Vídeo analisado");
+    await screen.findByText(/quadro 1 de 5/);
+    // O WebM do navegador chega sem a duração: o player vai ao fim para medi-la e volta ao começo.
+    let duracao = Infinity;
+    Object.defineProperty(video, "duration", { get: () => duracao });
+    fireEvent.loadedMetadata(video);
+    expect(video.currentTime).toBeGreaterThan(1000);
+    fireEvent.seeked(video);
+    expect(instante()).toContain("0,00 s de 2,00 s");
+    duracao = 0.5;
+    fireEvent.durationChange(video);
+    expect(video.currentTime).toBe(0);
+    expect(video).not.toHaveClass("invisible");
+
+    await usuario.click(screen.getByRole("button", { name: "Tocar" }));
+    expect(await screen.findByRole("button", { name: "Pausar" })).toBeInTheDocument();
+    const avancar = (ms: number) => {
+      relogio += ms;
+      act(() => {
+        for (const passo of pedidos.splice(0)) {
+          passo(relogio);
+        }
+      });
+    };
+    // Segue o vídeo até o fim dele; depois, o relógio do player.
+    video.currentTime = 0.5;
+    avancar(500);
+    fireEvent.ended(video);
+    expect(screen.getByRole("button", { name: "Pausar" })).toBeInTheDocument();
+    expect(video).toHaveClass("invisible");
+    expect(screen.getByText(/^O vídeo gravado terminou aqui\./)).toBeInTheDocument();
+    desenho.linhas.length = 0;
+    avancar(200);
+    expect(instante()).toContain("0,70 s de 2,00 s");
+    expect(instante()).not.toContain("quadro");
+    expect(screen.getByText("Câmera sem imagem")).toBeInTheDocument();
+    expect(desenho.linhas).toHaveLength(0);
+    avancar(400);
+    expect(instante()).toContain("1,10 s de 2,00 s · quadro 3 de 5");
+    expect(screen.queryByText("Câmera sem imagem")).toBeNull();
+    expect(desenho.linhas.length).toBeGreaterThan(0);
+    avancar(1000);
+    expect(instante()).toContain("2,00 s de 2,00 s");
+    expect(screen.getByRole("button", { name: "Tocar" })).toBeInTheDocument();
+
+    // Recomeça pelo vídeo.
+    tocar.mockClear();
+    await usuario.click(screen.getByRole("button", { name: "Tocar" }));
+    expect(video.currentTime).toBe(0);
+    expect(tocar).toHaveBeenCalledTimes(1);
+    expect(video).not.toHaveClass("invisible");
+
+    // Ir a um golpe depois do fim do vídeo fica no golpe; recuar volta ao vídeo.
+    await usuario.click(screen.getByRole("button", { name: "Ir para 1,50 s no vídeo" }));
+    fireEvent.seeked(video);
+    expect(instante()).toContain("1,50 s de 2,00 s · quadro 4 de 5");
+    tocar.mockClear();
+    await usuario.click(screen.getByRole("button", { name: "Tocar" }));
+    expect(tocar).not.toHaveBeenCalled();
+    expect(screen.getByRole("button", { name: "Pausar" })).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("slider", { name: "Linha do tempo" }), { target: { value: "300" } });
+    expect(video.currentTime).toBe(0.3);
+    fireEvent.seeked(video);
+    expect(instante()).toContain("0,30 s de 2,00 s");
+    expect(video).not.toHaveClass("invisible");
+  });
+
   it("arquivo local: confere dimensões e duração e avisa que a identidade não é conferida", async () => {
     const usuario = userEvent.setup();
     const revogar = vi.fn();

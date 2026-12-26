@@ -3,7 +3,7 @@ import { Botao, cn, Estado, OVERLAY } from "@senpai/ui";
 import { useCallback, useEffect, useImperativeHandle, useMemo, useRef, useState, type Ref } from "react";
 import { useTranslation } from "react-i18next";
 
-import type { Marcador } from "../../analise/documento";
+import type { Interrupcao, Marcador } from "../../analise/documento";
 import {
   CONFIANCA_BAIXA,
   indiceMaisProximo,
@@ -30,6 +30,8 @@ export interface PropsPlayer {
   /** Duração da linha do tempo, em milissegundos (o último quadro analisado). */
   duracaoMs: number;
   marcadores: readonly Marcador[];
+  /** Trechos sem nenhum quadro da câmera (#252): nada é desenhado neles. */
+  interrupcoes?: readonly Interrupcao[] | undefined;
   /** O vídeo não abriu (URL vencida, arquivo ilegível). */
   aoFalharVideo?: (tempoMs: number) => void;
   /** Metadados do vídeo carregado, para conferir o arquivo local. */
@@ -38,6 +40,11 @@ export interface PropsPlayer {
   inicioMs?: number;
   ref?: Ref<ControlePlayer>;
 }
+
+/** Diferença de duração acima da qual o vídeo terminou antes da luta, e não só arredondou diferente. */
+const TOLERANCIA_FIM_MS = 1000;
+/** Um instante além do fim de qualquer vídeo: o navegador vai até o fim e, com isso, mede a duração (#228). */
+const ALEM_DO_FIM_S = 1e6;
 
 /**
  * Pixels do canvas por pixel da tela. O canvas tem o tamanho do vídeo (1920 px, por exemplo) e aparece no tamanho
@@ -93,6 +100,9 @@ function desenhar(
  * Player do resultado (F07-06b, #150; decisões EE5 a EE7): vídeo (ou fundo neutro) com o esqueleto do quadro de
  * `timestamp_ms` mais próximo, linha do tempo clicável com os golpes e avanço quadro a quadro pelos tempos dos
  * keypoints (botões e as setas do teclado; espaço toca e pausa).
+ *
+ * O vídeo pode acabar antes da luta: o da câmera que caiu termina na primeira queda (#253; RC8). Dali em diante o
+ * player segue com o próprio relógio, só com o esqueleto sobre o fundo neutro, e volta ao vídeo ao recuar (#260).
  */
 export function Player({
   imagem,
@@ -101,6 +111,7 @@ export function Player({
   altura,
   duracaoMs,
   marcadores,
+  interrupcoes,
   aoFalharVideo,
   aoCarregarVideo,
   inicioMs = 0,
@@ -122,6 +133,21 @@ export function Player({
   }, []);
 
   const temVideo = imagem.tipo === "video";
+  // Fim do vídeo, só quando ele acaba antes da luta; `null` com o vídeo completo ou ainda sem a duração.
+  const [fimVideoMs, setFimVideoEstado] = useState<number | null>(null);
+  const fimVideo = useRef<number | null>(null);
+  const medindo = useRef(false);
+  const terminaEm = useCallback(
+    (ms: number) => {
+      const curto = duracaoMs - ms > TOLERANCIA_FIM_MS ? ms : null;
+      fimVideo.current = curto;
+      setFimVideoEstado(curto);
+      return curto !== null;
+    },
+    [duracaoMs],
+  );
+  /** Já passou do fim do vídeo neste instante? */
+  const alemDoVideo = (ms: number) => fimVideo.current !== null && ms >= fimVideo.current;
 
   const irPara = useCallback(
     (alvo: number) => {
@@ -131,7 +157,9 @@ export function Player({
       const elemento = video.current;
       if (elemento !== null) {
         elemento.pause();
-        elemento.currentTime = limitado / 1000;
+        if (!alemDoVideo(limitado)) {
+          elemento.currentTime = limitado / 1000;
+        }
       }
     },
     [duracaoMs, setTempoMs],
@@ -159,16 +187,20 @@ export function Player({
     };
   }, [largura]);
 
+  // Numa interrupção não há quadro nenhum: o mais próximo deixaria a pessoa parada na tela.
+  const semImagem = (interrupcoes ?? []).some((i) => tempoMs > i.start_ms && tempoMs < i.end_ms);
+
   // Desenho do quadro mais próximo do instante atual.
   useEffect(() => {
     const contexto = tela.current?.getContext("2d") ?? null;
     if (contexto === null || quadros === null) {
       return;
     }
-    desenhar(contexto, quadros[indiceMaisProximo(quadros, tempoMs)], largura, altura, escala);
-  }, [quadros, tempoMs, largura, altura, escala]);
+    const quadro = semImagem ? undefined : quadros[indiceMaisProximo(quadros, tempoMs)];
+    desenhar(contexto, quadro, largura, altura, escala);
+  }, [quadros, tempoMs, semImagem, largura, altura, escala]);
 
-  // Relógio enquanto toca: com vídeo, segue o vídeo; sem vídeo, avança pelo tempo real até o fim.
+  // Relógio enquanto toca: com vídeo, segue o vídeo; sem vídeo, ou depois do fim dele, avança pelo tempo real.
   useEffect(() => {
     if (!tocando) {
       return;
@@ -177,7 +209,7 @@ export function Player({
     let anterior = performance.now();
     const passo = (agora: number) => {
       const elemento = video.current;
-      if (elemento !== null) {
+      if (elemento !== null && !alemDoVideo(tempoAtual.current)) {
         setTempoMs(elemento.currentTime * 1000);
       } else {
         const proximo = tempoAtual.current + (agora - anterior);
@@ -204,10 +236,10 @@ export function Player({
       setTocando(false);
       return;
     }
-    if (elemento === null) {
-      if (tempoAtual.current >= duracaoMs) {
-        setTempoMs(0);
-      }
+    if (tempoAtual.current >= duracaoMs && (elemento === null || fimVideo.current !== null)) {
+      irPara(0);
+    }
+    if (elemento === null || alemDoVideo(tempoAtual.current)) {
       setTocando(true);
       return;
     }
@@ -234,7 +266,11 @@ export function Player({
   };
 
   const indice = quadros === null ? -1 : indiceMaisProximo(quadros, tempoMs);
-  const baixaConfianca = useMemo(() => temBaixaConfianca(quadros?.[indice]), [quadros, indice]);
+  const baixaConfianca = useMemo(
+    () => !semImagem && temBaixaConfianca(quadros?.[indice]),
+    [quadros, indice, semImagem],
+  );
+  const mostraVideo = temVideo && !(fimVideoMs !== null && tempoMs >= fimVideoMs);
 
   return (
     <div
@@ -264,15 +300,22 @@ export function Player({
           <video
             ref={video}
             src={imagem.url}
-            className="absolute inset-0 size-full"
+            className={cn("absolute inset-0 size-full", !mostraVideo && "invisible")}
             playsInline
             muted
             preload="auto"
             aria-label={t("resultado.player.video")}
             onLoadedMetadata={(evento) => {
               const elemento = evento.currentTarget;
-              if (inicioMs > 0) {
-                elemento.currentTime = inicioMs / 1000;
+              if (elemento.duration === Infinity) {
+                // O WebM gravado pelo navegador não traz a duração: vai ao fim para medi-la e volta (#228).
+                medindo.current = true;
+                elemento.currentTime = ALEM_DO_FIM_S;
+              } else {
+                terminaEm(elemento.duration * 1000);
+                if (inicioMs > 0 && !alemDoVideo(inicioMs)) {
+                  elemento.currentTime = inicioMs / 1000;
+                }
               }
               aoCarregarVideo?.({
                 largura: elemento.videoWidth,
@@ -280,11 +323,30 @@ export function Player({
                 duracaoMs: elemento.duration * 1000,
               });
             }}
-            onSeeked={(evento) => {
-              setTempoMs(evento.currentTarget.currentTime * 1000);
+            onDurationChange={(evento) => {
+              const elemento = evento.currentTarget;
+              if (medindo.current && Number.isFinite(elemento.duration)) {
+                medindo.current = false;
+                terminaEm(elemento.duration * 1000);
+                elemento.currentTime = alemDoVideo(tempoAtual.current) ? 0 : tempoAtual.current / 1000;
+              }
             }}
-            onEnded={() => {
-              setTocando(false);
+            onSeeked={(evento) => {
+              // Depois do fim do vídeo, o instante é o do relógio do player.
+              if (!medindo.current && !alemDoVideo(tempoAtual.current)) {
+                setTempoMs(evento.currentTarget.currentTime * 1000);
+              }
+            }}
+            onEnded={(evento) => {
+              if (medindo.current || alemDoVideo(tempoAtual.current)) {
+                return;
+              }
+              const fim = evento.currentTarget.currentTime * 1000;
+              if (terminaEm(fim)) {
+                setTempoMs(fim); // o relógio do player continua daqui
+              } else {
+                setTocando(false);
+              }
             }}
             onError={() => {
               setTocando(false);
@@ -303,6 +365,16 @@ export function Player({
         {baixaConfianca && (
           <p className="dark absolute top-2 left-2 rounded-full bg-video/85 px-3 py-1 text-xs">
             <Estado tipo="atencao">{t("resultado.player.baixa_confianca")}</Estado>
+          </p>
+        )}
+        {temVideo && !mostraVideo && (
+          <p role="note" className="absolute inset-x-0 bottom-0 bg-video/80 p-2 text-center text-sm text-video-texto">
+            {t("resultado.player.video_terminou")}
+          </p>
+        )}
+        {semImagem && !mostraVideo && (
+          <p className="absolute inset-0 flex items-center justify-center text-base font-medium text-video-texto">
+            {t("resultado.player.sem_imagem")}
           </p>
         )}
         {quadros === null && (
@@ -369,6 +441,7 @@ export function Player({
           {t("resultado.player.instante", { tempo: segundos(tempoMs), duracao: segundos(duracaoMs) })}
           {quadros !== null &&
             indice >= 0 &&
+            !semImagem &&
             ` · ${t("resultado.player.quadro", { n: indice + 1, total: quadros.length })}`}
         </span>
       </div>
