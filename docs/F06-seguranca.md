@@ -97,3 +97,18 @@ Nos outros quatro pacotes, o `bandit` achou 3 itens de severidade baixa e nenhum
 | S5 | "Try it out" do Swagger com o cookie `Secure` em `http://127.0.0.1` (U6) | Ainda não testado em navegador. Os navegadores tratam `127.0.0.1` como origem segura, mas isso é inferência. Para testar: subir com `SENPAI_API_DOCS=1`, entrar pelo Swagger no Chrome e no Firefox e ver se as rotas seguintes levam o cookie |
 | S6 | `pillow`, `filelock` e `protobuf` vulneráveis no ambiente de referência | Risco aceito (D3); reavaliar quando o legado sair do ambiente de referência |
 | S7 | `torch` e `torchvision` sem auditoria | Fora da imagem; reavaliar com a F09 |
+
+## Logs dos serviços locais (#266, 2026-12-26)
+
+Decisões LG1 a LG4, aprovadas pelo responsável. Antes, o log de acesso do nginx do sistema gravava o IP e o endereço inteiro, onde podem ir os tokens dos links de e-mail e das URLs temporárias; o uvicorn gravava o IP e o caminho de cada WebSocket, mesmo com `--no-access-log`; o gateway gravava IPs; e o site, o IP e o navegador.
+
+| Serviço | O que fica no log |
+| --- | --- |
+| API | uma linha por requisição e por WebSocket, com o modelo da rota e o resultado, sem IP, caminho nem query |
+| Trabalhador | o identificador da tarefa e a situação, sem dados da pessoa |
+| Sistema, site e porta do celular (nginx) | sem log de acesso; só falhas graves |
+| Gateway | avisos e erros; um erro pode levar o identificador da transmissão. `ligar.sh --log-gateway` volta ao detalhe, com IPs, para diagnóstico |
+
+- **Conferido em 2026-12-26** no ambiente local, depois de recriar os contêineres: endereços com tokens falsos no sistema e no site, conta de demonstração e lutas ao vivo com queda. Nenhum IP, token ou identificador nos logs da API, do sistema, do site e do gateway.
+- **Testes:** `apps/backend/tests/test_api_logs.py`, com um uvicorn de verdade e a configuração dos três nginx e do gateway.
+- **Limite:** uma falha grave do nginx ainda pode levar o IP e o caminho do pedido.
