@@ -1337,6 +1337,11 @@
       "indisponivel": "Este navegador não grava vídeo em WebM.",
       "sem_video": "Sem gravação, os pontos ficam sem vídeo: a câmera não aparece na grade da luta e fica fora da análise com todos os ângulos."
     },
+    "janela": {
+      "deixe_visivel": "Durante a luta, deixe esta janela visível, sem outra por cima. Escondida, ela analisa menos quadros.",
+      "menos_quadros": "Esta janela ficou escondida por {{segundos}} s nesta luta. Nesse tempo, a análise pode ter menos quadros.",
+      "parou": "Esta janela ficou escondida por {{segundos}} s nesta luta. Nesse tempo, este navegador parou de capturar as câmeras."
+    },
     "avisos": {
       "sem_conexao": "Esta câmera ficou 2 minutos sem conexão e parou. As outras continuam.",
       "camera_fora": "Esta câmera parou antes do fim e ficou fora da análise.",

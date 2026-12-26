@@ -1337,6 +1337,11 @@
       "indisponivel": "",
       "sem_video": ""
     },
+    "janela": {
+      "deixe_visivel": "",
+      "menos_quadros": "",
+      "parou": ""
+    },
     "avisos": {
       "sem_conexao": "",
       "camera_fora": "",

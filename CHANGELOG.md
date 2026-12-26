@@ -76,6 +76,7 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Corrigido
 
+- **Luta ao vivo com a janela escondida (#250; J1 a J5):** a captura parava, sem aviso, com a janela coberta, minimizada ou atrás de outra aba. Agora os quadros são lidos direto da câmera, e a luta continua, com menos quadros calculados. Na volta, a tela diz por quanto tempo a janela ficou escondida. O instante do quadro passa a ser o da leitura, também nas webcams. Num navegador sem `MediaStreamTrackProcessor`, a captura ainda para, e o aviso diz isso.
 - **Aviso de câmera RTSP perdida em cerca de 5 s (#247; Q1 a Q4):** na luta ao vivo, a tela confere a cada segundo se o vídeo continua chegando. Com 2 s sem vídeo, o cartão mostra, sobre a imagem, "Sem sinal da câmera", que some se ele voltar; com 5 s, a câmera é dada como perdida. Antes, o aviso levava de 10 a 12 s. Sem reconexão automática.
 - **Transação gravada antes da resposta (#239):** o commit da transação de cada requisição roda antes de a resposta sair. Antes, rodava depois: a chamada seguinte do cliente podia chegar antes de a sessão do login ser gravada e receber 401, e uma falha no commit aparecia como sucesso. Era a causa das falhas intermitentes do E2E (#235), e a repetição do clique em `conta.spec.ts` sai. Sem migração.
 - **Procurar câmeras de novo na luta ao vivo (#244):** depois da primeira busca, o botão continua na tela, sem precisar recarregar. As câmeras marcadas são mantidas; a desconectada sai da lista e deixa de contar no limite de 4.

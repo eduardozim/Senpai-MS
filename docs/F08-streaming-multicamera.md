@@ -174,7 +174,7 @@ O legado só funde ao vivo (`evaluate_live_step`). A orquestração dos vídeos 
 - **Peças:**
   - `src/analise/transmissao.ts`: o cliente do WebSocket da transmissão (V4, V5 e V8);
   - `src/analise/ao-vivo.ts`: os motores e o processamento de cada câmera (V3);
-  - `src/analise/camera.ts`: a lista, a abertura, a captura quadro a quadro (`requestVideoFrameCallback`, com o `captureTime` da câmera quando o navegador o informa) e a gravação. Fica fora da cobertura, como a fonte do vídeo, porque o jsdom não tem câmera;
+  - `src/analise/camera.ts`: a lista, a abertura, a captura quadro a quadro (`requestVideoFrameCallback`, com o `captureTime` da câmera quando o navegador o informa; revista na #250) e a gravação. Fica fora da cobertura, como a fonte do vídeo, porque o jsdom não tem câmera;
   - `src/paginas/analise/ao-vivo.tsx`: a tela.
 - **Envio do vídeo:** `envio.ts` separa a declaração do vídeo (`declararVideo`) do envio do arquivo (`subirVideo`); `enviarVideo` continua igual para a nova luta.
 - **Ao parar, por câmera:**
@@ -282,7 +282,7 @@ Detalham a G1 a G7 para o Compose e o backend. A tela que usa a fonte RTSP vem n
 | W1 | **Cadastro na preparação:** "Adicionar celular ou câmera IP", com o endereço `rtsp://…` num campo de texto visível, sem preenchimento automático (era campo de senha; mudou em 2026-12-25, a pedido do responsável, para conferir o que se digita). O endereço fica só na memória da tela até o começo e é apagado no fim ou no cancelamento. A fonte entra no limite de 4 câmeras, como "Celular ou câmera IP N". **Revista na F08-08e:** campos separados no lugar do endereço único |
 | W2 | **Conexão ao começar, sem prévia:** a fonte só pode ser cadastrada numa transmissão que já existe. No "Começar", a tela cria a transmissão, cadastra a fonte, conecta o WHEP e espera a mídia por até 20 s; só então vem o início comum (gravação e instante zero). Uma falha desfaz o começo de todas as câmeras, com o motivo e o nome da fonte |
 | W3 | **Cliente WHEP** (`analise/whep.ts`): `RTCPeerConnection` só para receber vídeo, oferta completa depois da coleta ICE (até 2 s, sem trickle), `Authorization: Bearer` com o token, `DELETE` da sessão no fim. Sem dependência nova |
-| W4 | **Instante do quadro:** na fonte RTSP, a chegada ao navegador (`receiveTime`), como na G8; nas câmeras do navegador, nada muda |
+| W4 | **Instante do quadro:** na fonte RTSP, a chegada ao navegador (`receiveTime`), como na G8; nas câmeras do navegador, nada muda. **Revista pela J5 (#250):** o instante da leitura do quadro, nas duas |
 | W5 | **Gravação:** o mesmo `MediaRecorder`, com a escolha e a declaração atuais |
 | W6 | **Perda da conexão:** sem reconexão automática. ICE caído por mais de 5 s, ou fim da trilha (completada pela Q1 a Q3, #247: também 5 s sem vídeo): o cartão avisa, a captura dessa câmera para, as outras continuam e "Parar" guarda os pontos recebidos. A reconexão, com a renovação do token, fica para depois da medição da 08d |
 | W7 | **Aviso:** "O vídeo passa sem criptografia pelo Wi-Fi. Use só uma rede de confiança.", no cadastro e no cartão. O aviso de app sem a M1 (G9) saiu: o backend já recusa endereço sem usuário e senha (B4) |
@@ -363,7 +363,32 @@ Na F08-08d, o aviso levou de 10,7 a 11,9 s com um celular real, porque a espera 
 
   - **A queda curta também perdeu a câmera.** O vídeo não voltou nem em 10 s, o limite do gateway. Esperar mais que 5 s na tela não a teria salvado; só a reconexão automática (Q4) resolveria.
   - **Avisos sobre a imagem:** nesse teste, o responsável não viu o "Sem sinal da câmera", que ficava embaixo do vídeo e dos números, por cerca de 3 s. Os dois avisos passaram para cima da imagem. Conferido depois só com a câmera simulada.
-  - **Sem explicação:** nas duas quedas de Wi-Fi, a página mostrou cerca de 1 quadro por segundo durante uns 40 s antes da queda, embora o navegador recebesse cerca de 30. O responsável informou que a janela não estava minimizada. Cobrir ou minimizar a janela, ou abrir outra aba, não reproduziu o caso pelo Playwright, que mantém a página como visível; num Chrome comum não foi testado. Por isso, esses dois tempos têm até 1 s de imprecisão. A captura da luta ao vivo usa o mesmo mecanismo, e pode perder quadros da mesma forma: a investigar à parte.
+  - **Sem explicação:** nas duas quedas de Wi-Fi, a página mostrou cerca de 1 quadro por segundo durante uns 40 s antes da queda, embora o navegador recebesse cerca de 30. O responsável informou que a janela não estava minimizada. Cobrir ou minimizar a janela, ou abrir outra aba, não reproduziu o caso pelo Playwright, que mantém a página como visível; num Chrome comum, a janela escondida zera os quadros (#250), o que também não é o caso visto. Por isso, esses dois tempos têm até 1 s de imprecisão. A luta ao vivo também foi afetada: recebeu 188 e 128 quadros nas duas rodadas. A causa segue em aberto (#249).
+
+## Captura com a janela escondida (#250, aprovada em 2026-12-25)
+
+A investigação da #249 mostrou que a captura parava por completo com a janela coberta, minimizada ou atrás de outra aba: o Chrome deixa de chamar o `requestVideoFrameCallback` de uma página escondida, embora o vídeo continue chegando. Nada avisava. O caso de 1 quadro por segundo não se repetiu, e a causa dele segue na #249.
+
+| # | Decisão |
+| --- | --- |
+| J1 | **Ler os quadros direto da câmera** (`MediaStreamTrackProcessor`), para RTSP, webcam e USB (`analise/camera.ts`) |
+| J2 | **Num navegador sem esse recurso,** a captura de antes continua, e para com a janela escondida |
+| J3 | **Na volta,** a tela diz por quantos segundos a janela ficou escondida nesta luta e que a análise pode ter menos quadros. No caso da J2, diz que a captura parou. O aviso fica preso embaixo da tela |
+| J4 | **Antes de começar,** uma linha recomenda deixar a janela visível |
+| J5 | **Instante do quadro:** o da leitura pela página, nas câmeras RTSP e nas do navegador. O quadro lido direto não traz o instante da captura nem o da chegada |
+
+- **Medido em 2026-12-25,** uma execução, no Chrome 159 comum (sem o Playwright), com o código do produto, uma fonte WebRTC local, uma webcam falsa e dois motores em WebGPU. Quadros por segundo:
+
+  | Janela | Captura de antes | Captura nova | Calculados por motor |
+  | --- | --- | --- | --- |
+  | Visível | 30 | 30 | 13 a 17 |
+  | Coberta | 0 | 30 | 14 a 15 |
+  | Minimizada | 0 | 30 | 11 a 14 |
+  | Atrás de outra aba | 0 | 30 | 14 a 16 |
+
+  Em execuções anteriores, com um motor, a janela escondida ficou entre 7 e 12. A memória da página não cresceu nos 35 s da medição.
+- **Instante da leitura (J5):** com a janela visível, diferiu de 0 a 3 ms da chegada, no RTSP (até 53 ms logo depois de restaurar a janela), e de 0,4 a 0,5 ms da captura, na mediana, em webcams falsas (até 19 ms).
+- **Não medido:** o atraso interno de uma webcam real, que passa a entrar no instante do quadro e pode diferir entre modelos; fica para a F08-09, com câmeras reais. Também não foram medidos o celular real com a captura nova, 3 ou 4 câmeras e a janela escondida por mais de alguns segundos.
 
 ## Conexão direta com outra câmera (F08-08e, #244, aprovada em 2026-12-25)
 
