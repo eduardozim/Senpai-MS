@@ -449,7 +449,16 @@ Parte B. Uma queda curta do Wi-Fi, ou sair do app no celular, deixa de tirar a c
   - o vídeo gravado da fonte RTSP não era guardado, com ou sem queda: o navegador informa os quadros por segundo com mais casas do que a API aceita. Agora vão com 3 casas;
   - o primeiro cálculo do motor na GPU leva cerca de 2 s (1,9 s medidos, contra 40 a 80 ms nos seguintes), e o começo de toda luta saía como interrupção da câmera (#252). Agora cada motor calcula uma imagem vazia em "Preparar o motor".
 - **Janela escondida:** num Chrome comum, com a página escondida, a captura religou em menos de 0,2 s com uma fonte WebRTC local. A queda completa com a janela escondida não foi testada.
-- **Pendente:** o teste com o celular real.
+- **Testado em 2026-12-26 com um celular real** (app SenpAI Camera com a M6, sem usuário e senha, uma câmera, WebGPU), numa luta de 102 s conduzida pelo responsável. A câmera caiu 3 vezes e voltou sozinha nas 3, na mesma transmissão:
+
+  | Queda | Sem imagem no resultado | O que o gateway registrou |
+  | --- | --- | --- |
+  | 1 | de 20,3 s a 37,2 s | conexão fechada pelo celular; 503 na primeira tentativa |
+  | 2 | de 42,1 s a 70,5 s | tempo esgotado (TCP) |
+  | 3 | de 78,4 s a 98,4 s | conexão fechada pelo celular; 503 na primeira tentativa |
+
+  Os tempos incluem o período em que o celular ficou fora. Depois de um 503, o gateway conseguiu a imagem 5 a 7 s mais tarde. O resultado não teve interrupção falsa no começo. Nenhum lutador foi acompanhado na imagem: o teste vale para a conexão, e não para a análise.
+- **Pendente com o celular real:** a gravação do vídeo e uma queda com a janela do navegador minimizada, que não apareceram nesse teste.
 - **Fora:** celular que volta com outro IP e webcam desconectada. Se a imagem voltar com outro tamanho (o celular girado, por exemplo), os quadros dela não entram, como antes.
 
 ## Conexão direta com outra câmera (F08-08e, #244, aprovada em 2026-12-25)
