@@ -722,7 +722,10 @@ O gateway (MediaMTX 1.23.0, [ADR 0016](adr/0016-gateway-rtsp-webrtc.md)) puxa o 
    - O endereço do celular falso, com a senha, fica só nesse arquivo.
    - O mesmo contêiner faz de câmera IP sem usuário e senha, nos caminhos `/aberta` (H.264) e `/h265` (F08-08e). O teste usa o primeiro.
    - No fim, rode `tools/dev/celular-falso.sh --parar` e `tools/dev/ligar.sh`.
-7. **Medição com um celular real (F08-08d):** o celular com o app SenpAI Camera e o computador ficam no mesmo Wi-Fi, numa rede de confiança.
+7. **Celular na conta (F08-08f):** `tools/dev/ligar.sh --celular` liga o gateway e aceita o app SenpAI Camera, só nesta execução. Pede `SENPAI_GATEWAY_REDES` com a rede do Wi-Fi, como o `--gateway`.
+   - O celular chega à API pelo adb, com a depuração ligada: `adb reverse tcp:8080 tcp:8080`. No app, o servidor é `http://127.0.0.1:8080`. O vídeo continua pelo Wi-Fi.
+   - A parte do app (M7 a M9) e a lista na tela (F08-08g) ainda não existem.
+8. **Medição com um celular real (F08-08d):** o celular com o app SenpAI Camera e o computador ficam no mesmo Wi-Fi, numa rede de confiança.
    ```bash
    SENPAI_GATEWAY_REDES=<rede do Wi-Fi, como 192.168.1.0/24> tools/dev/ligar.sh --gateway
    npm run dev -w apps/frontend          # em outro terminal

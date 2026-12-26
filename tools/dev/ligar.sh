@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Liga o sistema local (#177; manual, seção 4.4). Rode no Git Bash do Windows, de qualquer pasta do repositório:
-#   tools/dev/ligar.sh [--construir] [--sem-mfa] [--gateway]
+#   tools/dev/ligar.sh [--construir] [--sem-mfa] [--gateway] [--celular]
 #
 # Ordem: Docker Desktop, banco, migrações pendentes, API, trabalhador, site e sistema; no fim, confere o /ready e
 # mostra os endereços. Rodar de novo com tudo no ar não muda nada.
@@ -11,6 +11,8 @@
 #                ambiente deste processo, que prevalece, e gera um segredo novo a cada partida, só neste processo.
 #                Com SENPAI_GATEWAY_IP no ambiente, o WebRTC fica nesse IP, para um navegador em outro computador;
 #                sem ela, só em 127.0.0.1. Com o Docker no WSL em modo NAT, o SENPAI_GATEWAY_IP não funciona.
+#   --celular    liga o gateway e aceita o app SenpAI Camera na conta (F08-08f, #256; ADR 0011), só nesta execução. O
+#                celular chega à API pelo adb: o comando aparece no fim, para você rodar.
 #
 # Não apaga volumes, não altera o .env e não imprime segredos. A primeira vez (.env, senha do usuário da API e
 # administrador) está no manual, seção 4.4.
@@ -19,11 +21,13 @@ set -euo pipefail
 CONSTRUIR=0
 SEM_MFA=0
 GATEWAY=0
+CELULAR=0
 for arg in "$@"; do
   case "$arg" in
     --construir) CONSTRUIR=1 ;;
     --sem-mfa) SEM_MFA=1 ;;
     --gateway) GATEWAY=1 ;;
+    --celular) GATEWAY=1; CELULAR=1 ;;
     -h | --ajuda) awk 'NR > 1 && !/^#/ { exit } NR > 1 { sub(/^# ?/, ""); print }' "$0"; exit 0 ;;
     *) echo "opção desconhecida: $arg (veja --ajuda)" >&2; exit 2 ;;
   esac
@@ -45,6 +49,8 @@ VARS="export SENPAI_API_PORT=$API_PORTA"
 VARS+=" SENPAI_API_ORIGENS=http://localhost:5173,http://127.0.0.1:$API_PORTA,http://localhost:8091"
 VARS+=" SENPAI_APP_URL=http://localhost:8091"
 [ "$SEM_MFA" = 1 ] && VARS+=" SENPAI_MFA_OBRIGATORIO=0"
+# Sem a opção, o app fica desligado mesmo com a variável no .env.
+VARS+=" SENPAI_API_CLIENTE_MOBILE=$CELULAR"
 PERFIS="--profile core --profile web"
 if [ "$GATEWAY" = 1 ]; then
   # As redes vêm do .env ou, para o E2E local com o celular falso (F08-08c, #237; W9), do ambiente deste processo.
@@ -134,5 +140,9 @@ else
   echo "  MFA:     obrigatório"
 fi
 [ "$GATEWAY" = 1 ] && echo "  Gateway: WebRTC em http://${SENPAI_GATEWAY_IP:-127.0.0.1}:8889 (redes de SENPAI_GATEWAY_REDES)"
+if [ "$CELULAR" = 1 ]; then
+  echo "  Celular: com a depuração ligada, rode: adb reverse tcp:$API_PORTA tcp:$API_PORTA"
+  echo "           e, no app, use o servidor http://127.0.0.1:$API_PORTA"
+fi
 echo "Para analisar vídeo, use o servidor de desenvolvimento: npm run dev -w apps/frontend (http://localhost:5173)."
 echo "Para desligar: tools/dev/desligar.sh"

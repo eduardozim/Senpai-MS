@@ -2,6 +2,7 @@
 
 > **Situação:** decisões P1 a P9 aprovadas pelo responsável em 2026-12-25. A primeira etapa, a F08-08e (conexão direta), está na [#244](https://github.com/eduardozim/Senpai-MS/issues/244). As outras etapas ainda pedem proposta e aprovação próprias.
 > **Revisão de 2026-12-25, a pedido do responsável:** o app SenpAI Camera deixa de ter usuário e senha. Onde este documento diz que o app sempre transmite com senha, vale esta revisão: a M10 e a P9 perdem o objeto, a M6 fica só com a pausa e a volta, e a exigência de senha no anúncio (seção 4.2) sai da F08-08f.
+> **Revisão de 2026-12-26 (F08-08f, [#256](https://github.com/eduardozim/Senpai-MS/issues/256)):** o anúncio leva `{nome, estado, ip, porta}`, e não o endereço completo; um celular que volta de uma queda com outro IP é reconectado; câmera pausada é recusada; e a opção do `ligar.sh` é `--celular`. A reconexão automática (seção 9) existe desde a #253.
 > **Data:** 2026-12-25, revista no mesmo dia a pedido do responsável: câmera de outra pessoa e câmera sem usuário e senha. **Fase:** F08 (#206). **Origem:** medição com o celular real (F08-08d, #241).
 > **Vale para dois repositórios:** Senpai-MS (backend, tela e ambiente local) e Senpai_Mobile_Android (app). A seção 5 é a parte da trilha Mobile.
 > **Código lido, sem alterar:** Senpai-MS `main` em `afa8613`; app `master` em `f49884f`.

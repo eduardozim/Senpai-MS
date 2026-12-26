@@ -184,6 +184,7 @@ class Ctx:
 def _montar(cen: Midia) -> Ctx:
     m, a = cen.mundo, cen.a
     ligar_gateway(m.app)  # a fonte RTSP (F08-08b, #233) com o gateway falso
+    m.app.state.config = replace(m.app.state.config, cliente_mobile=True)  # o celular na conta (F08-08f, #256)
     k = a.kendoca
     luta = _luta(cen)
     assert _conceder(k, a.id, a.professor, videos=True).status_code == 201
@@ -466,6 +467,15 @@ preparo(
 )(_simples(dojo_id=_dojo, transmissao_id=_transmissao))
 preparo("PUT /api/v1/dojos/{dojo_id}/transmissoes/{transmissao_id}/fonte-rtsp")(
     _com_corpo(lambda _: {"endereco": ENDERECO}, dojo_id=_dojo, transmissao_id=_transmissao)
+)
+
+
+# Celular na conta (F08-08f, #256): o cabeçalho do app; o modo móvel é ligado junto do gateway.
+_CELULAR = {"nome": "Celular", "estado": "pronta", "ip": "192.168.50.10", "porta": 8554}
+_CAMERA = "22222222-2222-4222-8222-222222222222"
+preparo("GET /api/v1/me/cameras")(_simples())
+preparo("PUT /api/v1/me/cameras/{camera_id}", "DELETE /api/v1/me/cameras/{camera_id}")(
+    lambda _, __: Chamada({"camera_id": _CAMERA}, json=_CELULAR, headers={"X-Senpai-Cliente": "senpai-mobile"})
 )
 
 

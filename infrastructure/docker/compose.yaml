@@ -84,6 +84,8 @@ services:
       SENPAI_GATEWAY_SEGREDO: ${SENPAI_GATEWAY_SEGREDO:-}
       SENPAI_GATEWAY_REDES: ${SENPAI_GATEWAY_REDES:-}
       SENPAI_GATEWAY_WHEP_URL: ${SENPAI_GATEWAY_WHEP_URL:-}
+      # App SenpAI Camera (ADR 0011): desligado por padrão; o `ligar.sh --celular` o liga só nesta execução.
+      SENPAI_API_CLIENTE_MOBILE: ${SENPAI_API_CLIENTE_MOBILE:-}
     volumes:
       - ${SENPAI_EMAIL_DIR:-senpai-emails}:/emails
       - ${SENPAI_OBJETOS_DIR:-senpai-objetos}:/objetos

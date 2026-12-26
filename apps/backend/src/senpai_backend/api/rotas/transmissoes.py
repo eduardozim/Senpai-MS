@@ -9,7 +9,10 @@
 - `PUT /dojos/{id}/transmissoes/{id}/fonte-rtsp` põe ou troca o endereço RTSP do celular no gateway e devolve o
   endereço WHEP e o token de leitura; `POST .../fonte-rtsp/token` renova o token; `DELETE .../fonte-rtsp` tira a
   fonte (F08-08b, #233; ADR 0016, B3). O fim, o cancelamento e a falha também tiram a fonte; se o gateway não
-  responder nessa hora, a limpeza (B8) a apaga depois. O endereço nunca volta numa resposta.
+  responder nessa hora, a limpeza (B8) a apaga depois. O endereço nunca volta numa resposta. No lugar do endereço, o
+  `PUT` aceita `camera_id`, um celular anunciado na própria conta (F08-08f, #256; `rotas.cameras`): câmera de outra
+  conta, desligada ou vencida, 404; pausada ou já em outra luta, 409. Se esse celular voltar de uma queda com outro IP,
+  a renovação do token põe o endereço novo no mesmo caminho (CC2).
 
 **WebSocket** `/api/v1/ws/transmissoes/{id}?dojo_id=...`, com a entrada de `/api/v1/ws`: `Origin` permitido (senão
 4403) e sessão completa pelo cookie (senão 4401); transmissão alheia ou de outro dojo, 4403; sem banco, identidade ou
@@ -41,6 +44,7 @@ from __future__ import annotations
 import json
 import uuid
 from collections.abc import Callable
+from dataclasses import replace
 from datetime import datetime
 from typing import Annotated, Any, Literal, TypeVar
 
@@ -53,8 +57,9 @@ from starlette.applications import Starlette
 from senpai_backend.api import logs
 from senpai_backend.api.admissao import ServidorOcupado
 from senpai_backend.api.config import PREFIXO
-from senpai_backend.api.dependencias import COOKIE, ServicoTransmissoes, conferir_origem
+from senpai_backend.api.dependencias import COOKIE, Autenticado, ServicoTransmissoes, SessaoDb, conferir_origem
 from senpai_backend.api.erros import documentar
+from senpai_backend.api.rotas import cameras as rotas_cameras
 from senpai_backend.api.rotas.sessoes import erros_midia
 from senpai_backend.api.rotas.ws import INDISPONIVEL, NAO_AUTENTICADO, RECUSADO
 from senpai_backend.dojos import contexto
@@ -62,7 +67,7 @@ from senpai_backend.dojos.erros import ErroDojo
 from senpai_backend.dojos.servico import Dojos
 from senpai_backend.identidade.erros import ErroIdentidade
 from senpai_backend.identidade.servico import Identidade
-from senpai_backend.midia import gateway, transmissoes
+from senpai_backend.midia import cameras, gateway, transmissoes
 from senpai_backend.midia.erros import ErroMidia
 from senpai_backend.midia.transmissoes import FalhaTransmissao, Lote, Transmissoes
 from senpai_backend.models.dominio import Transmissao
@@ -163,6 +168,7 @@ def ver_transmissao(dojo_id: uuid.UUID, transmissao_id: uuid.UUID, servico: Serv
 
 def soltar_fonte(app: Starlette, transmissao_id: uuid.UUID) -> None:
     """Tira a fonte RTSP da transmissão encerrada, se houver gateway. Falha do gateway: só um evento no log (B8)."""
+    app.state.cameras.soltar(transmissao_id)
     if app.state.gateway is None:
         return
     try:
@@ -188,7 +194,10 @@ def cancelar_transmissao(
 
 
 class FonteRtsp(BaseModel):
-    endereco: str = Field(
+    """O endereço de uma câmera, ou um celular anunciado na própria conta: um dos dois."""
+
+    endereco: str | None = Field(
+        default=None,
         min_length=1,
         max_length=gateway.ENDERECO_MAXIMO,
         description=(
@@ -196,6 +205,15 @@ class FonteRtsp(BaseModel):
             "senha, `rtsp://IP:porta/caminho`. Só um dos dois é recusado. Nunca é devolvido nem guardado"
         ),
     )
+    camera_id: uuid.UUID | None = Field(
+        default=None, description="No lugar do endereço: um celular de `GET /api/v1/me/cameras`"
+    )
+
+    @model_validator(mode="after")
+    def _um_dos_dois(self) -> FonteRtsp:
+        if (self.endereco is None) == (self.camera_id is None):
+            raise ValueError("informe o endereço ou a câmera")
+        return self
 
 
 class TokenFonteSaida(BaseModel):
@@ -229,6 +247,42 @@ def _token(request: Request, transmissao: Transmissao, caminho: gateway.Caminho)
     return TokenFonteSaida(token=gateway.emitir_token(assinar, leitura), token_expira_em=expira)
 
 
+def _da_conta(request: Request, db: SessaoDb, auth: Autenticado, camera_id: uuid.UUID, transmissao: Transmissao) -> str:
+    """O endereço do celular anunciado, que a transmissão passa a segurar (CC3: pausado não entra)."""
+    camera = next((c for c in rotas_cameras.vigentes(request, db, auth.usuario.id) if c.id == camera_id), None)
+    if camera is None:
+        raise ErroMidia("nao-encontrado")
+    if camera.estado == "pausada":
+        raise ErroMidia("camera-pausada")
+    registro: cameras.Cameras = request.app.state.cameras
+    anterior = registro.uso(auth.usuario.id, camera_id)
+    vivo = rotas_cameras.em_uso(request, db, auth.usuario.id, camera_id)
+    contexto.declarar_dojo(db, transmissao.dojo_id)
+    if vivo is not None and vivo.transmissao_id != transmissao.id:
+        raise ErroMidia("camera-em-uso")
+    uso = cameras.Uso(transmissao.id, transmissao.dojo_id, auth.usuario.id, camera_id, camera.endereco)
+    registro.usar(uso, anterior)
+    return camera.endereco
+
+
+def _seguir_ip_novo(
+    request: Request, db: SessaoDb, cliente: gateway.Gateway, transmissao: Transmissao, caminho: gateway.Caminho
+) -> None:
+    """CC2: o celular da conta voltou com outro IP; o mesmo caminho recebe o endereço novo."""
+    registro: cameras.Cameras = request.app.state.cameras
+    uso = registro.uso_da_transmissao(transmissao.id)
+    if uso is None:
+        return
+    camera = next((c for c in rotas_cameras.vigentes(request, db, uso.usuario_id) if c.id == uso.camera_id), None)
+    if camera is None or camera.estado == "pausada" or camera.endereco == uso.endereco:
+        return
+    try:
+        cliente.colocar(caminho.nome, camera.endereco)
+    except gateway.GatewayIndisponivel:
+        raise ErroMidia("gateway-indisponivel") from None
+    registro.usar(replace(uso, endereco=camera.endereco), uso)
+
+
 _RESPOSTAS_FONTE = erros_midia(
     documentar(409, "transmissao-encerrada"),
     documentar(422, "entrada-invalida"),
@@ -243,20 +297,34 @@ _RESPOSTAS_FONTE = erros_midia(
         "vídeo por WebRTC, e a pose continua no navegador"
     ),
     responses=erros_midia(
-        documentar(409, "transmissao-encerrada"),
+        documentar(409, "transmissao-encerrada", "camera-pausada", "camera-em-uso"),
         documentar(422, "endereco-recusado", "entrada-invalida"),
         indisponivel=("gateway-indisponivel",),
     ),
 )
 def por_fonte_rtsp(
-    dojo_id: uuid.UUID, transmissao_id: uuid.UUID, corpo: FonteRtsp, request: Request, servico: ServicoTransmissoes
+    dojo_id: uuid.UUID,
+    transmissao_id: uuid.UUID,
+    corpo: FonteRtsp,
+    request: Request,
+    servico: ServicoTransmissoes,
+    auth: Autenticado,
+    db: SessaoDb,
 ) -> FonteRtspSaida:
     cliente, config = _gateway(request)
-    try:
-        endereco = gateway.validar_endereco(corpo.endereco, config.redes)
-    except gateway.EnderecoRecusado:
-        raise ErroMidia("endereco-recusado") from None
+    if corpo.camera_id is not None:
+        # As regras da transmissão vêm antes: só o titular, no próprio dojo, chega a ocupar a câmera.
+        transmissao = servico.aberta_para_fonte(dojo_id, transmissao_id, auditar=False)
+        endereco = _da_conta(request, db, auth, corpo.camera_id, transmissao)
+    else:
+        assert corpo.endereco is not None  # conferido no modelo
+        try:
+            endereco = gateway.validar_endereco(corpo.endereco, config.redes)
+        except gateway.EnderecoRecusado:
+            raise ErroMidia("endereco-recusado") from None
     transmissao = servico.aberta_para_fonte(dojo_id, transmissao_id, auditar=True)
+    if corpo.camera_id is None:
+        request.app.state.cameras.soltar(transmissao.id)
     agora = request.app.state.relogio()
     vigentes = _vigente(cliente, transmissao, agora)
     caminho = (
@@ -290,13 +358,14 @@ def por_fonte_rtsp(
     ),
 )
 def renovar_token_fonte(
-    dojo_id: uuid.UUID, transmissao_id: uuid.UUID, request: Request, servico: ServicoTransmissoes
+    dojo_id: uuid.UUID, transmissao_id: uuid.UUID, request: Request, servico: ServicoTransmissoes, db: SessaoDb
 ) -> TokenFonteSaida:
     cliente, _ = _gateway(request)
     transmissao = servico.aberta_para_fonte(dojo_id, transmissao_id, auditar=False)
     vigentes = _vigente(cliente, transmissao, request.app.state.relogio())
     if not vigentes:
         raise ErroMidia("fonte-ausente")
+    _seguir_ip_novo(request, db, cliente, transmissao, vigentes[0])
     return _token(request, transmissao, vigentes[0])
 
 
@@ -311,6 +380,7 @@ def tirar_fonte_rtsp(
 ) -> Response:
     cliente, _ = _gateway(request)
     servico.aberta_para_fonte(dojo_id, transmissao_id, auditar=False)
+    request.app.state.cameras.soltar(transmissao_id)
     try:
         gateway.soltar(cliente, transmissao_id)
     except gateway.GatewayIndisponivel:

@@ -143,6 +143,10 @@ MATRIZ: dict[str, dict[str, str]] = {
     "POST /api/v1/dojos/{dojo_id}/transmissoes/{transmissao_id}/fonte-rtsp/token": _linha(
         OCULTO, anonimo=ANONIMO, kendoca=SIM, outro_kendoca=NEGADO, professor=NEGADO, gestor=NEGADO
     ),
+    # Celular na conta (F08-08f, #256): cada pessoa só vê e muda as próprias câmeras.
+    "GET /api/v1/me/cameras": _linha(SIM, anonimo=ANONIMO),
+    "PUT /api/v1/me/cameras/{camera_id}": _linha(SIM, anonimo=ANONIMO),
+    "DELETE /api/v1/me/cameras/{camera_id}": _linha(SIM, anonimo=ANONIMO),
     "PATCH /api/v1/dojos/{dojo_id}/videos/{video_id}": _linha(
         OCULTO, anonimo=ANONIMO, kendoca=SIM, outro_kendoca=NEGADO, professor=NEGADO, gestor=NEGADO
     ),
@@ -299,6 +303,7 @@ NOTAS = {
     "POST /api/v1/me/preparacao/fotos": "Cada persona concede antes o consentimento `preparacao-ia`; a foto é dela.",
     "POST /api/v1/me/preparacao/ia/fichas": "Com o provedor `falso` e o consentimento `preparacao-ia` de cada persona; o pedido é dela.",
     "POST /api/v1/me/preparacao/ia/leituras": "Com uma foto enviada do kendoca, nova a cada chamada: para as outras personas ela não existe.",
+    "PUT /api/v1/me/cameras/{camera_id}": "Só pelo app (`so-no-app`, 403, fora dele); o teste manda o cabeçalho do cliente. A câmera é da própria persona, mesmo com o id igual ao de outra conta.",
     "GET /api/v1/me/tarefas/{tarefa_id}": "Uma tarefa de IA do kendoca: para as outras personas ela não existe.",
 }
 NOTAS["POST /api/v1/auth/email/confirmar"] = NOTAS["POST /api/v1/auth/login"] = NOTAS["POST /api/v1/auth/cadastro"]
@@ -308,6 +313,7 @@ NOTAS["POST /api/v1/auth/recuperacao"] = NOTAS["POST /api/v1/auth/recuperacao/co
 NOTAS["POST /api/v1/auth/exclusao/cancelar"] = NOTAS["POST /api/v1/auth/cadastro"]
 NOTAS["POST /api/v1/auth/mfa/ativar"] = NOTAS["POST /api/v1/auth/mfa/configurar"]
 NOTAS["GET /api/v1/objetos/{token}"] = NOTAS["PUT /api/v1/objetos/{token}"]
+NOTAS["DELETE /api/v1/me/cameras/{camera_id}"] = NOTAS["PUT /api/v1/me/cameras/{camera_id}"]
 NOTAS["GET /api/v1/me/preparacao/backup/versao"] = NOTAS["GET /api/v1/me/preparacao/backup"]
 NOTAS["POST /api/v1/me/preparacao/fotos/{foto_id}/concluir"] = NOTAS["POST /api/v1/me/preparacao/ia/leituras"]
 NOTAS["POST /api/v1/me/tarefas/{tarefa_id}/cancelar"] = NOTAS["GET /api/v1/me/tarefas/{tarefa_id}"]

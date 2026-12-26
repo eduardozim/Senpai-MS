@@ -68,6 +68,9 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 | `PUT /dojos/{dojo_id}/transmissoes/{transmissao_id}/fonte-rtsp` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
 | `DELETE /dojos/{dojo_id}/transmissoes/{transmissao_id}/fonte-rtsp` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
 | `POST /dojos/{dojo_id}/transmissoes/{transmissao_id}/fonte-rtsp/token` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
+| `GET /me/cameras` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
+| `PUT /me/cameras/{camera_id}` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
+| `DELETE /me/cameras/{camera_id}` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
 | `PATCH /dojos/{dojo_id}/videos/{video_id}` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
 | `POST /dojos/{dojo_id}/videos/{video_id}/concluir` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
 | `GET /dojos/{dojo_id}/videos/{video_id}/url` | 401 | 404 | sim | 403 | sim | 403 | 404 | 404 | 404 |
@@ -148,6 +151,8 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 - `DELETE /auth/sessoes/{sessao_id}`: Uma sessão a mais do kendoca, criada para cada chamada: a de outra pessoa responde `sessao-nao-encontrada` (404).
 - `POST /convites/aceitar`: Com um token fictício: a recusa vem do token, não da autorização.
 - `GET /dojos/{dojo_id}/sessoes`: As listas do dojo respondem a todo membro, filtradas pelo que cada um pode ver; o filtro é conferido nos testes de cada etapa, não aqui.
+- `PUT /me/cameras/{camera_id}`: Só pelo app (`so-no-app`, 403, fora dele); o teste manda o cabeçalho do cliente. A câmera é da própria persona, mesmo com o id igual ao de outra conta.
+- `DELETE /me/cameras/{camera_id}`: Só pelo app (`so-no-app`, 403, fora dele); o teste manda o cabeçalho do cliente. A câmera é da própria persona, mesmo com o id igual ao de outra conta.
 - `PUT /objetos/{token}`: A URL temporária é a credencial (F06-05): quem a tem envia ou baixa, com ou sem sessão.
 - `GET /objetos/{token}`: A URL temporária é a credencial (F06-05): quem a tem envia ou baixa, com ou sem sessão.
 - `GET /dojos/{dojo_id}/tarefas/{tarefa_id}`: A tarefa é de quem pediu a análise: o professor com compartilhamento vê a análise e os eventos, não a tarefa.

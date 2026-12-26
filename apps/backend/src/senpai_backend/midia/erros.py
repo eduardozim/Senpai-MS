@@ -29,6 +29,11 @@ STATUS: dict[str, int] = {
     "gateway-indisponivel": 503,
     "endereco-recusado": 422,
     "fonte-ausente": 409,
+    # Celular na conta (F08-08f, #256).
+    "so-no-app": 403,
+    "limite-cameras": 409,
+    "camera-pausada": 409,
+    "camera-em-uso": 409,
 }
 
 
