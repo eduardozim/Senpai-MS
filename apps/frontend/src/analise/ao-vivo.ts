@@ -4,6 +4,8 @@
  * - **Motores:** um por câmera, cada um no seu worker. O modelo é baixado e conferido uma vez; cada worker recebe uma
  *   cópia dos bytes. Na CPU, no máximo `max(1, floor(núcleos / 2))` motores. A câmera sem motor próprio (pelo limite ou
  *   porque a abertura falhou) divide um motor aberto, em rodízio, com um aviso na tela.
+ * - **Aquecimento (#253):** o primeiro cálculo na GPU leva cerca de 2 s, porque compila os programas dela. Cada motor
+ *   calcula uma imagem vazia ao abrir; sem isso, a luta começava com uma falta que parecia da câmera.
  * - **Câmera:** o quadro que chega com o motor ocupado é pulado e contado (`pulados`). O `timestamp_ms` vem do instante
  *   da captura, a partir de um início comum a todas as câmeras: a sincronia não depende do motor.
  */
@@ -35,8 +37,33 @@ export interface Motores<M extends MotorAbertoLike = MotorAbertoLike> {
 
 const detalheDe = (erro: unknown) => (erro instanceof Error ? erro.message : String(erro));
 
+/** O formato não importa: depois do primeiro cálculo, outro tamanho de imagem não custa de novo. */
+const AQUECIMENTO = { width: 1280, height: 720 };
+
+/** Faz o primeiro cálculo do motor recém-aberto. Se ele falha, o motor é fechado, e a falha conta como a da abertura. */
+async function aquecer<M extends MotorAbertoLike>(motor: M): Promise<M> {
+  const { width, height } = AQUECIMENTO;
+  try {
+    const { mode } = await motor.cliente.infer({
+      pixels: new ArrayBuffer(width * height * 4),
+      width,
+      height,
+      sourceId: "aquecimento",
+      frameIndex: 0,
+      timestampMs: 0,
+    });
+    // O motor pode ter trocado a GPU pela CPU neste cálculo: quem abre precisa saber o modo que ficou.
+    return mode === motor.pronto.mode
+      ? motor
+      : { ...motor, pronto: { mode, gpu: null, fallbackReason: "a GPU falhou no primeiro cálculo" } };
+  } catch (erro) {
+    void motor.cliente.close().catch(() => undefined);
+    throw erro;
+  }
+}
+
 /**
- * Abre os motores, um de cada vez (a abertura simultânea disputa a GPU). A falha do primeiro sobe; as outras ficam
+ * Abre e aquece os motores, um de cada vez (a abertura simultânea disputa a GPU). A falha do primeiro sobe; as outras ficam
  * em `falhas`, e as câmeras passam a dividir os motores abertos.
  */
 export async function abrirMotores<M extends MotorAbertoLike>(
@@ -45,13 +72,13 @@ export async function abrirMotores<M extends MotorAbertoLike>(
   abrir: (copia: ArrayBuffer) => Promise<M>,
   nucleos: number | undefined,
 ): Promise<Motores<M>> {
-  const primeiro = await abrir(bytes.slice(0));
+  const primeiro = await aquecer(await abrir(bytes.slice(0)));
   const motores = [primeiro];
   const falhas: string[] = [];
   const limite = limiteDeMotores(cameras, primeiro.pronto.mode, nucleos);
   while (motores.length < limite) {
     try {
-      motores.push(await abrir(bytes.slice(0)));
+      motores.push(await aquecer(await abrir(bytes.slice(0))));
     } catch (erro) {
       falhas.push(detalheDe(erro));
       break;

@@ -433,7 +433,23 @@ Parte B. Uma queda curta do Wi-Fi, ou sair do app no celular, deixa de tirar a c
 
 - **Onde:** `analise/reconexao.ts` (tentativas, prazo e cancelamento) e `paginas/analise/ao-vivo.tsx`. Backend sem mudança.
 - **Queda enquanto as câmeras abrem:** a reconexão começa junto com a luta.
-- **Testado em 2026-12-25 só com testes automáticos** (câmera, gateway e motor falsos). **Pendente:** a queda e a volta com o gateway de verdade, com o celular falso e com o celular real, também com a janela escondida.
+- **Testado em 2026-12-26 no computador de desenvolvimento,** com o gateway de verdade, uma webcam falsa e o celular falso. Uma execução por situação:
+
+  | Situação | Aviso "Reconectando…" | Resultado |
+  | --- | --- | --- |
+  | App congelado por 9 s | 5,6 s | voltou 0,1 s depois de religar |
+  | Rede fora por 15 s | 6,2 s | voltou 3,9 s depois de religar |
+  | App reiniciado | 5,8 s | voltou 4,1 s depois do reinício |
+  | Sem volta | 6,6 s | câmera perdida aos 126 s |
+  | Gateway reiniciado | não medido | câmera perdida aos 6 s |
+  | "Parar" durante a reconexão | — | resultado em 1,9 s |
+
+  A webcam seguiu enviando nas quedas curtas e na queda sem volta. As três quedas curtas apareceram no resultado do celular, e nenhuma no da webcam.
+- **Dois defeitos achados nesse teste e corrigidos junto:**
+  - o vídeo gravado da fonte RTSP não era guardado, com ou sem queda: o navegador informa os quadros por segundo com mais casas do que a API aceita. Agora vão com 3 casas;
+  - o primeiro cálculo do motor na GPU leva cerca de 2 s (1,9 s medidos, contra 40 a 80 ms nos seguintes), e o começo de toda luta saía como interrupção da câmera (#252). Agora cada motor calcula uma imagem vazia em "Preparar o motor".
+- **Janela escondida:** num Chrome comum, com a página escondida, a captura religou em menos de 0,2 s com uma fonte WebRTC local. A queda completa com a janela escondida não foi testada.
+- **Pendente:** o teste com o celular real.
 - **Fora:** celular que volta com outro IP e webcam desconectada. Se a imagem voltar com outro tamanho (o celular girado, por exemplo), os quadros dela não entram, como antes.
 
 ## Conexão direta com outra câmera (F08-08e, #244, aprovada em 2026-12-25)

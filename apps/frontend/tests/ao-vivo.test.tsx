@@ -671,9 +671,9 @@ describe("luta ao vivo", () => {
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     primeira.unmount();
 
-    roteiro.falhaNoQuadro = true;
     await montarSistema({ ...base(), ...LUTA }, { historico: [CAMINHO], config: CONFIG });
     await prepararAte(usuario, { cameras: 1 });
+    roteiro.falhaNoQuadro = true;
     await usuario.click(screen.getByRole("button", { name: "Começar a luta ao vivo" }));
     await waitFor(() => {
       expect(roteiro.capturas).toHaveLength(1);
