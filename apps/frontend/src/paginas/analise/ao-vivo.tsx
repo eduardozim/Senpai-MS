@@ -71,6 +71,7 @@ import { criarWorker } from "../../motor/worker";
 import { useNumeros } from "../../numeros";
 import { useDojo } from "../dojo/layout";
 import { caminhoResultado } from "./caminhos";
+import { SeusCelulares, useCelulares, type Celular } from "./celulares";
 import { EscolherLado } from "./lado";
 
 /** Até 4 câmeras por luta (o limite de transmissões abertas por sessão, F08-06a). */
@@ -79,6 +80,9 @@ export const CAMERAS_MAXIMAS = 4;
 /** Prefixo do identificador das fontes RTSP pelo gateway (F08-08c, #237), para separá-las das câmeras do navegador. */
 const PREFIXO_RTSP = "rtsp-";
 const ehRtsp = (id: string) => id.startsWith(PREFIXO_RTSP);
+/** O celular da conta (F08-08g, #258) é uma fonte RTSP que o servidor já conhece: no lugar do endereço, vai o id. */
+const PREFIXO_CELULAR = `${PREFIXO_RTSP}conta-`;
+const celularDe = (id: string) => (id.startsWith(PREFIXO_CELULAR) ? id.slice(PREFIXO_CELULAR.length) : null);
 /** Espera do primeiro vídeo em cada tentativa de reconexão (RC9); na primeira conexão, vale a do `lerWhep`. */
 const ESPERA_RECONEXAO_MS = 10_000;
 
@@ -494,6 +498,7 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
 
   const [cameras, setCameras] = useState<CameraDisponivel[] | null>(null);
   const [fontes, setFontes] = useState<CameraDisponivel[]>([]);
+  const [celularesMarcados, setCelularesMarcados] = useState<{ id: string; nome: string }[]>([]);
   const [erroCameras, setErroCameras] = useState<string | null>(null);
   const [procurando, setProcurando] = useState(false);
   const [escolhidas, setEscolhidas] = useState<string[]>([]);
@@ -544,6 +549,8 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
     },
     [atualizar],
   );
+
+  const celulares = useCelulares(etapa.fase === "preparar", celularesMarcados);
 
   /** Desiste das reconexões em curso; as câmeras ficam como perdidas. */
   const cancelarReconexoes = useCallback(() => {
@@ -723,6 +730,13 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
     enderecos.current.delete(id);
     setFontes((atual) => atual.filter((fonte) => fonte.id !== id));
     setEscolhidas((atual) => atual.filter((escolhida) => escolhida !== id));
+  };
+
+  const alternarCelular = ({ id, nome }: Celular, ligar: boolean) => {
+    recomecarMotores();
+    const cameraId = `${PREFIXO_CELULAR}${id}`;
+    setCelularesMarcados((atual) => [...atual.filter((c) => c.id !== id), ...(ligar ? [{ id, nome }] : [])]);
+    setEscolhidas((atual) => [...atual.filter((c) => c !== cameraId), ...(ligar ? [cameraId] : [])]);
   };
 
   /** Liga a captura da câmera ao vídeo do cartão; a transmissão e o relógio são os da `ativa`. */
@@ -908,7 +922,11 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
 
   // --- Início --------------------------------------------------------------------------------------------------
 
-  const camerasEscolhidas = [...(cameras ?? []), ...fontes].filter((c) => escolhidas.includes(c.id));
+  const camerasEscolhidas = [
+    ...(cameras ?? []),
+    ...celularesMarcados.map(({ id, nome }) => ({ id: `${PREFIXO_CELULAR}${id}`, rotulo: nome })),
+    ...fontes,
+  ].filter((c) => escolhidas.includes(c.id));
 
   /** O elemento de vídeo do cartão, que pode montar logo depois da troca de etapa. */
   const videoDa = async (id: string): Promise<HTMLVideoElement | undefined> => {
@@ -924,12 +942,13 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
 
   /** Cadastra a fonte no gateway e espera o vídeo dela pelo WHEP (W2 e W3). */
   const abrirFonte = async (camera: CameraDisponivel, transmissaoId: string): Promise<MediaStream> => {
+    const celular = celularDe(camera.id);
     const endereco = enderecos.current.get(camera.id) ?? "";
     enderecos.current.delete(camera.id);
     const fonte = await exigir(
       cliente.PUT("/api/v1/dojos/{dojo_id}/transmissoes/{transmissao_id}/fonte-rtsp", {
         params: { path: { dojo_id: dojo.id, transmissao_id: transmissaoId } },
-        body: { endereco },
+        body: celular === null ? { endereco } : { camera_id: celular },
       }),
     );
     enderecosWhep.current.set(camera.id, fonte.whep_url);
@@ -1318,7 +1337,11 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
   };
   const escondidaS = useJanelaEscondida(etapa.fase === "ao-vivo");
   const ocupadoMotor = motor.fase === "baixando" || motor.fase === "abrindo";
+  // GG1: um celular marcado que pausou, sumiu ou entrou em outra luta faria a luta inteira falhar ao começar.
+  const idsMarcados = new Set(celularesMarcados.map((c) => c.id));
+  const celularesFora = (celulares ?? []).filter((c) => idsMarcados.has(c.id) && c.situacao !== "pronta");
   const prontoParaIniciar =
+    celularesFora.length === 0 &&
     motor.fase === "pronto" &&
     escolhidas.length > 0 &&
     escolhidas.every((id) => id in fluxos || ehRtsp(id)) &&
@@ -1371,6 +1394,14 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
             <p role="alert" className="text-sm font-medium">
               {t(`ao_vivo.erros_camera.${erroCameras}`)}
             </p>
+          )}
+          {celulares !== null && (
+            <SeusCelulares
+              celulares={celulares}
+              marcados={idsMarcados}
+              cheio={escolhidas.length >= CAMERAS_MAXIMAS}
+              aoAlternar={alternarCelular}
+            />
           )}
           <AdicionarFonteRtsp desabilitado={escolhidas.length >= CAMERAS_MAXIMAS} aoAdicionar={adicionarFonte} />
           {fontes.length > 0 && (
@@ -1441,6 +1472,11 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
           <p role="note" className="text-sm">
             {t("ao_vivo.janela.deixe_visivel")}
           </p>
+          {celularesFora.map((celular) => (
+            <p key={celular.id} role="alert" className="text-sm font-medium">
+              {t(`ao_vivo.celulares.bloqueio.${celular.situacao}`, { nome: celular.nome })}
+            </p>
+          ))}
           <div>
             <Botao type="button" disabled={!prontoParaIniciar} onClick={() => void iniciar()}>
               {t("ao_vivo.iniciar")}

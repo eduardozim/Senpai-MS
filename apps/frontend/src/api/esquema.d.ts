@@ -10896,7 +10896,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problema"];
                 };
             };
-            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); O gateway de vídeo RTSP não está ligado ou não respondeu (`gateway-indisponivel`) */
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); O gateway de vídeo RTSP não está ligado ou não respondeu (`gateway-indisponivel`); Este servidor não aceita o app SenpAI Camera (`app-desligado`) */
             503: {
                 headers: {
                     [name: string]: unknown;

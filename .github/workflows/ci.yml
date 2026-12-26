@@ -23,7 +23,7 @@ jobs:
   qualidade:
     name: ruff, mypy e testes (sem GPU e sem legado)
     runs-on: ubuntu-24.04
-    timeout-minutes: 20
+    timeout-minutes: 30
     env:
       PYTHONDONTWRITEBYTECODE: "1"
       PIP_DISABLE_PIP_VERSION_CHECK: "1"

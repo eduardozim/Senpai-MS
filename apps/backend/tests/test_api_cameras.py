@@ -148,6 +148,7 @@ def test_recusas_do_anuncio(cen: Midia) -> None:
     assert _codigo(k.delete(f"/me/cameras/{CEL}")) == "so-no-app"
     with _trocar(estado, "config", dataclasses.replace(estado.config, cliente_mobile=False)):
         assert _codigo(_anunciar(k)) == "so-no-app"
+        assert _codigo(k.get("/me/cameras")) == "app-desligado"
     with _trocar(estado, "gateway", None):
         assert _codigo(_anunciar(k)) == "gateway-indisponivel"
         assert _codigo(k.get("/me/cameras")) == "gateway-indisponivel"

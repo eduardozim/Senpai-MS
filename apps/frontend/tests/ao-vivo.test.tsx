@@ -877,6 +877,115 @@ describe("luta ao vivo", () => {
     expect(roteiro.capturas).toHaveLength(0);
   });
 
+  // --- Celulares da conta (F08-08g, #258) ------------------------------------------------------------------------
+
+  const CELULARES = "GET /api/v1/me/cameras";
+  const CEL = "90000000-0000-0000-0000-000000000001";
+  const celular = (extra: Record<string, unknown> = {}) => ({
+    id: CEL,
+    nome: "Moto do Edu",
+    estado: "pronta",
+    em_uso: false,
+    ...extra,
+  });
+  /** A lista que o servidor devolve agora; o teste a troca, e a tela a lê a cada 3 s. */
+  const listaViva = (inicial: unknown[]) => {
+    const lista = { atual: { status: 200, corpo: inicial as unknown } };
+    return { lista, rota: { [CELULARES]: () => lista.atual } };
+  };
+  const PRAZO = { timeout: 5000 };
+
+  it("celular da conta: marca na lista, junto da webcam, e começa sem digitar o endereço (#258)", async () => {
+    const usuario = userEvent.setup();
+    const { rota } = listaViva([celular(), celular({ id: "outro", nome: "Tablet", em_uso: true })]);
+    const { chamadas } = await montarSistema(
+      { ...base(), ...LUTA, ...rota, [`PUT ${FONTE}`]: fonteSaida },
+      { historico: [CAMINHO], config: CONFIG },
+    );
+    const lista = await screen.findByRole("group", { name: "Seus celulares" });
+    // Nenhum vem marcado (GG3); o que está em outra luta não pode ser marcado.
+    expect(await within(lista).findByLabelText("Moto do Edu")).not.toBeChecked();
+    expect(within(lista).getByLabelText("Tablet")).toBeDisabled();
+    expect(within(lista).getByText("em uso em outra luta")).toBeInTheDocument();
+
+    await usuario.click(screen.getByRole("button", { name: "Procurar câmeras deste computador" }));
+    await usuario.click(await screen.findByLabelText("Câmera Falsa 1"));
+    await usuario.click(within(lista).getByLabelText("Moto do Edu"));
+    expect(camera(2)).toHaveAccessibleName("Câmera 2: Moto do Edu");
+    expect(within(camera(2)).getByText("O vídeo aparece ao começar.")).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Preparar o motor" }));
+    expect(await screen.findByText(/^\d motores? para 2 câmeras$/)).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Começar a luta ao vivo" }));
+    expect(await screen.findByRole("button", { name: "Parar" })).toBeEnabled();
+    expect(chamadas.find((c) => c.metodo === "PUT" && c.caminho === FONTE)?.corpo).toEqual({ camera_id: CEL });
+    expect(roteiro.instantes).toEqual(["captura", "chegada"]);
+
+    // A lista não é mais consultada depois que a luta começa (GG4).
+    const antes = chamadas.filter((c) => c.caminho === "/api/v1/me/cameras").length;
+    await new Promise((pronto) => setTimeout(pronto, 3300));
+    expect(chamadas.filter((c) => c.caminho === "/api/v1/me/cameras")).toHaveLength(antes);
+  }, 15_000);
+
+  it("celular marcado que pausa ou some continua marcado e bloqueia o começo até voltar (GG1, #258)", async () => {
+    const usuario = userEvent.setup();
+    const { lista, rota } = listaViva([]);
+    await montarSistema({ ...base(), ...LUTA, ...rota }, { historico: [CAMINHO], config: CONFIG });
+    expect(await screen.findByText(/^Abra a SenpAI Camera no celular/)).toBeInTheDocument();
+    lista.atual = { status: 200, corpo: [celular()] };
+    await usuario.click(await screen.findByLabelText("Moto do Edu", {}, PRAZO));
+    await usuario.click(screen.getByRole("button", { name: "Preparar o motor" }));
+    const comecarLuta = screen.getByRole("button", { name: "Começar a luta ao vivo" });
+    await waitFor(() => {
+      expect(comecarLuta).toBeEnabled();
+    });
+
+    lista.atual = { status: 200, corpo: [celular({ estado: "pausada" })] };
+    expect(await screen.findByText(/^Moto do Edu está pausado\./, {}, PRAZO)).toBeInTheDocument();
+    expect(comecarLuta).toBeDisabled();
+    lista.atual = { status: 200, corpo: [] };
+    expect(await screen.findByText(/^Moto do Edu saiu da lista\./, {}, PRAZO)).toBeInTheDocument();
+    expect(screen.getByLabelText("Moto do Edu")).toBeChecked();
+    expect(comecarLuta).toBeDisabled();
+    lista.atual = { status: 200, corpo: [celular()] };
+    await waitFor(() => {
+      expect(comecarLuta).toBeEnabled();
+    }, PRAZO);
+
+    // O servidor perdeu o gateway: o marcado continua na tela, para poder ser desmarcado; depois, a lista some.
+    lista.atual = problema(503, "gateway-indisponivel");
+    expect(await screen.findByText(/^Moto do Edu saiu da lista\./, {}, PRAZO)).toBeInTheDocument();
+    await usuario.click(screen.getByLabelText("Moto do Edu"));
+    expect(screen.queryByRole("group", { name: "Seus celulares" })).toBeNull();
+    expect(screen.queryByText(/saiu da lista/)).toBeNull();
+  }, 30_000);
+
+  it("servidor sem o app ou sem o gateway: a lista não aparece, e a conexão pelo IP continua (GG2, #258)", async () => {
+    const { chamadas } = await montarSistema(
+      { ...base(), ...LUTA, [CELULARES]: problema(503, "app-desligado") },
+      { historico: [CAMINHO], config: CONFIG },
+    );
+    expect(await screen.findByLabelText("IP")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(chamadas.some((c) => c.caminho === "/api/v1/me/cameras")).toBe(true);
+    });
+    await new Promise((pronto) => setTimeout(pronto, 3300));
+    expect(chamadas.filter((c) => c.caminho === "/api/v1/me/cameras")).toHaveLength(1);
+    expect(screen.queryByText("Seus celulares")).toBeNull();
+  }, 15_000);
+
+  it("limite de 4 câmeras vale também para os celulares (#258)", async () => {
+    const usuario = userEvent.setup();
+    const cinco = [1, 2, 3, 4, 5].map((n) => celular({ id: `c${String(n)}`, nome: `Cel ${String(n)}` }));
+    await montarSistema({ ...base(), ...LUTA, ...listaViva(cinco).rota }, { historico: [CAMINHO], config: CONFIG });
+    for (const n of [1, 2, 3, 4]) {
+      await usuario.click(await screen.findByLabelText(`Cel ${String(n)}`));
+    }
+    expect(screen.getByLabelText("Cel 5")).toBeDisabled();
+    await usuario.click(screen.getByLabelText("Cel 2"));
+    expect(screen.getByLabelText("Cel 5")).toBeEnabled();
+    expect(screen.getAllByRole("region", { name: /^Câmera \d/ })).toHaveLength(3);
+  });
+
   const TOKEN = `POST ${FONTE}/token`;
   const tokenNovo = { status: 200, corpo: { token: "token-novo", token_expira_em: "2026-12-24T10:30:00Z" } };
 
