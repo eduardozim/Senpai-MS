@@ -872,6 +872,8 @@
       "rotulo": "Player do resultado",
       "video": "Vídeo analisado",
       "sem_keypoints": "Sem os pontos da pose",
+      "video_terminou": "O vídeo gravado terminou aqui. Daqui em diante, só o esqueleto.",
+      "sem_imagem": "Câmera sem imagem",
       "linha_do_tempo": "Linha do tempo",
       "instante": "{{tempo}} s de {{duracao}} s",
       "quadro": "quadro {{n}} de {{total}}",

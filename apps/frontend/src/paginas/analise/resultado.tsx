@@ -253,6 +253,7 @@ function Tela({
           altura={altura}
           duracaoMs={duracaoMs}
           marcadores={lista}
+          interrupcoes={documento.schema_version === "match-analysis.v1" ? documento.interruptions : undefined}
           inicioMs={fonte === "enviado" ? renovacao.inicioMs : 0}
           aoFalharVideo={falhouVideo}
           aoCarregarVideo={conferirLocal}

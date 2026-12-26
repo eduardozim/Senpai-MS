@@ -522,7 +522,25 @@ No passo 1 da luta ao vivo, a lista "Seus celulares" mostra os celulares anuncia
 - **Onde:** `paginas/analise/celulares.tsx` e `paginas/analise/ao-vivo.tsx`. O celular conta no limite de 4 câmeras; o cartão, a gravação e a reconexão são os mesmos das fontes RTSP.
 - **Atraso conhecido:** se o app fechar de repente, o celular some da lista só depois de até 45 s. Uma luta começada nesse intervalo falha com o aviso de que a câmera não respondeu.
 - **Testado em 2026-12-26 no ambiente local,** com a tela, o gateway de verdade, uma webcam falsa, o celular falso e um script no papel do app. Uma execução: o celular apareceu em 3,4 s; ao pausar, o começo foi bloqueado em 2,9 s; na luta, ele caiu, voltou com outro IP, e o vídeo retornou 10 s depois do anúncio; desligado no app, sumiu em 3,0 s.
-- **Pendente:** o celular real (08h), depois da parte do app (M7 a M9).
+- **Testado em 2026-12-26 com o celular real (08h),** com o app nos itens M7 a M9 (na branch `feat/m7-celular-na-conta`, ainda sem commit) e a API pelo cabo USB (`adb reverse`). Duas lutas de cerca de 98 s, conduzidas pelo responsável:
+
+  | Luta | Quedas que voltaram sozinhas | Tempo sem imagem em cada uma |
+  | --- | --- | --- |
+  | 1, sem gravação | 3 de 3 | 13, 25 e 28 s |
+  | 2, com gravação | 3 de 3 | 18, 31 e 24 s |
+
+  O resultado mostrou as três interrupções de cada luta e nenhuma falsa no começo. Os 35 anúncios do app foram aceitos. O vídeo da luta 2 foi guardado até a primeira queda, e o player parava ali: corrigido na #260. **Não confirmado:** a frase "Em uso na luta" no app e uma queda com o navegador minimizado.
+
+## Player depois do fim do vídeo (#260, aprovada em 2026-12-26)
+
+O vídeo da câmera que caiu termina na primeira queda (RC8), e a análise vai até o fim da luta. O player seguia o vídeo e parava com ele; ir a um instante posterior voltava para o fim do vídeo.
+
+- **Depois do fim do vídeo,** o player continua com o próprio relógio até o fim da luta, com o esqueleto sobre fundo neutro e o aviso "O vídeo gravado terminou aqui". Recuar volta ao vídeo.
+- **Numa interrupção,** nada é desenhado, e aparece "Câmera sem imagem". Antes, o último esqueleto ficaria parado na tela.
+- **Vídeos completos não mudam:** a troca só acontece se o vídeo acabar mais de 1 s antes da luta. O WebM gravado pelo navegador chega sem a duração, e o player a mede ao abrir, como a grade (#228).
+- **Conferido no Chrome em 2026-12-26,** com o gateway de verdade e o celular falso: a luta com queda tocou até o fim, com ida e volta pela linha do tempo; a da webcam, sem queda, tocou inteira.
+- **A conferir:** numa de quatro gravações do celular falso, o vídeo ficou 1 s mais curto que o trecho até a queda. Se faltar o começo da gravação, o esqueleto fica até 1 s fora do vídeo nela. A causa não foi investigada.
+- **Fora:** gravar também os trechos depois de cada reconexão.
 
 ## Etapas
 
