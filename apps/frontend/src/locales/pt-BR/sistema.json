@@ -1376,6 +1376,7 @@
       "rotulo": "Celular ou câmera IP {{n}}",
       "sem_criptografia": "O vídeo passa sem criptografia pelo Wi-Fi. Use só uma rede de confiança.",
       "ao_comecar": "O vídeo aparece ao começar.",
+      "sem_sinal": "Sem sinal da câmera. Esperando o vídeo voltar…",
       "perdida": "Conexão com a fonte perdida. Os pontos recebidos até aqui continuam na luta."
     },
     "erros_rtsp": {

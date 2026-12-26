@@ -89,6 +89,8 @@ interface Painel {
   passo: Passo | null;
   tarefa: Tarefa | null;
   avisos: string[];
+  /** Fonte RTSP (#247): `sem` é a falta de vídeo que ainda pode voltar; `perdido` é definitivo nesta luta. */
+  sinal: "ok" | "sem" | "perdido";
   erro: string | null;
 }
 
@@ -99,6 +101,7 @@ const PAINEL_VAZIO: Painel = {
   passo: null,
   tarefa: null,
   avisos: [],
+  sinal: "ok",
   erro: null,
 };
 
@@ -194,13 +197,33 @@ function CartaoCamera({
   const { t } = useTranslation();
   const { decimal } = useNumeros();
   const { estado, medidas, metricas, tarefa } = painel;
+  const avisoDeSinal =
+    painel.sinal === "ok" ? null : t(painel.sinal === "sem" ? "ao_vivo.rtsp.sem_sinal" : "ao_vivo.rtsp.perdida");
   return (
     <section
       aria-label={t("ao_vivo.camera", { n: numero, camera: camera.rotulo })}
       className="flex flex-col gap-2 rounded-md border border-borda p-3"
     >
       <h3 className="font-medium">{t("ao_vivo.camera", { n: numero, camera: camera.rotulo })}</h3>
-      {fluxo !== undefined && <PreviaCamera rotulo={camera.rotulo} fluxo={fluxo} registrar={registrar} />}
+      {fluxo !== undefined && (
+        <div className="relative">
+          <PreviaCamera rotulo={camera.rotulo} fluxo={fluxo} registrar={registrar} />
+          {/* Sobre a imagem congelada, que é para onde a pessoa olha (#247). */}
+          {avisoDeSinal !== null && (
+            <p
+              role="alert"
+              className="absolute inset-x-0 top-0 rounded-t-md bg-black/80 p-3 text-center text-base font-medium text-white"
+            >
+              {avisoDeSinal}
+            </p>
+          )}
+        </div>
+      )}
+      {fluxo === undefined && avisoDeSinal !== null && (
+        <p role="note" className="text-sm font-medium">
+          {avisoDeSinal}
+        </p>
+      )}
       {rtsp && fluxo === undefined && <p className="text-sm text-texto-suave">{t("ao_vivo.rtsp.ao_comecar")}</p>}
       {rtsp && (
         <p role="note" className="text-sm">
@@ -673,7 +696,7 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
   /** A fonte RTSP caiu depois de pronta (W6): a captura dessa câmera para, e as outras continuam. */
   const perderFonte = (id: string) => {
     pararCaptura(id);
-    avisar(id, t("ao_vivo.rtsp.perdida"));
+    atualizar(id, { sinal: "perdido" });
   };
 
   // --- Motores -------------------------------------------------------------------------------------------------
@@ -780,6 +803,9 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
       token: fonte.token,
       aoPerder: () => {
         perderFonte(camera.id);
+      },
+      aoSinal: (comSinal) => {
+        atualizar(camera.id, { sinal: comSinal ? "ok" : "sem" });
       },
     });
     leituras.current.set(camera.id, leitura);

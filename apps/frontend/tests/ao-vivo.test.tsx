@@ -35,14 +35,20 @@ const roteiro = vi.hoisted(() => ({
   instantes: [] as string[],
   // Fonte RTSP pelo gateway (F08-08c): o erro da leitura WHEP e as leituras abertas.
   erroWhep: null as null | string,
-  leituras: [] as { url: string; token: string; aoPerder?: () => void; fechada: boolean }[],
+  leituras: [] as {
+    url: string;
+    token: string;
+    aoPerder?: () => void;
+    aoSinal?: (comSinal: boolean) => void;
+    fechada: boolean;
+  }[],
 }));
 
 vi.mock("../src/analise/whep", async (original) => {
   const real = await original<typeof import("../src/analise/whep")>();
   return {
     ...real,
-    lerWhep: (opcoes: { url: string; token: string; aoPerder?: () => void }) => {
+    lerWhep: (opcoes: { url: string; token: string; aoPerder?: () => void; aoSinal?: (comSinal: boolean) => void }) => {
       if (roteiro.erroWhep !== null) {
         return Promise.reject(new real.ErroWhep(roteiro.erroWhep as "sem-video"));
       }
@@ -841,8 +847,20 @@ describe("luta ao vivo", () => {
     await waitFor(() => {
       expect(roteiro.capturas).toHaveLength(2);
     });
+    // Sem sinal: aviso provisório, que some com a volta do vídeo, sem parar a captura (#247).
+    roteiro.leituras[0]?.aoSinal?.(false);
+    expect(await within(camera(2)).findByText(/^Sem sinal da câmera/)).toBeInTheDocument();
+    expect(within(camera(1)).queryByText(/^Sem sinal da câmera/)).toBeNull();
+    expect(roteiro.capturas[1]?.parada).toBe(false);
+    roteiro.leituras[0]?.aoSinal?.(true);
+    await waitFor(() => {
+      expect(within(camera(2)).queryByText(/^Sem sinal da câmera/)).toBeNull();
+    });
+
+    roteiro.leituras[0]?.aoSinal?.(false);
     roteiro.leituras[0]?.aoPerder?.();
     expect(await within(camera(2)).findByText(/^Conexão com a fonte perdida/)).toBeInTheDocument();
+    expect(within(camera(2)).queryByText(/^Sem sinal da câmera/)).toBeNull();
     expect(roteiro.capturas[1]?.parada).toBe(true);
     expect(roteiro.capturas[0]?.parada).toBe(false);
   });
