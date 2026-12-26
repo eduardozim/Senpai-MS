@@ -390,6 +390,31 @@ A investigação da #249 mostrou que a captura parava por completo com a janela 
 - **Instante da leitura (J5):** com a janela visível, diferiu de 0 a 3 ms da chegada, no RTSP (até 53 ms logo depois de restaurar a janela), e de 0,4 a 0,5 ms da captura, na mediana, em webcams falsas (até 19 ms).
 - **Não medido:** o atraso interno de uma webcam real, que passa a entrar no instante do quadro e pode diferir entre modelos; fica para a F08-09, com câmeras reais. Também não foram medidos o celular real com a captura nova, 3 ou 4 câmeras e a janela escondida por mais de alguns segundos.
 
+## Interrupção no meio da luta: a análise (#252, aprovada em 2026-12-25)
+
+Parte A da reconexão automática. Se a câmera cai e volta na mesma transmissão, falta um trecho no meio dos pontos. O motor mede o tempo pela posição do quadro e por um fps só: com a falta, o fps médio cai, os instantes dos golpes erram, e a fusão desalinha.
+
+| # | Decisão |
+| --- | --- |
+| RC1 | **Interrupção:** mais de 1 s entre dois quadros. É tempo não medido, e o fps sai só dos trechos com imagem |
+| RC2 | **Os pontos guardados não mudam.** Mostrar no resultado quando e por quanto tempo houve interrupção pede mudança no formato do resultado, que é fechado: **pendente de aprovação** |
+| RC3 | **Regras de Kendo, limiares e modelo não mudam.** Sem interrupção, o resultado é o mesmo |
+
+- **Como funciona** (`analises/interrupcoes.py`): o rastreamento usa só os quadros recebidos, como antes. Depois dele, cada interrupção vira um trecho sem pose, no ritmo dos trechos com imagem. As contagens de quadros e o progresso continuam só com os recebidos. Vale para a análise da luta e para a fundida, também em vídeos enviados com uma falta assim.
+- **Dois limites técnicos, além da RC1:**
+  - a falta também precisa passar de três vezes o intervalo mediano; sem isso, uma gravação com menos de 1 quadro por segundo seria toda interrupção;
+  - acima de 108 mil posições vazias numa análise (1 h a 30 quadros por segundo), a falta não é tratada, e o cálculo segue como antes. Protege a memória do servidor de um instante absurdo enviado pelo cliente.
+- **Medido em 2026-12-25** em 30 lutas sintéticas a 30 quadros por segundo, retirando um trecho do meio. "Fora da falta" são os golpes da luta inteira que não caem no trecho retirado; achado é o golpe a até 60 ms do instante certo:
+
+  | Falta | Golpes fora da falta | Achados antes | Achados agora | A mais antes | A mais agora |
+  | --- | --- | --- | --- | --- | --- |
+  | 1,5 s | 90 | 70 | 85 | 14 | 6 |
+  | 3 s | 63 | 40 | 61 | 17 | 13 |
+
+- **Limite conhecido: golpes a mais junto da falta.** Dos 19 golpes a mais, 16 saíram até 0,35 s depois da volta: em geral, o golpe aconteceu durante a falta, e só o fim do movimento foi visto. Saíram VALIDO 1 (falta de 1,5 s) e 3 (falta de 3 s), os mesmos números de antes. Marcar ou descartar esses golpes seria mudança de regra e pede decisão própria.
+- **Fora desta parte:** a análise de treino não trata interrupções, porque a transmissão ao vivo é só de luta. Se os lutadores trocarem de lado durante a falta, Aka e Shiro podem sair trocados, porque o rastreamento segue pela última posição vista; a correção de lados do resultado continua valendo. Nada disso foi medido com lutas reais.
+- **Parte B (#253):** a reconexão da câmera na tela, ainda não feita.
+
 ## Conexão direta com outra câmera (F08-08e, #244, aprovada em 2026-12-25)
 
 Decisões P5 a P8 da [proposta de conexão das câmeras](F08-proposta-celular-na-conta.md). Mudam a decisão 4 do [ADR 0016](adr/0016-gateway-rtsp-webrtc.md), a B4 e a W1.

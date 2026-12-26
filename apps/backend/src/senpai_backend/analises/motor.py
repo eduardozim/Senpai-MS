@@ -16,6 +16,9 @@ prontos, e quadros sem imagem. Nenhuma regra muda.
 - **Análise fundida** (F08-05a, #219; F1 a F7): cada ângulo é analisado de novo pelo mesmo caminho da luta, com a troca
   de lados da sua análise vigente, e os golpes das câmeras são fundidos por `senpai_ai_engine.fusion.match`. O
   progresso soma os quadros de todos os ângulos.
+- **Interrupção no meio da luta** (#252; RC1 a RC3): quando faltam quadros por mais de 1 s, o fps sai só dos trechos com
+  imagem, e a falta entra na análise como tempo sem pose (`analises.interrupcoes`). As contagens de quadros continuam só
+  com os recebidos, e a ressalva `fps_variavel` continua como antes. O treino não passa por aqui.
 """
 
 from __future__ import annotations
@@ -27,13 +30,22 @@ from typing import Any, Protocol
 
 import senpai_kendo_rules as kr
 from senpai_ai_engine.fusion.match import FusionSource, fuse_match, fused_match_document
-from senpai_ai_engine.pipeline import MatchAnalysis, PipelineError, analyze_tracks, match_document, track_video
+from senpai_ai_engine.pipeline import (
+    MatchAnalysis,
+    PipelineError,
+    TrackedVideo,
+    analyze_tracks,
+    match_document,
+    track_counts,
+    track_video,
+)
 from senpai_ai_engine.training import analyze_training, segments_from_ms, track_training, training_document
 from senpai_schemas import FUSED_MATCH_ANALYSIS_V1, MATCH_ANALYSIS_V1, TRAINING_ANALYSIS_V1, PoseFrame, validate
 from senpai_video_engine import COMPLETO, ReadReport
 from senpai_video_engine.reader import measure_fps
 from senpai_video_engine.source import TIMESTAMPS_FROM_DECODER
 
+from senpai_backend.analises import interrupcoes
 from senpai_backend.analises.erros import ErroAnalise
 
 LOTE = 64
@@ -133,8 +145,14 @@ def analisar_luta(
 ) -> dict[str, Any]:
     """Documento `match-analysis.v1`, com a ressalva `sem_imagem`; com `inverter_lados`, Aka e Shiro trocados."""
     _conferir_perfil(perfil)
-    analise, lido = _analise_da_luta(quadros, perfil, fps_declarado, controle, inverter_lados)
-    return _sem_imagem(match_document(analise, lido, video_sha256), MATCH_ANALYSIS_V1)
+    analise, lido, recebido = _analise_da_luta(quadros, perfil, fps_declarado, controle, inverter_lados)
+    documento = match_document(analise, lido, video_sha256)
+    documento["tracking"] = {
+        "frames": len(recebido),
+        "aka": track_counts(recebido.aka),
+        "shiro": track_counts(recebido.shiro),
+    }
+    return _sem_imagem(documento, MATCH_ANALYSIS_V1)
 
 
 def _conferir_perfil(perfil: kr.ProfileVersion) -> None:
@@ -150,10 +168,16 @@ def _analise_da_luta(
     fps_declarado: float | None,
     controle: Controle | None,
     inverter_lados: bool,
-) -> tuple[MatchAnalysis, ReadReport]:
+) -> tuple[MatchAnalysis, ReadReport, TrackedVideo]:
+    """A análise, a leitura e o rastreamento só com os quadros recebidos (sem as interrupções abertas)."""
     if not quadros:
         raise ErroAnalise("sem-quadros")
     lido = leitura(quadros, fps_declarado)
+    instantes = [q.timestamp_ms for q in quadros]
+    faltas = interrupcoes.encontrar(instantes)
+    if faltas:
+        abertos = interrupcoes.abrir_instantes(instantes, faltas)
+        lido = replace(lido, fps=measure_fps(abertos, fps_declarado, 1, TIMESTAMPS_FROM_DECODER)[0])
     assert lido.fps is not None
     try:
         rastreado = track_video(
@@ -164,10 +188,10 @@ def _analise_da_luta(
         )
         if inverter_lados:
             rastreado = replace(rastreado, aka=rastreado.shiro, shiro=rastreado.aka)
-        analise = analyze_tracks(rastreado, lido.fps, perfil)
+        analise = analyze_tracks(interrupcoes.abrir_rastreado(rastreado, faltas), lido.fps, perfil)
     except PipelineError as erro:
         raise ErroAnalise(_FALHAS_DO_MOTOR.get(erro.code, "erro-interno")) from None
-    return analise, lido
+    return analise, lido, rastreado
 
 
 @dataclass(frozen=True)
@@ -204,7 +228,7 @@ def fundir_luta(
     lidos = 0
     for angulo in angulos:
         parcial = None if controle is None else _ControleSomado(controle, lidos)
-        analise, _ = _analise_da_luta(angulo.quadros, perfil, angulo.fps_declarado, parcial, angulo.inverter_lados)
+        analise, _, _ = _analise_da_luta(angulo.quadros, perfil, angulo.fps_declarado, parcial, angulo.inverter_lados)
         lidos += len(angulo.quadros)
         fontes.append(
             FusionSource(
@@ -222,6 +246,8 @@ def fundir_luta(
     except ValueError:
         raise ErroAnalise("perfil-invalido") from None
     documento: dict[str, Any] = fused_match_document(fundida, [SEM_IMAGEM])
+    for camera, angulo in zip(documento["cameras"], angulos, strict=True):
+        camera["frames"] = len(angulo.quadros)
     validate(documento, FUSED_MATCH_ANALYSIS_V1)
     return documento
 
