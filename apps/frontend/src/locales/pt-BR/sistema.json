@@ -319,6 +319,7 @@
     "endereco-recusado": "Endereço RTSP recusado. Use um IP da rede local permitida, com usuário e senha ou sem os dois.",
     "fonte-ausente": "Esta transmissão não tem fonte RTSP no gateway.",
     "so-no-app": "Só o app SenpAI Camera faz este pedido.",
+    "app-desligado": "Este servidor não está aceitando o app SenpAI Camera.",
     "limite-cameras": "Sua conta já tem 4 celulares ligados. Desligue um para usar outro.",
     "camera-pausada": "A câmera do celular está pausada. Volte ao app SenpAI Camera e tente de novo.",
     "camera-em-uso": "Este celular já está em outra câmera de uma luta ao vivo.",
@@ -1369,6 +1370,18 @@
       "sem-camera": "Nenhuma câmera foi encontrada.",
       "camera-negada": "O navegador não deu permissão para usar a câmera.",
       "camera-indisponivel": "Não foi possível usar a câmera neste navegador."
+    },
+    "celulares": {
+      "titulo": "Seus celulares",
+      "vazio": "Abra a SenpAI Camera no celular, com esta mesma conta, e ligue a câmera.",
+      "pausada": "pausado: volte ao app",
+      "em_uso": "em uso em outra luta",
+      "ausente": "fora da lista: confira o app no celular",
+      "bloqueio": {
+        "pausada": "{{nome}} está pausado. Volte à SenpAI Camera no celular ou desmarque-o para começar.",
+        "em_uso": "{{nome}} está em outra luta. Termine-a ou desmarque o celular para começar.",
+        "ausente": "{{nome}} saiu da lista. Ligue a câmera de novo no app ou desmarque o celular para começar."
+      }
     },
     "rtsp": {
       "titulo": "Outra câmera (RTSP)",

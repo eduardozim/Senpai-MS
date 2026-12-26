@@ -6,7 +6,8 @@
 - `GET /api/v1/me/cameras`: as câmeras da própria conta, **sem o endereço**.
 
 Anunciar e desligar são só do app: exigem `SENPAI_API_CLIENTE_MOBILE=1` e o cabeçalho do cliente; fora disso, 403
-`so-no-app`. A câmera sai da lista se o app parar de renovar ou se a sessão dele acabar. Sem o gateway, 503.
+`so-no-app`. A câmera sai da lista se o app parar de renovar ou se a sessão dele acabar. Sem o gateway, 503; a lista,
+com o modo móvel desligado, também (`app-desligado`), para a tela não oferecer o que não funciona (F08-08g, #258).
 """
 
 from __future__ import annotations
@@ -161,10 +162,14 @@ def desligar(camera_id: uuid.UUID, request: Request, auth: Autenticado) -> Respo
 @router.get(
     "",
     summary="Os celulares anunciados na própria conta, prontos ou pausados, sem o endereço",
-    responses=_ERROS | documentar(403, "conta-suspensa"),
+    responses=_ERROS
+    | documentar(403, "conta-suspensa")
+    | documentar(503, "identidade-nao-configurada", "banco-nao-configurado", "gateway-indisponivel", "app-desligado"),
 )
 def listar(request: Request, auth: Autenticado, db: SessaoDb) -> list[CameraSaida]:
     _config(request)
+    if not request.app.state.config.cliente_mobile:
+        raise ErroMidia("app-desligado")
     usuario = auth.usuario.id
     return [
         CameraSaida(id=c.id, nome=c.nome, estado=c.estado, em_uso=em_uso(request, db, usuario, c.id) is not None)

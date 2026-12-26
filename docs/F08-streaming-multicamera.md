@@ -508,6 +508,22 @@ O app SenpAI Camera anuncia o celular na conta, e a luta ao vivo o usa sem ningu
 
   Como a tela ainda não conhece o celular na conta, o teste trocou o endereço digitado pelo `camera_id` no pedido do navegador. **Pendente:** o celular real, depois da parte do app (M7 a M9).
 
+## Seus celulares na luta ao vivo (F08-08g, #258, aprovada em 2026-12-26)
+
+No passo 1 da luta ao vivo, a lista "Seus celulares" mostra os celulares anunciados na conta (F08-08f). A pessoa marca o dela e começa, sem digitar IP, porta e caminho. "Outra câmera (RTSP)" continua para o celular de outra pessoa e para câmeras IP.
+
+| # | Decisão |
+| --- | --- |
+| GG1 | **Celular marcado que pausa, some ou entra em outra luta antes de começar** continua marcado, com aviso, e bloqueia "Começar a luta ao vivo" até voltar ou ser desmarcado |
+| GG2 | **Sem o gateway, ou com o app desligado no servidor, a lista não aparece.** `GET /api/v1/me/cameras` passa a responder 503 `app-desligado` com o modo móvel desligado. Um celular já marcado continua na tela, para poder ser desmarcado |
+| GG3 | **Nenhum celular vem marcado** |
+| GG4 | **A lista se renova a cada 3 s só na preparação e com a página visível,** para uma aba esquecida não manter a sessão aberta |
+
+- **Onde:** `paginas/analise/celulares.tsx` e `paginas/analise/ao-vivo.tsx`. O celular conta no limite de 4 câmeras; o cartão, a gravação e a reconexão são os mesmos das fontes RTSP.
+- **Atraso conhecido:** se o app fechar de repente, o celular some da lista só depois de até 45 s. Uma luta começada nesse intervalo falha com o aviso de que a câmera não respondeu.
+- **Testado em 2026-12-26 no ambiente local,** com a tela, o gateway de verdade, uma webcam falsa, o celular falso e um script no papel do app. Uma execução: o celular apareceu em 3,4 s; ao pausar, o começo foi bloqueado em 2,9 s; na luta, ele caiu, voltou com outro IP, e o vídeo retornou 10 s depois do anúncio; desligado no app, sumiu em 3,0 s.
+- **Pendente:** o celular real (08h), depois da parte do app (M7 a M9).
+
 ## Etapas
 
 Cada etapa tem proposta, issue, PR e merge próprios. A proposta de cada uma traz os detalhes (arquivos, contratos, migrações e testes) para aprovação.

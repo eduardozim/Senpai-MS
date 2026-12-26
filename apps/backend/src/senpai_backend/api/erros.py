@@ -95,6 +95,7 @@ TITULOS: dict[str, str] = {
     "endereco-recusado": "Endereço RTSP recusado: use um IP da rede local permitida, com usuário e senha ou sem os dois",
     "fonte-ausente": "A transmissão não tem fonte RTSP no gateway",
     "so-no-app": "Só o app SenpAI Camera faz este pedido",
+    "app-desligado": "Este servidor não aceita o app SenpAI Camera",
     "limite-cameras": "A conta já tem o máximo de 4 celulares anunciados",
     "camera-pausada": "A câmera do celular está pausada: volte ao app",
     "camera-em-uso": "O celular já está em outra câmera de uma luta ao vivo",
