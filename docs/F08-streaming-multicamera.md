@@ -500,7 +500,13 @@ O app SenpAI Camera anuncia o celular na conta, e a luta ao vivo o usa sem ningu
 - **Limites:** 4 câmeras por conta (409 `limite-cameras`) e cada uma em uma transmissão por vez (409 `camera-em-uso`).
 - **Aba fechada:** a transmissão que ficou aberta deixa de segurar a câmera depois de 3 minutos sem quadros. O prazo passa dos 2 minutos da reconexão.
 - **Só na memória da API** (`midia/cameras.py`): o endereço não vai para o banco, os logs, a auditoria nem as respostas. Se a API reiniciar, a lista volta em até 15 s. Com mais de um processo da API, será preciso um armazenamento compartilhado.
-- **Testado em 2026-12-26 só com testes automáticos,** com o PostgreSQL e um gateway falso. **Pendente:** o ambiente local, com o gateway de verdade e o celular falso, e o celular real, depois da parte do app.
+- **Testado em 2026-12-26 no ambiente local,** além dos testes automáticos: o gateway de verdade, o celular falso sem senha e um script no papel do app (login com MFA, Bearer e anúncio a cada 15 s). Uma execução:
+  - a câmera pausada foi recusada, com o aviso na tela; pronta, entrou na luta e apareceu como em uso;
+  - o celular caiu e voltou com outro IP. Sem o anúncio do IP novo, a tela seguiu reconectando; depois dele, o vídeo voltou em 8 s, na mesma transmissão;
+  - ao sair da conta no app, a câmera sumiu da lista, e o anúncio seguinte recebeu 401;
+  - o endereço não apareceu nas respostas conferidas nem no log da API.
+
+  Como a tela ainda não conhece o celular na conta, o teste trocou o endereço digitado pelo `camera_id` no pedido do navegador. **Pendente:** o celular real, depois da parte do app (M7 a M9).
 
 ## Etapas
 
