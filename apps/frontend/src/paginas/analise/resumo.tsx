@@ -2,7 +2,9 @@ import { Estado } from "@senpai/ui";
 import { useTranslation } from "react-i18next";
 
 import type { Analise, Tipo } from "../../analise/envio";
+import { lerDocumento } from "../../analise/documento";
 import type { Processado } from "../../analise/processar";
+import { AvisoInterrupcoes } from "./interrupcoes";
 
 export const VEREDITOS = ["VALIDO", "INVALIDO", "INCONCLUSIVO", "INDETERMINADO"] as const;
 
@@ -41,6 +43,7 @@ function contagem(documento: Record<string, unknown>): Partial<Record<(typeof VE
 export function ResumoAnalise({ analise, tipo, resultado }: { analise: Analise; tipo: Tipo; resultado: Processado }) {
   const { t } = useTranslation();
   const documento = analise.documento;
+  const lido = lerDocumento(documento);
   const ressalvas = lista(documento.flags).filter((flag): flag is string => typeof flag === "string");
   const vereditos = tipo === "luta" ? contagem(documento) : null;
   const praticantes = tipo === "treino" ? lista(documento.kenshis).length : null;
@@ -67,6 +70,7 @@ export function ResumoAnalise({ analise, tipo, resultado }: { analise: Analise; 
           <p className="text-sm text-texto-suave">{t("analise.resumo.nao_placar")}</p>
         </div>
       )}
+      {lido?.schema_version === "match-analysis.v1" && <AvisoInterrupcoes interrupcoes={lido.interruptions} />}
       {praticantes !== null && <p className="text-sm">{t("analise.resumo.praticantes", { n: praticantes })}</p>}
       {ressalvas.length > 0 && (
         <div className="flex flex-col gap-1">

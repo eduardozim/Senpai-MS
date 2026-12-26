@@ -55,7 +55,13 @@
           "fps": {"type": "number", "exclusiveMinimum": 0},
           "offset_ms": {"type": "number", "description": "Deslocamento do vídeo no tempo comum da sessão."},
           "frames": {"type": "integer", "minimum": 0},
-          "sides_swapped": {"type": "boolean", "description": "Aka e Shiro trocados pela correção humana."}
+          "sides_swapped": {"type": "boolean", "description": "Aka e Shiro trocados pela correção humana."},
+          "interruptions": {
+            "type": "array",
+            "description": "Opcional (0.7.0, #252): trechos sem nenhum quadro recebido desta câmera, no tempo do vídeo dela (sem o offset_ms). Ausente quando não houve interrupção.",
+            "minItems": 1,
+            "items": {"$ref": "https://senpai.local/schemas/match-analysis.v1.schema.json#/$defs/interruption"}
+          }
         }
       }
     },

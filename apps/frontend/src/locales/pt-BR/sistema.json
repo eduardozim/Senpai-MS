@@ -981,6 +981,14 @@
       "PARCIAL": "Só uma das pontas da luta (sonkyo) foi encontrada.",
       "NAO_DETECTADO": "O começo e o fim da luta (sonkyo) não foram encontrados: a análise cobre o vídeo inteiro."
     },
+    "interrupcao": {
+      "titulo": "Interrupções da câmera",
+      "trecho": "A câmera ficou sem imagem de {{inicio}} s a {{fim}} s.",
+      "trecho_angulo": "O ângulo {{n}} ficou sem imagem de {{inicio}} s a {{fim}} s do vídeo dele.",
+      "explicacao": "Golpes nesse trecho não foram medidos.",
+      "logo_apos": "Logo após uma interrupção da câmera: o começo do movimento pode não ter sido visto.",
+      "logo_apos_angulo": "Logo após uma interrupção no ângulo {{n}}: o começo do movimento pode não ter sido visto."
+    },
     "luta": {
       "contagem": "Golpes por lado e veredito",
       "lado": "Lado",
