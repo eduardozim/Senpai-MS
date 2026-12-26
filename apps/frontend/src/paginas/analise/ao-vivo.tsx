@@ -22,6 +22,7 @@ import {
 } from "../../analise/ao-vivo";
 import {
   abrirCamera,
+  capturaComJanelaEscondida,
   capturar,
   ErroCamera,
   fecharCamera,
@@ -50,6 +51,7 @@ import {
   type Tarefa,
   type VideoDeclarado,
 } from "../../analise/envio";
+import { useJanelaEscondida } from "../../analise/janela";
 import { abrirSocket, acompanharTarefa, encerrada, type SocketLike } from "../../analise/tarefa";
 import {
   criarTransmissao,
@@ -929,7 +931,7 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
             (quadro) => {
               ativa.captura.aoQuadro(quadro);
             },
-            // A fonte RTSP usa a chegada ao navegador (W4, G8).
+            // Só vale sem o leitor direto (J2): a fonte RTSP usa a chegada ao navegador (W4, G8).
             ehRtsp(ativa.camera.id) ? "chegada" : "captura",
           ),
         );
@@ -1193,6 +1195,7 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
       videos.current.set(id, elemento);
     }
   };
+  const escondidaS = useJanelaEscondida(etapa.fase === "ao-vivo");
   const ocupadoMotor = motor.fase === "baixando" || motor.fase === "abrindo";
   const prontoParaIniciar =
     motor.fase === "pronto" &&
@@ -1314,6 +1317,9 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
           <h2 className="text-lg font-bold">{t("ao_vivo.passo_inicio")}</h2>
           <EscolherLado nome="lado-luta-ao-vivo" valor={lado} aoMudar={setLado} />
           <OpcaoGravacao comGravacao={comGravacao} setComGravacao={setComGravacao} setDeclaracao={setDeclaracao} />
+          <p role="note" className="text-sm">
+            {t("ao_vivo.janela.deixe_visivel")}
+          </p>
           <div>
             <Botao type="button" disabled={!prontoParaIniciar} onClick={() => void iniciar()}>
               {t("ao_vivo.iniciar")}
@@ -1393,6 +1399,15 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
             </div>
           )}
         </div>
+      )}
+
+      {escondidaS > 0 && etapa.fase !== "cancelada" && etapa.fase !== "falha" && (
+        // Preso embaixo da tela, para ser visto com a página rolada e não cobrir os avisos sobre a imagem (#247).
+        <p role="alert" className="sticky bottom-4 z-20 rounded-md bg-black/90 p-3 text-center font-medium text-white">
+          {t(capturaComJanelaEscondida() ? "ao_vivo.janela.menos_quadros" : "ao_vivo.janela.parou", {
+            segundos: escondidaS,
+          })}
+        </p>
       )}
 
       {(etapa.fase === "falha" || etapa.fase === "cancelada") && (

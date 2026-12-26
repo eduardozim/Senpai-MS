@@ -2,8 +2,8 @@
  * Câmeras do navegador (F08-06b, #225; decisões V2 e V6): a lista (webcam, USB, câmera virtual do OBS), a abertura
  * em 1280×720 ideal, a captura quadro a quadro com o instante de cada quadro no relógio da página e a gravação em WebM.
  *
- * Fica fora da cobertura dos testes de componentes (o jsdom não tem câmera nem vídeo); o E2E a exercita no Chromium com
- * a câmera falsa.
+ * Fica fora da cobertura (o jsdom não tem câmera nem vídeo): `tests/camera.test.ts` testa a captura com um leitor e um
+ * vídeo falsos, e o E2E a exercita no Chromium com a câmera falsa.
  */
 
 export interface CameraDisponivel {
@@ -76,7 +76,7 @@ export function medidasDa(fluxo: MediaStream): { largura: number; altura: number
   };
 }
 
-/** Um quadro apresentado: o instante da captura no relógio da página e, só se pedidos, os pixels RGBA. */
+/** Um quadro da câmera: o instante dele no relógio da página e, só se pedidos na hora, os pixels RGBA. */
 export interface QuadroCapturado {
   capturadoMs: number;
   pixels(): { pixels: ArrayBuffer; largura: number; altura: number };
@@ -88,10 +88,124 @@ export interface QuadroCapturado {
  */
 export type InstanteDoQuadro = "captura" | "chegada";
 
+/** O leitor direto dos quadros de uma trilha, que ainda não está nos tipos do TypeScript. */
+type LeitorDaTrilha = new (opcoes: { track: MediaStreamTrack; maxBufferSize?: number }) => {
+  readable: ReadableStream<VideoFrame>;
+};
+
+const leitorDaTrilha = (): LeitorDaTrilha | undefined =>
+  (globalThis as { MediaStreamTrackProcessor?: LeitorDaTrilha }).MediaStreamTrackProcessor;
+
+/** A captura continua com a janela escondida? Sem o leitor direto, o navegador para de entregar os quadros (#250). */
+export function capturaComJanelaEscondida(): boolean {
+  return leitorDaTrilha() !== undefined;
+}
+
+/** Copia uma imagem para RGBA, num canvas reaproveitado entre os quadros. */
+function copiador(): (
+  imagem: CanvasImageSource,
+  largura: number,
+  altura: number,
+) => ReturnType<QuadroCapturado["pixels"]> {
+  const canvas = document.createElement("canvas");
+  const contexto = canvas.getContext("2d", { willReadFrequently: true });
+  if (contexto === null) {
+    throw new ErroCamera("camera-indisponivel");
+  }
+  return (imagem, largura, altura) => {
+    if (canvas.width !== largura || canvas.height !== altura) {
+      canvas.width = largura;
+      canvas.height = altura;
+    }
+    contexto.drawImage(imagem, 0, 0, largura, altura);
+    return { pixels: contexto.getImageData(0, 0, largura, altura).data.buffer, largura, altura };
+  };
+}
+
 /**
- * Chama `aoQuadro` a cada quadro apresentado (`requestVideoFrameCallback`). Com `instante: "captura"`, o instante é o
- * `captureTime` da câmera, quando o navegador o informa; com `"chegada"`, o `receiveTime` do WebRTC. Sem eles, vale o
- * da apresentação. Os pixels só são copiados se o motor puder calcular o quadro. Devolve a função que para.
+ * Lê os quadros direto da trilha (#250; J1): não depende de a página estar visível. O quadro não traz o instante da
+ * captura nem o da chegada, e por isso vale o da leitura (J5). Cada quadro é fechado logo depois do uso: sem isso, a
+ * câmera para de entregar os seguintes.
+ */
+function lerDaTrilha(
+  Leitor: LeitorDaTrilha,
+  fluxo: MediaStream,
+  aoQuadro: (quadro: QuadroCapturado) => void,
+): () => void {
+  const trilha = fluxo.getVideoTracks().find((t) => t.readyState === "live");
+  if (trilha === undefined) {
+    throw new ErroCamera("camera-indisponivel");
+  }
+  const copiar = copiador();
+  // Só o quadro mais novo espera: com a página ocupada, os velhos saem.
+  const leitor = new Leitor({ track: trilha, maxBufferSize: 1 }).readable.getReader();
+  let parado = false;
+  const ler = async () => {
+    for (;;) {
+      const { done, value: quadro } = await leitor.read();
+      if (done) {
+        return;
+      }
+      try {
+        if (!parado) {
+          aoQuadro({
+            capturadoMs: performance.now(),
+            pixels: () => copiar(quadro, quadro.displayWidth, quadro.displayHeight),
+          });
+        }
+      } finally {
+        quadro.close();
+      }
+    }
+  };
+  ler().catch((erro: unknown) => {
+    if (!parado) {
+      reportError(erro);
+    }
+  });
+  return () => {
+    parado = true;
+    leitor.cancel().catch(() => undefined);
+  };
+}
+
+/** Os quadros apresentados (`requestVideoFrameCallback`), num navegador sem o leitor direto (J2). */
+function lerDoVideo(
+  video: HTMLVideoElement,
+  aoQuadro: (quadro: QuadroCapturado) => void,
+  instante: InstanteDoQuadro,
+): () => void {
+  if (typeof video.requestVideoFrameCallback !== "function") {
+    throw new ErroCamera("camera-indisponivel");
+  }
+  const copiar = copiador();
+  let parado = false;
+  let pedido = 0;
+  const proximo = () => {
+    pedido = video.requestVideoFrameCallback((agora, meta) => {
+      if (parado) {
+        return;
+      }
+      const capturadoMs = (instante === "chegada" ? meta.receiveTime : meta.captureTime) ?? meta.expectedDisplayTime;
+      aoQuadro({
+        capturadoMs: Number.isFinite(capturadoMs) ? capturadoMs : agora,
+        pixels: () => copiar(video, meta.width, meta.height),
+      });
+      proximo();
+    });
+  };
+  proximo();
+  return () => {
+    parado = true;
+    video.cancelVideoFrameCallback(pedido);
+  };
+}
+
+/**
+ * Mostra o fluxo no `video` e chama `aoQuadro` a cada quadro da câmera. O instante do quadro é o da leitura (J5). Num
+ * navegador sem o leitor direto, é o `captureTime` da câmera, com `instante: "captura"`, ou o `receiveTime` do WebRTC,
+ * com `"chegada"`; sem eles, vale o da apresentação. Os pixels só são copiados se o motor puder calcular o quadro.
+ * Devolve a função que para.
  */
 export async function capturar(
   video: HTMLVideoElement,
@@ -103,42 +217,10 @@ export async function capturar(
   video.playsInline = true;
   video.srcObject = fluxo;
   await video.play();
-  if (typeof video.requestVideoFrameCallback !== "function") {
-    throw new ErroCamera("camera-indisponivel");
-  }
-  const canvas = document.createElement("canvas");
-  const contexto = canvas.getContext("2d", { willReadFrequently: true });
-  if (contexto === null) {
-    throw new ErroCamera("camera-indisponivel");
-  }
-  let parado = false;
-  let pedido = 0;
-  const proximo = () => {
-    pedido = video.requestVideoFrameCallback((agora, meta) => {
-      if (parado) {
-        return;
-      }
-      const capturadoMs = (instante === "chegada" ? meta.receiveTime : meta.captureTime) ?? meta.expectedDisplayTime;
-      aoQuadro({
-        capturadoMs: Number.isFinite(capturadoMs) ? capturadoMs : agora,
-        pixels: () => {
-          const largura = meta.width;
-          const altura = meta.height;
-          if (canvas.width !== largura || canvas.height !== altura) {
-            canvas.width = largura;
-            canvas.height = altura;
-          }
-          contexto.drawImage(video, 0, 0, largura, altura);
-          return { pixels: contexto.getImageData(0, 0, largura, altura).data.buffer, largura, altura };
-        },
-      });
-      proximo();
-    });
-  };
-  proximo();
+  const Leitor = leitorDaTrilha();
+  const parar = Leitor === undefined ? lerDoVideo(video, aoQuadro, instante) : lerDaTrilha(Leitor, fluxo, aoQuadro);
   return () => {
-    parado = true;
-    video.cancelVideoFrameCallback(pedido);
+    parar();
     video.pause();
     video.srcObject = null;
   };

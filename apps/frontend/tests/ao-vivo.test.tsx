@@ -1,5 +1,5 @@
 import type { InferResult, Mode, WorkerLike, WorkerRequest, WorkerResponse } from "@senpai/browser-engine";
-import { screen, waitFor, within } from "@testing-library/react";
+import { fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -27,6 +27,7 @@ const roteiro = vi.hoisted(() => ({
   erroLista: null as null | string,
   erroAbrir: null as null | string,
   erroCaptura: false,
+  leitorDireto: true,
   capturas: [] as { aoQuadro: (quadro: unknown) => void; parada: boolean }[],
   gravacoes: 0,
   modo: "cpu",
@@ -78,6 +79,7 @@ vi.mock("../src/analise/camera", async (original) => {
         ? Promise.resolve({ id } as unknown as MediaStream)
         : Promise.reject(new real.ErroCamera(roteiro.erroAbrir as "camera-indisponivel")),
     fecharCamera: () => undefined,
+    capturaComJanelaEscondida: () => roteiro.leitorDireto,
     medidasDa: () => ({ largura: 4, altura: 2, fps: 30 }),
     tipoDeGravacao: () => "video/webm",
     gravar: () => {
@@ -352,6 +354,7 @@ describe("luta ao vivo", () => {
     roteiro.erroLista = null;
     roteiro.erroAbrir = null;
     roteiro.erroCaptura = false;
+    roteiro.leitorDireto = true;
     roteiro.capturas = [];
     roteiro.gravacoes = 0;
     roteiro.modo = "webgpu";
@@ -531,6 +534,35 @@ describe("luta ao vivo", () => {
     ]);
     // O vídeo declarado não é enviado: a pose ficou sem ele.
     expect(envios.filter((e) => e.metodo === "PUT")).toHaveLength(0);
+  });
+
+  it("janela escondida durante a luta: recomenda antes, avisa por quanto tempo na volta e diz se parou (#250)", async () => {
+    const usuario = userEvent.setup();
+    await montarSistema({ ...base(), ...LUTA }, { historico: [CAMINHO], config: CONFIG });
+    await prepararAte(usuario, { cameras: 1 });
+    expect(screen.getByText(/^Durante a luta, deixe esta janela visível/)).toBeInTheDocument();
+    await usuario.click(screen.getByRole("button", { name: "Começar a luta ao vivo" }));
+    expect(await screen.findByRole("button", { name: "Parar" })).toBeInTheDocument();
+    expect(screen.queryByText(/^Esta janela ficou escondida/)).toBeNull();
+
+    const escondida = vi.spyOn(document, "hidden", "get");
+    const relogio = vi.spyOn(performance, "now");
+    const esconderPor = (ms: number) => {
+      const inicio = performance.now();
+      relogio.mockReturnValue(inicio);
+      escondida.mockReturnValue(true);
+      fireEvent(document, new Event("visibilitychange"));
+      relogio.mockReturnValue(inicio + ms);
+      escondida.mockReturnValue(false);
+      fireEvent(document, new Event("visibilitychange"));
+    };
+    esconderPor(12_000);
+    expect(screen.getByRole("alert")).toHaveTextContent(
+      "Esta janela ficou escondida por 12 s nesta luta. Nesse tempo, a análise pode ter menos quadros.",
+    );
+    roteiro.leitorDireto = false;
+    esconderPor(3000);
+    expect(screen.getByRole("alert")).toHaveTextContent(/por 15 s nesta luta.*parou de capturar as câmeras/);
   });
 
   it("cancelar pede confirmação e apaga os pontos de todas as câmeras", async () => {
