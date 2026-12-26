@@ -1,5 +1,5 @@
 import type { InferResult, Mode, WorkerLike, WorkerRequest, WorkerResponse } from "@senpai/browser-engine";
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -1098,6 +1098,31 @@ describe("luta ao vivo", () => {
     await new Promise((pronto) => setTimeout(pronto, 2300));
     expect(chamadas.filter((c) => c.caminho === `${FONTE}/token`)).toHaveLength(tentativas);
     expect(roteiro.leituras).toHaveLength(1);
+  });
+
+  it("imagem que muda de tamanho: avisa só naquela câmera, e o aviso some quando a posição volta (#264)", async () => {
+    const usuario = userEvent.setup();
+    await montarSistema({ ...base(), ...LUTA }, { historico: [CAMINHO], config: CONFIG });
+    await prepararAte(usuario);
+    await usuario.click(screen.getByRole("button", { name: "Começar a luta ao vivo" }));
+    await waitFor(() => {
+      expect(roteiro.capturas).toHaveLength(2);
+    });
+    await quadros(1);
+    const girado = (): QuadroCapturado => ({
+      capturadoMs: performance.now(),
+      pixels: () => ({ pixels: new ArrayBuffer(32), largura: 2, altura: 4 }),
+    });
+    act(() => {
+      roteiro.capturas[1]?.aoQuadro(girado());
+    });
+    const aviso = /^A imagem mudou de posição, e os quadros novos não entram na análise\./;
+    expect(await within(camera(2)).findByText(aviso)).toBeInTheDocument();
+    expect(within(camera(1)).queryByText(aviso)).toBeNull();
+    await quadros(1);
+    await waitFor(() => {
+      expect(within(camera(2)).queryByText(aviso)).toBeNull();
+    });
   });
 
   it("fonte perdida durante a luta: avisa no cartão e para só a captura dela", async () => {

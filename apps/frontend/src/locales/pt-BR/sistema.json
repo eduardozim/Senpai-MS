@@ -1373,6 +1373,7 @@
       "camera-negada": "O navegador não deu permissão para usar a câmera.",
       "camera-indisponivel": "Não foi possível usar a câmera neste navegador."
     },
+    "tamanho_mudou": "A imagem mudou de posição, e os quadros novos não entram na análise. Volte a câmera à posição do começo.",
     "celulares": {
       "titulo": "Seus celulares",
       "vazio": "Abra a SenpAI Camera no celular, com esta mesma conta, e ligue a câmera.",

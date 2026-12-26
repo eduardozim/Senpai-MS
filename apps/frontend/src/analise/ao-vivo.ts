@@ -115,6 +115,8 @@ export interface MedidasDaCamera {
   modo: Mode | null;
   largura: number | null;
   altura: number | null;
+  /** A imagem está com outro tamanho (o celular girou, por exemplo): os quadros não entram até ela voltar. */
+  tamanhoMudou: boolean;
 }
 
 export interface OpcoesCamera {
@@ -146,6 +148,7 @@ export function criarCamera(opcoes: OpcoesCamera): Camera {
   let modo: Mode | null = null;
   let largura: number | null = null;
   let altura: number | null = null;
+  let tamanhoMudou = false;
   let emCurso: Promise<void> = Promise.resolve();
   const tempos: number[] = [];
 
@@ -157,7 +160,16 @@ export function criarCamera(opcoes: OpcoesCamera): Camera {
     const ultimo = tempos[tempos.length - 1] ?? 0;
     return ultimo > primeiro ? Math.round(((tempos.length - 1) * 1000 * 10) / (ultimo - primeiro)) / 10 : null;
   };
-  const medidas = (): MedidasDaCamera => ({ quadros: proximo, comPessoa, pulados, fps: fps(), modo, largura, altura });
+  const medidas = (): MedidasDaCamera => ({
+    quadros: proximo,
+    comPessoa,
+    pulados,
+    fps: fps(),
+    modo,
+    largura,
+    altura,
+    tamanhoMudou,
+  });
 
   return {
     aoQuadro(quadro) {
@@ -178,8 +190,11 @@ export function criarCamera(opcoes: OpcoesCamera): Camera {
         // A câmera mudou de tamanho no meio: o quadro não entra (a pose precisa de uma só medida).
         pulados += 1;
         pular();
+        tamanhoMudou = true;
+        aoMedir(medidas());
         return;
       }
+      tamanhoMudou = false;
       const frameIndex = proximo;
       proximo += 1;
       const timestampMs = Math.round(Math.max(0, quadro.capturadoMs - inicioMs) * 1000) / 1000;

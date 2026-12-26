@@ -215,7 +215,13 @@ function CartaoCamera({
   const { t } = useTranslation();
   const { decimal } = useNumeros();
   const { estado, medidas, metricas, tarefa } = painel;
-  const avisoDeSinal = painel.sinal === "ok" ? null : t(TEXTO_DO_SINAL[painel.sinal]);
+  // Sem vídeo, o aviso do sinal é que vale; com vídeo, o da imagem que mudou de tamanho (#264).
+  const avisoDeSinal =
+    painel.sinal !== "ok"
+      ? t(TEXTO_DO_SINAL[painel.sinal])
+      : medidas?.tamanhoMudou === true
+        ? t("ao_vivo.tamanho_mudou")
+        : null;
   return (
     <section
       aria-label={t("ao_vivo.camera", { n: numero, camera: camera.rotulo })}

@@ -542,6 +542,24 @@ O vídeo da câmera que caiu termina na primeira queda (RC8), e a análise vai a
 - **A conferir:** numa de quatro gravações do celular falso, o vídeo ficou 1 s mais curto que o trecho até a queda. Se faltar o começo da gravação, o esqueleto fica até 1 s fora do vídeo nela. A causa não foi investigada.
 - **Fora:** gravar também os trechos depois de cada reconexão.
 
+## Orientação do vídeo (#264)
+
+O app SenpAI Camera transmite na posição do celular: 1280×720 deitado, 720×1280 em pé. A posição fica travada durante a transmissão, mas a pessoa pode tocar no botão de girar ou parar e recomeçar. O app não limita a posição: no treino individual, o mais comum será em pé; nas lutas, deitado.
+
+- **Parte A, aviso (aprovada em 2026-12-26):** a pose de uma câmera precisa de uma só medida de imagem, a do primeiro quadro. Se a imagem mudar de tamanho durante a luta ao vivo, os quadros novos não entram, como antes, mas o cartão agora diz isso, sobre a imagem. O aviso some quando a posição do começo volta. Conferido só com testes automáticos.
+- **Parte B, medida no treino em pé (pendente):** depende de 3 cenas gravadas em pé e deitado ao mesmo tempo. Só mede; mudar regra, limite ou veredito pede proposta própria e ADR.
+- **Medido em 2026-12-26,** em 20 lutas sintéticas (75 golpes), com faixas vazias em cima e embaixo da imagem, e a correção x' = x × (largura/altura) ÷ (16/9), a partir do centro:
+
+  | Formato | Golpes achados hoje | Achados com a correção |
+  | --- | --- | --- |
+  | 16:9 | 75 | 75, com os mesmos vereditos |
+  | 4:3 | 67 | 62 |
+  | Quadrado | 65 | 49 |
+  | 9:16 (em pé) | 0 | 0 |
+
+  Com a correção, o resultado fica igual ao de uma imagem 16:9 com a pessoa do mesmo tamanho. A proporção é consertada, mas as regras também dependem de quanto a pessoa ocupa da imagem.
+- **Na luta, o celular fica deitado:** em pé, a análise não vale.
+
 ## Celular na conta pelo Wi-Fi (F08-08i, #262)
 
 Etapas: viabilidade, porta segura, app e teste no Wi-Fi. As decisões WF1 a WF5 estão no adendo de 2026-12-26 do [ADR 0011](adr/0011-autenticacao-cliente-movel.md).
