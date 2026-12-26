@@ -560,6 +560,18 @@ O app SenpAI Camera transmite na posição do celular: 1280×720 deitado, 720×1
   Com a correção, o resultado fica igual ao de uma imagem 16:9 com a pessoa do mesmo tamanho. A proporção é consertada, mas as regras também dependem de quanto a pessoa ocupa da imagem.
 - **Na luta, o celular fica deitado:** em pé, a análise não vale.
 
+## Celular na conta pelo Wi-Fi (F08-08i, #262)
+
+Etapas: viabilidade, porta segura, app e teste no Wi-Fi. As decisões WF1 a WF5 estão no adendo de 2026-12-26 do [ADR 0011](adr/0011-autenticacao-cliente-movel.md).
+
+- **Etapa 1, viabilidade (2026-12-26):** com um servidor vazio, o celular real alcançou pelo Wi-Fi uma porta publicada pelo Docker em todas as redes. O Norton não bloqueou. O celular não encontrou o computador pelo nome, em nenhuma das 4 formas testadas.
+- **Etapa 2, porta segura (2026-12-26):** `ligar.sh --celular` cria o certificado, abre a porta 8443 e mostra o endereço e o código. Conferido com a porta de verdade:
+  - as rotas do app respondem; as outras testadas, o pedido sem o cabeçalho do app, o HTTP sem TLS e o TLS 1.1 são recusados, e também caminhos com `..` e com quebra de linha;
+  - o celular real, pelo Wi-Fi, recebeu o certificado certo, aceitou o código certo e recusou um errado (teste com o `curl` do aparelho, sem conta);
+  - o código é o mesmo na partida seguinte, e a porta fecha ao ligar sem a opção.
+- **Cuidado ao testar no computador:** o Norton troca o certificado nas conexões HTTPS que saem desta máquina. O código visto daqui não serve de conferência; o do celular, sim.
+- **Pendente:** a etapa 3, na trilha Mobile (conferir o código na primeira vez e recusar outro certificado), e a 4, o teste do login à luta sem o cabo.
+
 ## Etapas
 
 Cada etapa tem proposta, issue, PR e merge próprios. A proposta de cada uma traz os detalhes (arquivos, contratos, migrações e testes) para aprovação.

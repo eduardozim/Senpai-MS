@@ -11,8 +11,10 @@
 #                ambiente deste processo, que prevalece, e gera um segredo novo a cada partida, só neste processo.
 #                Com SENPAI_GATEWAY_IP no ambiente, o WebRTC fica nesse IP, para um navegador em outro computador;
 #                sem ela, só em 127.0.0.1. Com o Docker no WSL em modo NAT, o SENPAI_GATEWAY_IP não funciona.
-#   --celular    liga o gateway e aceita o app SenpAI Camera na conta (F08-08f, #256; ADR 0011), só nesta execução. O
-#                celular chega à API pelo adb: o comando aparece no fim, para você rodar.
+#   --celular    liga o gateway e aceita o app SenpAI Camera na conta (F08-08f, #256; ADR 0011), só nesta execução.
+#                Abre a porta 8443 deste computador para o Wi-Fi, com HTTPS e só com as rotas do app (F08-08i, #262),
+#                e mostra o endereço e o código a conferir no app. O certificado fica em %LOCALAPPDATA%\SenpAI\celular.
+#                Pelo cabo, o adb continua servindo: o comando também aparece no fim. Ligar sem a opção fecha a porta.
 #
 # Não apaga volumes, não altera o .env e não imprime segredos. A primeira vez (.env, senha do usuário da API e
 # administrador) está no manual, seção 4.4.
@@ -39,6 +41,7 @@ RAIZ_WIN=$(pwd -W)
 DISTRO=${SENPAI_WSL_DISTRO:-Ubuntu-24.04}
 PYTHON="$RAIZ/.venv-baseline/Scripts/python.exe"
 API_PORTA=8080
+CELULAR_PORTA=8443
 
 [ -f .env ] || { echo "falta o .env na raiz: veja a primeira vez no manual, seção 4.4" >&2; exit 2; }
 [ -x "$PYTHON" ] || { echo "falta o .venv-baseline: veja o manual, seção 4.2" >&2; exit 2; }
@@ -74,6 +77,17 @@ if [ "$GATEWAY" = 1 ]; then
 else
   # Sem o gateway, a fonte RTSP fica desligada mesmo com as redes no .env.
   VARS+=" SENPAI_GATEWAY_REDES="
+fi
+
+if [ "$CELULAR" = 1 ]; then
+  REDES=${SENPAI_GATEWAY_REDES:-$(sed -n 's/^SENPAI_GATEWAY_REDES=//p' .env | tr -d "\"' \r" | head -1)}
+  PASTA_TLS="${LOCALAPPDATA:?falta o LOCALAPPDATA do Windows}\\SenpAI\\celular"
+  DADOS_TLS=$("$PYTHON" -I -X utf8 tools/dev/certificado_celular.py "$PASTA_TLS" "$REDES" | tr -d '\r')
+  CELULAR_IP=$(sed -n 's/^ip=//p' <<<"$DADOS_TLS")
+  CELULAR_CODIGO=$(sed -n 's/^codigo=//p' <<<"$DADOS_TLS")
+  PASTA_WSL=$(MSYS_NO_PATHCONV=1 wsl.exe -d "$DISTRO" -- wslpath -a "$(cygpath -m "$PASTA_TLS")" | tr -d '\r')
+  VARS+=" SENPAI_CELULAR_TLS='$PASTA_WSL' SENPAI_CELULAR_PORTA=$CELULAR_PORTA"
+  PERFIS+=" --profile celular"
 fi
 
 no_ubuntu() {
@@ -112,6 +126,11 @@ else
   no_ubuntu "docker compose -f infrastructure/docker/compose.yaml --env-file .env --profile core --profile stream rm -sf gateway" \
     >/dev/null 2>&1 || true
 fi
+if [ "$CELULAR" = 0 ]; then
+  # A porta aberta no Wi-Fi por uma partida anterior fecha (não tem dados).
+  no_ubuntu "docker compose -f infrastructure/docker/compose.yaml --env-file .env --profile core --profile celular rm -sf celular" \
+    >/dev/null 2>&1 || true
+fi
 no_ubuntu "$COMPOSE up -d --wait"
 
 PRONTO=""
@@ -141,8 +160,10 @@ else
 fi
 [ "$GATEWAY" = 1 ] && echo "  Gateway: WebRTC em http://${SENPAI_GATEWAY_IP:-127.0.0.1}:8889 (redes de SENPAI_GATEWAY_REDES)"
 if [ "$CELULAR" = 1 ]; then
-  echo "  Celular: com a depuração ligada, rode: adb reverse tcp:$API_PORTA tcp:$API_PORTA"
-  echo "           e, no app, use o servidor http://127.0.0.1:$API_PORTA"
+  echo "  Celular: https://${CELULAR_IP:-<IP deste computador>}:$CELULAR_PORTA (pelo Wi-Fi)"
+  echo "           código a conferir no app: $CELULAR_CODIGO"
+  echo "           Esta porta fica aberta na rede até você ligar sem --celular ou desligar."
+  echo "           Pelo cabo: adb reverse tcp:$API_PORTA tcp:$API_PORTA e, no app, http://127.0.0.1:$API_PORTA"
 fi
 echo "Para analisar vídeo, use o servidor de desenvolvimento: npm run dev -w apps/frontend (http://localhost:5173)."
 echo "Para desligar: tools/dev/desligar.sh"
