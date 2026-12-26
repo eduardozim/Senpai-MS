@@ -483,6 +483,31 @@ Decisões P5 a P8 da [proposta de conexão das câmeras](F08-proposta-celular-na
 - **Câmera simulada:** o `tools/dev/celular-falso.sh` serve também `aberta` (H.264) e `h265`, sem usuário e senha.
 - **Não testado:** uma câmera IP real.
 
+## Celular na conta, backend (F08-08f, #256, aprovada em 2026-12-26)
+
+O app SenpAI Camera anuncia o celular na conta, e a luta ao vivo o usa sem ninguém digitar IP, porta e caminho. Segue as decisões P1 a P4 da [proposta de conexão das câmeras](F08-proposta-celular-na-conta.md). Esta etapa não muda a tela: a lista "Seus celulares" é a F08-08g, e o app muda na trilha Mobile (M7 a M9).
+
+| # | Decisão |
+| --- | --- |
+| CC1 | **O app envia só nome, estado, IP e porta.** O caminho é sempre `/live`, sem usuário e senha. Substitui o endereço completo da proposta original |
+| CC2 | **IP novo depois de uma queda:** a renovação do token, que cada tentativa de reconexão já faz (#253), põe o endereço novo no mesmo caminho do gateway. Vale só para o celular na conta |
+| CC3 | **Câmera pausada é recusada** (409 `camera-pausada`), com aviso para voltar ao app |
+| CC4 | **Opção `--celular` do `ligar.sh`,** desligada por padrão. Liga também o gateway e mostra o comando do adb, sem executá-lo |
+
+- **Rotas** (`api/rotas/cameras.py`): `PUT` e `DELETE /api/v1/me/cameras/{camera_id}`, só pelo app (403 `so-no-app`), e `GET /api/v1/me/cameras`, que nunca devolve o endereço. O `PUT .../fonte-rtsp` aceita `endereco` ou `camera_id`, um dos dois.
+- **Só a própria conta:** câmera de outra conta, desligada ou vencida responde `nao-encontrado`.
+- **Validade:** o app renova a cada 15 s, e o anúncio vence em 45 s. A câmera também sai da lista quando a sessão do app acaba ou é revogada. A renovação conta como uso da sessão (P3).
+- **Limites:** 4 câmeras por conta (409 `limite-cameras`) e cada uma em uma transmissão por vez (409 `camera-em-uso`).
+- **Aba fechada:** a transmissão que ficou aberta deixa de segurar a câmera depois de 3 minutos sem quadros. O prazo passa dos 2 minutos da reconexão.
+- **Só na memória da API** (`midia/cameras.py`): o endereço não vai para o banco, os logs, a auditoria nem as respostas. Se a API reiniciar, a lista volta em até 15 s. Com mais de um processo da API, será preciso um armazenamento compartilhado.
+- **Testado em 2026-12-26 no ambiente local,** além dos testes automáticos: o gateway de verdade, o celular falso sem senha e um script no papel do app (login com MFA, Bearer e anúncio a cada 15 s). Uma execução:
+  - a câmera pausada foi recusada, com o aviso na tela; pronta, entrou na luta e apareceu como em uso;
+  - o celular caiu e voltou com outro IP. Sem o anúncio do IP novo, a tela seguiu reconectando; depois dele, o vídeo voltou em 8 s, na mesma transmissão;
+  - ao sair da conta no app, a câmera sumiu da lista, e o anúncio seguinte recebeu 401;
+  - o endereço não apareceu nas respostas conferidas nem no log da API.
+
+  Como a tela ainda não conhece o celular na conta, o teste trocou o endereço digitado pelo `camera_id` no pedido do navegador. **Pendente:** o celular real, depois da parte do app (M7 a M9).
+
 ## Etapas
 
 Cada etapa tem proposta, issue, PR e merge próprios. A proposta de cada uma traz os detalhes (arquivos, contratos, migrações e testes) para aprovação.

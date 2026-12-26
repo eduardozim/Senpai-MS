@@ -9604,6 +9604,218 @@
         }
       }
     },
+    "/api/v1/me/cameras/{camera_id}": {
+      "put": {
+        "tags": [
+          "cameras"
+        ],
+        "summary": "O app anuncia ou renova o celular como câmera da própria conta; o endereço fica só na memória da API",
+        "operationId": "anunciar_api_v1_me_cameras__camera_id__put",
+        "parameters": [
+          {
+            "name": "camera_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Camera Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnuncioCamera"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AnuncioSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); O gateway de vídeo RTSP não está ligado ou não respondeu (`gateway-indisponivel`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Só o app SenpAI Camera faz este pedido (`so-no-app`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A conta já tem o máximo de 4 celulares anunciados (`limite-cameras`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Endereço RTSP recusado: use um IP da rede local permitida, com usuário e senha ou sem os dois (`endereco-recusado`); Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "cameras"
+        ],
+        "summary": "O app avisa que a câmera foi desligada; ela sai da lista",
+        "operationId": "desligar_api_v1_me_cameras__camera_id__delete",
+        "parameters": [
+          {
+            "name": "camera_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Camera Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); O gateway de vídeo RTSP não está ligado ou não respondeu (`gateway-indisponivel`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Só o app SenpAI Camera faz este pedido (`so-no-app`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/cameras": {
+      "get": {
+        "tags": [
+          "cameras"
+        ],
+        "summary": "Os celulares anunciados na própria conta, prontos ou pausados, sem o endereço",
+        "operationId": "listar_api_v1_me_cameras_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CameraSaida"
+                  },
+                  "type": "array",
+                  "title": "Response Listar Api V1 Me Cameras Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); O gateway de vídeo RTSP não está ligado ou não respondeu (`gateway-indisponivel`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Conta suspensa (`conta-suspensa`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/dojos/{dojo_id}/sessoes/{sessao_id}/transmissoes": {
       "post": {
         "tags": [
@@ -9994,7 +10206,7 @@
             }
           },
           "409": {
-            "description": "A transmissão já foi concluída, cancelada, abandonada ou falhou (`transmissao-encerrada`)",
+            "description": "A transmissão já foi concluída, cancelada, abandonada ou falhou (`transmissao-encerrada`); A câmera do celular está pausada: volte ao app (`camera-pausada`); O celular já está em outra câmera de uma luta ao vivo (`camera-em-uso`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -10489,6 +10701,75 @@
         ],
         "title": "AnaliseSaida"
       },
+      "AnuncioCamera": {
+        "properties": {
+          "nome": {
+            "type": "string",
+            "maxLength": 40,
+            "minLength": 1,
+            "title": "Nome",
+            "description": "O nome do aparelho, escolhido pela pessoa; o padrão do app é o modelo"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "pronta",
+              "pausada"
+            ],
+            "title": "Estado",
+            "description": "`pausada`: o app saiu da tela da câmera"
+          },
+          "ip": {
+            "type": "string",
+            "maxLength": 15,
+            "minLength": 7,
+            "title": "Ip",
+            "description": "IPv4 do celular na rede local; nunca é devolvido"
+          },
+          "porta": {
+            "type": "integer",
+            "maximum": 65535.0,
+            "minimum": 1024.0,
+            "title": "Porta",
+            "description": "Porta do servidor RTSP do app"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nome",
+          "estado",
+          "ip",
+          "porta"
+        ],
+        "title": "AnuncioCamera"
+      },
+      "AnuncioSaida": {
+        "properties": {
+          "renovar_em_s": {
+            "type": "integer",
+            "title": "Renovar Em S",
+            "description": "O app anuncia de novo depois deste tempo"
+          },
+          "expira_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expira Em",
+            "description": "Sem renovação até aqui, a câmera sai da lista"
+          },
+          "em_uso": {
+            "type": "boolean",
+            "title": "Em Uso",
+            "description": "A câmera está numa luta ao vivo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "renovar_em_s",
+          "expira_em",
+          "em_uso"
+        ],
+        "title": "AnuncioSaida"
+      },
       "AtividadeSaida": {
         "properties": {
           "id": {
@@ -10741,6 +11022,39 @@
           "data_nascimento"
         ],
         "title": "Cadastro"
+      },
+      "CameraSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "estado": {
+            "type": "string",
+            "enum": [
+              "pronta",
+              "pausada"
+            ],
+            "title": "Estado"
+          },
+          "em_uso": {
+            "type": "boolean",
+            "title": "Em Uso"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "estado",
+          "em_uso"
+        ],
+        "title": "CameraSaida"
       },
       "CodigoMfa": {
         "properties": {
@@ -11399,18 +11713,36 @@
       "FonteRtsp": {
         "properties": {
           "endereco": {
-            "type": "string",
-            "maxLength": 512,
-            "minLength": 1,
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 512,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
             "title": "Endereco",
             "description": "`rtsp://usuario:senha@IP:porta/caminho`, com o IP numa das redes permitidas; numa câmera sem usuário e senha, `rtsp://IP:porta/caminho`. Só um dos dois é recusado. Nunca é devolvido nem guardado"
+          },
+          "camera_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Camera Id",
+            "description": "No lugar do endereço: um celular de `GET /api/v1/me/cameras`"
           }
         },
         "type": "object",
-        "required": [
-          "endereco"
-        ],
-        "title": "FonteRtsp"
+        "title": "FonteRtsp",
+        "description": "O endereço de uma câmera, ou um celular anunciado na própria conta: um dos dois."
       },
       "FonteRtspSaida": {
         "properties": {

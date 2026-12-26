@@ -91,6 +91,15 @@ Muda só a decisão 4 (G4), pelas decisões P5 a P8 da [proposta de conexão das
 - **Não muda:** só IPv4 nas redes permitidas, nada no banco nem nos logs, até 4 fontes por sessão e só o titular da luta. As câmeras não ficam guardadas para a próxima luta.
 - **Risco aceito:** o SenpAI não confirma que o dono da câmera autorizou o uso. Numa câmera sem senha, também não há essa barreira na própria câmera.
 
+## Adendo de 2026-12-26: celular na conta (F08-08f, [#256](https://github.com/eduardozim/Senpai-MS/issues/256))
+
+Complementa a decisão 4 (G4) para o celular da própria pessoa, pelas decisões P1 a P4 da [proposta de conexão das câmeras](../F08-proposta-celular-na-conta.md) e CC1 a CC4.
+
+- **O endereço vem do app, e não do navegador.** O app informa IP e porta, que passam pela mesma validação: IPv4 nas redes permitidas. O caminho é sempre `/live`, sem usuário e senha.
+- **Continua fora do banco, dos logs e das respostas.** Fica só na memória da API, por até 45 s sem renovação; a transmissão que usa a câmera guarda o último endereço enquanto durar.
+- **O endereço pode mudar durante a luta,** se o celular voltar de uma queda com outro IP. A troca é feita no mesmo caminho do gateway, só com um anúncio novo da mesma conta e da mesma câmera.
+- **Limitação:** vale para um só processo da API, como é hoje.
+
 ## Alternativas descartadas
 
 - **Pose no servidor:** revogaria as decisões 1 e 2 do ADR 0006. Traria inferência em CPU no servidor, dependências novas, fila, custo na nuvem e mais um motor para manter. O vídeo do celular iria ao servidor para ser processado.

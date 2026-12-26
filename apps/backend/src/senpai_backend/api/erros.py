@@ -94,6 +94,10 @@ TITULOS: dict[str, str] = {
     "gateway-indisponivel": "O gateway de vídeo RTSP não está ligado ou não respondeu",
     "endereco-recusado": "Endereço RTSP recusado: use um IP da rede local permitida, com usuário e senha ou sem os dois",
     "fonte-ausente": "A transmissão não tem fonte RTSP no gateway",
+    "so-no-app": "Só o app SenpAI Camera faz este pedido",
+    "limite-cameras": "A conta já tem o máximo de 4 celulares anunciados",
+    "camera-pausada": "A câmera do celular está pausada: volte ao app",
+    "camera-em-uso": "O celular já está em outra câmera de uma luta ao vivo",
     # Análises e tarefas (F06-06, #114): os status estão em senpai_backend.analises.erros.
     "chave-idempotencia-ausente": "Cabeçalho Idempotency-Key obrigatório",
     "idempotencia-conflito": "Idempotency-Key já usada com outro pedido",

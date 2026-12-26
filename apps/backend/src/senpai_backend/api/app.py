@@ -25,6 +25,8 @@ Subir localmente: `uvicorn senpai_backend.api.app:create_app --factory --no-acce
 - **Gateway RTSP** (F08-08b, #233; ADR 0016): com `SENPAI_GATEWAY_*`, as rotas `.../fonte-rtsp` falam com a API de
   controle do MediaMTX, o gancho `/api/v1/interno/gateway/autorizar` (fora do OpenAPI) responde a ele, e uma tarefa
   apaga os caminhos vencidos na partida e a cada 60 s (B8).
+- **Celular na conta** (F08-08f, #256): rotas `/api/v1/me/cameras`, com os anúncios do app só na memória deste
+  processo (`senpai_backend.midia.cameras`).
 """
 
 from __future__ import annotations
@@ -52,6 +54,7 @@ from senpai_backend.api.rotas import (
     admin,
     analises,
     auth,
+    cameras,
     compartilhamentos,
     conta,
     convites,
@@ -75,6 +78,7 @@ from senpai_backend.db import create_db_engine
 from senpai_backend.dojos import contexto
 from senpai_backend.identidade.email import EmailEmPasta
 from senpai_backend.midia import gateway
+from senpai_backend.midia.cameras import Cameras
 
 TITULO = "SenpAI API"
 DESCRICAO = (
@@ -178,6 +182,7 @@ def create_app(config: Configuracao | None = None, relogio: Callable[[], datetim
         app.state.armazenamento = ArmazenamentoLocal(config.midia.objetos_dir, config.identidade.chaves)
     app.state.gateway = None if config.gateway is None else gateway.Gateway(config.gateway)
     app.state.gateway_intervalo = INTERVALO_LIMPEZA_S
+    app.state.cameras = Cameras()
     erros.registrar(app)
     # A admissão fica por dentro do log, para que o 503 saia no log com o ID da requisição.
     app.add_middleware(MiddlewareAdmissao, admissao=app.state.admissao)
@@ -199,6 +204,7 @@ def create_app(config: Configuracao | None = None, relogio: Callable[[], datetim
     app.include_router(preparacao_ia.router)
     app.include_router(admin.router)
     app.include_router(ws.router)
+    app.include_router(cameras.router)
     app.include_router(transmissoes.router)
     app.include_router(transmissoes.ws_router)
     app.include_router(rota_gateway.router)

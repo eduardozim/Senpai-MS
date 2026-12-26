@@ -35,6 +35,13 @@ A identidade da F06 ([ADR 0010](0010-backend-e-apis.md), decisões P3 e P5) entr
    - Fica igual à do navegador (60 min sem uso, 12 h no máximo).
    - Uma duração própria para o app exige uma coluna nova em `sessao_usuario` e fica para uma decisão futura (A1b).
 
+## Adendo de 2026-12-26: celular na conta (F08-08f, [#256](https://github.com/eduardozim/Senpai-MS/issues/256))
+
+- **Rotas só do app:** `PUT` e `DELETE /api/v1/me/cameras/{camera_id}` exigem o modo móvel ligado e o cabeçalho do cliente; fora disso, 403 `so-no-app`. A lista (`GET`) é lida pelo navegador.
+- **A renovação do anúncio conta como uso da sessão (P3):** com a câmera ligada, a sessão do app não cai por 60 min sem uso. O limite de 12 h continua. Encerrar ou revogar a sessão tira a câmera da lista.
+- **Token do app roubado:** permitiria anunciar uma câmera falsa na conta da pessoa. Ela só entra numa luta se a pessoa a escolher, e a sessão pode ser revogada em Conta.
+- **Ambiente local:** o Compose passa a repassar `SENPAI_API_CLIENTE_MOBILE` à API. O `ligar.sh --celular` a liga só naquela execução; sem a opção, o app fica desligado mesmo com a variável no `.env`.
+
 ## Consequências
 
 - O token do app fica no Keystore do Android (`flutter_secure_storage`); o banco continua guardando só o SHA-256.
