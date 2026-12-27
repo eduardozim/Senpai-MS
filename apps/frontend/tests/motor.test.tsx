@@ -278,7 +278,7 @@ describe("tela do motor", () => {
     roteiro.worker = null;
   });
 
-  const ME = { "GET /api/v1/me": { status: 200, corpo: PERFIL } };
+  const ME = { "GET /api/v1/me": { status: 200, corpo: { ...PERFIL, administrador: true } } };
 
   it("sem o modelo na configuração, avisa que a análise não está disponível", async () => {
     await montarSistema(ME, { historico: ["/motor"] });

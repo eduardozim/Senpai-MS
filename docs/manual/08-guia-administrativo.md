@@ -51,11 +51,11 @@ O job de E2E do CI faz os passos 1 a 3 e 5 num banco descartável a cada execuç
 
 - **Conceder ou revogar o papel:** só pela linha de comando, com a URL do dono no ambiente do processo e o e-mail de uma conta ativa: `python -m senpai_backend admin conceder --email ...` e `admin revogar --email ...` (SETUP, seção 14, "Dojos e RLS"). Não há tela para isso.
 - **Graduação** (#173, ADR 0014): o administrador atribui a de qualquer membro na página "Membros" do dojo, como o gestor. Para uma conta sem dojo, use `python -m senpai_backend admin graduacao --email ... --graduacao <código>` (SETUP, seção 14, "Dojos e RLS").
-- **Na interface** (item "Administração"):
+- **Na interface** ("Administração" → "Lista de dojos"):
   - **"Criar dojo":** nome e e-mail do primeiro gestor, com confirmação. O gestor recebe o convite por e-mail.
   - **Lista de dojos:** nome, data e contagens de gestores, professores, kendocas e convites pendentes, em páginas de 50. Não mostra nomes nem e-mails de pessoas.
 - **Suspender e reativar uma conta:**
-  - **Na interface:** em "Dojo" → "Membros" do dojo da pessoa, o administrador vê a situação da conta, "Suspender a conta" (motivo: segurança, uso indevido ou pedido do titular) e "Reativar a conta". A conta suspensa perde as sessões na hora, e o login dela responde "Esta conta está suspensa". Dados, compartilhamentos e tarefas ficam. Ninguém suspende a própria conta nem outro administrador.
+  - **Na interface:** em "Administração" → "Membros", com o dojo da pessoa aberto, o administrador vê a situação da conta, "Suspender a conta" (motivo: segurança, uso indevido ou pedido do titular) e "Reativar a conta". A conta suspensa perde as sessões na hora, e o login dela responde "Esta conta está suspensa". Dados, compartilhamentos e tarefas ficam. Ninguém suspende a própria conta nem outro administrador.
   - **Pela linha de comando:** `admin suspender --email ... --motivo ...` e `admin reativar --email ...`, para contas sem vínculo com dojo, que a interface não mostra, e para o menor que ficou sem responsável (SETUP, seção 14, "Administração da plataforma").
 - **Data de nascimento errada:** `admin data-nascimento --email ... --data AAAA-MM-DD`.
 - **Não existe nesta versão:** busca de contas, lista de suspensões, transferência de dojo e administração do MFA por usuário (#164).

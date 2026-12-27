@@ -593,6 +593,26 @@ Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o paco
 
 **F07-08c (HH8 a HH10):** [manual de uso](manual/07-uso-do-sistema.md) por papel, sem capturas de tela; [guia administrativo](manual/08-guia-administrativo.md), remetendo ao SETUP; e o [relatório de aceite da F07](F07-relatorio-aceite.md), no formato da F06, com as pendências explícitas. A #133 fecha só depois do aceite.
 
+## Menu por grupos e papéis (#281)
+
+Decisões aprovadas pelo responsável em 2026-12-27. Substituem as abas do topo de "Dojo" e de "Conta". A tabela de itens por papel está no [manual, seção 7.1](manual/07-uso-do-sistema.md).
+
+| # | Decisão |
+| --- | --- |
+| ME1 | O kendoca mantém as próprias atividades, metas e pareceres, no grupo "Meu acompanhamento" |
+| ME2 | O professor mantém "Membros" e "Convites", só esses, em "Administração" |
+| ME3 | O kendoca chega à "Visão geral" (e a "Sair do dojo") pelo cartão do dojo em "Início" |
+| ME4 | "Menores" fica em "Conta", só para o responsável |
+| ME5 | O motor de análise fica só para o administrador, e o Guia deixa de levar os outros até ele |
+| ME6 | A auditoria do dojo continua com o gestor nesta etapa. A restrição ao administrador fica para a etapa 3, junto com o backend |
+| ME7 | Grupos que abrem e fecham. Em tela estreita, o menu começa recolhido |
+| ME8 | Os endereços das telas não mudam |
+
+- **Código:** as regras de quem vê o quê ficam em `src/menu.ts`, sem interface; `src/componentes/menu.tsx` só desenha.
+- **Permissões do servidor:** não mudam nesta etapa. A tela do motor não chama a API, então a restrição ME5 é só de interface.
+- **Dojo do menu:** o do endereço, senão o último escolhido, senão o primeiro vínculo. O seletor do cabeçalho mostra o mesmo.
+- **Próximas etapas, cada uma com proposta própria:** lista de contas, auditoria da plataforma e perfis de usuários.
+
 ## Teste da homepage no E2E (#144, em observação)
 
 **Sintoma:** de vez em quando, o teste "a homepage leva à tela de acesso do sistema" estoura o tempo limite. O log do Vite do site mostra `Invalid hook call` e um React carregado direto de `node_modules/react/cjs/react.development.js`, fora do otimizador de dependências.

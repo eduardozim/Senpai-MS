@@ -597,10 +597,10 @@ describe("tela de nova análise", () => {
     return SocketFalso.criados[0];
   };
 
-  it("só o kendoca analisa; as abas novas só aparecem para ele", async () => {
+  it("só o kendoca analisa; os itens do menu só aparecem para ele", async () => {
     await montarSistema(base("professor"), { historico: [`/dojo/${A}/lutas/nova`], config: CONFIG });
     expect(await screen.findByText("Só quem é kendoca neste dojo analisa os próprios vídeos.")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Nova luta" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Nova luta gravada" })).toBeNull();
   });
 
   it("sem o modelo, avisa que a análise não está disponível", async () => {

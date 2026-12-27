@@ -9,7 +9,22 @@ Manual de uso inicial do sistema SenpAI (F07-08c, #162; decisão HH8). Ele descr
 - **Navegador:** o sistema foi testado no Chromium (Chrome e Edge). Firefox e Safari não foram testados.
 - **Endereço:** cada ambiente tem o próprio endereço. Fora de produção, uma faixa no topo de todas as telas mostra o nome do ambiente ("Ambiente de Desenvolvimento", por exemplo). Os ambientes fora de produção não estão no site; quem precisa recebe o endereço.
 - **Idioma e tema:** no cabeçalho, "Idioma" (português, English e 日本語) e "Tema" (claro, escuro ou do sistema). As escolhas ficam só no navegador. **Inglês e japonês ainda não têm tradução:** nesses idiomas, a interface mostra o texto em português.
-- **Menu:** o menu lateral mostra só o que o seu papel permite e pode ser recolhido ("Recolher o menu"). A permissão é sempre conferida no servidor; esconder um item não é a proteção.
+- **Menu:** o menu lateral mostra só o que o seu papel permite. Clicar num grupo abre ou fecha os itens dele; "Análise" já começa aberto.
+  - O menu pode ser recolhido ("Recolher o menu") e então mostra só os ícones. Em tela estreita, ele começa recolhido; aberto, ocupa a tela e se recolhe depois da escolha.
+  - A permissão é sempre conferida no servidor; esconder um item não é a proteção.
+
+| Grupo | Itens | Para quem |
+| --- | --- | --- |
+| "Início" | | todos |
+| "Análise" | "Nova luta gravada", "Luta ao vivo", "Novo treino" | kendoca |
+| "Análise" | "Análises", "Desempenho" | quem tem vínculo com o dojo |
+| "Treinamento do Modelo" | "Treinamento de IA", "Motor de análise" | administrador |
+| "Conta" | "Perfil", "Consentimentos", "Compartilhamentos", "Dados e exclusão" e, para o responsável, "Menores" | todos |
+| "Desempenho do Dojo" | "Atividades", "Metas", "Pareceres" | professor e gestor; para o kendoca, o grupo se chama "Meu acompanhamento" |
+| "Guia de uso" | | todos |
+| "Administração" | "Lista de dojos" | administrador |
+| "Administração" | "Visão geral", "Auditoria" | gestor e administrador |
+| "Administração" | "Membros", "Convites" | professor, gestor e administrador |
 - **Análise de vídeo:** a pose roda no seu navegador. **Nesta versão, a análise só está disponível no ambiente local de desenvolvimento**, até a decisão sobre a licença do modelo (#5). Nos outros ambientes, as telas de análise avisam que ela não está disponível.
 
 ## 7.2 Papéis
@@ -57,7 +72,7 @@ Em "Esqueci a senha", informe o e-mail. O link do e-mail leva à nova senha, dig
 
 ## 7.4 Conta: perfil, consentimentos e dados
 
-O item "Conta" do menu tem as abas abaixo.
+O grupo "Conta" do menu tem os itens abaixo.
 
 - **"Perfil":** só o nome é editável. A graduação, o e-mail, a data de nascimento e a situação do MFA aparecem só para leitura. A graduação é atribuída pelo gestor do dojo ou pela administração. Mostra as sessões ativas. Se não reconhecer uma sessão, redefina a senha por "Esqueci a senha": todas as sessões terminam.
 - **"Consentimentos":** por dojo em que você é kendoca. O consentimento de **serviço** é preciso para analisar e enviar vídeos e keypoints; o de **treino de modelos** só fica registrado. Revogar vale para os envios seguintes; o que já foi enviado continua guardado. Os termos são rascunho, sem validação jurídica.
@@ -69,7 +84,7 @@ O item "Conta" do menu tem as abas abaixo.
 
 ## 7.5 Dojo
 
-O item "Dojo" do menu aparece para quem tem vínculo com um dojo. Com mais de um dojo, o seletor no cabeçalho troca o dojo; o navegador guarda só qual foi o último.
+As telas do dojo ficam no grupo "Administração". O kendoca, que não tem esse grupo, chega à "Visão geral" por "Abrir dojo", no cartão do dojo em "Início". Com mais de um dojo, o menu vale para o dojo mostrado no seletor do cabeçalho; o navegador guarda só qual foi o último.
 
 - **"Visão geral":** os seus vínculos e "Sair do dojo". O gestor também renomeia o dojo.
 - **"Membros":** o professor vê nome e graduação.
@@ -80,7 +95,7 @@ O item "Dojo" do menu aparece para quem tem vínculo com um dojo. Com mais de um
 
 ## 7.6 Ensino
 
-Abas do dojo para quem tem vínculo com ele.
+Itens do grupo "Desempenho do Dojo" (professor e gestor) ou "Meu acompanhamento" (kendoca).
 
 - **"Atividades":** todos os membros veem as atividades. Professor e gestor criam, com título, descrição e data opcionais. Quem criou, ou um gestor, cancela.
 - **"Metas":** o kendoca vê as próprias. O professor escolhe um aluno entre os compartilhamentos recebidos, cria a meta e a conclui ou cancela.
@@ -90,7 +105,7 @@ Abas do dojo para quem tem vínculo com ele.
 
 Só no ambiente local de desenvolvimento, nesta versão (seção 7.1). É preciso o consentimento de serviço vigente no dojo; sem ele, a tela leva aos consentimentos.
 
-1. No dojo, abra "Nova luta" ou "Novo treino" e escolha o vídeo no computador. **O vídeo não sai do computador**, salvo se você ligar o envio (passo 4).
+1. No menu, em "Análise", abra "Nova luta gravada" ou "Novo treino" e escolha o vídeo no computador. **O vídeo não sai do computador**, salvo se você ligar o envio (passo 4).
 2. A tela mostra como a pose está rodando: **WebGPU** (placa de vídeo) ou **CPU**, com o motivo quando é CPU. Na CPU, a análise é bem mais lenta.
 3. O processamento anda quadro a quadro, com o tempo processado, os quadros e quantos tiveram alguém. "Cancelar" para a qualquer momento. Sem ninguém no vídeo, a tela avisa que o resultado pode sair com dados insuficientes.
 4. **Envio do vídeo (opcional, desligado):** ligado, a tela mostra a declaração sobre as outras pessoas que aparecem no vídeo, e o vídeo só vai depois do aceite. Aceita MP4 e WebM.
@@ -137,7 +152,7 @@ Só no ambiente local de desenvolvimento, nesta versão (seção 7.1). É precis
 
 ## 7.10 Administração da plataforma
 
-O item "Administração" do menu aparece só para o administrador. Os procedimentos estão no [guia administrativo](08-guia-administrativo.md).
+Em "Administração", o item "Lista de dojos" aparece só para o administrador. O administrador também tem o grupo "Treinamento do Modelo", com o registro de fontes, licenças e vídeos e o motor de análise. Os procedimentos estão no [guia administrativo](08-guia-administrativo.md).
 
 ## 7.11 Mensagens frequentes
 

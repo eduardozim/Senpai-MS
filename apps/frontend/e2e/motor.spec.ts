@@ -167,6 +167,9 @@ test("o motor abre o modelo real e mostra o modo e o motivo", async () => {
   await primeiroAcesso(pagina, conta);
   await expect(pagina.getByRole("heading", { name: `Olá, ${conta.nome}` })).toBeVisible();
 
+  // Sem o papel de administrador, a tela do motor não abre (#281; ME5).
+  test.skip(semAdministrador() !== null, semAdministrador() ?? "");
+  await pagina.getByRole("button", { name: "Treinamento do Modelo" }).click();
   await pagina.getByRole("link", { name: "Motor de análise" }).click();
   await expect(pagina).toHaveURL("/motor");
   expect(await pagina.evaluate(() => crossOriginIsolated)).toBe(true);

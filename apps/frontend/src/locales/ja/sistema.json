@@ -28,7 +28,12 @@
     "motor": "分析エンジン",
     "guia": "使い方ガイド",
     "admin": "管理",
-    "laboratorio": ""
+    "laboratorio": "",
+    "treinamento": "",
+    "analise": "",
+    "desempenho_dojo": "",
+    "acompanhamento": "",
+    "lista_dojos": ""
   },
   "cabecalho": {
     "sair": "ログアウト",
@@ -409,7 +414,6 @@
   "conta": {
     "titulo": "",
     "abas": {
-      "rotulo": "",
       "perfil": "",
       "consentimentos": "",
       "compartilhamentos": "",
@@ -543,7 +547,6 @@
       "texto": ""
     },
     "abas": {
-      "rotulo": "",
       "geral": "",
       "membros": "",
       "convites": "",
@@ -728,6 +731,10 @@
   "motor": {
     "titulo": "",
     "texto": "",
+    "sem_acesso": {
+      "titulo": "",
+      "texto": ""
+    },
     "modelo": "",
     "preparar": "",
     "tentar": "",

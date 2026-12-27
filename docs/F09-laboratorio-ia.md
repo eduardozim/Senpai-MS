@@ -90,7 +90,7 @@ Escolhas da implementação, dentro das decisões acima:
 
 ### F09-02b: tela
 
-Em `/admin/laboratorio`, com item próprio no menu. Decisões aprovadas pelo responsável em 2026-12-27:
+Em `/admin/laboratorio`, com item próprio no menu: "Treinamento de IA", no grupo "Treinamento do Modelo" (#281). Decisões aprovadas pelo responsável em 2026-12-27:
 
 | # | Decisão |
 | --- | --- |

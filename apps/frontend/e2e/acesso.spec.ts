@@ -157,7 +157,8 @@ test("sessão revogada em outro navegador leva de volta a /entrar com o destino"
   expect(revogadas.every((status) => status === 204)).toBe(true);
   await outro.close();
 
-  await page.getByRole("link", { name: "Conta" }).click();
+  await page.getByRole("button", { name: "Conta" }).click();
+  await page.getByRole("link", { name: "Perfil" }).click();
   await expect(page).toHaveURL("/entrar?volta=%2Fconta");
   await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
 });

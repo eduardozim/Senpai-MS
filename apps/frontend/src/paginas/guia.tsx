@@ -14,6 +14,8 @@ import {
 import { useTranslation } from "react-i18next";
 import { Link, useSearchParams } from "react-router";
 
+import { usePerfil } from "../api/consultas";
+
 const SECOES = [
   { id: "primeiros-passos", Icone: CheckCircle2 },
   { id: "gravacao", Icone: Camera },
@@ -42,6 +44,7 @@ const VEREDITOS_GUIA = [
  */
 export function Guia() {
   const { t } = useTranslation();
+  const { data: perfil } = usePerfil();
   const [busca, setBusca] = useSearchParams();
   const ativa = lerSecao(busca.get("secao"));
 
@@ -113,12 +116,14 @@ export function Guia() {
                 {t("guia.primeiros.ir_consentimentos")}
               </Link>
             </Botao>
-            <Botao asChild variante="contorno" tamanho="pequeno">
-              <Link to="/motor">
-                <Cpu aria-hidden="true" className="size-4" />
-                {t("guia.primeiros.ir_motor")}
-              </Link>
-            </Botao>
+            {perfil?.administrador === true && (
+              <Botao asChild variante="contorno" tamanho="pequeno">
+                <Link to="/motor">
+                  <Cpu aria-hidden="true" className="size-4" />
+                  {t("guia.primeiros.ir_motor")}
+                </Link>
+              </Botao>
+            )}
             <Botao asChild variante="contorno" tamanho="pequeno">
               <Link to="/dojo">
                 <Swords aria-hidden="true" className="size-4" />

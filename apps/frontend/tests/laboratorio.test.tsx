@@ -121,7 +121,9 @@ describe("laboratório: acesso e página inicial", () => {
 
   it("o administrador abre pelo menu", async () => {
     const { roteador } = await montarSistema(rotas);
-    await userEvent.setup().click(await screen.findByRole("link", { name: "Laboratório" }));
+    const usuario = userEvent.setup();
+    await usuario.click(await screen.findByRole("button", { name: "Treinamento do Modelo" }));
+    await usuario.click(screen.getByRole("link", { name: "Treinamento de IA" }));
     expect(await screen.findByText("Nenhum canal ou gravação cadastrada.")).toBeInTheDocument();
     expect(await screen.findByText("Nenhum vídeo registrado.")).toBeInTheDocument();
     expect(roteador.state.location.pathname).toBe("/admin/laboratorio");
@@ -134,8 +136,8 @@ describe("laboratório: acesso e página inicial", () => {
         { "GET /api/v1/me": { status: 200, corpo: PERFIL } },
         { historico: [endereco] },
       );
-      expect(await screen.findByRole("heading", { name: "Sem acesso ao laboratório" })).toBeInTheDocument();
-      expect(screen.queryByRole("link", { name: "Laboratório" })).toBeNull();
+      expect(await screen.findByRole("heading", { name: "Sem acesso ao treinamento de IA" })).toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: "Treinamento do Modelo" })).toBeNull();
       expect(chamadas.some((c) => c.caminho.startsWith("/api/v1/admin"))).toBe(false);
     },
   );
@@ -236,7 +238,10 @@ describe("laboratório: página do canal", () => {
   it("canal que não existe", async () => {
     await montarSistema({ ...rotas, [`GET ${LAB}/fontes`]: ok([]) }, { historico });
     expect(await screen.findByRole("heading", { name: "Canal ou gravação não encontrada" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Voltar ao laboratório" })).toHaveAttribute("href", "/admin/laboratorio");
+    expect(screen.getByRole("link", { name: "Voltar ao treinamento de IA" })).toHaveAttribute(
+      "href",
+      "/admin/laboratorio",
+    );
   });
 
   it("cada parte falha e recarrega sozinha", async () => {

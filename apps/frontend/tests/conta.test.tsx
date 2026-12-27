@@ -124,7 +124,8 @@ describe("perfil", () => {
   it("o menu leva à conta, que mostra os dados e as sessões", async () => {
     const usuario = userEvent.setup();
     const { roteador } = await montarSistema(rotas());
-    await usuario.click(await screen.findByRole("link", { name: "Conta" }));
+    await usuario.click(await screen.findByRole("button", { name: "Conta" }));
+    await usuario.click(screen.getByRole("link", { name: "Perfil" }));
     expect(roteador.state.location.pathname).toBe("/conta");
     expect(await screen.findByText("pessoa@exemplo.invalid")).toBeInTheDocument();
     expect(screen.getByText("Ativa")).toBeInTheDocument();

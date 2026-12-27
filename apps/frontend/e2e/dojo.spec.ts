@@ -40,12 +40,13 @@ test("o administrador cria o dojo e aceita o convite de gestor pelo link", async
   await paginaGestor.goto("/entrar");
   await primeiroAcesso(paginaGestor, gestor);
   await expect(paginaGestor.getByRole("heading", { name: `Olá, ${gestor.nome}` })).toBeVisible();
-  await expect(paginaGestor.getByRole("link", { name: "Dojo" })).toHaveCount(0);
+  await expect(paginaGestor.getByRole("button", { name: "Análise" })).toHaveCount(0);
 
   // Criar dojo pela tela de administração (F07-07d), com o próprio administrador de primeiro gestor.
   const pasta = pastaDosEmails();
   const antes = await emailsAtuais(pasta);
-  await paginaGestor.getByRole("link", { name: "Administração" }).click();
+  await paginaGestor.getByRole("button", { name: "Administração" }).click();
+  await paginaGestor.getByRole("link", { name: "Lista de dojos" }).click();
   await paginaGestor.getByLabel("Nome do dojo").fill(nomeDojo);
   await paginaGestor.getByLabel("E-mail do primeiro gestor").fill(gestor.email);
   await paginaGestor.getByRole("button", { name: "Criar dojo" }).click();
