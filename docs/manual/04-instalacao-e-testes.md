@@ -96,7 +96,7 @@ O sistema roda em contêineres no Docker Desktop: banco, API, trabalhador, site 
 - **Repetir não quebra nada:** com tudo no ar, rodar o `ligar.sh` de novo não recria nenhum contêiner.
 - **Endereços:**
   - site: `http://localhost:8090`;
-  - sistema: `http://localhost:8091`;
+  - sistema: `http://localhost:8091` (aberto por `127.0.0.1`, redireciona para `localhost`, a única das duas origens que a API aceita);
   - API: `http://127.0.0.1:8080/api/v1/ready`, que deve responder `{"status":"pronto"}`.
 - **Desligar:** o `desligar.sh` remove os contêineres e mantém os dados. O banco fica no volume `senpai-pgdata`; os e-mails e os arquivos, nas pastas do `.env`. Ele nunca usa `down -v`, que apagaria o banco. O Docker Desktop continua aberto.
 - **Sem MFA:** o `--sem-mfa` vale só até a próxima vez que o sistema for ligado, e só neste ambiente local. Para voltar ao MFA obrigatório, ligue de novo sem a opção. Nunca coloque `SENPAI_MFA_OBRIGATORIO=0` no `.env`.
