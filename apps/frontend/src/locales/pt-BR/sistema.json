@@ -752,6 +752,10 @@
     }
   },
   "analise": {
+    "janela": {
+      "deixe_visivel": "Deixe esta janela visível, sem outra por cima. Escondida, o processamento espera.",
+      "ficou_parado": "O processamento ficou parado por {{segundos}} s, enquanto esta janela estava escondida. Nenhum trecho se perdeu."
+    },
     "titulo_luta": "Nova luta",
     "titulo_treino": "Novo treino",
     "texto": "A pose é calculada neste navegador, quadro a quadro. Só os pontos da pose vão para o servidor; o vídeo vai só se você escolher.",

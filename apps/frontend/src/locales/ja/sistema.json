@@ -752,6 +752,10 @@
     }
   },
   "analise": {
+    "janela": {
+      "deixe_visivel": "",
+      "ficou_parado": ""
+    },
     "titulo_luta": "",
     "titulo_treino": "",
     "texto": "",

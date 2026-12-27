@@ -13,6 +13,7 @@ import { mensagemErro } from "../../erros";
 import { SituacaoMotor } from "../../motor/situacao";
 import { useMotor } from "../../motor/use-motor";
 import { useNumeros } from "../../numeros";
+import { AvisoJanelaNoVideo } from "./janela";
 
 type Etapa =
   | { fase: "escolher" }
@@ -232,6 +233,7 @@ export function AnalisarAngulo({
                   })}
             </p>
           )}
+          {etapa.fase === "processando" && <AvisoJanelaNoVideo />}
           {etapa.fase === "enviando" && <p role="status">{t("analise.passos.poses")}</p>}
           {etapa.fase === "analisando" && (
             <p role="status">

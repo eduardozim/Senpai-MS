@@ -572,6 +572,27 @@ Etapas: viabilidade, porta segura, app e teste no Wi-Fi. As decisões WF1 a WF5 
 - **Cuidado ao testar no computador:** o Norton troca o certificado nas conexões HTTPS que saem desta máquina. O código visto daqui não serve de conferência; o do celular, sim.
 - **Pendente:** a etapa 3, na trilha Mobile (conferir o código na primeira vez e recusar outro certificado), e a 4, o teste do login à luta sem o cabo.
 
+## Vídeo enviado com a janela escondida (#270, aprovado em 2026-12-26)
+
+O mesmo problema da #250, nos vídeos enviados (nova luta, novo treino e análise de um ângulo). Com a página escondida, o navegador deixava de entregar os quadros, mas o vídeo seguia tocando: o trecho escondido ficava fora da análise, sem aviso. Na luta, ele aparecia como câmera sem imagem; no treino, que não trata interrupções, também distorcia o fps médio e os tempos.
+
+| # | Decisão |
+| --- | --- |
+| VE1 | **Com a página escondida, o processamento pausa;** na volta, retoma do último quadro lido (`analise/fonte-video.ts`) |
+| VE2 | **A tela pede para deixar a janela visível** e, na volta, diz por quantos segundos ficou parado |
+| VE3 | **Processar com a janela escondida** fica para um estudo próprio |
+
+- **Medido em 2026-12-26** num Chrome comum, com o motor em WebGPU e um vídeo sintético de 24 s, gravado de novo a cada execução. O vídeo já nasce com um buraco de 1,5 s:
+
+  | Caso | Quadros antes | Maior buraco antes | Quadros agora | Maior buraco agora |
+  | --- | --- | --- | --- | --- |
+  | Sempre visível | 662 e 665 | 1,6 s e 1,5 s | 667 | 1,5 s |
+  | Outra aba | 436 | 7,8 s | 658 | 1,6 s |
+  | Minimizada | 433 | 8,1 s | 658 | 1,6 s |
+
+  Antes, a janela ficou escondida uma vez, por 8 s; agora, duas vezes, por 8 e 3 s.
+- **Análises anteriores** podem ter sido afetadas, se a pessoa trocou de janela durante o processamento. Não há como saber pelos dados guardados; refazer a análise resolve.
+
 ## Limite de tempo ao preparar o motor (#268, aprovado em 2026-12-26)
 
 "Preparar o motor" leva de 2 a 4 s nesta máquina, mas uma vez ficou mais de 90 s parado, sem mensagem. A causa não é conhecida; a mudança faz o sistema se recuperar.

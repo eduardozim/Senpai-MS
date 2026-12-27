@@ -79,6 +79,7 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Corrigido
 
+- **Trecho perdido ao trocar de janela durante o processamento de um vídeo (#270; VE1 a VE3):** com a página escondida, o vídeo seguia tocando sem ser lido, e o trecho ficava fora da análise, sem aviso. Agora o processamento pausa e, na volta, continua do último quadro. A tela pede para deixar a janela visível e diz quanto tempo ficou parado.
 - **Motor parado ao abrir (#268; MT1 a MT4):** "Preparar o motor" agora desiste em 30 s, encerra o motor preso e oferece "Tentar de novo"; aos 10 s, avisa que está demorando. Antes, a tela podia esperar para sempre. Fechar um motor preso também deixa de esperar sem fim.
 - **Aviso quando a imagem da câmera muda de tamanho (#264):** na luta ao vivo, se o celular gira, os quadros novos não entram na análise, e o cartão agora diz isso. Antes, eles eram descartados sem explicação. O aviso some quando a posição volta.
 - **Player parado no fim do vídeo (#260):** quando a câmera caiu durante a luta, o vídeo acaba antes da análise. O player agora segue até o fim, só com o esqueleto, e a navegação funciona na luta inteira. Numa interrupção, aparece "Câmera sem imagem", e ninguém é desenhado.
