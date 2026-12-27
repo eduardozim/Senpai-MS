@@ -13,7 +13,7 @@ import { dojosDoPerfil } from "../../dojos";
 
 export interface ContextoDojo {
   dojo: components["schemas"]["DojoSaida"];
-  /** Gestor do dojo ou administrador da plataforma: gerencia membros, convites e auditoria. */
+  /** Gestor do dojo ou administrador da plataforma: gerencia membros e convites. */
   gerencia: boolean;
   /** Professor (ou quem gerencia): vê os membros e convida kendocas. */
   ensina: boolean;

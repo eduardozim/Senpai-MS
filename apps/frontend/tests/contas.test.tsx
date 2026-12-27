@@ -69,6 +69,10 @@ describe("contas da plataforma (#281)", () => {
     expect(linha("Ana").getByRole("link", { name: "Dojo Alfa" })).toHaveAttribute("href", `/dojo/${A}`);
     expect(linha("Ana").getByText("Professor, Kendoca")).toBeInTheDocument();
     expect(linha("Ana").getByText("2º Dan")).toBeInTheDocument();
+    expect(linha("Ana").getByRole("link", { name: "Ver na auditoria" })).toHaveAttribute(
+      "href",
+      "/admin/auditoria?pessoa=u-Ana",
+    );
     expect(linha("Ana").getByRole("button", { name: "Suspender a conta" })).toBeInTheDocument();
     expect(linha("Ana").getByRole("button", { name: "Reiniciar a verificação" })).toBeInTheDocument();
 

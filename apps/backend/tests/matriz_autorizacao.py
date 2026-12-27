@@ -107,9 +107,6 @@ MATRIZ: dict[str, dict[str, str]] = {
     "DELETE /api/v1/dojos/{dojo_id}/vinculos/{vinculo_id}": _linha(
         OCULTO, anonimo=ANONIMO, kendoca=NEGADO, outro_kendoca=NEGADO, professor=NEGADO, gestor=SIM, admin=SIM
     ),
-    "GET /api/v1/dojos/{dojo_id}/auditoria": _linha(
-        OCULTO, anonimo=ANONIMO, kendoca=NEGADO, outro_kendoca=NEGADO, professor=NEGADO, gestor=SIM, admin=SIM
-    ),
     "POST /api/v1/convites/aceitar": _linha(SIM, anonimo=ANONIMO),
     "POST /api/v1/dojos/{dojo_id}/sessoes": _linha(
         OCULTO, anonimo=ANONIMO, kendoca=SIM, outro_kendoca=SIM, professor=NEGADO, gestor=NEGADO
@@ -361,9 +358,9 @@ DIVERGENCIAS = (
         "dados do menor pelas rotas de sempre ficou para outra etapa (respostas de 2026-12-16)."
     ),
     (
-        "**Administrador:** a matriz proposta diz “S” para convidar e gerir vínculos, ver membros (metadados) e a "
-        "auditoria do dojo, e “N” para sessões, vídeos e análises; é o que a tabela confere. A lista de todos os dojos "
-        "(`GET /admin/dojos`) e a suspensão vieram na F06-08b (V1 a V6)."
+        "**Administrador:** a matriz proposta diz “S” para convidar e gerir vínculos e ver membros (metadados), e “N” para sessões, vídeos e análises; é o que a tabela confere. A lista de todos os dojos "
+        "(`GET /admin/dojos`) e a suspensão vieram na F06-08b (V1 a V6). A auditoria é só dele, por `GET /admin/auditoria`: "
+        "o gestor perdeu a do dojo na etapa 3b da #281 (AU2)."
     ),
 )
 

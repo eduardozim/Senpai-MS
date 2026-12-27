@@ -57,8 +57,13 @@ O job de E2E do CI faz os passos 1 a 3 e 5 num banco descartável a cada execuç
 - **Contas da plataforma** ("Administração" → "Contas"):
   - **O que mostra:** nome, e-mail, situação, dojos e papéis, graduação, data de criação e se a verificação em duas etapas está ativa. Não mostra as contas excluídas. O e-mail do menor aparece mascarado.
   - **Busca e filtros:** por nome ou e-mail, situação e dojo, inclusive "Sem dojo". A consulta só é feita com "Buscar" ou Enter, em páginas de 50. O filtro de dojo lista os 100 mais recentes.
-  - **Auditoria:** cada consulta fica registrada.
+  - **Auditoria:** cada consulta fica registrada. "Ver na auditoria", em cada conta, abre os registros daquela pessoa.
   - **Ações:** as mesmas de "Membros". Não aparecem na própria conta nem na de outro administrador.
+- **Auditoria** ("Administração" → "Auditoria"), só para o administrador e só leitura:
+  - **O que mostra:** horário, ação, quem fez, dojo e alvo, de todos os dojos e do que não tem dojo, do mais novo para o mais antigo, em páginas de 50. Não mostra e-mail, conteúdo nem IP.
+  - **Filtros:** período, grupo de ações, ação e dojo, inclusive "Fora de um dojo". A consulta só é feita com "Filtrar".
+  - **Uma pessoa:** abra "Contas" e use "Ver na auditoria". Aparece o que a conta fez e o que foi feito nela.
+  - **Registro:** cada consulta também fica na auditoria.
 - **Suspender e reativar uma conta:**
   - **Na interface:** em "Administração" → "Contas", ou em "Membros", com o dojo da pessoa aberto, o administrador vê a situação da conta, "Suspender a conta" (motivo: segurança, uso indevido ou pedido do titular) e "Reativar a conta". A conta suspensa perde as sessões na hora, e o login dela responde "Esta conta está suspensa". Dados, compartilhamentos e tarefas ficam. Ninguém suspende a própria conta nem outro administrador.
   - **Pela linha de comando:** `admin suspender --email ... --motivo ...` e `admin reativar --email ...`, para uso sem a interface e para o menor que ficou sem responsável (SETUP, seção 14, "Administração da plataforma").

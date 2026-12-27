@@ -1,4 +1,4 @@
-"""Compartilhamento, leitura por professor e gestor, revisões e auditoria do dojo (F06-07a, #116; T1 a T4).
+"""Compartilhamento, leitura por professor e gestor e revisões (F06-07a, #116; T1 a T3).
 
 O cenário das análises (F06-06): dois dojos, A e B, um segundo kendoca em A e os perfis do legado registrados. As
 lutas são as cenas sintéticas do ai-engine, analisadas pelo trabalhador no próprio teste.
@@ -275,41 +275,3 @@ def test_sessao_sem_autor(cen: Midia) -> None:
     assert _conceder(k, dojo, p).status_code == 201
     assert _codigo(p.get(f"/dojos/{dojo}/sessoes/{sessao}")) == "sem-permissao"
     assert _codigo(k.get(f"/dojos/{dojo}/sessoes/{sessao}")) == "sem-permissao"
-
-
-# --- Auditoria do dojo (T4) -------------------------------------------------------------------------------------
-
-
-def test_auditoria(cen: Midia) -> None:
-    k, p, g, dojo, mundo = cen.a.kendoca, cen.a.professor, cen.a.gestor, cen.a.id, cen.mundo
-    caminho = f"/dojos/{dojo}/auditoria"
-    assert _conceder(k, dojo, p).status_code == 201
-
-    r = g.get(caminho)
-    assert r.status_code == 200
-    trilha = r.json()
-    assert set(trilha[0]) == {"id", "acao", "ator_id", "alvo_tipo", "alvo_id", "em"}
-    assert [t["em"] for t in trilha] == sorted((t["em"] for t in trilha), reverse=True)
-    assert trilha[0]["acao"] == "compartilhamento.concedido" and trilha[0]["ator_id"] == str(k.id)
-    for pessoa in (k, p, g, cen.kendoca2):
-        assert pessoa.email not in r.text
-    assert "auditoria.consultada" in _acoes(mundo, dojo)
-
-    # Filtro por ação e paginação pelo último item (instante e ID).
-    convites = _get(g, caminho, acao="convite.criado").json()
-    assert [c["acao"] for c in convites] == ["convite.criado"] * 4
-    um = _get(g, caminho, acao="convite.criado", limite="2").json()
-    dois = _get(g, caminho, acao="convite.criado", limite="2", antes=um[-1]["em"], antes_id=um[-1]["id"]).json()
-    assert um + dois == convites
-    assert _get(g, caminho, acao="convite.criado", antes=um[-1]["em"]).json() == dois
-    # Período: `desde` inclusive, `ate` exclusive.
-    periodo = _get(g, caminho, acao="convite.criado", desde=convites[2]["em"], ate=convites[0]["em"]).json()
-    assert periodo == convites[1:3]
-
-    # Gestor e administrador; professor e kendoca não; outro dojo nem existe.
-    assert cen.admin.get(caminho).status_code == 200
-    for pessoa in (p, k):
-        assert _codigo(pessoa.get(caminho)) == "sem-permissao"
-    assert _codigo(cen.b.gestor.get(caminho)) == "nao-encontrado"
-    for params in ({"acao": "Outra Coisa"}, {"limite": "0"}, {"limite": "201"}):
-        assert _codigo(_get(g, caminho, **params)) == "entrada-invalida"

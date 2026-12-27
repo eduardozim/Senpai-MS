@@ -191,7 +191,7 @@ Pontos fechados na mesma aprovação:
 | T1 | **Compartilhamento:** tabela `compartilhamento`. O kendoca concede a uma pessoa do próprio dojo com vínculo ativo de professor ou gestor, sem a opção "todos os professores". Escopos: `analises` (sessões, análises, eventos, revisões e histórico) e `videos` (URL de leitura), este desligado por padrão. A revogação vale na hora, conferida a cada requisição; o acesso também acaba quando termina o vínculo de quem recebeu |
 | T2 | **Acesso:** quem recebe só lê; não pede análise, não cancela, não descarta. Sem compartilhamento, 403; outro dojo e o administrador da plataforma, 404 |
 | T3 | **Revisão:** o professor com o compartilhamento revisa a avaliação de um golpe: `confirma`, `discorda` (com o veredito dele: VALIDO, INVALIDO ou INCONCLUSIVO) ou `falso_positivo`, com notas opcionais de até 2000 caracteres. Imutável; a avaliação original fica; a graduação de quem revisou é guardada (ADR 0003). O titular vê as revisões que recebeu. A revisão não alimenta treino; vários juízes e o modo shinpan ficam para a PR-08 |
-| T4 | **Auditoria do dojo:** `GET /dojos/{id}/auditoria`, para gestor e administrador, só com metadados (ação, ator, tipo e ID do alvo, data), filtros de período e ação e paginação |
+| T4 | **Auditoria do dojo:** `GET /dojos/{id}/auditoria`, para gestor e administrador, só com metadados (ação, ator, tipo e ID do alvo, data), filtros de período e ação e paginação. **Alterada em 2026-12-27 (AU2 e AV1, [ADR 0010](adr/0010-backend-e-apis.md)):** só o administrador, por `GET /admin/auditoria` |
 | T5 | **Ensino** (F06-07b; recurso novo, o legado não tem): `atividade` do dojo, criada por professor ou gestor e vista pelos membros ativos; `meta` por aluno que compartilhou com o professor (título, descrição, prazo, situação aberta, concluída ou cancelada); `parecer` do tipo `avaliacao` ou `feedback`, imutável, com ligação opcional a uma sessão ou análise. Sem notas nem escalas inventadas; as metas automáticas do diagnóstico do legado ficam como estão |
 | T6 | **Consentimentos** (F06-07c): `servico`, com a versão do termo, exigido para enviar vídeo (o vídeo ganha `consentimento_id`); `treino`, separado, desligado por padrão, revogável, só registrado (o treino continua bloqueado); no envio, a declaração de que terceiros filmados autorizaram o uso no serviço. Os termos são rascunhos sem validação jurídica (N8) |
 | T7 | **Menores** (F06-07c): abaixo do limite de idade, a conta fica `pendente_responsavel` e pede o e-mail do responsável, uma conta adulta com MFA, que confirma por e-mail (tabela `responsavel`). O responsável vê os dados do menor, concede e revoga consentimentos, exporta e exclui; só ele concede o de treino. Revogar o consentimento de serviço do menor suspende a conta. Ao atingir o limite, a ligação acaba no próximo login, com auditoria. Texto adequado à idade, também como rascunho |
@@ -424,7 +424,7 @@ Prefixo `/api/v1`. Os nomes podem mudar na etapa que implementa, sempre com o Op
 | Ensino | `POST /dojos/{id}/atividades`, `GET /dojos/{id}/atividades`, `DELETE /dojos/{id}/atividades/{atividade_id}` (cancela), `POST /dojos/{id}/kendocas/{kendoca_id}/metas`, `GET /dojos/{id}/metas` (`kendoca_id` opcional), `PATCH /dojos/{id}/metas/{meta_id}` (situação), `POST /dojos/{id}/kendocas/{kendoca_id}/pareceres`, `GET /dojos/{id}/pareceres` (`kendoca_id` opcional) | F06-07b |
 | Privacidade | `GET /termos`, `POST /dojos/{id}/consentimentos`, `GET /dojos/{id}/consentimentos`, `DELETE /dojos/{id}/consentimentos/{consentimento_id}`, `POST /responsaveis/confirmar`, `GET /responsaveis/menores`, `GET /responsaveis/menores/{menor_id}`, `POST /responsaveis/menores/{menor_id}/dojos/{dojo_id}/consentimentos`, `DELETE /responsaveis/menores/{menor_id}/dojos/{dojo_id}/consentimentos/{consentimento_id}`; o compartilhamento ficou sob o dojo (F06-07a) | F06-07c1 |
 | Exportação e exclusão | `POST /me/exportacao`, `GET /me/exportacoes`, `GET /me/exportacoes/{exportacao_id}/url`, `POST /me/exclusao`, `POST /auth/exclusao/cancelar`; pelo menor, `POST /responsaveis/menores/{menor_id}/exportacao`, `GET .../exportacoes`, `GET .../exportacoes/{exportacao_id}/url` e `POST .../exclusao` | F06-07c2 |
-| Auditoria | `GET /dojos/{id}/auditoria` (metadados; filtros `desde`, `ate` e `acao`; paginação `antes` e `antes_id`) | F06-07a |
+| Auditoria | `GET /admin/auditoria`, só do administrador (metadados com nomes; filtros por período, grupo, ação, dojo e pessoa; paginação `antes` e `antes_id`). A `GET /dojos/{id}/auditoria`, da F06-07a, saiu na #281 | #281 |
 
 ## Matriz de permissões (proposta)
 
@@ -457,7 +457,7 @@ Todas as linhas valem só dentro do dojo do vínculo ativo, exceto identidade e 
 | Compartilhar e revogar | N | N | N | próprio | menor | N |
 | Consentimentos (serviço e treino) | próprio | próprio | próprio | próprio | menor | próprio |
 | Exportar e excluir dados | próprio | próprio | próprio | próprio | menor | próprio |
-| Ver auditoria do dojo (sem conteúdo) | S | S | N | N | N | N |
+| Ver auditoria do dojo (sem conteúdo) | S | N | N | N | N | N |
 | Acessar o dojo técnico do legado | N | N | N | N | N | N |
 
 Pontos a fechar nas etapas, com proposta:

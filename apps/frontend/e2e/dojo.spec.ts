@@ -169,8 +169,11 @@ test("o gestor troca o papel do kendoca, encerra o vínculo e vê a auditoria", 
   await expect(paginaGestor.getByRole("listitem").filter({ hasText: aluno.nome })).toHaveCount(0);
 
   await paginaGestor.getByRole("link", { name: "Auditoria" }).click();
-  // Os registros ficam em itens de lista; o filtro de ação tem opções com os mesmos textos.
-  const registros = paginaGestor.getByRole("main").getByRole("listitem");
+  // A da plataforma (#281, etapa 3b), filtrada pelo dojo. As opções do filtro têm os mesmos textos: vale a tabela.
+  await expect(paginaGestor).toHaveURL("/admin/auditoria");
+  await paginaGestor.goto(`/dojo/${dojoId}/auditoria`);
+  await expect(paginaGestor).toHaveURL(`/admin/auditoria?dojo=${dojoId}`);
+  const registros = paginaGestor.getByRole("table", { name: "Auditoria" }).getByRole("row");
   await expect(registros.filter({ hasText: "Papel trocado" }).first()).toBeVisible();
   await expect(registros.filter({ hasText: "Graduação atribuída" }).first()).toBeVisible();
   await expect(registros.filter({ hasText: "Vínculo encerrado" }).first()).toBeVisible();

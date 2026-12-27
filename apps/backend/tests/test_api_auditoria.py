@@ -1,7 +1,8 @@
-"""Auditoria da plataforma (#281, etapa 3; decisões AU1 a AU8). Contas e dados sintéticos."""
+"""Auditoria da plataforma (#281, etapa 3; decisões AU1 a AU9). Contas e dados sintéticos."""
 
 from __future__ import annotations
 
+import json
 import re
 import uuid
 from pathlib import Path
@@ -14,7 +15,7 @@ from test_api_dojos import V1, Cenario, Pessoa, _codigo
 
 import senpai_backend
 from senpai_backend.administracao.trilha import PREFIXOS
-from senpai_backend.models.dominio import TASK_KINDS
+from senpai_backend.models.dominio import IA_TASK_KINDS, TASK_KINDS
 
 mundo = test_api_dojos.mundo
 cen = test_api_dojos.cen
@@ -65,6 +66,40 @@ def test_toda_acao_tem_um_grupo_so() -> None:
     }
     assert {"identidade", "plataforma", "laboratorio", "convite", "privacidade"} <= achados
     assert (achados | set(TASK_KINDS)) - set(prefixos) == set()
+
+
+def _acoes_do_codigo() -> set[str]:
+    """As ações que o backend grava, tiradas do texto do código."""
+    raiz = Path(senpai_backend.__file__).parent
+    textos = {a.relative_to(raiz).as_posix(): a.read_text(encoding="utf-8") for a in raiz.rglob("*.py")}
+    prefixos = "|".join(re.escape(p) for grupo in PREFIXOS.values() for p in grupo)
+    acoes = {a for t in textos.values() for a in re.findall(rf"""["']((?:{prefixos})\.[a-z_]+)["']""", t)}
+    acoes |= {a for t in textos.values() for a in re.findall(r'AUDIT_ACTION = "([a-z_-]+)"', t)}
+    # Os serviços que põem o prefixo: `_auditar("logout", ...)`; na identidade, a recusa também recebe a ação.
+    for prefixo, arquivo in (("identidade", "identidade/servico.py"), ("laboratorio", "laboratorio/servico.py")):
+        achadas = re.findall(
+            r'_auditar\("([a-z_]+)"|acao: str = "([a-z_]+)"|_falha_mfa\(auth, "[^"]+", "([a-z_]+)"', textos[arquivo]
+        )
+        acoes |= {f"{prefixo}.{nome}" for achada in achadas for nome in achada if nome}
+    # As das tarefas, pelo tipo: `f"{tipo}.falhou"`.
+    for arquivo, tipos in (("analises/fila.py", TASK_KINDS), ("preparacao/tarefas.py", IA_TASK_KINDS)):
+        fins = set(re.findall(r'f"\{(?:tarefa\.)?tipo\}\.([a-z_]+)"', textos[arquivo]))
+        assert fins, arquivo
+        acoes |= {f"{tipo}.{fim}" for tipo in tipos for fim in fins}
+    # `f"preparacao.foto_{situacao}"`, na limpeza.
+    return acoes | {"preparacao.foto_expirada", "preparacao.foto_apagada"}
+
+
+def test_a_tela_conhece_todas_as_acoes() -> None:
+    """A lista do frontend, por grupo, é a do código (AV6). Os nomes, o teste dos dicionários confere."""
+    lista = Path(__file__).resolve().parents[2] / "frontend" / "src" / "acoes-da-auditoria.json"
+    da_tela: dict[str, list[str]] = json.loads(lista.read_text(encoding="utf-8"))
+    todas = [acao for acoes in da_tela.values() for acao in acoes]
+    assert len(todas) == len(set(todas))
+    # A trilha do dojo saiu na etapa 3b; as consultas antigas continuam nos registros.
+    assert set(todas) == _acoes_do_codigo() | {"auditoria.consultada"}
+    for grupo, prefixos in PREFIXOS.items():
+        assert {acao.split(".")[0] for acao in da_tela[grupo]} <= set(prefixos), grupo
 
 
 @pytest.mark.postgres
@@ -174,5 +209,6 @@ def test_so_o_administrador(cen: Cenario) -> None:
     negados = m.sql("SELECT ator_id FROM app.auditoria WHERE acao = 'acesso.negado' AND alvo_tipo = 'auditoria'")
     assert len(negados) == 8
     assert m.cliente().get(f"{V1}/admin/auditoria").status_code == 401
-    # Nesta parte, o gestor continua com a trilha do próprio dojo (sai na 3b, AU2).
-    assert a.gestor.get(f"/dojos/{a.id}/auditoria").status_code == 200
+    # A trilha do dojo saiu da API (AU2 e AV1): nem o gestor nem o administrador a encontram.
+    for quem in (a.gestor, cen.admin):
+        assert quem.get(f"/dojos/{a.id}/auditoria").status_code == 404

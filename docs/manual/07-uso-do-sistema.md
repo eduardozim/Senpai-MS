@@ -24,8 +24,9 @@ Manual de uso inicial do sistema SenpAI (F07-08c, #162; decisão HH8). Ele descr
 | "Guia de uso" | | todos |
 | "Administração" | "Contas" | administrador (toda a plataforma) e gestor (só o dojo) |
 | "Administração" | "Lista de dojos" | administrador |
-| "Administração" | "Visão geral", "Auditoria" | gestor e administrador |
+| "Administração" | "Visão geral" | gestor e administrador |
 | "Administração" | "Membros", "Convites" | professor, gestor e administrador |
+| "Administração" | "Auditoria" | administrador |
 - **Análise de vídeo:** a pose roda no seu navegador. **Nesta versão, a análise só está disponível no ambiente local de desenvolvimento**, até a decisão sobre a licença do modelo (#5). Nos outros ambientes, as telas de análise avisam que ela não está disponível.
 
 ## 7.2 Papéis
@@ -34,7 +35,7 @@ Manual de uso inicial do sistema SenpAI (F07-08c, #162; decisão HH8). Ele descr
 | --- | --- | --- |
 | Kendoca | no dojo | analisa as próprias lutas e treinos, vê o próprio histórico e desempenho, concede consentimentos e compartilha com o professor |
 | Professor | no dojo | convida kendocas, vê as análises compartilhadas com ele, revisa golpes, cria atividades e metas e escreve pareceres |
-| Gestor | no dojo | administra o dojo: nome, membros, papéis, convites, auditoria e atividades |
+| Gestor | no dojo | administra o dojo: nome, membros, papéis, convites e atividades |
 | Responsável | pela conta do menor | confirma o vínculo e decide os consentimentos, a exportação e a exclusão da conta do menor |
 | Administrador | na plataforma | cria dojos e suspende ou reativa contas (seção 7.10) |
 
@@ -93,7 +94,7 @@ As telas do dojo ficam no grupo "Administração". O kendoca, que não tem esse 
   - O gestor atribui a graduação de qualquer membro, inclusive a própria. A lista tem "Não informada", "Sem graduação", do 6º ao 1º Kyu e do 1º ao 10º Dan; escolha e use "Salvar a graduação".
   - O gestor também troca o papel e encerra o vínculo, sempre com confirmação.
 - **"Convites":** o professor convida só kendocas. O gestor convida qualquer papel, vê os pendentes e revoga. Quem recebe o convite abre o link do e-mail, entra (ou cria a conta) e usa "Aceitar o convite". O kendoca vai em seguida para os consentimentos.
-- **"Auditoria"** (gestor): o que aconteceu no dojo, só com metadados, com filtro por período e por ação.
+- **Auditoria:** o que acontece no dojo fica registrado, e só o administrador da plataforma consulta (seção 8.5). O gestor pode pedir a consulta a ele.
 
 ## 7.6 Ensino
 

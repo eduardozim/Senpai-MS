@@ -57,7 +57,6 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 | `PUT /dojos/{dojo_id}/membros/{usuario_id}/graduacao` | 401 | 404 | 403 | 403 | 403 | sim | 404 | sim | 404 |
 | `PATCH /dojos/{dojo_id}/vinculos/{vinculo_id}` | 401 | 404 | 403 | 403 | 403 | sim | 404 | sim | 404 |
 | `DELETE /dojos/{dojo_id}/vinculos/{vinculo_id}` | 401 | 404 | 403 | 403 | 403 | sim | 404 | sim | 404 |
-| `GET /dojos/{dojo_id}/auditoria` | 401 | 404 | 403 | 403 | 403 | sim | 404 | sim | 404 |
 | `POST /convites/aceitar` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
 | `POST /dojos/{dojo_id}/sessoes` | 401 | 404 | sim | sim | 403 | 403 | 404 | 404 | 404 |
 | `GET /dojos/{dojo_id}/sessoes` | 401 | 404 | sim | sim | sim | sim | 404 | 404 | 404 |
@@ -201,7 +200,7 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 
 - **Consentimentos (serviço e treino):** a matriz proposta diz “próprio” para todos os papéis. Na F06-07c1 os consentimentos ficaram por dojo e só do kendoca, porque só ele envia vídeo: professor e gestor recebem `sem-permissao`. Decisão registrada em F06-backend-apis.md.
 - **Responsável:** a matriz proposta diz “menor” para ver sessões, análises, eventos, metas e histórico e para compartilhar. Hoje o responsável só alcança o perfil, os vínculos, os consentimentos, a exportação e a exclusão do menor, pelas rotas `/responsaveis/menores/{menor_id}`; nas rotas do dojo recebe `nao-encontrado`. Ver os dados do menor pelas rotas de sempre ficou para outra etapa (respostas de 2026-12-16).
-- **Administrador:** a matriz proposta diz “S” para convidar e gerir vínculos, ver membros (metadados) e a auditoria do dojo, e “N” para sessões, vídeos e análises; é o que a tabela confere. A lista de todos os dojos (`GET /admin/dojos`) e a suspensão vieram na F06-08b (V1 a V6).
+- **Administrador:** a matriz proposta diz “S” para convidar e gerir vínculos e ver membros (metadados), e “N” para sessões, vídeos e análises; é o que a tabela confere. A lista de todos os dojos (`GET /admin/dojos`) e a suspensão vieram na F06-08b (V1 a V6). A auditoria é só dele, por `GET /admin/auditoria`: o gestor perdeu a do dojo na etapa 3b da #281 (AU2).
 
 ## Limites do teste
 
