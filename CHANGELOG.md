@@ -79,6 +79,7 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Corrigido
 
+- **Trecho perdido ao trocar de janela durante o processamento de um vídeo (#270; VE1 a VE3):** com a página escondida, o vídeo seguia tocando sem ser lido, e o trecho ficava fora da análise, sem aviso. Agora o processamento pausa e, na volta, continua do último quadro. A tela pede para deixar a janela visível e diz quanto tempo ficou parado.
 - **Aviso quando a imagem da câmera muda de tamanho (#264):** na luta ao vivo, se o celular gira, os quadros novos não entram na análise, e o cartão agora diz isso. Antes, eles eram descartados sem explicação. O aviso some quando a posição volta.
 - **Player parado no fim do vídeo (#260):** quando a câmera caiu durante a luta, o vídeo acaba antes da análise. O player agora segue até o fim, só com o esqueleto, e a navegação funciona na luta inteira. Numa interrupção, aparece "Câmera sem imagem", e ninguém é desenhado.
 - **Reconexão automática da câmera RTSP (#253; RC4 a RC9):** na luta ao vivo, a câmera que fica 5 s sem vídeo deixa de ser dada como perdida: a tela tenta reconectar por até 2 minutos, na mesma transmissão, e as outras câmeras seguem. O vídeo gravado dela termina na primeira queda, com aviso. Se a fonte saiu do gateway, a perda é na hora. Testada com o gateway, um celular falso e um celular real.

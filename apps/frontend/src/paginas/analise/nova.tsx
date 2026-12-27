@@ -28,6 +28,7 @@ import { abrirSocket, acompanharTarefa, type SocketLike } from "../../analise/ta
 import { SituacaoMotor } from "../../motor/situacao";
 import { useMotor } from "../../motor/use-motor";
 import { useDojo } from "../dojo/layout";
+import { AvisoJanelaNoVideo } from "./janela";
 import { EscolherLado } from "./lado";
 import { ResumoAnalise } from "./resumo";
 import { VerResultado } from "./resultado";
@@ -425,6 +426,7 @@ function Fluxo({ tipo, modelo }: { tipo: Tipo; modelo: ModeloConfig }) {
         {etapa.fase === "processando" && (
           <>
             <Andamento andamento={etapa.andamento} />
+            <AvisoJanelaNoVideo />
             <div>
               <Botao
                 type="button"
