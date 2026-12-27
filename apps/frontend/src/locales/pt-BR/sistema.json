@@ -27,7 +27,8 @@
     "dojo": "Dojo",
     "motor": "Motor de análise",
     "guia": "Guia de uso",
-    "admin": "Administração"
+    "admin": "Administração",
+    "laboratorio": "Laboratório"
   },
   "cabecalho": {
     "sair": "Sair",
@@ -1433,5 +1434,131 @@
       "sem-video": "A câmera conectou, mas não mandou imagem em 20 s. No celular, deixe o app aberto na tela da câmera. Numa câmera IP, troque o formato do vídeo de H.265 para H.264."
     },
     "falha_fonte": "{{camera}}: {{motivo}}"
+  },
+  "laboratorio": {
+    "titulo": "Laboratório de IA",
+    "texto": "Registre de onde vêm os vídeos de treino e o que cada licença permite. O sistema não confere os documentos: ele confia no que você declarar.",
+    "sem_acesso": {
+      "titulo": "Sem acesso ao laboratório",
+      "texto": "Só o administrador da plataforma abre esta área."
+    },
+    "tipos": {
+      "youtube": "Canal do YouTube",
+      "propria": "Gravações próprias"
+    },
+    "finalidades": {
+      "treino": "Treino",
+      "referencia": "Referência (só para medir, nunca treina)"
+    },
+    "motivos": {
+      "video-retirado": "O vídeo foi retirado.",
+      "finalidade-referencia": "O vídeo é de referência e não treina.",
+      "bloqueado-no-legado": "O vídeo está na lista antiga de vídeos sem licença e pede a sua confirmação.",
+      "sem-licenca": "O vídeo não tem licença.",
+      "licenca-retirada": "A licença foi retirada.",
+      "licenca-futura": "A licença ainda não começou a valer.",
+      "licenca-vencida": "A licença venceu.",
+      "sem-permissao-de-treino": "A licença não permite treinar IA.",
+      "sem-permissao-comercial": "A licença não permite uso comercial.",
+      "sem-declaracao-de-menores": "Falta declarar que não há menores.",
+      "sem-declaracao-dos-filmados": "Falta declarar que todos os filmados autorizaram."
+    },
+    "resumo": {
+      "titulo": "Resumo",
+      "vazio": "Nenhum vídeo registrado.",
+      "podem": "Podem treinar: {{podem}} de {{total}}",
+      "bloqueios": "O que bloqueia os outros. Um vídeo pode ter mais de um motivo.",
+      "bloqueio": "{{motivo}} Vídeos: {{n}}.",
+      "baixar": "Baixar o manifesto",
+      "manifesto": "Arquivo JSON com o hash e a situação de cada vídeo, sem o nome nem o endereço do canal."
+    },
+    "fontes": {
+      "titulo": "Canais e gravações próprias",
+      "vazio": "Nenhum canal ou gravação cadastrada."
+    },
+    "criar": {
+      "titulo": "Cadastrar",
+      "texto": "Confira antes de cadastrar: o registro não se edita nem se apaga.",
+      "tipo": "Tipo",
+      "nome": "Nome",
+      "endereco": "Endereço do canal (opcional)",
+      "botao": "Cadastrar",
+      "criada": "{{nome}} entrou na lista."
+    },
+    "fonte": {
+      "voltar": "Voltar ao laboratório",
+      "ausente": "Canal ou gravação não encontrada"
+    },
+    "licenca": {
+      "titulo": "Licenças",
+      "vazio": "Nenhuma licença registrada.",
+      "registrar_titulo": "Registrar uma licença",
+      "registrar_texto": "A licença não se edita. Para corrigir ou renovar, registre outra e aplique aos vídeos.",
+      "declaracoes": "Marque só o que a licença garante",
+      "declarar": {
+        "permite_treino": "Permite treinar modelos de IA",
+        "permite_comercial": "Permite uso comercial",
+        "sem_menores": "Declaro que não há menores nos vídeos",
+        "filmados_autorizaram": "Declaro que todas as pessoas filmadas autorizaram"
+      },
+      "tem": {
+        "permite_treino": "Permite treinar IA",
+        "permite_comercial": "Permite uso comercial",
+        "sem_menores": "Sem menores, por declaração",
+        "filmados_autorizaram": "Filmados autorizaram, por declaração"
+      },
+      "falta": {
+        "permite_treino": "Não permite treinar IA",
+        "permite_comercial": "Não permite uso comercial",
+        "sem_menores": "Sem a declaração sobre menores",
+        "filmados_autorizaram": "Sem a declaração sobre os filmados"
+      },
+      "incompleta": "Enquanto faltar um item, os vídeos desta licença ficam bloqueados.",
+      "vale_de": "Vale a partir de",
+      "vale_ate": "Último dia de validade (vazio: sem prazo)",
+      "referencia": "Onde está o documento",
+      "referencia_aviso": "Escreva só o lugar, como \"pasta Licenças, item 3\". Não coloque o contrato nem dados pessoais.",
+      "registrar": "Registrar a licença",
+      "registrada": "Licença registrada. Ela só vale para os vídeos depois de aplicada.",
+      "sem_prazo": "Vale a partir de {{de}}, sem prazo final.",
+      "validade": "Vale de {{de}} a {{ate}}.",
+      "retirada_em": "Retirada em {{data}}",
+      "aplicar": "Aplicar aos vídeos",
+      "aplicar_titulo": "Aplicar a licença \"{{referencia}}\" a todos os vídeos?",
+      "aplicar_texto": "Todos os vídeos deste cadastro que não foram retirados passam a usar esta licença, no lugar da atual. Depois, você pode aplicar outra.",
+      "aplicada": "Vídeos que passaram a usar a licença: {{n}}.",
+      "retirar": "Retirar a licença",
+      "retirar_titulo": "Retirar a licença \"{{referencia}}\"?",
+      "retirar_texto": "Os vídeos que a usam ficam bloqueados na hora. A retirada não tem volta: para liberar os vídeos, será preciso aplicar outra licença."
+    },
+    "video": {
+      "titulo": "Vídeos",
+      "vazio": "Nenhum vídeo registrado.",
+      "mais": "Mais antigos",
+      "registrar_titulo": "Registrar um vídeo",
+      "registrar_texto": "O arquivo não sai do seu computador: só o código de identificação (hash) e o tamanho são enviados. Limite de 1 GB por arquivo.",
+      "arquivo": "Arquivo do vídeo",
+      "arquivo_vazio": "Escolha um arquivo que não esteja vazio.",
+      "arquivo_grande": "O arquivo passa de 1 GB. Por enquanto, registre um vídeo menor.",
+      "arquivo_ilegivel": "O navegador não conseguiu ler o arquivo. Confira se ele ainda está na pasta e tente de novo.",
+      "youtube": "Link do vídeo no YouTube ou ID",
+      "link_invalido": "Este não é o link de um vídeo do YouTube nem um ID de 11 caracteres.",
+      "licenca": "Licença",
+      "sem_licenca": "Sem licença por enquanto",
+      "finalidade": "Finalidade",
+      "calculando": "Calculando o código do arquivo. Vídeos grandes podem demorar.",
+      "registrar": "Registrar o vídeo",
+      "registrado": "Vídeo registrado.",
+      "item": "{{finalidade}} · {{tamanho}} MB · registrado em {{data}} · hash {{hash}}",
+      "usa_licenca": "Licença: {{referencia}}",
+      "pode": "Pode treinar",
+      "nao_pode": "Não pode treinar",
+      "liberar": "Confirmar a licença deste vídeo",
+      "liberar_titulo": "Liberar o vídeo {{video}}, da lista antiga?",
+      "liberar_texto": "Ele estava bloqueado por falta de licença. Confirme só se a licença deste canal cobre este vídeo. Para bloqueá-lo de novo, será preciso retirar o vídeo.",
+      "retirar": "Retirar o vídeo",
+      "retirar_titulo": "Retirar o vídeo {{video}}?",
+      "retirar_texto": "Ele deixa de poder treinar. A retirada não tem volta, e o mesmo vídeo não pode ser registrado de novo."
+    }
   }
 }

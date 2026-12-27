@@ -75,6 +75,21 @@ export const ROTAS: RouteObject[] = [
             path: "admin/dojos",
             lazy: async () => ({ Component: (await import("./paginas/admin/dojos")).AdminDojos }),
           },
+          // Laboratório de IA (F09-02b, #278): pedaço à parte, só o administrador usa.
+          {
+            path: "admin/laboratorio",
+            lazy: async () => ({ Component: (await import("./paginas/laboratorio/layout")).LayoutLaboratorio }),
+            children: [
+              {
+                index: true,
+                lazy: async () => ({ Component: (await import("./paginas/laboratorio/fontes")).FontesLaboratorio }),
+              },
+              {
+                path: ":fonteId",
+                lazy: async () => ({ Component: (await import("./paginas/laboratorio/fonte")).FonteLaboratorio }),
+              },
+            ],
+          },
           {
             path: "dojo/:dojoId",
             element: <LayoutDojo />,
