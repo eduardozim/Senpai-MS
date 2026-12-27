@@ -2,7 +2,7 @@
 
 - **Data:** 2026-12-26
 - **Issue:** #206 (F08), com as etapas da seção 2
-- **Situação:** **aguarda a decisão do responsável.** Recomendação: aceite **condicional**, com as pendências da seção 10 transferidas
+- **Situação:** **aceita de forma condicional** pelo responsável em 2026-12-26, com as pendências da seção 10 transferidas
 
 Este relatório segue o "Modelo de aceite da fase" do [ROADMAP](ROADMAP.md) e o formato do [relatório da F07](F07-relatorio-aceite.md). Neste documento:
 - **Observado** é o que foi executado e medido.
@@ -215,6 +215,8 @@ Aceite **condicional** da F08, como na F03 ([ADR 0004](adr/0004-aceite-condicion
 | Licença do modelo | #5 |
 
 **Condição:** se os vídeos de referência mostrarem golpes duplicados ou erros acima das tolerâncias que forem aprovadas, a F08 volta a ficar pendente nesse ponto.
+
+**Decisão (2026-12-26):** o responsável aceitou a F08 de forma condicional, nesses termos.
 
 Com o aceite, a #206 é fechada, e a #249, a #262 e a #264 continuam abertas.
 

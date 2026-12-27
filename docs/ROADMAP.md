@@ -24,7 +24,7 @@ Fase / escopo aprovado / alterações autorizadas / evidências / cobertura / te
 - [x] F05 Migração JSON idempotente e rollback demonstrado.
 - [x] F06 Backend e autorização testados.
 - [ ] F07 Frontend e fluxos completos de Lutas/Treinos.
-- [ ] F08 Fontes de vídeo, tracking e fusão multicâmera.
+- [x] F08 Fontes de vídeo, tracking e fusão multicâmera.
 - [ ] F09 Laboratório, datasets e publicação controlada.
 - [ ] F10 SaaS, quotas, privacidade e auditoria.
 - [ ] F11 Homologação, carga, regressão e restauração.
@@ -43,6 +43,7 @@ O texto do checklist reproduz o kit. As marcações são do responsável, em 202
 - **F01:** **não marcada:** a baseline dos testes do legado está feita, mas falta medir com o YOLO26 em vídeo de Kendo autorizado (#24).
 - **F02, F04, F05 e F06:** aceitas (relatórios de aceite).
 - **F03:** aceite **condicional** ([ADR 0004](adr/0004-aceite-condicional-f03-e-tolerancias.md)).
+- **F08:** aceite **condicional** em 2026-12-26 ([relatório](F08-relatorio-aceite.md)).
 - **F07 em diante:** cada fase só é marcada depois do aceite do responsável.
 
 A situação de cada item fica nos documentos abaixo:
