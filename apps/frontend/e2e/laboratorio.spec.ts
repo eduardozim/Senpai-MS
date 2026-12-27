@@ -21,7 +21,8 @@ test("canal, licença, vídeo que pode treinar e retirada da licença", async ({
   await page.goto("/entrar");
   await primeiroAcesso(page, admin);
 
-  await page.getByRole("link", { name: "Laboratório" }).click();
+  await page.getByRole("button", { name: "Treinamento do Modelo" }).click();
+  await page.getByRole("link", { name: "Treinamento de IA" }).click();
   await page.getByLabel("Nome", { exact: true }).fill(canal);
   await page.getByRole("button", { name: "Cadastrar" }).click();
   await page.getByRole("link", { name: canal }).click();

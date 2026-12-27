@@ -28,7 +28,12 @@
     "motor": "Analysis engine",
     "guia": "User guide",
     "admin": "Administration",
-    "laboratorio": ""
+    "laboratorio": "",
+    "treinamento": "",
+    "analise": "",
+    "desempenho_dojo": "",
+    "acompanhamento": "",
+    "lista_dojos": ""
   },
   "cabecalho": {
     "sair": "Sign out",
@@ -409,7 +414,6 @@
   "conta": {
     "titulo": "",
     "abas": {
-      "rotulo": "",
       "perfil": "",
       "consentimentos": "",
       "compartilhamentos": "",
@@ -543,7 +547,6 @@
       "texto": ""
     },
     "abas": {
-      "rotulo": "",
       "geral": "",
       "membros": "",
       "convites": "",
@@ -728,6 +731,10 @@
   "motor": {
     "titulo": "",
     "texto": "",
+    "sem_acesso": {
+      "titulo": "",
+      "texto": ""
+    },
     "modelo": "",
     "preparar": "",
     "tentar": "",

@@ -32,14 +32,15 @@ afterEach(() => {
 });
 
 describe("navegação do dojo", () => {
-  it("sem vínculo, o menu não mostra Dojo e /dojo avisa", async () => {
+  it("sem vínculo, o menu não mostra as telas do dojo e /dojo avisa", async () => {
     await montarSistema({ "GET /api/v1/me": ME(PERFIL) }, { historico: ["/dojo"] });
     expect(await screen.findByText("Você ainda não tem vínculo com um dojo.")).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Dojo" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Análise" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Administração" })).toBeNull();
     expect(screen.queryByLabelText("Dojo atual")).toBeNull();
   });
 
-  it("/dojo vai para o último dojo guardado e o seletor troca mantendo a aba", async () => {
+  it("/dojo vai para o último dojo guardado e o seletor troca mantendo a tela", async () => {
     const usuario = userEvent.setup();
     window.localStorage.setItem(CHAVE_DOJO, B);
     const { roteador } = await montarSistema(
@@ -49,16 +50,14 @@ describe("navegação do dojo", () => {
         [`GET /api/v1/dojos/${A}`]: dojo(A, "Dojo Alfa", ["gestor"]),
         [`GET /api/v1/dojos/${A}/membros`]: { status: 200, corpo: [] },
       },
-      { historico: ["/"] },
+      { historico: ["/dojo"] },
     );
-    await usuario.click(await screen.findByRole("link", { name: "Dojo" }));
     await waitFor(() => {
       expect(roteador.state.location.pathname).toBe(`/dojo/${B}`);
     });
     expect(await screen.findByRole("heading", { name: "Dojo Beta" })).toBeInTheDocument();
-    const secoes = screen.getByRole("navigation", { name: "Seções do dojo" });
-    expect(within(secoes).getByRole("link", { name: "Atividades" })).toBeInTheDocument();
-    expect(within(secoes).queryByRole("link", { name: "Membros" })).toBeNull();
+    expect(screen.getByRole("button", { name: "Meu acompanhamento" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Administração" })).toBeNull();
 
     await usuario.selectOptions(screen.getByLabelText("Dojo atual"), A);
     expect(await screen.findByRole("heading", { name: "Dojo Alfa" })).toBeInTheDocument();
@@ -77,8 +76,7 @@ describe("navegação do dojo", () => {
     await waitFor(() => {
       expect(roteador.state.location.pathname).toBe(`/dojo/${A}`);
     });
-    expect(await screen.findByRole("navigation", { name: "Seções do dojo" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Auditoria" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Auditoria" })).toBeInTheDocument();
   });
 
   it("dojo sem vínculo mostra sem acesso, sem chamar a API; o administrador entra", async () => {

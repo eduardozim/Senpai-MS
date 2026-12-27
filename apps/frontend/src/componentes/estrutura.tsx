@@ -1,40 +1,27 @@
-import { Botao, Marca, SeletorIdioma, SeletorTema, cn } from "@senpai/ui";
+import { Botao, cn, Marca, SeletorIdioma, SeletorTema } from "@senpai/ui";
 import { useQueryClient } from "@tanstack/react-query";
-import {
-  BookOpen,
-  Building2,
-  Cpu,
-  FlaskConical,
-  House,
-  LogOut,
-  PanelLeftClose,
-  PanelLeftOpen,
-  ShieldCheck,
-  UserRound,
-} from "lucide-react";
+import { LogOut, PanelLeftClose, PanelLeftOpen } from "lucide-react";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
-import { Link, NavLink, Outlet, useNavigate } from "react-router";
+import { Link, Outlet, useNavigate } from "react-router";
 
 import { exigir } from "../api/cliente";
 import type { components } from "../api/esquema";
 import { useSistema } from "../api/contexto";
+import { Menu } from "./menu";
 import { SeletorDojo } from "./seletor-dojo";
 
 export const CHAVE_MENU = "senpai.menu";
 
-/** Itens do menu: só telas que já existem (o critério de aceite proíbe tela decorativa). */
-const ITENS = [
-  { para: "/", chave: "menu.inicio", Icone: House, fim: true },
-  { para: "/dojo", chave: "menu.dojo", Icone: Building2, fim: false },
-  { para: "/conta", chave: "menu.conta", Icone: UserRound, fim: false },
-  { para: "/motor", chave: "menu.motor", Icone: Cpu, fim: false },
-  { para: "/guia", chave: "menu.guia", Icone: BookOpen, fim: false },
-  { para: "/admin/dojos", chave: "menu.admin", Icone: ShieldCheck, fim: false },
-  { para: "/admin/laboratorio", chave: "menu.laboratorio", Icone: FlaskConical, fim: false },
-] as const;
+/** Tela estreita (ME7): o menu começa recolhido e se recolhe de novo depois de cada escolha. */
+function telaEstreita(): boolean {
+  return typeof window.matchMedia === "function" && window.matchMedia("(max-width: 767px)").matches;
+}
 
 function lerRecolhido(): boolean {
+  if (telaEstreita()) {
+    return true;
+  }
   try {
     return window.localStorage.getItem(CHAVE_MENU) === "recolhido";
   } catch {
@@ -64,7 +51,7 @@ function iniciais(nome: string): string {
   return `${primeira}${ultima}`.toUpperCase();
 }
 
-/** Cabeçalho, menu lateral retrátil (decisão Y2; tokens de superfície v2.0 `bg-menu`) e a tela da rota. */
+/** Cabeçalho, menu lateral retrátil (decisão Y2; grupos em `menu.tsx`, #281) e a tela da rota. */
 export function Estrutura({ perfil }: { perfil: components["schemas"]["Perfil"] }) {
   const { t } = useTranslation();
   const { cliente } = useSistema();
@@ -72,17 +59,12 @@ export function Estrutura({ perfil }: { perfil: components["schemas"]["Perfil"] 
   const navegar = useNavigate();
   const idMenu = useId();
   const [recolhido, setRecolhido] = useState(lerRecolhido);
-  // "Dojo" só para quem tem vínculo (decisão BB3); o administrador sem vínculo entra pelo endereço.
-  // "Administração" e "Laboratório" só para o administrador da plataforma (decisões GG2 e LD1).
-  const itens = ITENS.filter(
-    (item) =>
-      (item.para !== "/dojo" || perfil.vinculos.length > 0) &&
-      (!item.para.startsWith("/admin/") || perfil.administrador),
-  );
-
-  const alternar = () => {
-    gravarRecolhido(!recolhido);
-    setRecolhido(!recolhido);
+  const mudar = (novo: boolean) => {
+    // Em tela estreita, a escolha vale só agora: não muda a preferência da tela larga.
+    if (!telaEstreita()) {
+      gravarRecolhido(novo);
+    }
+    setRecolhido(novo);
   };
 
   const sair = async () => {
@@ -106,7 +88,9 @@ export function Estrutura({ perfil }: { perfil: components["schemas"]["Perfil"] 
             aria-expanded={!recolhido}
             aria-controls={idMenu}
             aria-label={recolhido ? t("menu.expandir") : t("menu.recolher")}
-            onClick={alternar}
+            onClick={() => {
+              mudar(!recolhido);
+            }}
           >
             {recolhido ? <PanelLeftOpen aria-hidden="true" /> : <PanelLeftClose aria-hidden="true" />}
           </Botao>
@@ -134,37 +118,21 @@ export function Estrutura({ perfil }: { perfil: components["schemas"]["Perfil"] 
         </div>
       </header>
       <div className="flex flex-1">
-        <nav
+        <Menu
           id={idMenu}
-          aria-label={t("menu.rotulo")}
-          className={cn(
-            "shrink-0 border-r border-borda bg-menu p-2 transition-[width] duration-150",
-            recolhido ? "w-14" : "w-60",
-          )}
-        >
-          <ul className="flex flex-col gap-1">
-            {itens.map(({ para, chave, Icone, fim }) => (
-              <li key={para}>
-                <NavLink
-                  to={para}
-                  end={fim}
-                  title={recolhido ? t(chave) : undefined}
-                  className={({ isActive }) =>
-                    cn(
-                      "flex h-10 items-center gap-3 rounded-md border-l-2 border-transparent px-3 text-sm text-texto-suave transition-colors hover:bg-fundo hover:text-texto",
-                      "focus-visible:outline-2 focus-visible:outline-secundaria",
-                      isActive && "border-l-aka bg-fundo font-semibold text-texto",
-                    )
-                  }
-                >
-                  <Icone aria-hidden="true" className="size-5 shrink-0 text-primaria" />
-                  <span className={cn("truncate", recolhido && "sr-only")}>{t(chave)}</span>
-                </NavLink>
-              </li>
-            ))}
-          </ul>
-        </nav>
-        <main className="flex-1 p-6 lg:p-8">
+          perfil={perfil}
+          recolhido={recolhido}
+          aoExpandir={() => {
+            mudar(false);
+          }}
+          aoNavegar={() => {
+            if (telaEstreita()) {
+              setRecolhido(true);
+            }
+          }}
+        />
+        {/* Em tela estreita, o menu aberto ocupa a tela; a página continua montada, só escondida. */}
+        <main className={cn("min-w-0 flex-1 p-4 sm:p-6 lg:p-8", !recolhido && "max-md:hidden")}>
           <Outlet />
         </main>
       </div>

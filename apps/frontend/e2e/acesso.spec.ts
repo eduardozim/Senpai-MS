@@ -138,6 +138,10 @@ test("sessão revogada em outro navegador leva de volta a /entrar com o destino"
   await page.goto("/entrar");
   await entrarComCodigo(page);
   await expect(page.getByRole("heading", { name: "Olá, Demo F07 E2E" })).toBeVisible();
+  // Abrir "Conta" consulta os menores (#281). Com a sessão já revogada, só isso levaria a /entrar, antes do destino.
+  const menores = page.waitForResponse((resposta) => resposta.url().endsWith("/api/v1/responsaveis/menores"));
+  await page.getByRole("button", { name: "Conta" }).click();
+  expect((await menores).status()).toBe(200);
 
   // Outro navegador entra na mesma conta e revoga, pela API, as outras sessões.
   const outro = await browser.newContext({ locale: "pt-BR", baseURL: "http://localhost:5173" });
@@ -157,7 +161,7 @@ test("sessão revogada em outro navegador leva de volta a /entrar com o destino"
   expect(revogadas.every((status) => status === 204)).toBe(true);
   await outro.close();
 
-  await page.getByRole("link", { name: "Conta" }).click();
+  await page.getByRole("link", { name: "Perfil" }).click();
   await expect(page).toHaveURL("/entrar?volta=%2Fconta");
   await expect(page.getByRole("heading", { name: "Entrar" })).toBeVisible();
 });

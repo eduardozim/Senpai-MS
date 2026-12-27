@@ -55,6 +55,7 @@ test("o gestor também é professor, convida o kendoca e cria uma atividade", as
   await expect(paginaProfessor).toHaveURL(`/dojo/${dojoId}`);
   await convidar(paginaProfessor, aluno.email, "kendoca");
 
+  await paginaProfessor.getByRole("button", { name: "Desempenho do Dojo" }).click();
   await paginaProfessor.getByRole("link", { name: "Atividades" }).click();
   await paginaProfessor.getByLabel("Título").fill(atividade);
   await paginaProfessor.getByLabel("Descrição (opcional)").fill("Levar bogu completo.");
@@ -95,7 +96,7 @@ test("o professor cria e conclui uma meta e envia um parecer depois da prévia",
   await expect(item.getByText(/^Concluída\./)).toBeVisible();
 
   await paginaProfessor.getByRole("link", { name: "Pareceres" }).click();
-  // A aba de metas também tem o campo Aluno: espera a página de pareceres antes de escolher.
+  // A página de metas também tem o campo Aluno: espera a página de pareceres antes de escolher.
   await expect(paginaProfessor.getByRole("heading", { name: "Pareceres dos alunos" })).toBeVisible();
   await paginaProfessor.getByLabel("Aluno").selectOption({ label: aluno.nome });
   await paginaProfessor.getByLabel("Tipo").selectOption("avaliacao");

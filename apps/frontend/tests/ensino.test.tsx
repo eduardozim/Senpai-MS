@@ -87,8 +87,8 @@ afterEach(() => {
   window.sessionStorage.clear();
 });
 
-describe("abas de ensino", () => {
-  it("o administrador sem vínculo não vê as abas de ensino", async () => {
+describe("ensino no menu", () => {
+  it("o administrador sem vínculo não vê o ensino", async () => {
     await montarSistema(
       {
         "GET /api/v1/me": { status: 200, corpo: { ...PERFIL, administrador: true } },
@@ -96,9 +96,9 @@ describe("abas de ensino", () => {
       },
       { historico: [`/dojo/${A}`] },
     );
-    const secoes = await screen.findByRole("navigation", { name: "Seções do dojo" });
-    expect(within(secoes).queryByRole("link", { name: "Atividades" })).toBeNull();
-    expect(within(secoes).getByRole("link", { name: "Auditoria" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Auditoria" })).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "Desempenho do Dojo" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Meu acompanhamento" })).toBeNull();
   });
 });
 

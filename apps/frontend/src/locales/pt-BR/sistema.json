@@ -28,7 +28,12 @@
     "motor": "Motor de análise",
     "guia": "Guia de uso",
     "admin": "Administração",
-    "laboratorio": "Laboratório"
+    "laboratorio": "Treinamento de IA",
+    "treinamento": "Treinamento do Modelo",
+    "analise": "Análise",
+    "desempenho_dojo": "Desempenho do Dojo",
+    "acompanhamento": "Meu acompanhamento",
+    "lista_dojos": "Lista de dojos"
   },
   "cabecalho": {
     "sair": "Sair",
@@ -111,11 +116,11 @@
       "titulo": "Como começar no SenpAI",
       "p1": {
         "titulo": "Confirme seu vínculo no dojo",
-        "texto": "Todo treino e análise pertence a um dojo. Aceite o convite do professor ou gestor para liberar as abas do seu dojo."
+        "texto": "Todo treino e análise pertence a um dojo. Aceite o convite do professor ou gestor para liberar as telas do seu dojo no menu."
       },
       "p2": {
         "titulo": "Ative o consentimento de serviço",
-        "texto": "Antes da primeira análise, confirme o consentimento de serviço na aba Conta → Consentimentos. Para menores de idade, o responsável faz essa confirmação."
+        "texto": "Antes da primeira análise, confirme o consentimento de serviço no menu, em Conta → Consentimentos. Para menores de idade, o responsável faz essa confirmação."
       },
       "p3": {
         "titulo": "Prepare o motor no navegador",
@@ -409,7 +414,6 @@
   "conta": {
     "titulo": "Conta",
     "abas": {
-      "rotulo": "Seções da conta",
       "perfil": "Perfil",
       "consentimentos": "Consentimentos",
       "compartilhamentos": "Compartilhamentos",
@@ -543,7 +547,6 @@
       "texto": "Você não tem vínculo ativo com este dojo."
     },
     "abas": {
-      "rotulo": "Seções do dojo",
       "geral": "Visão geral",
       "membros": "Membros",
       "convites": "Convites",
@@ -551,7 +554,7 @@
       "atividades": "Atividades",
       "metas": "Metas",
       "pareceres": "Pareceres",
-      "nova_luta": "Nova luta",
+      "nova_luta": "Nova luta gravada",
       "novo_treino": "Novo treino",
       "analises": "Análises",
       "desempenho": "Desempenho",
@@ -728,6 +731,10 @@
   "motor": {
     "titulo": "Motor de análise",
     "texto": "A pose é calculada no seu navegador: nenhum quadro do vídeo vai para o servidor por causa dela. Prepare o motor para ver em que modo ele roda neste computador.",
+    "sem_acesso": {
+      "titulo": "Sem acesso ao motor de análise",
+      "texto": "Só o administrador da plataforma abre esta área. As análises preparam o motor sozinhas."
+    },
     "modelo": "Modelo {{nome}} (SHA-256 {{sha}}…)",
     "preparar": "Preparar o motor",
     "tentar": "Tentar de novo",
@@ -1436,10 +1443,10 @@
     "falha_fonte": "{{camera}}: {{motivo}}"
   },
   "laboratorio": {
-    "titulo": "Laboratório de IA",
+    "titulo": "Treinamento de IA",
     "texto": "Registre de onde vêm os vídeos de treino e o que cada licença permite. O sistema não confere os documentos: ele confia no que você declarar.",
     "sem_acesso": {
-      "titulo": "Sem acesso ao laboratório",
+      "titulo": "Sem acesso ao treinamento de IA",
       "texto": "Só o administrador da plataforma abre esta área."
     },
     "tipos": {
@@ -1486,7 +1493,7 @@
       "criada": "{{nome}} entrou na lista."
     },
     "fonte": {
-      "voltar": "Voltar ao laboratório",
+      "voltar": "Voltar ao treinamento de IA",
       "ausente": "Canal ou gravação não encontrada"
     },
     "licenca": {

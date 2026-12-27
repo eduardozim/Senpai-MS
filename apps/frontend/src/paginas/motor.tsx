@@ -1,16 +1,35 @@
 import { Botao } from "@senpai/ui";
 import { useTranslation } from "react-i18next";
 
+import { usePerfil } from "../api/consultas";
 import { useSistema } from "../api/contexto";
 import { SituacaoMotor } from "../motor/situacao";
 import { useMotor } from "../motor/use-motor";
+
+/** Só o administrador da plataforma abre a tela (ME5, #281); as análises preparam o motor sozinhas. */
+export function Motor() {
+  const { t } = useTranslation();
+  const { data: perfil } = usePerfil();
+  if (perfil === undefined) {
+    return null;
+  }
+  if (!perfil.administrador) {
+    return (
+      <div role="alert" className="flex flex-col gap-2">
+        <h1 className="text-2xl font-bold">{t("motor.sem_acesso.titulo")}</h1>
+        <p className="text-texto-suave">{t("motor.sem_acesso.texto")}</p>
+      </div>
+    );
+  }
+  return <TelaMotor />;
+}
 
 /**
  * Motor de análise (F07-05a, #147; decisões DD2 e DD5): prepara o modelo de pose no navegador e mostra o modo
  * (WebGPU ou CPU), a GPU e o motivo do fallback. Sem o bloco `modelo` na configuração, avisa que a análise não está
  * disponível neste ambiente.
  */
-export function Motor() {
+function TelaMotor() {
   const { t } = useTranslation();
   const { config } = useSistema();
   const { estado, preparar, encerrar } = useMotor(config.modelo);

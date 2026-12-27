@@ -25,11 +25,20 @@ Este registro resume onde o projeto está e o que vem a seguir. Ele não substit
 Uma caixa marcada quer dizer que o PR da parte foi incorporado na `main`; o aceite da fase é um item à parte. As fases
 F10 a F12 só ganham partes quando a proposta de cada uma for aprovada.
 
+### Menu do sistema por grupos (#281)
+
+Pedido do responsável em 2026-12-27, antes da F09-03. Decisões ME1 a ME8 em [F07-frontend.md](F07-frontend.md).
+
+- [ ] Etapa 1: menu por grupos e papéis
+- [ ] Etapa 2: lista de contas (administrador e gestor)
+- [ ] Etapa 3: auditoria da plataforma, só para o administrador
+- [ ] Etapa 4: perfis de usuários
+
 ### F09 Laboratório de IA (#275)
 
 - [x] F09-01 Plano, decisões LB1 a LB8 (#276)
 - [x] F09-02a Fontes, licenças e vídeos: backend (#278)
-- [ ] F09-02b Fontes, licenças e vídeos: tela (#278)
+- [x] F09-02b Fontes, licenças e vídeos: tela (#278)
 - [ ] F09-03 Importação da pasta e extração das poses
 - [ ] F09-04 Revisão dos golpes
 - [ ] Piloto com cerca de 30 vídeos

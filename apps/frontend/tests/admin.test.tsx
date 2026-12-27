@@ -25,7 +25,8 @@ describe("administração: acesso", () => {
       { "GET /api/v1/me": ME(ADMIN), "GET /api/v1/admin/dojos": { status: 200, corpo: [] } },
       { historico: ["/"] },
     );
-    await usuario.click(await screen.findByRole("link", { name: "Administração" }));
+    await usuario.click(await screen.findByRole("button", { name: "Administração" }));
+    await usuario.click(screen.getByRole("link", { name: "Lista de dojos" }));
     await waitFor(() => {
       expect(roteador.state.location.pathname).toBe("/admin/dojos");
     });
@@ -35,7 +36,7 @@ describe("administração: acesso", () => {
   it("quem não é administrador não vê o item e, pelo endereço, vê sem acesso sem chamar a API", async () => {
     const { chamadas } = await montarSistema({ "GET /api/v1/me": ME(PERFIL) }, { historico: ["/admin/dojos"] });
     expect(await screen.findByRole("heading", { name: "Sem acesso à administração" })).toBeInTheDocument();
-    expect(screen.queryByRole("link", { name: "Administração" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Administração" })).toBeNull();
     expect(chamadas.some((c) => c.caminho.startsWith("/api/v1/admin"))).toBe(false);
   });
 });
@@ -244,6 +245,6 @@ describe("administração: suspender e reativar na página de membros", () => {
     expect(await screen.findByRole("button", { name: "Encerrar o vínculo" })).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Suspender a conta" })).toBeNull();
     expect(screen.queryByRole("button", { name: "Reiniciar a verificação" })).toBeNull();
-    expect(screen.queryByRole("link", { name: "Administração" })).toBeNull();
+    expect(screen.queryByRole("link", { name: "Lista de dojos" })).toBeNull();
   });
 });
