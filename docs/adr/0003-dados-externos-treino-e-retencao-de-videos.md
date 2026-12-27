@@ -1,6 +1,6 @@
 # ADR 0003: dados de origem externa, treinamento e retenção de vídeos
 
-- **Situação:** aceita (a tabela de pesos por Dan está pendente)
+- **Situação:** aceita; a tabela de pesos por Dan foi aprovada no adendo de 2026-12-26
 - **Data:** 2026-12-08
 - **Decisão de:** responsável pelo produto.
 - **Issues:** #7, #8 e #24.
@@ -61,3 +61,20 @@ O treinamento será refeito mais adiante, na Fase 09. O processo aprovado é est
   - a tabela de pesos por Dan;
   - o local de armazenamento privado: MinIO local na Fase 02; nuvem só com aprovação;
   - a avaliação jurídica das fontes da internet.
+
+## Adendo de 2026-12-26: pesos por Dan e descarte depois da revisão (F09-01, [#276](https://github.com/eduardozim/Senpai-MS/issues/276))
+
+Decisões LB3 e LB5, aprovadas pelo responsável em 2026-12-26. O plano completo está em [F09-laboratorio-ia.md](../F09-laboratorio-ia.md).
+
+**Tabela de pesos, versão 1** (completa a decisão 2, item 3):
+
+| Graduação do revisor | Peso no treino |
+| --- | --- |
+| 2º Dan ou mais | o número do Dan (2º = 2, 3º = 3, 4º = 4 e assim por diante) |
+| 1º Dan, Kyu, sem graduação ou não informada | não alimenta o treino |
+
+- Vale a graduação no momento da revisão.
+- O peso de 4,5 que o legado dava aos árbitros (shinpan) não é adotado.
+- Mudar a tabela cria outra versão, com nova aprovação.
+
+**Descarte dos vídeos de treino** (ajusta a decisão 3): o vídeo fica na pasta do responsável até a revisão dos golpes terminar, e não só até a extração das poses, porque o revisor precisa assistir ao golpe. O descarte exige a confirmação do responsável, e o sistema não apaga o vídeo sozinho. O resto da decisão 3 não muda.

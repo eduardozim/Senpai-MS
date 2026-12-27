@@ -17,12 +17,27 @@ Este registro resume onde o projeto está e o que vem a seguir. Ele não substit
 | F06 Backend e APIs | **Aceita** em 2026-12-16 (#103), com pendências transferidas ([relatório de aceite](F06-relatorio-aceite.md), seção 12). F06-01 incorporada (PR #105): decisões N1 a N10, mapa de endpoints e matriz de permissões. F06-02 incorporada (PR #107): esqueleto da API e serviço `senpai_api`. F06-03 incorporada (PR #109): identidade. F06-04 incorporada (PR #111): dojos, convites, vínculos e RLS. F06-05 incorporada (PR #113): armazenamento de objetos cifrado, vídeos e keypoints. F06-06 incorporada (PR #115): fila, tarefas, WebSocket e análises. F06-07 aprovada em 3 partes; F06-07a incorporada (PR #119): compartilhamento, revisão de eventos e auditoria do dojo. F06-07b incorporada (PR #120): atividades, metas e pareceres. F06-07c1 incorporada (PR #121): consentimentos, declaração sobre terceiros e responsável pelo menor. F06-07c2 incorporada (PR #122): exportação e exclusão da conta. F06-08 aprovada em 3 partes; F06-08a incorporada (PR #125): segurança. F06-08b incorporada (PR #127): administração e autorização em massa. F06-08c incorporada (PR #129): carga básica e relatório de aceite | [F06-backend-apis.md](F06-backend-apis.md) |
 | F07 Frontend e experiência | **Aceita** em 2026-12-23 (#133), com pendências transferidas ([relatório de aceite](F07-relatorio-aceite.md), seção 10). Recomendações Y1 a Y12 aprovadas em 2026-12-16: site institucional com homepage e subpágina de ambientes, sistema com tela de acesso e configuração por ambiente, design system compartilhado. F07-01 incorporada (#134, PR #135): plano. F07-02 incorporada (#136, PR #137): design system, site institucional e CI do frontend. F07-03 incorporada (#138, PRs #139 e #140): base do sistema, acesso, cadastro, recuperação e links dos e-mails, recomendações AA1 a AA12. F07-04 incorporada (#141, PRs #142, #143 e #146): conta, dojo e ensino, recomendações BB1 a BB12. F07-05 incorporada (#147, PRs #148 e #149): motor no sistema, nova luta e novo treino, recomendações DD1 a DD12. F07-06 incorporada (#150, PRs #151, #152 e #153): resultado da análise, player, revisões, correção de Aka e Shiro e grade, recomendações EE1 a EE12. F07-07 (#154): recomendações FF1 a FF12 aprovadas em 2026-12-20; F07-07a e F07-07b incorporadas (PRs #155 e #156): filtros do histórico, notas do treino, histórico com filtros e exportação; F07-07c incorporada (PR #157): painel de desempenho; F07-07d incorporada (PR #161): administração; F07-07 completa. F07-08 (#162): recomendações HH1 a HH10 aprovadas em 2026-12-21; F07-08a incorporada (PR #163): site e sistema no Compose. MFA-1 incorporado (PR #166): `SENPAI_MFA_OBRIGATORIO=0` só em teste local, para os testes gerais (adendo do ADR 0010; a administração do MFA por usuário fica na #164). F07-08b incorporada (PR #167): E2E completos e no CI. F07-08c incorporada (PR #169): manual de uso, guia administrativo e relatório de aceite | [F07-frontend.md](F07-frontend.md) |
 | F08 Streaming e multicâmera | **Aceita de forma condicional em 2026-12-26** (#206), com pendências transferidas ([relatório de aceite](F08-relatorio-aceite.md), seção 10). Recomendações II1 a II9 aprovadas em 2026-12-23: sessões gravadas com vários vídeos antes das fontes ao vivo, porte da fusão do legado, deslocamento e lado por vídeo com correção humana, webcam, USB e OBS no navegador, smartphone como fonte, RTSP só com aprovação própria e desempenho medido sem promessa. F08-01 (#207): plano. F08-02 (#209): porte da fusão, com diferencial de tolerância 0 e modo explícito (FU1 a FU6, aprovadas em 2026-12-23). F08-03 (#211, PR #212; correção #213): sessão com até 4 vídeos, deslocamento por vídeo e painel sem duplicação (D1 a D3, aprovadas em 2026-12-23; D1 e D3 revistas no mesmo dia). F08-04a (#215): sincronia dos vídeos na grade e ajuste do deslocamento (S1 a S3, aprovadas em 2026-12-23). F08-04b (#217): análise e correção de Aka e Shiro por ângulo da luta (A1 a A4, aprovadas em 2026-12-23). F08-05a (#219, PR #220): análise fundida no backend (F1 a F7, aprovadas em 2026-12-24). F08-05b (#221, PR #222): tela do resultado fundido, histórico, painel e E2E (R1 a R5 e E1, aprovadas em 2026-12-24). F08-06a (#223, PR #224): transmissão ao vivo dos pontos no backend (L1 a L8, aprovadas em 2026-12-24). F08-06b (#225): tela da luta ao vivo, com até 4 câmeras, um motor por câmera, gravação e métricas (V1 a V10, aprovadas em 2026-12-24; V3 revista). F08-08a (#231): II8 aprovada e II7 revista; o smartphone entra pelo app SenpAI Mobile por RTSP, com um gateway local (MediaMTX) que só repassa o vídeo por WebRTC (G1 a G10, aprovadas em 2026-12-24; [ADR 0016](adr/0016-gateway-rtsp-webrtc.md)). F08-08b (#233, PR #234): gateway MediaMTX no Compose e backend da fonte RTSP, com token assinado e gancho de autorização (B1 a B12, aprovadas em 2026-12-24). F08-08c (#237): vídeo do celular na tela da luta ao vivo por WHEP, com o celular falso no E2E local (W1 a W10, aprovadas em 2026-12-24). Correção #239 (PR #240): o commit da transação passa a rodar antes da resposta, causa das falhas intermitentes do E2E (#235). F08-08d (#241): medição com um celular real (N1 a N7, aprovadas em 2026-12-24), feita em 2026-12-25: atraso de cerca de 150 ms até o navegador e 29 quadros por segundo, estáveis por 20 min. F08-08e (#244): conexão direta com câmera RTSP de outra pessoa ou câmera IP, com ou sem usuário e senha (P1 a P9 da [proposta](F08-proposta-celular-na-conta.md), aprovadas em 2026-12-25). Conjunto de referência pendente (II1) | [F08-streaming-multicamera.md](F08-streaming-multicamera.md) |
-| F09–F12 | Não iniciadas | [ROADMAP.md](ROADMAP.md) |
+| F09 Laboratório de IA | **Em andamento** (#275). Decisões LB1 a LB8 aprovadas em 2026-12-26: vídeos licenciados lidos de uma pasta, poses no navegador, revisão por kendocas com peso por Dan, teste separado, troca de modelo só com melhora medida e aprovação, e piloto de cerca de 30 vídeos. F09-01 (#276): plano | [F09-laboratorio-ia.md](F09-laboratorio-ia.md) |
+| F10–F12 | Não iniciadas | [ROADMAP.md](ROADMAP.md) |
 
 ## Checklist das etapas
 
 Uma caixa marcada quer dizer que o PR da parte foi incorporado na `main`; o aceite da fase é um item à parte. As fases
-F09 a F12 só ganham partes quando a proposta de cada uma for aprovada.
+F10 a F12 só ganham partes quando a proposta de cada uma for aprovada.
+
+### F09 Laboratório de IA (#275)
+
+- [ ] F09-01 Plano, decisões LB1 a LB8 (#276)
+- [ ] F09-02 Fontes, licenças e vídeos
+- [ ] F09-03 Importação da pasta e extração das poses
+- [ ] F09-04 Revisão dos golpes
+- [ ] Piloto com cerca de 30 vídeos
+- [ ] F09-05 Datasets versionados
+- [ ] F09-06 Treino e comparação
+- [ ] F09-07 Aprovação, publicação e volta à versão anterior
+- [ ] F09-08 Acesso dos colegas e treino agendado
+- [ ] F09-09 Medições e relatório de aceite
+- [ ] Aceite da F09 pelo responsável
 
 ### F08 Streaming e multicâmera (#206): aceita, com a F08-08i pendente (#262)
 
@@ -72,7 +87,6 @@ F09 a F12 só ganham partes quando a proposta de cada uma for aprovada.
 ### Outras fases
 
 - [ ] F01 Baseline com YOLO26 em vídeo de Kendo autorizado (#24, aguarda os vídeos)
-- [ ] F09 Laboratório, datasets e publicação controlada
 - [ ] F10 SaaS, quotas, privacidade e auditoria
 - [ ] F11 Homologação, carga, regressão e restauração
 - [ ] F12 AWS/Terraform, portabilidade e runbooks
@@ -138,7 +152,6 @@ As cenas dos testes do motor são sintéticas. Nenhum resultado em vídeo de Ken
 | V10 | Placar sanbon-shobu | F07 |
 | Achados preservados sem decisão | 19 achados só documentados (R3, R5, S4, S5, S6, S9, S10, K5, K10, T7, T9, M6, D3, D6, D7 e L1 a L4); agrupados por área nas issues #52 (rastreamento e ReID), #53 (golpes), #54 (Sonkyō e tempos), #55 (multimodal e câmera) e #56 (diagnóstico) | [F03-relatorio-aceite.md](F03-relatorio-aceite.md), seção 9 |
 | #5 | Caminho de licença do YOLO; tornar o repositório privado; LICENSE e CLA | [manual/06-governanca.md](manual/06-governanca.md) |
-| #8 | Tabela de pesos por Dan | idem |
 | #24 | Fornecer clipes autorizados de luta e treino | idem |
 
 Outras issues abertas: #7 (vídeos do YouTube sem licença), #18 (drift com baseline sintética), #21 (CORS/XSRF no Streamlit), #42 a #51 (pendências futuras) e #52 a #56 (achados preservados). A #12 e a #25 foram fechadas no aceite da F03. A #63 registra o ADR 0006 (inferência só no navegador, decidida em 2026-12-11).
