@@ -862,3 +862,46 @@ def test_legacy_window_edges_and_70_percent_presence(legacy_training):
             {"start_seconds": 10, "end_seconds": 20, "modality_key": "kihon"}]
     old, new = both(legacy_training, hists, scene.fps, segments=segs)
     assert same(old, new)
+
+
+# --- Falta de imagem no meio do vídeo (#272, TR1 e TR2) ------------------------------------------
+
+def _suburi(period: int, n: int) -> list:
+    ks = Kenshi(cx=0.5, cy=0.55, phases=[Phase(0, n, "suburi", period)], present=(0, n), drop_rate=0.0,
+                partial_rate=0.0)
+    rng = random.Random(1)
+    return [pose_at(ks, f, rng) for f in range(n)]
+
+
+def test_gap_is_unmeasured_time_and_its_interval_leaves_the_rhythm():
+    fps, n, a, b = 30.0, 60 * 30, 20 * 30, 40 * 30
+    full = _suburi(45, n)
+    opened = {"K": full[:a] + [None] * (b - a) + full[b:]}
+    whole = analyze_training({"K": full}, fps, "suburi").kenshis[0]
+    with_gap = analyze_training(opened, fps, "suburi", gaps=[(a - 1, b)]).kenshis[0]
+    without = analyze_training(opened, fps, "suburi").kenshis[0]
+    assert with_gap.presence_s == without.presence_s == (n - (b - a)) / fps
+    rhythm = [k.constancia.submetrics["regularidade_ritmo"].value for k in (whole, with_gap, without)]
+    assert rhythm[1] == pytest.approx(rhythm[0], abs=2) and rhythm[2] < rhythm[0] - 20
+    assert with_gap.cadence_cpm == pytest.approx(whole.cadence_cpm, rel=0.05)
+
+
+def test_gap_does_not_count_as_presence_in_a_segment():
+    """Num trecho, quem está em 70% dele leva o trecho inteiro, menos a falta."""
+    fps, n, a, b = 30.0, 1200, 500, 700
+    hist = {"K": _suburi(45, n)[:a] + [None] * (b - a) + _suburi(45, n)[b:]}
+    seg = [Segment(0, n, "suburi", tm.MANUAL)]
+    done = analyze_training(hist, fps, segments=seg, gaps=[(a - 1, b)])
+    assert done.segments[0].kenshis[0].presence_s == pytest.approx(1000 / fps)
+    assert done.blocks[0].frames == 1000
+    assert analyze_training(hist, fps, segments=seg).segments[0].kenshis[0].presence_s == pytest.approx(1200 / fps)
+
+
+def test_rhythm_without_two_whole_intervals_has_a_reason():
+    fps, n = 30.0, 200
+    strikes = [s.impact_frame for s in analyze_training({"K": _suburi(60, n)}, fps).strikes["K"]]
+    assert len(strikes) == 3
+    gap = (strikes[0] + 20, strikes[0] + 30)
+    k = analyze_training({"K": _suburi(60, n)}, fps, gaps=[gap]).kenshis[0]
+    rhythm = k.constancia.submetrics["regularidade_ritmo"]
+    assert rhythm.value is None and "falta de imagem" in rhythm.reason and k.interval_std_s is None

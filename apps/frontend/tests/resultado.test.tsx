@@ -1071,6 +1071,22 @@ describe("tela do resultado", () => {
     expect(within(primeiro).getByRole("button", { name: "Ir para 1,00 s no vídeo" })).toHaveTextContent("1,00 s · Men");
   });
 
+  it("treino com falta de imagem: o aviso da luta e nada desenhado no trecho (#272)", async () => {
+    const documento = { ...documentoTreino(), interruptions: [{ start_ms: 100, end_ms: 900 }] };
+    await montarSistema(
+      {
+        ...base(),
+        [`GET /api/v1/dojos/${A}/analises/${ANALISE}`]: analise(documento, { esquema: "training-analysis.v1" }),
+        [`GET /api/v1/dojos/${A}/poses/${POSE}/url`]: rotasLuta()[`GET /api/v1/dojos/${A}/poses/${POSE}/url`],
+      },
+      { historico: [RESULTADO] },
+    );
+    expect(await screen.findByText("A câmera ficou sem imagem de 0,1 s a 0,9 s.")).toBeInTheDocument();
+    expect(await screen.findByText(/quadro 1 de 5/)).toBeInTheDocument();
+    fireEvent.change(screen.getByRole("slider", { name: "Linha do tempo" }), { target: { value: "500" } });
+    expect(screen.getByText("Câmera sem imagem")).toBeInTheDocument();
+  });
+
   it("treino com exercícios, e treino sem praticantes", async () => {
     const comExercicio = documentoTreino();
     const [kenshi] = comExercicio.kenshis as { diagnosis: Record<string, unknown> }[];
@@ -1446,6 +1462,11 @@ describe("exportação do resultado", () => {
     expect(texto.split("\n")[0]).toBe("# Resultado do treino");
     expect(texto).not.toContain("perfil");
     expect(texto).toContain("## Praticante 1");
+    expect(texto).not.toContain("Interrup");
+    // Falta de imagem no treino (#272; TR3): o mesmo aviso da luta.
+    const comFalta = { ...documentoTreino(), interruptions: [{ start_ms: 300, end_ms: 1500 }] };
+    const textoComFalta = paraMarkdown(corpo(comFalta), comFalta as unknown as Documento, await contexto());
+    expect(textoComFalta).toContain("## Interrupções da câmera\n\n- A câmera ficou sem imagem de 0,3 s a 1,5 s.");
     expect(texto).toContain("- Geral: 72/100");
     expect(texto).toContain("não medido (submétrica obrigatória sem medida: ritmo)");
     expect(texto).toContain("### Diagnóstico");

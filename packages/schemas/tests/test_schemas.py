@@ -517,7 +517,8 @@ def test_fused_match_analysis_v1_accepts_valid_and_rejects_ippon_and_one_camera(
 
 # --- interruptions (#252) ------------------------------------------------------------
 
-@pytest.mark.parametrize("make, target", [(_match, lambda d: d), (_fused, lambda d: d["cameras"][0])])
+@pytest.mark.parametrize("make, target", [(_match, lambda d: d), (_fused, lambda d: d["cameras"][0]),
+                                          (_training, lambda d: d)])
 def test_interruptions_are_optional_and_validated(make, target):
     doc = make()
     target(doc)["interruptions"] = [{"start_ms": 0, "end_ms": 1500.5}]

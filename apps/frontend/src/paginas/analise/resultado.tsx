@@ -253,7 +253,7 @@ function Tela({
           altura={altura}
           duracaoMs={duracaoMs}
           marcadores={lista}
-          interrupcoes={documento.schema_version === "match-analysis.v1" ? documento.interruptions : undefined}
+          interrupcoes={documento.interruptions}
           inicioMs={fonte === "enviado" ? renovacao.inicioMs : 0}
           aoFalharVideo={falhouVideo}
           aoCarregarVideo={conferirLocal}
@@ -376,9 +376,7 @@ export function ResultadoAnalise() {
           </ul>
         </div>
       )}
-      {documento?.schema_version === "match-analysis.v1" && (
-        <AvisoInterrupcoes interrupcoes={documento.interruptions} />
-      )}
+      <AvisoInterrupcoes interrupcoes={documento?.interruptions} />
       {fundido !== null ? (
         <TelaFundida
           dojoId={dojo.id}

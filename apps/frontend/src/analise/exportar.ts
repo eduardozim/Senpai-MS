@@ -9,6 +9,7 @@ import {
   type Documento,
   type DocumentoLuta,
   type DocumentoTreino,
+  type Interrupcao,
   type Lado,
 } from "./documento";
 import type { Decimal } from "../numeros";
@@ -57,19 +58,24 @@ function motivo(t: TFunction, codigo: string): string {
   return t(`resultado.motivos.${codigo}`, { defaultValue: t("resultado.motivo_codigo", { codigo }) });
 }
 
+/** Os trechos sem imagem, na luta (#252) e no treino (#272). */
+function interrupcoes(lista: Interrupcao[] | undefined, { t, decimal }: Contexto): string[] {
+  if (lista === undefined || lista.length === 0) {
+    return [];
+  }
+  const saida = [`## ${t("resultado.interrupcao.titulo")}`, ""];
+  for (const i of lista) {
+    const tempos = { inicio: decimal(i.start_ms / 1000, 1), fim: decimal(i.end_ms / 1000, 1) };
+    saida.push(`- ${t("resultado.interrupcao.trecho", tempos)}`);
+  }
+  saida.push("", t("resultado.interrupcao.explicacao"), "");
+  return saida;
+}
+
 function luta(documento: DocumentoLuta, { t, decimal }: Contexto): string[] {
   const segundos = (ms: number) => decimal(ms / 1000, 2);
   const saida: string[] = [];
   const contagem = contagemPorLado(documento);
-  const interrupcoes = documento.interruptions ?? [];
-  if (interrupcoes.length > 0) {
-    saida.push(`## ${t("resultado.interrupcao.titulo")}`, "");
-    for (const i of interrupcoes) {
-      const tempos = { inicio: decimal(i.start_ms / 1000, 1), fim: decimal(i.end_ms / 1000, 1) };
-      saida.push(`- ${t("resultado.interrupcao.trecho", tempos)}`);
-    }
-    saida.push("", t("resultado.interrupcao.explicacao"), "");
-  }
   saida.push(`## ${t("resultado.luta.contagem")}`, "");
   saida.push(`| ${[t("resultado.luta.lado"), ...COLUNAS.map((c) => t(`resultado.vereditos.${c}`))].join(" | ")} |`);
   saida.push(`|${" --- |".repeat(COLUNAS.length + 1)}`);
@@ -231,6 +237,7 @@ export function paraMarkdown(analise: Analise, documento: Documento, contexto: C
     }
     saida.push("");
   }
+  saida.push(...interrupcoes(documento.interruptions, contexto));
   saida.push(
     ...(documento.schema_version === "match-analysis.v1" ? luta(documento, contexto) : treino(documento, contexto)),
   );

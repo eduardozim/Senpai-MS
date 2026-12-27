@@ -14,12 +14,15 @@ Mesmas fórmulas e pesos do legado (``legacy.pillar_metrics``), com as regras ap
   número de poses e pode dar NaN) e exige o mesmo tempo mínimo do legado (15 frames de 30 fps).
 - **G8:** praticante ausente num trecho não é avaliado nele (o legado usa as poses do vídeo todo).
 - **G9:** cada bloco lê as poses pelas posições reais (o legado concatena trechos e lê pelo frame).
+- **TR1, TR2 (#272):** falta de imagem no meio do vídeo é tempo não medido: não conta como presença, e o intervalo
+  entre golpes que a atravessa não entra no ritmo.
 
 Entrada: históricos só com pontos observados e do mesmo tamanho (posição *i* = *i*-ésimo frame).
 """
 
 from __future__ import annotations
 
+import itertools
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
@@ -175,6 +178,15 @@ def _presence(observed: int, span: int, fps: float, span_rule: bool) -> float:
     return observed / fps
 
 
+def _missing(gaps: Sequence[tuple[int, int]], start: int, end: int) -> int:
+    """Posições de ``[start, end)`` sem frame recebido: as que ficam entre os dois lados de cada falta."""
+    return sum(max(0, min(end, after) - max(start, before + 1)) for before, after in gaps)
+
+
+def _crosses(gaps: Sequence[tuple[int, int]], first: int, second: int) -> bool:
+    return any(first <= before and second >= after for before, after in gaps)
+
+
 def kenshi_training(
     kenshi_id: str,
     history: Sequence[Pose],
@@ -184,14 +196,20 @@ def kenshi_training(
     fps: float,
     modality_reason: str = NO_MODALITY,
     span_rule: bool = True,
+    gaps: Sequence[tuple[int, int]] = (),
 ) -> KenshiTraining | None:
-    """Pilares de um praticante nos trechos ``spans``; None se ele não aparece neles."""
+    """Pilares de um praticante nos trechos ``spans``; None se ele não aparece neles.
+
+    ``gaps`` (#272, TR1 e TR2): faltas de imagem no vídeo, da última posição antes à primeira depois. O tempo delas não
+    conta como presença, e o intervalo entre golpes que atravessa uma falta não entra no ritmo.
+    """
     timing = Timing.for_fps(fps)
     positions = [p for a, b in spans for p in range(a, b)]
     valid = cast("list[Mapping[str, Any]]", [history[p] for p in positions if history[p]])
     if not valid:
         return None
-    presence_s = sum(_presence(sum(1 for p in range(a, b) if history[p]), b - a, fps, span_rule) for a, b in spans)
+    presence_s = sum(_presence(sum(1 for p in range(a, b) if history[p]), b - a - _missing(gaps, a, b), fps, span_rule)
+                     for a, b in spans)
     in_spans = [s for s in strikes if any(a <= s.impact_frame < b for a, b in spans)]
 
     posture, shoulders, heels, furi = [], [], [], []
@@ -266,9 +284,13 @@ def kenshi_training(
     cadence = len(in_spans) / max(CADENCE_MIN_MINUTES, presence_s / 60.0)
     std_s: float | None = None
     if len(in_spans) >= 3:
-        intervals = [(in_spans[i].impact_frame - in_spans[i - 1].impact_frame) / fps for i in range(1, len(in_spans))]
-        std_s = float(np.std(intervals))
-        ritmo = Measurement(max(0.0, 1.0 - std_s / max(0.1, float(np.mean(intervals)))) * 100.0)
+        impacts = [s.impact_frame for s in in_spans]
+        intervals = [(b - a) / fps for a, b in itertools.pairwise(impacts) if not _crosses(gaps, a, b)]
+        if len(intervals) >= 2:
+            std_s = float(np.std(intervals))
+            ritmo = Measurement(max(0.0, 1.0 - std_s / max(0.1, float(np.mean(intervals)))) * 100.0)
+        else:
+            ritmo = Measurement(None, "menos de 2 intervalos entre golpes sem falta de imagem no meio")
     else:
         ritmo = Measurement(None, f"{len(in_spans)} repetições (mínimo 3)")
     half = len(posture) // 2
@@ -328,8 +350,9 @@ def analyze_training(
     fps: float,
     modality_key: str | None = None,
     segments: Sequence[Segment] | None = None,
+    gaps: Sequence[tuple[int, int]] = (),
 ) -> TrainingAnalysis:
-    """Repetições, trechos, blocos e pilares de cada praticante."""
+    """Repetições, trechos, blocos e pilares de cada praticante. ``gaps``: veja ``kenshi_training``."""
     if not histories:
         raise ValueError("nenhum praticante")
     lengths = {len(h) for h in histories.values()}
@@ -371,7 +394,8 @@ def analyze_training(
 
     def evaluate(spans: Sequence[tuple[int, int]], key: str | None, reason: str = NO_MODALITY,
                  span_rule: bool = True) -> tuple[KenshiTraining, ...]:
-        out = [kenshi_training(k, histories[k], spans, strikes[k], key, fps, reason, span_rule) for k in order]
+        out = [kenshi_training(k, histories[k], spans, strikes[k], key, fps, reason, span_rule, gaps)
+               for k in order]
         return tuple(r for r in out if r is not None)
 
     seg_results = tuple(SegmentResult(s, evaluate([(s.start, s.end)], s.modality_key)) for s in segs)
@@ -382,7 +406,8 @@ def analyze_training(
             grouped.setdefault(s.modality_key, []).append(i)
     for key, idxs in grouped.items():
         spans = [(segs[i].start, segs[i].end) for i in idxs]
-        blocks.append(Block(key, tuple(idxs), sum(b - a for a, b in spans), evaluate(spans, key)))
+        blocks.append(Block(key, tuple(idxs), sum(b - a - _missing(gaps, a, b) for a, b in spans),
+                            evaluate(spans, key)))
 
     return TrainingAnalysis(
         fps=fps,

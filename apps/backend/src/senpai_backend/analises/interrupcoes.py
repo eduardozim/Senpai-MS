@@ -1,4 +1,4 @@
-"""Interrupções da transmissão na análise da luta (#252; RC1 a RC3).
+"""Interrupções da imagem na análise da luta (#252; RC1 a RC3) e do treino (#272; TR1 a TR3).
 
 Quando a câmera cai e volta, falta um trecho no meio dos quadros. O motor da análise mede o tempo pela posição do
 quadro e por um fps só: sem tratar a falta, o fps médio cai, os instantes erram, e os quadros dos dois lados parecem
@@ -18,6 +18,7 @@ from statistics import median
 from typing import TypeVar
 
 from senpai_ai_engine.pipeline import TrackedVideo
+from senpai_ai_engine.training import Segment, TrackedTraining
 
 T = TypeVar("T")
 
@@ -81,6 +82,48 @@ def abrir_rastreado(rastreado: TrackedVideo, interrupcoes: Sequence[Interrupcao]
         timestamps_ms=tuple(abrir_instantes(rastreado.timestamps_ms, interrupcoes)),
         aka=_abrir(rastreado.aka, interrupcoes),
         shiro=_abrir(rastreado.shiro, interrupcoes),
+    )
+
+
+def nova_posicao(posicao: int, interrupcoes: Sequence[Interrupcao]) -> int:
+    """Onde fica, com as interrupções abertas, o quadro recebido na posição `posicao`."""
+    return posicao + sum(i.vazios for i in interrupcoes if i.posicao < posicao)
+
+
+def lados(interrupcoes: Sequence[Interrupcao]) -> list[tuple[int, int]]:
+    """De cada interrupção aberta, a posição do último quadro antes e a do primeiro depois."""
+    return [(nova_posicao(i.posicao, interrupcoes), nova_posicao(i.posicao + 1, interrupcoes)) for i in interrupcoes]
+
+
+def abrir_treino(rastreado: TrackedTraining, interrupcoes: Sequence[Interrupcao]) -> TrackedTraining:
+    """O rastreamento do treino com as interrupções como posições sem ninguém."""
+    if not interrupcoes:
+        return rastreado
+    return replace(
+        rastreado,
+        frame_indices=_abrir(rastreado.frame_indices, interrupcoes, repetir=True),
+        timestamps_ms=tuple(abrir_instantes(rastreado.timestamps_ms, interrupcoes)),
+        histories={k: _abrir(h, interrupcoes) for k, h in rastreado.histories.items()},
+        summary=tuple(
+            replace(
+                s,
+                first_frame=nova_posicao(s.first_frame, interrupcoes),
+                last_frame=nova_posicao(s.last_frame, interrupcoes),
+            )
+            for s in rastreado.summary
+        ),
+        reassociations=tuple(
+            replace(r, frame_index=nova_posicao(r.frame_index, interrupcoes)) for r in rastreado.reassociations
+        ),
+    )
+
+
+def abrir_trecho(trecho: Segment, interrupcoes: Sequence[Interrupcao]) -> Segment:
+    """O trecho começa e termina nos mesmos quadros recebidos."""
+    return replace(
+        trecho,
+        start=nova_posicao(trecho.start, interrupcoes),
+        end=nova_posicao(trecho.end - 1, interrupcoes) + 1,
     )
 
 

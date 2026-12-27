@@ -148,6 +148,8 @@ export interface DocumentoTreino {
   read: { first_timestamp_ms: number | null; last_timestamp_ms: number | null };
   fps: number;
   flags: string[];
+  /** Só existe quando houve interrupção (#272; TR3). */
+  interruptions?: Interrupcao[];
   kenshis: Kenshi[];
 }
 
