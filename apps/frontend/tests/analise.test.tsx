@@ -1,5 +1,5 @@
 import type { InferResult, PoseFrameV1, WorkerLike, WorkerRequest, WorkerResponse } from "@senpai/browser-engine";
-import { screen, waitFor } from "@testing-library/react";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -807,6 +807,19 @@ describe("tela de nova análise", () => {
     await waitFor(() => {
       expect(portao.esperando()).toBe(true);
     });
+
+    // Janela escondida (#270; VE2): o pedido fica na tela, e a volta diz quanto tempo ficou parado.
+    expect(screen.getByText(/^Deixe esta janela visível/)).toBeInTheDocument();
+    expect(screen.queryByText(/^O processamento ficou parado/)).toBeNull();
+    let relogio = performance.now();
+    vi.spyOn(performance, "now").mockImplementation(() => relogio);
+    const esconder = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    relogio += 8000;
+    esconder.mockReturnValue(false);
+    act(() => void document.dispatchEvent(new Event("visibilitychange")));
+    expect(screen.getByText(/^O processamento ficou parado por 8 s/)).toBeInTheDocument();
+
     await usuario.click(screen.getByRole("button", { name: "Cancelar o processamento" }));
     portao.liberar({ tempoMs: 540, pixels: new ArrayBuffer(32) });
     expect(await screen.findByRole("button", { name: "Processar o vídeo" })).toBeInTheDocument();
