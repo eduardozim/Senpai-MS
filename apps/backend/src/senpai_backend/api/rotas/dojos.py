@@ -124,6 +124,18 @@ class MembroSaida(BaseModel):
     )
 
 
+class ContaDoDojoSaida(BaseModel):
+    """Uma pessoa do dojo, para o gestor (#281; CT2 a CT4). Sem situação da conta, outros dojos nem data de nascimento."""
+
+    usuario_id: uuid.UUID
+    nome: str
+    email: str | None = Field(description="Nulo para o menor")
+    menor: bool
+    graduacao: Graduacao | None = Field(description="Código da graduação; nulo quando não informada")
+    papeis: list[Papel]
+    desde: datetime = Field(description="O vínculo ativo mais antigo no dojo")
+
+
 class AlteracaoVinculo(BaseModel):
     papel: Papel
 
@@ -247,6 +259,30 @@ def membros(dojo_id: uuid.UUID, servico: ServicoDojos) -> list[MembroSaida]:
             item.conta_situacao = m.usuario.situacao  # type: ignore[assignment]
         saida.append(item)
     return saida
+
+
+@router.get(
+    "/{dojo_id}/contas",
+    summary="Contas do dojo, uma linha por pessoa, com o e-mail dos adultos (gestor e administrador)",
+    responses=_erros(documentar(422, "entrada-invalida")),
+)
+def contas(
+    dojo_id: uuid.UUID,
+    servico: ServicoDojos,
+    busca: Annotated[str | None, Query(max_length=200, description="Parte do nome")] = None,
+) -> list[ContaDoDojoSaida]:
+    return [
+        ContaDoDojoSaida(
+            usuario_id=c.usuario.id,
+            nome=c.usuario.nome,
+            email=None if c.menor else c.usuario.email,
+            menor=c.menor,
+            graduacao=c.usuario.graduacao,  # type: ignore[arg-type]
+            papeis=c.papeis,  # type: ignore[arg-type]
+            desde=c.desde,
+        )
+        for c in servico.contas(dojo_id, busca)
+    ]
 
 
 @router.put(

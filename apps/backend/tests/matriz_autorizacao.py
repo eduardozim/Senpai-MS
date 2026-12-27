@@ -93,6 +93,9 @@ MATRIZ: dict[str, dict[str, str]] = {
     "GET /api/v1/dojos/{dojo_id}/membros": _linha(
         OCULTO, anonimo=ANONIMO, kendoca=NEGADO, outro_kendoca=NEGADO, professor=SIM, gestor=SIM, admin=SIM
     ),
+    "GET /api/v1/dojos/{dojo_id}/contas": _linha(
+        OCULTO, anonimo=ANONIMO, kendoca=NEGADO, outro_kendoca=NEGADO, professor=NEGADO, gestor=SIM, admin=SIM
+    ),
     "PUT /api/v1/dojos/{dojo_id}/membros/{usuario_id}/graduacao": _linha(
         OCULTO, anonimo=ANONIMO, kendoca=NEGADO, outro_kendoca=NEGADO, professor=NEGADO, gestor=SIM, admin=SIM
     ),
@@ -279,6 +282,7 @@ MATRIZ: dict[str, dict[str, str]] = {
     ),
     "POST /api/v1/responsaveis/menores/{menor_id}/exclusao": _linha(OCULTO, anonimo=ANONIMO, responsavel=SIM),
     "GET /api/v1/admin/dojos": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "GET /api/v1/admin/contas": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/usuarios/{usuario_id}/suspender": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/usuarios/{usuario_id}/reativar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/usuarios/{usuario_id}/mfa/reiniciar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),

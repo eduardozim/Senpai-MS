@@ -11,6 +11,8 @@
   dojo (F06-07a, #116; T4), só com esses metadados; a consulta também fica registrada.
 - **Graduação** (#173; ADR 0014): o gestor atribui a de qualquer membro ativo do dojo, inclusive a própria; o
   administrador, a de qualquer membro. A auditoria registra só quem mudou, de quem e quando, sem o valor.
+- **Contas do dojo** (#281, etapa 2; CT2, CT3 e CT7): o gestor vê o e-mail dos membros adultos; o do menor, não. Cada
+  consulta fica na auditoria (`dojo.contas_consultadas`), sem o texto buscado.
 - **Limite de convites** (F06-08a, #124; U4): por padrão, até 50 pendentes por dojo e 20 por hora por pessoa em cada dojo,
   contados nos próprios convites (o RLS mostra só os do dojo declarado). Acima disso, `limite-convites` (429).
 """
@@ -30,8 +32,9 @@ from senpai_backend import auditoria
 from senpai_backend.dojos import contexto
 from senpai_backend.dojos.erros import ErroDojo
 from senpai_backend.identidade import tokens
+from senpai_backend.identidade.config import IDADE_PADRAO
 from senpai_backend.identidade.email import EnviadorEmail, Mensagem
-from senpai_backend.identidade.servico import Autenticacao, normalizar_email
+from senpai_backend.identidade.servico import Autenticacao, nascidos_depois, normalizar_email
 from senpai_backend.models.dominio import Auditoria, Convite, Dojo, Usuario, VinculoDojo
 from senpai_backend.models.identidade import AdministradorPlataforma
 
@@ -68,6 +71,16 @@ class Membro:
 
 
 @dataclass(frozen=True)
+class ContaDoDojo:
+    """Uma linha por pessoa, com todos os papéis dela no dojo."""
+
+    usuario: Usuario
+    menor: bool
+    papeis: list[str]
+    desde: datetime
+
+
+@dataclass(frozen=True)
 class MeuVinculo:
     vinculo: VinculoDojo
     dojo_nome: str
@@ -92,8 +105,10 @@ class Dojos:
         app_url: str,
         agora: Callable[[], datetime],
         limites_convite: tuple[int, int] = (LIMITE_PENDENTES, LIMITE_POR_HORA),
+        idade_minima: int = IDADE_PADRAO,
     ) -> None:
         self._db = db
+        self._idade_minima = idade_minima
         self._limite_pendentes, self._limite_por_hora = limites_convite
         self._eu = auth.usuario
         self._email = email
@@ -364,6 +379,26 @@ class Dojos:
             .order_by(Usuario.nome, VinculoDojo.papel)
         )
         return acesso, [Membro(vinculo, usuario) for vinculo, usuario in linhas]
+
+    def contas(self, dojo_id: uuid.UUID, busca: str | None) -> list[ContaDoDojo]:
+        """Só o gestor e o administrador. A busca é por nome."""
+        self._abrir(dojo_id, GESTAO)
+        consulta = (
+            select(Usuario, func.array_agg(VinculoDojo.papel), func.min(VinculoDojo.criado_em))
+            .join(VinculoDojo, VinculoDojo.usuario_id == Usuario.id)
+            .where(VinculoDojo.dojo_id == dojo_id, VinculoDojo.situacao == "ativo")
+            .group_by(Usuario.id)
+            .order_by(Usuario.nome, Usuario.id)
+        )
+        if busca:
+            consulta = consulta.where(func.lower(Usuario.nome).contains(busca.lower(), autoescape=True))
+        limite_menor = nascidos_depois(self._agora().date(), self._idade_minima)
+        lista = [
+            ContaDoDojo(usuario, usuario.data_nascimento > limite_menor, sorted(papeis), desde)
+            for usuario, papeis, desde in self._db.execute(consulta)
+        ]
+        self._auditar("dojo.contas_consultadas", dojo_id, "dojo", dojo_id)
+        return lista
 
     def alterar_vinculo(self, dojo_id: uuid.UUID, vinculo_id: uuid.UUID, papel: str) -> MeuVinculo:
         acesso = self._abrir(dojo_id, GESTAO)

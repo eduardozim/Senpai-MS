@@ -92,3 +92,24 @@ Aprovado pelo responsável em 2026-12-23 (#164):
 - **Regra comum:** só conta com MFA ativo (`409 mfa-nao-configurado`). Apaga o segredo, a ativação e o último passo TOTP, dá como usados os códigos de recuperação que restavam, encerra todas as sessões da conta e manda um aviso por e-mail. Auditoria só com IDs: `identidade.mfa_reiniciado` (a própria pessoa) e `plataforma.mfa_reiniciado` (administrador; `ator_id` nulo pela linha de comando).
 - **Rotas:** `POST /api/v1/me/mfa/reiniciar`, com a senha e um código do aplicativo ou de recuperação, e o mesmo limite de tentativas da exclusão de conta; `POST /api/v1/admin/usuarios/{usuario_id}/mfa/reiniciar`; e `python -m senpai_backend admin reiniciar-mfa --email <e-mail>`, que precisa da chave dos segredos e da pasta de e-mails para o aviso.
 - **Consequência:** um administrador comprometido poderia reiniciar o MFA de terceiros; a mitigação é o MFA do próprio administrador, a auditoria e o aviso por e-mail. Sem migração.
+
+## Adendo (2026-12-27, #281): lista de contas
+
+Aprovado pelo responsável em 2026-12-27, como etapa 2 do menu:
+
+| # | Decisão |
+| --- | --- |
+| CT1 | O administrador vê, de todas as contas: nome, e-mail, situação, dojos e papéis, graduação, data de criação, se o MFA está ativo e se é administrador |
+| CT2 | O gestor vê, só do próprio dojo: nome, e-mail, papéis, graduação e data de entrada, uma linha por pessoa. A situação da conta continua só com o administrador |
+| CT3 | O menor aparece com a marca. O e-mail dele fica mascarado para o administrador e não aparece para o gestor |
+| CT4 | Nunca aparecem: data de nascimento, outros dojos da pessoa (para o gestor), vídeos, análises e consentimentos |
+| CT5 | O administrador busca por nome ou e-mail e filtra por situação, dojo e "sem dojo", em páginas de 50. O gestor busca por nome |
+| CT6 | Na lista, o administrador usa as ações que já existem (suspender, reativar e reiniciar o MFA). Para o gestor, é só leitura |
+| CT7 | Cada consulta fica na auditoria, com quem e quando, sem o texto buscado nem os nomes vistos |
+| CT8 | Fora: criar, editar ou apagar contas, exportar a lista e conceder o papel de administrador pela tela |
+
+- **Rotas:** `GET /api/v1/admin/contas` e `GET /api/v1/dojos/{dojo_id}/contas`. Auditoria: `plataforma.contas_consultadas` e `dojo.contas_consultadas`.
+- **Sem migração, por escolha do responsável:** o RLS mostra só os vínculos do dojo declarado, também ao administrador. A lista declara um dojo por vez, depois de conferir o administrador. O custo cresce com o número de dojos; se pesar, a alternativa é uma função `SECURITY DEFINER`, como a `app.dojos_da_plataforma`, com migração própria.
+- **Busca do menor:** só o e-mail inteiro o encontra, porque uma parte revelaria aos poucos o que a máscara esconde.
+- **Contas excluídas** ficam fora da lista: já estão anonimizadas.
+- **Consequência:** o gestor passa a ver o e-mail dos membros adultos. Os termos, ainda rascunho, precisam dizer isso antes de publicar.

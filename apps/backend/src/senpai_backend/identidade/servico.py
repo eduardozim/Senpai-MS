@@ -99,6 +99,15 @@ def idade(nascimento: date, hoje: date) -> int:
     return hoje.year - nascimento.year - ((hoje.month, hoje.day) < (nascimento.month, nascimento.day))
 
 
+def nascidos_depois(hoje: date, idade_minima: int) -> date:
+    """O limite da menoridade: quem nasceu depois desta data tem menos que a idade mínima (a mesma conta de `idade`)."""
+    ano = hoje.year - idade_minima
+    try:
+        return hoje.replace(year=ano)
+    except ValueError:  # 29 de fevereiro num ano que não é bissexto
+        return date(ano, 2, 28)
+
+
 class Identidade:
     def __init__(
         self,

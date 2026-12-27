@@ -51,6 +51,7 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 | `GET /dojos/{dojo_id}/convites` | 401 | 404 | 403 | 403 | 403 | sim | 404 | sim | 404 |
 | `DELETE /dojos/{dojo_id}/convites/{convite_id}` | 401 | 404 | 403 | 403 | 403 | sim | 404 | sim | 404 |
 | `GET /dojos/{dojo_id}/membros` | 401 | 404 | 403 | 403 | sim | sim | 404 | sim | 404 |
+| `GET /dojos/{dojo_id}/contas` | 401 | 404 | 403 | 403 | 403 | sim | 404 | sim | 404 |
 | `PUT /dojos/{dojo_id}/membros/{usuario_id}/graduacao` | 401 | 404 | 403 | 403 | 403 | sim | 404 | sim | 404 |
 | `PATCH /dojos/{dojo_id}/vinculos/{vinculo_id}` | 401 | 404 | 403 | 403 | 403 | sim | 404 | sim | 404 |
 | `DELETE /dojos/{dojo_id}/vinculos/{vinculo_id}` | 401 | 404 | 403 | 403 | 403 | sim | 404 | sim | 404 |
@@ -132,6 +133,7 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 | `GET /responsaveis/menores/{menor_id}/exportacoes/{exportacao_id}/url` | 401 | 404 | 404 | 404 | 404 | 404 | 404 | 404 | sim |
 | `POST /responsaveis/menores/{menor_id}/exclusao` | 401 | 404 | 404 | 404 | 404 | 404 | 404 | 404 | sim |
 | `GET /admin/dojos` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `GET /admin/contas` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/usuarios/{usuario_id}/suspender` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/usuarios/{usuario_id}/reativar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/usuarios/{usuario_id}/mfa/reiniciar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
