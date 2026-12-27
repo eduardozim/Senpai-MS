@@ -37,6 +37,7 @@ from senpai_backend.dojos import contexto
 from senpai_backend.dojos.servico import Dojos
 from senpai_backend.ensino.servico import Ensino
 from senpai_backend.identidade.servico import Autenticacao, Identidade, SessaoEmitida
+from senpai_backend.laboratorio.servico import Laboratorio
 from senpai_backend.midia.servico import Midia
 from senpai_backend.midia.transmissoes import Transmissoes
 from senpai_backend.preparacao.fotos import Fotos
@@ -215,6 +216,13 @@ def administracao(request: Request, auth: Autenticado, db: SessaoDb) -> Administ
 
 
 ServicoAdministracao = Annotated[Administracao, Depends(administracao)]
+
+
+def laboratorio(request: Request, auth: Autenticado, db: SessaoDb) -> Laboratorio:
+    return Laboratorio(db, auth, request.app.state.relogio)
+
+
+ServicoLaboratorio = Annotated[Laboratorio, Depends(laboratorio)]
 
 
 def _idade_minima(request: Request) -> int:

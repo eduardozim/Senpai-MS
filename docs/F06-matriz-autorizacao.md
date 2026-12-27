@@ -135,6 +135,17 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 | `POST /admin/usuarios/{usuario_id}/suspender` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/usuarios/{usuario_id}/reativar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/usuarios/{usuario_id}/mfa/reiniciar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `GET /admin/laboratorio/fontes` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/laboratorio/fontes` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `GET /admin/laboratorio/fontes/{fonte_id}/licencas` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/laboratorio/fontes/{fonte_id}/licencas` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/laboratorio/licencas/{licenca_id}/aplicar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/laboratorio/licencas/{licenca_id}/retirar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `GET /admin/laboratorio/videos` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/laboratorio/videos` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/laboratorio/videos/{video_id}/retirar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/laboratorio/videos/{video_id}/liberar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `GET /admin/laboratorio/manifesto` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 
 ## Notas por operação
 
@@ -169,6 +180,10 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 - `POST /me/exclusao`: Por último, com a senha e um código de recuperação: a conta de cada persona entra em exclusão pendente.
 - `POST /me/mfa/reiniciar`: Numa sessão a mais da persona, com a senha e um código de recuperação; depois, o teste devolve o MFA e as sessões dela.
 - `POST /admin/usuarios/{usuario_id}/mfa/reiniciar`: Uma conta avulsa com MFA ativo, nova a cada chamada.
+- `POST /admin/laboratorio/licencas/{licenca_id}/aplicar`: Um registro do laboratório, novo a cada chamada.
+- `POST /admin/laboratorio/licencas/{licenca_id}/retirar`: Um registro do laboratório, novo a cada chamada.
+- `POST /admin/laboratorio/videos/{video_id}/retirar`: Um registro do laboratório, novo a cada chamada.
+- `POST /admin/laboratorio/videos/{video_id}/liberar`: Um vídeo novo, sem bloqueio do legado: o administrador recebe `video-sem-bloqueio` (409), que não é recusa de acesso.
 
 ## Divergências conhecidas da matriz proposta
 

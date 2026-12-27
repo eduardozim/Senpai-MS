@@ -788,6 +788,63 @@ def _reativar(ctx: Ctx, _: Pessoa) -> Chamada:
     return Chamada({"usuario_id": str(ctx.conta_avulsa("suspensa"))})
 
 
+# Laboratório de IA (F09-02, #278).
+_LAB = "/api/v1/admin/laboratorio"
+_LICENCA = {
+    "permite_treino": True,
+    "permite_comercial": True,
+    "vale_de": "2026-01-01",
+    "sem_menores": True,
+    "filmados_autorizaram": True,
+    "referencia": "pasta fictícia",
+}
+
+
+def _fonte_lab(ctx: Ctx) -> str:
+    [(fonte,)] = ctx.m.sql(
+        "INSERT INTO app.lab_fonte (tipo, nome, criada_por) VALUES ('propria', 'Fonte', :u) RETURNING id",
+        u=ctx.conta_avulsa(),
+    )
+    return str(fonte)
+
+
+def _video_lab(ctx: Ctx) -> dict[str, Any]:
+    sha = hashlib.sha256(f"lab{ctx.novo()}".encode()).hexdigest()
+    return {"fonte_id": _fonte_lab(ctx), "sha256": sha, "tamanho_bytes": 1, "finalidade": "treino"}
+
+
+preparo(f"GET {_LAB}/fontes", f"GET {_LAB}/videos", f"GET {_LAB}/manifesto")(_simples())
+preparo(f"POST {_LAB}/fontes")(lambda ctx, _: Chamada(json={"tipo": "propria", "nome": "Fonte"}))
+preparo(f"GET {_LAB}/fontes/{{fonte_id}}/licencas")(lambda ctx, _: Chamada({"fonte_id": _fonte_lab(ctx)}))
+preparo(f"POST {_LAB}/fontes/{{fonte_id}}/licencas")(
+    lambda ctx, _: Chamada({"fonte_id": _fonte_lab(ctx)}, json=_LICENCA)
+)
+preparo(f"POST {_LAB}/videos")(lambda ctx, _: Chamada(json=_video_lab(ctx)))
+
+
+@preparo(f"POST {_LAB}/licencas/{{licenca_id}}/aplicar", f"POST {_LAB}/licencas/{{licenca_id}}/retirar")
+def _licenca_lab(ctx: Ctx, _: Pessoa) -> Chamada:
+    [(licenca,)] = ctx.m.sql(
+        "INSERT INTO app.lab_licenca (fonte_id, permite_treino, permite_comercial, vale_de, sem_menores, "
+        "filmados_autorizaram, referencia, criada_por) "
+        "VALUES (:f, true, true, '2026-01-01', true, true, 'x', :u) RETURNING id",
+        f=_fonte_lab(ctx),
+        u=ctx.conta_avulsa(),
+    )
+    return Chamada({"licenca_id": str(licenca)})
+
+
+@preparo(f"POST {_LAB}/videos/{{video_id}}/retirar", f"POST {_LAB}/videos/{{video_id}}/liberar")
+def _video_do_lab(ctx: Ctx, _: Pessoa) -> Chamada:
+    [(video,)] = ctx.m.sql(
+        "INSERT INTO app.lab_video (fonte_id, sha256, tamanho_bytes, finalidade, criado_por) "
+        "VALUES (:fonte_id, :sha256, :tamanho_bytes, :finalidade, :u) RETURNING id",
+        u=ctx.conta_avulsa(),
+        **_video_lab(ctx),
+    )
+    return Chamada({"video_id": str(video)})
+
+
 # --- Execução ----------------------------------------------------------------------------------------------------
 
 

@@ -1,6 +1,6 @@
 """Modelos do banco (F05-03, #90). Importar este pacote registra todas as tabelas em `Base.metadata`."""
 
-from senpai_backend.models import dominio, identidade, legado
+from senpai_backend.models import dominio, identidade, laboratorio, legado
 from senpai_backend.models.base import SCHEMAS, Base
 
-__all__ = ["SCHEMAS", "Base", "dominio", "identidade", "legado"]
+__all__ = ["SCHEMAS", "Base", "dominio", "identidade", "laboratorio", "legado"]

@@ -467,11 +467,35 @@ def test_criar_dojo_so_com_o_id_declarado(base: Base) -> None:
         # A2 (Senpai_Mobile_Android#2): o backup da preparação física só some com a exclusão do titular.
         "DELETE FROM app.preparacao_backup",
         "DELETE FROM app.preparacao_foto",
+        # F09-02 (#278): o laboratório não apaga nada, e da licença e do vídeo só muda a situação.
+        "DELETE FROM app.lab_fonte",
+        "DELETE FROM app.lab_licenca",
+        "DELETE FROM app.lab_video",
+        "UPDATE app.lab_fonte SET nome = 'x'",
+        "UPDATE app.lab_licenca SET permite_treino = true",
+        "UPDATE app.lab_video SET sha256 = 'x'",
+        "SELECT count(*) FROM legado.video_internet",
     ],
 )
 def test_senpai_app_nao_tem_essas_permissoes(base: Base, sql: str) -> None:
     with base.como(usuario=base.u1, dojo=base.a) as conn:
         _recusa(conn, sql, "permission denied|must be owner")
+
+
+def test_laboratorio_so_para_o_administrador(base: Base) -> None:
+    """F09-02 (#278): sem ser administrador da plataforma, as fontes nem aparecem nem entram."""
+    novo = "INSERT INTO app.lab_fonte (tipo, nome, criada_por) VALUES ('propria', 'x', :u)"
+    with base.dono.begin() as conn:
+        conn.execute(text("INSERT INTO app.administrador_plataforma (usuario_id) VALUES (:u)"), {"u": base.u1})
+        conn.execute(text(novo), {"u": base.u1})
+    with base.como(usuario=base.u1) as conn:
+        conn.execute(text(novo), {"u": base.u1})
+        assert conn.execute(text("SELECT count(*) FROM app.lab_fonte")).scalar_one() == 2
+        assert conn.execute(text("SELECT app.video_no_legado('ficticio001')")).scalar_one() is False
+    with base.como(usuario=base.u2, dojo=base.a) as conn:
+        assert conn.execute(text("SELECT count(*) FROM app.lab_fonte")).scalar_one() == 0
+        with pytest.raises(DBAPIError, match="row-level security"):
+            conn.execute(text(novo), {"u": base.u2})
 
 
 def test_senpai_app_le_o_que_precisa(base: Base) -> None:

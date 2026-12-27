@@ -9604,6 +9604,974 @@
         }
       }
     },
+    "/api/v1/admin/laboratorio/fontes": {
+      "get": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Fontes de vídeo do laboratório (administrador)",
+        "operationId": "fontes_api_v1_admin_laboratorio_fontes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FonteSaida"
+                  },
+                  "type": "array",
+                  "title": "Response Fontes Api V1 Admin Laboratorio Fontes Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Registra uma fonte de vídeo (administrador)",
+        "operationId": "criar_fonte_api_v1_admin_laboratorio_fontes_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FonteEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FonteSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/laboratorio/fontes/{fonte_id}/licencas": {
+      "get": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Licenças de uma fonte (administrador)",
+        "operationId": "licencas_api_v1_admin_laboratorio_fontes__fonte_id__licencas_get",
+        "parameters": [
+          {
+            "name": "fonte_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Fonte Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LicencaSaida"
+                  },
+                  "title": "Response Licencas Api V1 Admin Laboratorio Fontes  Fonte Id  Licencas Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Registra uma licença da fonte, sem aplicá-la aos vídeos (administrador)",
+        "operationId": "criar_licenca_api_v1_admin_laboratorio_fontes__fonte_id__licencas_post",
+        "parameters": [
+          {
+            "name": "fonte_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Fonte Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LicencaEntrada"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicencaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/laboratorio/licencas/{licenca_id}/aplicar": {
+      "post": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Aplica a licença a todos os vídeos da fonte que não foram retirados (administrador)",
+        "operationId": "aplicar_licenca_api_v1_admin_laboratorio_licencas__licenca_id__aplicar_post",
+        "parameters": [
+          {
+            "name": "licenca_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Licenca Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicencaAplicada"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A licença já foi retirada (`licenca-retirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/laboratorio/licencas/{licenca_id}/retirar": {
+      "post": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Retira a licença, sem volta, e bloqueia os vídeos dela (administrador)",
+        "operationId": "retirar_licenca_api_v1_admin_laboratorio_licencas__licenca_id__retirar_post",
+        "parameters": [
+          {
+            "name": "licenca_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Licenca Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LicencaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A licença já foi retirada (`licenca-retirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/laboratorio/videos": {
+      "get": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Vídeos do laboratório, com a situação de cada um (administrador)",
+        "operationId": "videos_api_v1_admin_laboratorio_videos_get",
+        "parameters": [
+          {
+            "name": "fonte_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Fonte Id"
+            }
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 200,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limite"
+            }
+          },
+          {
+            "name": "antes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pagina: o `criado_em` do último item da página anterior",
+              "title": "Antes"
+            },
+            "description": "Pagina: o `criado_em` do último item da página anterior"
+          },
+          {
+            "name": "antes_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pagina: o `id` do último item da página anterior",
+              "title": "Antes Id"
+            },
+            "description": "Pagina: o `id` do último item da página anterior"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/LabVideoSaida"
+                  },
+                  "title": "Response Videos Api V1 Admin Laboratorio Videos Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Registra um vídeo pelo hash, sem enviar o arquivo (administrador)",
+        "operationId": "registrar_video_api_v1_admin_laboratorio_videos_post",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoEntrada"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabVideoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`); O ID do YouTube é obrigatório nos vídeos de canal e só vale neles (`id-youtube-incompativel`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A licença já foi retirada (`licenca-retirada`); A licença é de outra fonte (`licenca-outra-fonte`); O vídeo já está registrado, pelo hash ou pelo ID do YouTube (`video-repetido`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/laboratorio/videos/{video_id}/retirar": {
+      "post": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Retira um vídeo do laboratório, sem volta (administrador)",
+        "operationId": "retirar_video_api_v1_admin_laboratorio_videos__video_id__retirar_post",
+        "parameters": [
+          {
+            "name": "video_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Video Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabVideoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O vídeo já foi retirado (`video-retirado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/laboratorio/videos/{video_id}/liberar": {
+      "post": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Confirma que um vídeo bloqueado do legado agora tem licença (administrador)",
+        "operationId": "liberar_video_api_v1_admin_laboratorio_videos__video_id__liberar_post",
+        "parameters": [
+          {
+            "name": "video_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Video Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabVideoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O vídeo já foi retirado (`video-retirado`); O vídeo não está bloqueado pelo legado, ou já foi liberado (`video-sem-bloqueio`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/laboratorio/manifesto": {
+      "get": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Manifesto dos vídeos, sem nome nem endereço do canal (administrador)",
+        "operationId": "manifesto_api_v1_admin_laboratorio_manifesto_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ManifestoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/me/cameras/{camera_id}": {
       "put": {
         "tags": [
@@ -11710,6 +12678,44 @@
         ],
         "title": "ExportacaoSaida"
       },
+      "FonteEntrada": {
+        "properties": {
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "youtube",
+              "propria"
+            ],
+            "title": "Tipo"
+          },
+          "nome": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Nome"
+          },
+          "endereco": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 300,
+                "minLength": 1
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endereco",
+            "description": "Endereço do canal, se houver"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tipo",
+          "nome"
+        ],
+        "title": "FonteEntrada"
+      },
       "FonteRtsp": {
         "properties": {
           "endereco": {
@@ -11776,6 +12782,52 @@
           "fonte_expira_em"
         ],
         "title": "FonteRtspSaida"
+      },
+      "FonteSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "tipo": {
+            "type": "string",
+            "enum": [
+              "youtube",
+              "propria"
+            ],
+            "title": "Tipo"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "endereco": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Endereco"
+          },
+          "criada_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criada Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "tipo",
+          "nome",
+          "endereco",
+          "criada_em"
+        ],
+        "title": "FonteSaida"
       },
       "FotoDeclarada": {
         "properties": {
@@ -12070,6 +13122,366 @@
         ],
         "title": "ItemCatalogo"
       },
+      "ItemManifestoSaida": {
+        "properties": {
+          "codigo": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Codigo"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "origem": {
+            "type": "string",
+            "enum": [
+              "youtube",
+              "propria"
+            ],
+            "title": "Origem"
+          },
+          "licenca": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Licenca"
+          },
+          "finalidade": {
+            "type": "string",
+            "enum": [
+              "treino",
+              "referencia"
+            ],
+            "title": "Finalidade"
+          },
+          "pode_treinar": {
+            "type": "boolean",
+            "title": "Pode Treinar"
+          },
+          "motivos": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "video-retirado",
+                "finalidade-referencia",
+                "bloqueado-no-legado",
+                "sem-licenca",
+                "licenca-retirada",
+                "licenca-futura",
+                "licenca-vencida",
+                "sem-permissao-de-treino",
+                "sem-permissao-comercial",
+                "sem-declaracao-de-menores",
+                "sem-declaracao-dos-filmados"
+              ]
+            },
+            "type": "array",
+            "title": "Motivos"
+          },
+          "descarte": {
+            "type": "string",
+            "title": "Descarte"
+          }
+        },
+        "type": "object",
+        "required": [
+          "codigo",
+          "sha256",
+          "origem",
+          "licenca",
+          "finalidade",
+          "pode_treinar",
+          "motivos",
+          "descarte"
+        ],
+        "title": "ItemManifestoSaida"
+      },
+      "LabVideoSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "fonte_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Fonte Id"
+          },
+          "licenca_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Licenca Id"
+          },
+          "sha256": {
+            "type": "string",
+            "title": "Sha256"
+          },
+          "tamanho_bytes": {
+            "type": "integer",
+            "title": "Tamanho Bytes"
+          },
+          "youtube_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Youtube Id"
+          },
+          "finalidade": {
+            "type": "string",
+            "enum": [
+              "treino",
+              "referencia"
+            ],
+            "title": "Finalidade"
+          },
+          "criado_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criado Em"
+          },
+          "liberado_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Liberado Em"
+          },
+          "retirado_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retirado Em"
+          },
+          "pode_treinar": {
+            "type": "boolean",
+            "title": "Pode Treinar"
+          },
+          "motivos": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "video-retirado",
+                "finalidade-referencia",
+                "bloqueado-no-legado",
+                "sem-licenca",
+                "licenca-retirada",
+                "licenca-futura",
+                "licenca-vencida",
+                "sem-permissao-de-treino",
+                "sem-permissao-comercial",
+                "sem-declaracao-de-menores",
+                "sem-declaracao-dos-filmados"
+              ]
+            },
+            "type": "array",
+            "title": "Motivos",
+            "description": "Por que não pode treinar; vazio quando pode"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "fonte_id",
+          "licenca_id",
+          "sha256",
+          "tamanho_bytes",
+          "youtube_id",
+          "finalidade",
+          "criado_em",
+          "liberado_em",
+          "retirado_em",
+          "pode_treinar",
+          "motivos"
+        ],
+        "title": "LabVideoSaida"
+      },
+      "LicencaAplicada": {
+        "properties": {
+          "videos": {
+            "type": "integer",
+            "title": "Videos",
+            "description": "Quantos vídeos passaram a usar esta licença"
+          }
+        },
+        "type": "object",
+        "required": [
+          "videos"
+        ],
+        "title": "LicencaAplicada"
+      },
+      "LicencaEntrada": {
+        "properties": {
+          "permite_treino": {
+            "type": "boolean",
+            "title": "Permite Treino",
+            "description": "A licença permite treinar modelos de IA"
+          },
+          "permite_comercial": {
+            "type": "boolean",
+            "title": "Permite Comercial",
+            "description": "A licença permite uso comercial"
+          },
+          "vale_de": {
+            "type": "string",
+            "format": "date",
+            "title": "Vale De"
+          },
+          "vale_ate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vale Ate",
+            "description": "Último dia de validade; nulo quer dizer sem prazo"
+          },
+          "sem_menores": {
+            "type": "boolean",
+            "title": "Sem Menores",
+            "description": "Declaração: não há menores nos vídeos"
+          },
+          "filmados_autorizaram": {
+            "type": "boolean",
+            "title": "Filmados Autorizaram",
+            "description": "Declaração: todos os filmados autorizaram"
+          },
+          "referencia": {
+            "type": "string",
+            "maxLength": 200,
+            "minLength": 1,
+            "title": "Referencia",
+            "description": "Onde está o documento; nunca o contrato nem dados pessoais"
+          }
+        },
+        "type": "object",
+        "required": [
+          "permite_treino",
+          "permite_comercial",
+          "vale_de",
+          "sem_menores",
+          "filmados_autorizaram",
+          "referencia"
+        ],
+        "title": "LicencaEntrada"
+      },
+      "LicencaSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "fonte_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Fonte Id"
+          },
+          "permite_treino": {
+            "type": "boolean",
+            "title": "Permite Treino"
+          },
+          "permite_comercial": {
+            "type": "boolean",
+            "title": "Permite Comercial"
+          },
+          "vale_de": {
+            "type": "string",
+            "format": "date",
+            "title": "Vale De"
+          },
+          "vale_ate": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Vale Ate"
+          },
+          "sem_menores": {
+            "type": "boolean",
+            "title": "Sem Menores"
+          },
+          "filmados_autorizaram": {
+            "type": "boolean",
+            "title": "Filmados Autorizaram"
+          },
+          "referencia": {
+            "type": "string",
+            "title": "Referencia"
+          },
+          "criada_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criada Em"
+          },
+          "retirada_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Retirada Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "fonte_id",
+          "permite_treino",
+          "permite_comercial",
+          "vale_de",
+          "vale_ate",
+          "sem_menores",
+          "filmados_autorizaram",
+          "referencia",
+          "criada_em",
+          "retirada_em"
+        ],
+        "title": "LicencaSaida"
+      },
       "Login": {
         "properties": {
           "email": {
@@ -12089,6 +13501,33 @@
           "senha"
         ],
         "title": "Login"
+      },
+      "ManifestoSaida": {
+        "properties": {
+          "versao": {
+            "type": "string",
+            "title": "Versao"
+          },
+          "gerado_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Gerado Em"
+          },
+          "videos": {
+            "items": {
+              "$ref": "#/components/schemas/ItemManifestoSaida"
+            },
+            "type": "array",
+            "title": "Videos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "versao",
+          "gerado_em",
+          "videos"
+        ],
+        "title": "ManifestoSaida"
       },
       "MembroSaida": {
         "properties": {
@@ -14625,6 +16064,67 @@
           "tamanho_bytes"
         ],
         "title": "VersaoBackup"
+      },
+      "VideoEntrada": {
+        "properties": {
+          "fonte_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Fonte Id"
+          },
+          "licenca_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Licenca Id"
+          },
+          "sha256": {
+            "type": "string",
+            "pattern": "^[0-9a-f]{64}$",
+            "title": "Sha256"
+          },
+          "tamanho_bytes": {
+            "type": "integer",
+            "maximum": 9.223372036854776e+18,
+            "exclusiveMinimum": 0.0,
+            "title": "Tamanho Bytes"
+          },
+          "youtube_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^[A-Za-z0-9_-]{11}$"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Youtube Id",
+            "description": "Obrigatório nos vídeos de canal do YouTube"
+          },
+          "finalidade": {
+            "type": "string",
+            "enum": [
+              "treino",
+              "referencia"
+            ],
+            "title": "Finalidade"
+          }
+        },
+        "type": "object",
+        "required": [
+          "fonte_id",
+          "sha256",
+          "tamanho_bytes",
+          "finalidade"
+        ],
+        "title": "VideoEntrada"
       },
       "VideoEnvio": {
         "properties": {

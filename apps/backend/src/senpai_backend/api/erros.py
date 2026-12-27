@@ -26,6 +26,7 @@ from senpai_backend.compartilhamento.erros import ErroCompartilhamento
 from senpai_backend.dojos.erros import ErroDojo
 from senpai_backend.ensino.erros import ErroEnsino
 from senpai_backend.identidade.erros import ErroIdentidade
+from senpai_backend.laboratorio.erros import ErroLaboratorio
 from senpai_backend.midia.erros import ErroMidia
 from senpai_backend.preparacao.erros import ErroPreparacao
 from senpai_backend.privacidade.erros import ErroPrivacidade
@@ -143,6 +144,13 @@ TITULOS: dict[str, str] = {
     "foto-nao-enviada": "O arquivo da foto ainda não foi enviado",
     "foto-indisponivel": "A foto não está pronta, já foi usada ou foi apagada",
     "ia-indisponivel": "A IA não está disponível neste servidor agora",
+    # Laboratório de IA (F09-02, #278): os status estão em senpai_backend.laboratorio.erros.
+    "licenca-retirada": "A licença já foi retirada",
+    "licenca-outra-fonte": "A licença é de outra fonte",
+    "video-repetido": "O vídeo já está registrado, pelo hash ou pelo ID do YouTube",
+    "video-retirado": "O vídeo já foi retirado",
+    "video-sem-bloqueio": "O vídeo não está bloqueado pelo legado, ou já foi liberado",
+    "id-youtube-incompativel": "O ID do YouTube é obrigatório nos vídeos de canal e só vale neles",
 }
 
 _POR_STATUS = {404: "nao-encontrado", 405: "metodo-nao-permitido"}
@@ -261,6 +269,11 @@ async def _administracao(request: Request, exc: Exception) -> JSONResponse:
     return resposta(exc.status, exc.codigo, _request_id(request))
 
 
+async def _laboratorio(request: Request, exc: Exception) -> JSONResponse:
+    assert isinstance(exc, ErroLaboratorio)
+    return resposta(exc.status, exc.codigo, _request_id(request))
+
+
 async def _http(request: Request, exc: Exception) -> JSONResponse:
     assert isinstance(exc, StarletteHTTPException)
     codigo = _POR_STATUS.get(exc.status_code, "erro-http")
@@ -290,6 +303,7 @@ def registrar(app: FastAPI) -> None:
     app.add_exception_handler(ErroPrivacidade, _privacidade)
     app.add_exception_handler(ErroAdministracao, _administracao)
     app.add_exception_handler(ErroPreparacao, _preparacao)
+    app.add_exception_handler(ErroLaboratorio, _laboratorio)
     app.add_exception_handler(StarletteHTTPException, _http)
     app.add_exception_handler(RequestValidationError, _validacao)
     app.add_exception_handler(PoolEsgotado, _ocupado)

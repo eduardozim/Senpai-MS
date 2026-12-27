@@ -282,6 +282,17 @@ MATRIZ: dict[str, dict[str, str]] = {
     "POST /api/v1/admin/usuarios/{usuario_id}/suspender": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/usuarios/{usuario_id}/reativar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/usuarios/{usuario_id}/mfa/reiniciar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "GET /api/v1/admin/laboratorio/fontes": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/laboratorio/fontes": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "GET /api/v1/admin/laboratorio/fontes/{fonte_id}/licencas": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/laboratorio/fontes/{fonte_id}/licencas": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/laboratorio/licencas/{licenca_id}/aplicar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/laboratorio/licencas/{licenca_id}/retirar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "GET /api/v1/admin/laboratorio/videos": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/laboratorio/videos": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/laboratorio/videos/{video_id}/retirar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/laboratorio/videos/{video_id}/liberar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "GET /api/v1/admin/laboratorio/manifesto": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
 }
 
 NOTAS = {
@@ -306,6 +317,11 @@ NOTAS = {
     "PUT /api/v1/me/cameras/{camera_id}": "Só pelo app (`so-no-app`, 403, fora dele); o teste manda o cabeçalho do cliente. A câmera é da própria persona, mesmo com o id igual ao de outra conta.",
     "GET /api/v1/me/tarefas/{tarefa_id}": "Uma tarefa de IA do kendoca: para as outras personas ela não existe.",
 }
+for _acao in ("licencas/{licenca_id}/aplicar", "licencas/{licenca_id}/retirar", "videos/{video_id}/retirar"):
+    NOTAS[f"POST /api/v1/admin/laboratorio/{_acao}"] = "Um registro do laboratório, novo a cada chamada."
+NOTAS["POST /api/v1/admin/laboratorio/videos/{video_id}/liberar"] = (
+    "Um vídeo novo, sem bloqueio do legado: o administrador recebe `video-sem-bloqueio` (409), que não é recusa de acesso."
+)
 NOTAS["POST /api/v1/auth/email/confirmar"] = NOTAS["POST /api/v1/auth/login"] = NOTAS["POST /api/v1/auth/cadastro"]
 NOTAS["POST /api/v1/auth/recuperacao"] = NOTAS["POST /api/v1/auth/recuperacao/concluir"] = NOTAS[
     "POST /api/v1/auth/cadastro"

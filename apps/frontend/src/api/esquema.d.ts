@@ -1446,6 +1446,145 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/laboratorio/fontes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Fontes de vídeo do laboratório (administrador) */
+        get: operations["fontes_api_v1_admin_laboratorio_fontes_get"];
+        put?: never;
+        /** Registra uma fonte de vídeo (administrador) */
+        post: operations["criar_fonte_api_v1_admin_laboratorio_fontes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/laboratorio/fontes/{fonte_id}/licencas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Licenças de uma fonte (administrador) */
+        get: operations["licencas_api_v1_admin_laboratorio_fontes__fonte_id__licencas_get"];
+        put?: never;
+        /** Registra uma licença da fonte, sem aplicá-la aos vídeos (administrador) */
+        post: operations["criar_licenca_api_v1_admin_laboratorio_fontes__fonte_id__licencas_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/laboratorio/licencas/{licenca_id}/aplicar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Aplica a licença a todos os vídeos da fonte que não foram retirados (administrador) */
+        post: operations["aplicar_licenca_api_v1_admin_laboratorio_licencas__licenca_id__aplicar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/laboratorio/licencas/{licenca_id}/retirar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retira a licença, sem volta, e bloqueia os vídeos dela (administrador) */
+        post: operations["retirar_licenca_api_v1_admin_laboratorio_licencas__licenca_id__retirar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/laboratorio/videos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Vídeos do laboratório, com a situação de cada um (administrador) */
+        get: operations["videos_api_v1_admin_laboratorio_videos_get"];
+        put?: never;
+        /** Registra um vídeo pelo hash, sem enviar o arquivo (administrador) */
+        post: operations["registrar_video_api_v1_admin_laboratorio_videos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/laboratorio/videos/{video_id}/retirar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Retira um vídeo do laboratório, sem volta (administrador) */
+        post: operations["retirar_video_api_v1_admin_laboratorio_videos__video_id__retirar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/laboratorio/videos/{video_id}/liberar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confirma que um vídeo bloqueado do legado agora tem licença (administrador) */
+        post: operations["liberar_video_api_v1_admin_laboratorio_videos__video_id__liberar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/laboratorio/manifesto": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Manifesto dos vídeos, sem nome nem endereço do canal (administrador) */
+        get: operations["manifesto_api_v1_admin_laboratorio_manifesto_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/cameras/{camera_id}": {
         parameters: {
             query?: never;
@@ -2173,6 +2312,21 @@ export interface components {
              */
             disponivel: boolean;
         };
+        /** FonteEntrada */
+        FonteEntrada: {
+            /**
+             * Tipo
+             * @enum {string}
+             */
+            tipo: "youtube" | "propria";
+            /** Nome */
+            nome: string;
+            /**
+             * Endereco
+             * @description Endereço do canal, se houver
+             */
+            endereco?: string | null;
+        };
         /**
          * FonteRtsp
          * @description O endereço de uma câmera, ou um celular anunciado na própria conta: um dos dois.
@@ -2212,6 +2366,28 @@ export interface components {
              * @description Depois disso (2 h), o gateway apaga a fonte; cadastre de novo
              */
             fonte_expira_em: string;
+        };
+        /** FonteSaida */
+        FonteSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Tipo
+             * @enum {string}
+             */
+            tipo: "youtube" | "propria";
+            /** Nome */
+            nome: string;
+            /** Endereco */
+            endereco: string | null;
+            /**
+             * Criada Em
+             * Format: date-time
+             */
+            criada_em: string;
         };
         /** FotoDeclarada */
         FotoDeclarada: {
@@ -2327,12 +2503,177 @@ export interface components {
              */
             unilateral: boolean;
         };
+        /** ItemManifestoSaida */
+        ItemManifestoSaida: {
+            /**
+             * Codigo
+             * Format: uuid
+             */
+            codigo: string;
+            /** Sha256 */
+            sha256: string;
+            /**
+             * Origem
+             * @enum {string}
+             */
+            origem: "youtube" | "propria";
+            /** Licenca */
+            licenca: string | null;
+            /**
+             * Finalidade
+             * @enum {string}
+             */
+            finalidade: "treino" | "referencia";
+            /** Pode Treinar */
+            pode_treinar: boolean;
+            /** Motivos */
+            motivos: ("video-retirado" | "finalidade-referencia" | "bloqueado-no-legado" | "sem-licenca" | "licenca-retirada" | "licenca-futura" | "licenca-vencida" | "sem-permissao-de-treino" | "sem-permissao-comercial" | "sem-declaracao-de-menores" | "sem-declaracao-dos-filmados")[];
+            /** Descarte */
+            descarte: string;
+        };
+        /** LabVideoSaida */
+        LabVideoSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Fonte Id
+             * Format: uuid
+             */
+            fonte_id: string;
+            /** Licenca Id */
+            licenca_id: string | null;
+            /** Sha256 */
+            sha256: string;
+            /** Tamanho Bytes */
+            tamanho_bytes: number;
+            /** Youtube Id */
+            youtube_id: string | null;
+            /**
+             * Finalidade
+             * @enum {string}
+             */
+            finalidade: "treino" | "referencia";
+            /**
+             * Criado Em
+             * Format: date-time
+             */
+            criado_em: string;
+            /** Liberado Em */
+            liberado_em: string | null;
+            /** Retirado Em */
+            retirado_em: string | null;
+            /** Pode Treinar */
+            pode_treinar: boolean;
+            /**
+             * Motivos
+             * @description Por que não pode treinar; vazio quando pode
+             */
+            motivos: ("video-retirado" | "finalidade-referencia" | "bloqueado-no-legado" | "sem-licenca" | "licenca-retirada" | "licenca-futura" | "licenca-vencida" | "sem-permissao-de-treino" | "sem-permissao-comercial" | "sem-declaracao-de-menores" | "sem-declaracao-dos-filmados")[];
+        };
+        /** LicencaAplicada */
+        LicencaAplicada: {
+            /**
+             * Videos
+             * @description Quantos vídeos passaram a usar esta licença
+             */
+            videos: number;
+        };
+        /** LicencaEntrada */
+        LicencaEntrada: {
+            /**
+             * Permite Treino
+             * @description A licença permite treinar modelos de IA
+             */
+            permite_treino: boolean;
+            /**
+             * Permite Comercial
+             * @description A licença permite uso comercial
+             */
+            permite_comercial: boolean;
+            /**
+             * Vale De
+             * Format: date
+             */
+            vale_de: string;
+            /**
+             * Vale Ate
+             * @description Último dia de validade; nulo quer dizer sem prazo
+             */
+            vale_ate?: string | null;
+            /**
+             * Sem Menores
+             * @description Declaração: não há menores nos vídeos
+             */
+            sem_menores: boolean;
+            /**
+             * Filmados Autorizaram
+             * @description Declaração: todos os filmados autorizaram
+             */
+            filmados_autorizaram: boolean;
+            /**
+             * Referencia
+             * @description Onde está o documento; nunca o contrato nem dados pessoais
+             */
+            referencia: string;
+        };
+        /** LicencaSaida */
+        LicencaSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Fonte Id
+             * Format: uuid
+             */
+            fonte_id: string;
+            /** Permite Treino */
+            permite_treino: boolean;
+            /** Permite Comercial */
+            permite_comercial: boolean;
+            /**
+             * Vale De
+             * Format: date
+             */
+            vale_de: string;
+            /** Vale Ate */
+            vale_ate: string | null;
+            /** Sem Menores */
+            sem_menores: boolean;
+            /** Filmados Autorizaram */
+            filmados_autorizaram: boolean;
+            /** Referencia */
+            referencia: string;
+            /**
+             * Criada Em
+             * Format: date-time
+             */
+            criada_em: string;
+            /** Retirada Em */
+            retirada_em: string | null;
+        };
         /** Login */
         Login: {
             /** Email */
             email: string;
             /** Senha */
             senha: string;
+        };
+        /** ManifestoSaida */
+        ManifestoSaida: {
+            /** Versao */
+            versao: string;
+            /**
+             * Gerado Em
+             * Format: date-time
+             */
+            gerado_em: string;
+            /** Videos */
+            videos: components["schemas"]["ItemManifestoSaida"][];
         };
         /**
          * MembroSaida
@@ -3368,6 +3709,30 @@ export interface components {
             atualizado_em: string;
             /** Tamanho Bytes */
             tamanho_bytes: number;
+        };
+        /** VideoEntrada */
+        VideoEntrada: {
+            /**
+             * Fonte Id
+             * Format: uuid
+             */
+            fonte_id: string;
+            /** Licenca Id */
+            licenca_id?: string | null;
+            /** Sha256 */
+            sha256: string;
+            /** Tamanho Bytes */
+            tamanho_bytes: number;
+            /**
+             * Youtube Id
+             * @description Obrigatório nos vídeos de canal do YouTube
+             */
+            youtube_id?: string | null;
+            /**
+             * Finalidade
+             * @enum {string}
+             */
+            finalidade: "treino" | "referencia";
         };
         /** VideoEnvio */
         VideoEnvio: {
@@ -10706,6 +11071,761 @@ export interface operations {
             };
             /** @description MFA não configurado (`mfa-nao-configurado`) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    fontes_api_v1_admin_laboratorio_fontes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FonteSaida"][];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    criar_fonte_api_v1_admin_laboratorio_fontes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FonteEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FonteSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    licencas_api_v1_admin_laboratorio_fontes__fonte_id__licencas_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fonte_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicencaSaida"][];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    criar_licenca_api_v1_admin_laboratorio_fontes__fonte_id__licencas_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fonte_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LicencaEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicencaSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    aplicar_licenca_api_v1_admin_laboratorio_licencas__licenca_id__aplicar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                licenca_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicencaAplicada"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description A licença já foi retirada (`licenca-retirada`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    retirar_licenca_api_v1_admin_laboratorio_licencas__licenca_id__retirar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                licenca_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LicencaSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description A licença já foi retirada (`licenca-retirada`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    videos_api_v1_admin_laboratorio_videos_get: {
+        parameters: {
+            query?: {
+                fonte_id?: string | null;
+                limite?: number;
+                /** @description Pagina: o `criado_em` do último item da página anterior */
+                antes?: string | null;
+                /** @description Pagina: o `id` do último item da página anterior */
+                antes_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabVideoSaida"][];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    registrar_video_api_v1_admin_laboratorio_videos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VideoEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabVideoSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description A licença já foi retirada (`licenca-retirada`); A licença é de outra fonte (`licenca-outra-fonte`); O vídeo já está registrado, pelo hash ou pelo ID do YouTube (`video-repetido`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`); O ID do YouTube é obrigatório nos vídeos de canal e só vale neles (`id-youtube-incompativel`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    retirar_video_api_v1_admin_laboratorio_videos__video_id__retirar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabVideoSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description O vídeo já foi retirado (`video-retirado`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    liberar_video_api_v1_admin_laboratorio_videos__video_id__liberar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabVideoSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description O vídeo já foi retirado (`video-retirado`); O vídeo não está bloqueado pelo legado, ou já foi liberado (`video-sem-bloqueio`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    manifesto_api_v1_admin_laboratorio_manifesto_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManifestoSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
