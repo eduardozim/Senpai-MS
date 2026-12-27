@@ -27,7 +27,8 @@
     "dojo": "道場",
     "motor": "分析エンジン",
     "guia": "使い方ガイド",
-    "admin": "管理"
+    "admin": "管理",
+    "laboratorio": ""
   },
   "cabecalho": {
     "sair": "ログアウト",
@@ -1433,5 +1434,131 @@
       "sem-video": ""
     },
     "falha_fonte": ""
+  },
+  "laboratorio": {
+    "titulo": "",
+    "texto": "",
+    "sem_acesso": {
+      "titulo": "",
+      "texto": ""
+    },
+    "tipos": {
+      "youtube": "",
+      "propria": ""
+    },
+    "finalidades": {
+      "treino": "",
+      "referencia": ""
+    },
+    "motivos": {
+      "video-retirado": "",
+      "finalidade-referencia": "",
+      "bloqueado-no-legado": "",
+      "sem-licenca": "",
+      "licenca-retirada": "",
+      "licenca-futura": "",
+      "licenca-vencida": "",
+      "sem-permissao-de-treino": "",
+      "sem-permissao-comercial": "",
+      "sem-declaracao-de-menores": "",
+      "sem-declaracao-dos-filmados": ""
+    },
+    "resumo": {
+      "titulo": "",
+      "vazio": "",
+      "podem": "",
+      "bloqueios": "",
+      "bloqueio": "",
+      "baixar": "",
+      "manifesto": ""
+    },
+    "fontes": {
+      "titulo": "",
+      "vazio": ""
+    },
+    "criar": {
+      "titulo": "",
+      "texto": "",
+      "tipo": "",
+      "nome": "",
+      "endereco": "",
+      "botao": "",
+      "criada": ""
+    },
+    "fonte": {
+      "voltar": "",
+      "ausente": ""
+    },
+    "licenca": {
+      "titulo": "",
+      "vazio": "",
+      "registrar_titulo": "",
+      "registrar_texto": "",
+      "declaracoes": "",
+      "declarar": {
+        "permite_treino": "",
+        "permite_comercial": "",
+        "sem_menores": "",
+        "filmados_autorizaram": ""
+      },
+      "tem": {
+        "permite_treino": "",
+        "permite_comercial": "",
+        "sem_menores": "",
+        "filmados_autorizaram": ""
+      },
+      "falta": {
+        "permite_treino": "",
+        "permite_comercial": "",
+        "sem_menores": "",
+        "filmados_autorizaram": ""
+      },
+      "incompleta": "",
+      "vale_de": "",
+      "vale_ate": "",
+      "referencia": "",
+      "referencia_aviso": "",
+      "registrar": "",
+      "registrada": "",
+      "sem_prazo": "",
+      "validade": "",
+      "retirada_em": "",
+      "aplicar": "",
+      "aplicar_titulo": "",
+      "aplicar_texto": "",
+      "aplicada": "",
+      "retirar": "",
+      "retirar_titulo": "",
+      "retirar_texto": ""
+    },
+    "video": {
+      "titulo": "",
+      "vazio": "",
+      "mais": "",
+      "registrar_titulo": "",
+      "registrar_texto": "",
+      "arquivo": "",
+      "arquivo_vazio": "",
+      "arquivo_grande": "",
+      "arquivo_ilegivel": "",
+      "youtube": "",
+      "link_invalido": "",
+      "licenca": "",
+      "sem_licenca": "",
+      "finalidade": "",
+      "calculando": "",
+      "registrar": "",
+      "registrado": "",
+      "item": "",
+      "usa_licenca": "",
+      "pode": "",
+      "nao_pode": "",
+      "liberar": "",
+      "liberar_titulo": "",
+      "liberar_texto": "",
+      "retirar": "",
+      "retirar_titulo": "",
+      "retirar_texto": ""
+    }
   }
 }

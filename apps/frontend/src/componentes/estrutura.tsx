@@ -4,6 +4,7 @@ import {
   BookOpen,
   Building2,
   Cpu,
+  FlaskConical,
   House,
   LogOut,
   PanelLeftClose,
@@ -30,6 +31,7 @@ const ITENS = [
   { para: "/motor", chave: "menu.motor", Icone: Cpu, fim: false },
   { para: "/guia", chave: "menu.guia", Icone: BookOpen, fim: false },
   { para: "/admin/dojos", chave: "menu.admin", Icone: ShieldCheck, fim: false },
+  { para: "/admin/laboratorio", chave: "menu.laboratorio", Icone: FlaskConical, fim: false },
 ] as const;
 
 function lerRecolhido(): boolean {
@@ -71,10 +73,11 @@ export function Estrutura({ perfil }: { perfil: components["schemas"]["Perfil"] 
   const idMenu = useId();
   const [recolhido, setRecolhido] = useState(lerRecolhido);
   // "Dojo" só para quem tem vínculo (decisão BB3); o administrador sem vínculo entra pelo endereço.
-  // "Administração" só para o administrador da plataforma (decisão GG2).
+  // "Administração" e "Laboratório" só para o administrador da plataforma (decisões GG2 e LD1).
   const itens = ITENS.filter(
     (item) =>
-      (item.para !== "/dojo" || perfil.vinculos.length > 0) && (item.para !== "/admin/dojos" || perfil.administrador),
+      (item.para !== "/dojo" || perfil.vinculos.length > 0) &&
+      (!item.para.startsWith("/admin/") || perfil.administrador),
   );
 
   const alternar = () => {

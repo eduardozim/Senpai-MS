@@ -88,7 +88,23 @@ Escolhas da implementação, dentro das decisões acima:
 - O bloqueio do legado compara o ID do YouTube. O mesmo vídeo com outro ID não é reconhecido.
 - Só há o bloqueio se o legado tiver sido importado naquele banco.
 
-A tela é a F09-02b, com proposta própria.
+### F09-02b: tela
+
+Em `/admin/laboratorio`, com item próprio no menu. Decisões aprovadas pelo responsável em 2026-12-27:
+
+| # | Decisão |
+| --- | --- |
+| LD1 | Página própria no menu, só para o administrador da plataforma |
+| LD2 | Um vídeo por vez. O navegador calcula o hash, e o arquivo não é enviado. O registro em lote fica para a F09-03 |
+| LD3 | Limite de 1 GB por arquivo, porque o cálculo carrega o arquivo inteiro na memória. A F09-03 precisa de leitura em partes |
+| LD4 | O campo aceita o link do YouTube ou o ID, e recusa o que não for nenhum dos dois |
+| LD5 | As permissões e declarações começam desmarcadas. Dá para salvar sem elas, com aviso de que os vídeos ficam bloqueados |
+| LD6 | Aplicar, retirar e liberar pedem confirmação, com o efeito e se tem volta |
+| LD7 | O manifesto é baixado em JSON; nada vai para o Git sozinho |
+
+- **Resumo:** quantos vídeos podem treinar e quantos cada motivo bloqueia, contados a partir do manifesto.
+- **E2E:** `e2e/laboratorio.spec.ts` só roda no CI, porque o laboratório não apaga registros.
+- **Limite:** canal, licença e vídeo cadastrados com erro não se editam nem se apagam.
 
 ## Etapas
 
