@@ -593,6 +593,21 @@ O mesmo problema da #250, nos vídeos enviados (nova luta, novo treino e anális
   Antes, a janela ficou escondida uma vez, por 8 s; agora, duas vezes, por 8 e 3 s.
 - **Análises anteriores** podem ter sido afetadas, se a pessoa trocou de janela durante o processamento. Não há como saber pelos dados guardados; refazer a análise resolve.
 
+## Limite de tempo ao preparar o motor (#268, aprovado em 2026-12-26)
+
+"Preparar o motor" leva de 2 a 4 s nesta máquina, mas uma vez ficou mais de 90 s parado, sem mensagem. A causa não é conhecida; a mudança faz o sistema se recuperar.
+
+| # | Decisão |
+| --- | --- |
+| MT1 | **30 s por motor,** para abrir o modelo e fazer o primeiro cálculo (`LIMITE_ABERTURA_MS`, em `motor/motor.ts`). O download não conta. Aos 10 s, a tela diz que está demorando |
+| MT2 | **O motor preso é encerrado à força.** Ao fechar qualquer motor, o sistema espera 3 s pela resposta e encerra |
+| MT3 | **Sem troca automática para a CPU:** ela é bem mais lenta, e a troca passaria despercebida |
+| MT4 | **Se só um motor a mais travar,** a luta segue com os que abriram, e as câmeras os dividem |
+
+- **O primeiro cálculo** (#253) passa a fazer parte da abertura em todas as telas, e não só na luta ao vivo.
+- **Conferido no Chrome em 2026-12-26,** com motores de verdade presos de propósito: aviso em 10 s, desistência em 31 s com o worker encerrado, e "Tentar de novo" pronto em 2,5 s. Com o segundo motor preso, a luta ficou com um motor para duas câmeras em 32 s.
+- **Fora:** um motor que trava no meio da luta.
+
 ## Etapas
 
 Cada etapa tem proposta, issue, PR e merge próprios. A proposta de cada uma traz os detalhes (arquivos, contratos, migrações e testes) para aprovação.

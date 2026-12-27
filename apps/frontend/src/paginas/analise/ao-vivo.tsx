@@ -64,7 +64,7 @@ import {
 } from "../../analise/transmissao";
 import { ErroWhep, lerWhep, type LeituraWhep } from "../../analise/whep";
 import { baixarModelo, ErroModelo } from "../../motor/modelo";
-import { abrirMotor, type MotorAberto } from "../../motor/motor";
+import { abrirMotor, falhaDaAbertura, type MotorAberto } from "../../motor/motor";
 import { SituacaoMotor } from "../../motor/situacao";
 import type { EstadoMotor } from "../../motor/use-motor";
 import { criarWorker } from "../../motor/worker";
@@ -921,7 +921,7 @@ function Fluxo({ modelo }: { modelo: ModeloConfig }) {
       setMotor({ fase: "pronto", modo: mode, gpu, motivo: fallbackReason, avisos: [] });
     } catch (erro) {
       if (vale()) {
-        setMotor({ fase: "falha", falha: "abertura", detalhe: detalheDe(erro) });
+        setMotor({ fase: "falha", falha: falhaDaAbertura(erro), detalhe: detalheDe(erro) });
       }
     }
   };

@@ -728,6 +728,7 @@
     "baixando": "",
     "baixando_total": "",
     "abrindo": "",
+    "demorando": "",
     "modo": "",
     "modos": {
       "webgpu": "",
@@ -742,6 +743,7 @@
       "download": "",
       "divergente": "",
       "abertura": "",
+      "parado": "",
       "execucao": ""
     },
     "indisponivel": {
