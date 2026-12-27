@@ -54,6 +54,20 @@ O app deixa de depender do cabo e do `adb reverse`. Decisões WF1 a WF5, aprovad
 - **Sem log de acesso nessa porta,** que levaria o IP e os identificadores do caminho.
 - **Riscos aceitos:** com a porta aberta, qualquer aparelho no Wi-Fi pode tentar entrar na conta; valem a senha, o MFA e os limites de tentativas. Para a API, todos os celulares chegam pelo mesmo IP: muitas senhas erradas num aparelho podem bloquear os outros por um tempo. O vídeo continua sem criptografia (ADR 0016).
 
+## Adendo de 2026-12-27: celular confiável (A6, [#287](https://github.com/eduardozim/Senpai-MS/issues/287))
+
+Num celular registrado, a digital vale no lugar do código do autenticador por 30 dias. A senha continua sendo pedida. O contrato completo é a proposta A6, no repositório do app. Decisões C1 a C4 (as duas trilhas) e CF1 a CF6 (servidor), aprovadas pelo responsável em 2026-12-27.
+
+- **Como funciona.** O app guarda uma chave EC P-256 que só a digital libera, e o servidor guarda a pública. Para entrar, o app assina um desafio de 32 bytes, que vale 2 minutos, uma vez e só naquela pré-sessão.
+- **Registro.** Só numa sessão aberta com o código do autenticador há no máximo 10 minutos. Código de recuperação e entrada pelo celular não servem. O app prova que tem a chave assinando um texto preso à sessão, e a pessoa recebe um e-mail. Até 3 celulares por conta (C2); depois de 30 dias, o código é pedido de novo (C1).
+- **Tentativas.** Assinatura errada conta como código errado, nos mesmos limites. O código continua valendo na mesma pré-sessão.
+- **O que a digital não faz (C3).** Excluir a conta e reiniciar o MFA continuam pedindo o código.
+- **Remoção.** A própria pessoa remove pelo site ou pelo app, e as outras sessões ligadas ao celular terminam. Todos são removidos ao redefinir a senha, reiniciar o MFA, suspender a conta (CF2) e pedir a exclusão, mesmo que ela seja cancelada depois (CF3). O administrador não vê nem remove celulares de outras pessoas (CF6).
+- **Dados.** Os celulares entram na exportação da conta, sem a chave (CF4). A auditoria registra registro, remoção, entrada aceita e recusada, sem o nome do aparelho (CF5).
+- **Rotas.** Registrar e entrar são só do app (`so-no-app`) e passam pela porta 8443. A lista é do site e fica fora dela.
+- **Risco aceito.** Quem tiver a senha, o celular desbloqueado e a digital entra sem o código. Uma sessão aberta pelo código e não ligada ao celular continua depois que ele é removido: num roubo, é preciso também encerrar as sessões em Conta.
+- **Rollback.** Com `SENPAI_API_CLIENTE_MOBILE=0`, ninguém entra pela digital. O downgrade da migração apaga os registros, e as pessoas voltam a usar o código.
+
 ## Consequências
 
 - O token do app fica no Keystore do Android (`flutter_secure_storage`); o banco continua guardando só o SHA-256.

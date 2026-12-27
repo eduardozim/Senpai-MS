@@ -64,6 +64,12 @@ TITULOS: dict[str, str] = {
     "mfa-nao-configurado": "MFA não configurado",
     "sessao-nao-encontrada": "Sessão não encontrada",
     "muitas-tentativas": "Muitas tentativas; aguarde",
+    # Celular confiável (#287): os status estão em senpai_backend.identidade.erros.
+    "confirmacao-antiga": "Entre de novo com o código do autenticador para registrar o celular",
+    "limite-de-celulares": "A conta já tem o máximo de 3 celulares confiáveis",
+    "celular-nao-encontrado": "Celular não encontrado, removido ou vencido",
+    "assinatura-invalida": "A assinatura do celular não confere",
+    "desafio-vencido": "O desafio venceu, já foi usado ou não foi pedido",
     "limite-convites": "Limite de convites atingido",
     "situacao-incompativel": "A situação da conta não permite a operação",
     # Dojos (F06-04, #110): os status estão em senpai_backend.dojos.erros.

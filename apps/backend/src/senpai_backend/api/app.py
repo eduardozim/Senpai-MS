@@ -55,6 +55,7 @@ from senpai_backend.api.rotas import (
     analises,
     auth,
     cameras,
+    celulares,
     compartilhamentos,
     conta,
     convites,
@@ -207,6 +208,7 @@ def create_app(config: Configuracao | None = None, relogio: Callable[[], datetim
     app.include_router(laboratorio.router)
     app.include_router(ws.router)
     app.include_router(cameras.router)
+    app.include_router(celulares.router)
     app.include_router(transmissoes.router)
     app.include_router(transmissoes.ws_router)
     app.include_router(rota_gateway.router)

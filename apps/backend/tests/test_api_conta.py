@@ -95,6 +95,14 @@ def _contar(m: Mundo, tabela: str, condicao: str, **params: object) -> int:
     return valor
 
 
+def _celular(m: Mundo, pessoa: Pessoa) -> None:
+    m.sql(
+        "INSERT INTO app.celular_confiavel (usuario_id, nome, chave_publica, expira_em) "
+        "VALUES (:u, 'Moto', decode(repeat('00', 91), 'hex'), now() + interval '10 years')",
+        u=pessoa.id,
+    )
+
+
 # --- Exportação --------------------------------------------------------------------------------------------------
 
 
@@ -108,6 +116,8 @@ def test_exportacao_propria(cen: Midia) -> None:
     assert p.post(f"/dojos/{dojo}/kendocas/{k.id}/metas", {"titulo": "Men mais rápido"}).status_code == 201
     corpo = {"tipo": "feedback", "texto": "Boa postura"}
     assert p.post(f"/dojos/{dojo}/kendocas/{k.id}/pareceres", corpo).status_code == 201
+
+    _celular(m, k)
 
     # Pedido: uma exportação aberta por vez; ainda não há arquivo.
     r = k.post("/me/exportacao", {"incluir_midia": True})
@@ -130,6 +140,8 @@ def test_exportacao_propria(cen: Midia) -> None:
     zf = _baixar(k, f"/me/exportacoes/{exportacao['id']}/url")
     nomes = set(zf.namelist())
     assert {f"dados/{t}.json" for t in trabalho.TABELAS} | {"manifesto.json"} <= nomes
+    [celular] = _dados(zf, "celulares_confiaveis")
+    assert celular["nome"] == "Moto" and "chave_publica" not in celular
     assert f"midia/videos/{luta.video}.mp4" in nomes and f"midia/poses/{luta.pose}.ndjson.gz" in nomes
     assert f"midia/videos/{pendente}.mp4" not in nomes  # sem arquivo: só a linha
     assert zf.read(f"midia/videos/{luta.video}.mp4") == VIDEO
@@ -482,6 +494,8 @@ def test_exclusao_pelo_responsavel(cen: Midia) -> None:
 
     # Um segundo menor do mesmo responsável: quando o responsável sai, fica sem responsável (F06-08b, #126; U8 e V7).
     menor2 = _menor_com_responsavel(m, "menora", responsavel).pessoa
+    for pessoa in (responsavel, menor2):
+        _celular(m, pessoa)
     assert _excluir(responsavel, codigos[2]).status_code == 202
 
     m.relogio.agora += PRAZO + timedelta(seconds=1)
@@ -493,6 +507,9 @@ def test_exclusao_pelo_responsavel(cen: Midia) -> None:
     assert _codigo(menor2.get("/me")) == "nao-autenticado"  # as sessões terminaram
     assert _codigo(_login(menor2)) == "conta-suspensa"
     assert _contar(m, "auditoria", "acao = 'privacidade.conta_suspensa' AND alvo_id = :u", u=menor2.id) == 1
+    # Celular confiável (#287): apagado com o titular; removido, na conta suspensa.
+    assert _contar(m, "celular_confiavel", "usuario_id = :u", u=responsavel.id) == 0
+    assert _contar(m, "celular_confiavel", "usuario_id = :u AND removido_em IS NOT NULL", u=menor2.id) == 1
     assert _contar(m, "responsavel", "menor_id = :u", u=menor.id) == 0
     [(email, token, encerrado)] = m.sql(
         "SELECT email, token_sha256, encerrado_em IS NOT NULL FROM app.responsavel WHERE menor_id = :u", u=menor2.id

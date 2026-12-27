@@ -28,7 +28,7 @@ from sqlalchemy.orm import Session
 from senpai_backend import auditoria
 from senpai_backend.dojos import contexto
 from senpai_backend.dojos.servico import Dojos
-from senpai_backend.identidade import tokens
+from senpai_backend.identidade import celulares, tokens
 from senpai_backend.identidade.servico import idade
 from senpai_backend.models.dominio import Consentimento, Dojo, Usuario, VinculoDojo
 from senpai_backend.models.identidade import Responsavel, SessaoUsuario
@@ -265,6 +265,7 @@ class Privacidade:
             agora = self._agora()
             menor.situacao = "suspensa_responsavel"
             menor.atualizado_em = agora
+            celulares.remover_todos(self._db, menor.id, agora)
             self._db.execute(
                 update(SessaoUsuario)
                 .where(SessaoUsuario.usuario_id == menor.id, SessaoUsuario.revogada_em.is_(None))

@@ -342,7 +342,12 @@
     "correcao-indisponivel": "Só análises de luta com os pontos da pose podem ter Aka e Shiro corrigidos.",
     "angulos-insuficientes": "A análise fundida precisa de 2 ou mais ângulos com análise.",
     "keypoints-indisponiveis": "Os pontos da pose não estão disponíveis.",
-    "keypoints-ilegiveis": "Os pontos da pose guardados não puderam ser lidos."
+    "keypoints-ilegiveis": "Os pontos da pose guardados não puderam ser lidos.",
+    "confirmacao-antiga": "Entre de novo com o código do autenticador para registrar o celular.",
+    "limite-de-celulares": "A conta já tem 3 celulares confiáveis. Remova um para registrar outro.",
+    "celular-nao-encontrado": "Celular não encontrado. Ele pode ter sido removido ou ter vencido.",
+    "assinatura-invalida": "A confirmação pelo celular não conferiu. Use o código do autenticador.",
+    "desafio-vencido": "O pedido de confirmação venceu. Tente de novo."
   },
   "cadastro": {
     "titulo": "Criar conta",

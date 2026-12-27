@@ -475,7 +475,27 @@ preparo("PUT /api/v1/dojos/{dojo_id}/transmissoes/{transmissao_id}/fonte-rtsp")(
 # Celular na conta (F08-08f, #256): o cabeçalho do app; o modo móvel é ligado junto do gateway.
 _CELULAR = {"nome": "Celular", "estado": "pronta", "ip": "192.168.50.10", "porta": 8554}
 _CAMERA = "22222222-2222-4222-8222-222222222222"
-preparo("GET /api/v1/me/cameras")(_simples())
+_DO_APP = {"X-Senpai-Cliente": "senpai-mobile"}
+preparo("GET /api/v1/me/cameras", "GET /api/v1/me/celulares")(_simples())
+preparo("POST /api/v1/me/celulares")(lambda _, __: Chamada(json={}, headers=_DO_APP))
+
+
+@preparo("POST /api/v1/auth/mfa/celular/desafio", "POST /api/v1/auth/mfa/celular/verificar")
+def _mfa_celular(ctx: Ctx, pessoa: Pessoa) -> Chamada:
+    corpo = {"celular_id": _CAMERA, "assinatura": "AAAA"}
+    return Chamada(json=corpo, cliente=ctx.pre_sessao(pessoa), headers=_DO_APP)
+
+
+@preparo("DELETE /api/v1/me/celulares/{celular_id}")
+def _remover_celular(ctx: Ctx, _: Pessoa) -> Chamada:
+    [(celular,)] = ctx.m.sql(
+        "INSERT INTO app.celular_confiavel (usuario_id, nome, chave_publica, expira_em) "
+        "VALUES (:u, 'x', decode(repeat('00', 91), 'hex'), now() + interval '10 years') RETURNING id",
+        u=ctx.k.id,
+    )
+    return Chamada({"celular_id": celular})
+
+
 preparo("PUT /api/v1/me/cameras/{camera_id}", "DELETE /api/v1/me/cameras/{camera_id}")(
     lambda _, __: Chamada({"camera_id": _CAMERA}, json=_CELULAR, headers={"X-Senpai-Cliente": "senpai-mobile"})
 )

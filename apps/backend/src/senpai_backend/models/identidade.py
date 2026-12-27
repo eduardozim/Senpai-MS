@@ -6,6 +6,7 @@
   existe no cookie ou no e-mail.
 - **Limites:** `limite_tentativa` conta falhas por conta e por IP; o IP entra só como HMAC.
 - **Administrador da plataforma** (F06-04, #110): `administrador_plataforma`, fora dos vínculos de dojo.
+- **Celular confiável** (#287): `celular_confiavel` guarda a chave pública do celular que entra com a digital.
 - **Suspensão** (F06-08b, #126; V3): `suspensao` guarda o histórico das suspensões pela administração, com o motivo
   de uma lista fechada; `suspensa_por` nulo quer dizer linha de comando.
 - **Exportação** (F06-07c2, #118; T8): `exportacao` guarda o arquivo ZIP cifrado de uma exportação, por 7 dias.
@@ -37,6 +38,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from senpai_backend.models.base import SCHEMA_APP, Base, created_at, one_of, sha256_check, uuid_pk
 
 SESSION_STATES = ("pendente_mfa", "ativa")
+# Como o segundo fator da sessão foi conferido (#287); nulo nas sessões antigas e nas abertas sem MFA.
+SESSION_FACTORS = ("codigo", "recuperacao", "celular")
 # cancelar_exclusao: link para desistir da exclusão da conta em 7 dias (F06-07c2, #118; T10).
 TOKEN_PURPOSES = ("confirmacao_email", "recuperacao", "cancelar_exclusao")
 # Motivos da suspensão pela administração (F06-08b, #126; V2): lista fechada, sem texto livre.
@@ -80,9 +83,35 @@ class CodigoRecuperacao(Base):
     usado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class CelularConfiavel(Base):
+    """Celular que entra com a senha e a digital (#287; proposta A6). Removido ou vencido, a linha fica no histórico."""
+
+    __tablename__ = "celular_confiavel"
+    __table_args__ = (
+        CheckConstraint("length(nome) BETWEEN 1 AND 60", name="nome"),
+        CheckConstraint("octet_length(chave_publica) = 91", name="chave_publica"),
+        _APP,
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    usuario_id: Mapped[uuid.UUID] = _usuario_fk()
+    nome: Mapped[str] = mapped_column(Text, nullable=False)
+    # EC P-256 em SubjectPublicKeyInfo (DER).
+    chave_publica: Mapped[bytes] = mapped_column(LargeBinary, nullable=False)
+    criado_em: Mapped[datetime] = created_at()
+    ultimo_uso_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    expira_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    removido_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class SessaoUsuario(Base):
     __tablename__ = "sessao_usuario"
-    __table_args__ = (one_of("estado", SESSION_STATES, "estado"), sha256_check("token_sha256"), _APP)
+    __table_args__ = (
+        one_of("estado", SESSION_STATES, "estado"),
+        one_of("fator", SESSION_FACTORS, "fator"),
+        sha256_check("token_sha256"),
+        _APP,
+    )
 
     id: Mapped[uuid.UUID] = uuid_pk()
     usuario_id: Mapped[uuid.UUID] = _usuario_fk()
@@ -93,6 +122,13 @@ class SessaoUsuario(Base):
     ultimo_uso_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     expira_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     revogada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    fator: Mapped[str | None] = mapped_column(Text)
+    # Na sessão, o celular que a abriu ou que ela registrou; na pré-sessão, o do desafio.
+    celular_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey(f"{SCHEMA_APP}.celular_confiavel.id"), index=True
+    )
+    desafio: Mapped[str | None] = mapped_column(Text)
+    desafio_expira_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class TokenUsoUnico(Base):
@@ -176,9 +212,7 @@ class Responsavel(Base):
     email: Mapped[str] = mapped_column(Text, nullable=False)
     token_sha256: Mapped[str | None] = mapped_column(Text, unique=True)
     expira_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    responsavel_id: Mapped[uuid.UUID | None] = mapped_column(
-        Uuid, ForeignKey(f"{SCHEMA_APP}.usuario.id"), index=True
-    )
+    responsavel_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.usuario.id"), index=True)
     confirmado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     encerrado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     criado_em: Mapped[datetime] = created_at()

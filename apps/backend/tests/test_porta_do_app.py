@@ -40,6 +40,8 @@ def test_so_as_rotas_do_app() -> None:
     assert abertas == {
         "POST /api/v1/auth/login",
         "POST /api/v1/auth/mfa/verificar",
+        "POST /api/v1/auth/mfa/celular/desafio",
+        "POST /api/v1/auth/mfa/celular/verificar",
         "POST /api/v1/auth/logout",
         "GET /api/v1/me",
         "GET /api/v1/termos",
@@ -57,6 +59,8 @@ def test_so_as_rotas_do_app() -> None:
         "POST /api/v1/me/preparacao/ia/leituras",
         "PUT /api/v1/me/cameras/{camera_id}",
         "DELETE /api/v1/me/cameras/{camera_id}",
+        "POST /api/v1/me/celulares",
+        "DELETE /api/v1/me/celulares/{celular_id}",
     }
     # Nenhuma linha da lista sobra: cada uma corresponde a uma rota do contrato.
     assert len(_permitidas()) == len(abertas)
@@ -70,6 +74,7 @@ def test_so_as_rotas_do_app() -> None:
         "GET /api/v1/admin/dojos",
         "POST /api/v1/interno/gateway/autorizar",
         "GET /api/v1/me/cameras",
+        "GET /api/v1/me/celulares",
         "DELETE /api/v1/me",
         "GET /api/v1/me/",
         f"DELETE /api/v1/me/cameras/{UM_ID}/x",

@@ -243,6 +243,8 @@ erDiagram
     USUARIO ||--o{ CODIGO_RECUPERACAO : tem
     USUARIO ||--o{ SESSAO_USUARIO : abre
     USUARIO ||--o{ TOKEN_USO_UNICO : recebe
+    USUARIO ||--o{ CELULAR_CONFIAVEL : registra
+    CELULAR_CONFIAVEL |o--o{ SESSAO_USUARIO : "abre ou é registrado por"
 
     CREDENCIAL {
         uuid usuario_id PK
@@ -267,6 +269,20 @@ erDiagram
         timestamptz ultimo_uso_em
         timestamptz expira_em
         timestamptz revogada_em
+        text fator "codigo | recuperacao | celular; nulo antes de c4e8b2d95f17"
+        uuid celular_id FK "nulo"
+        text desafio "só na pré-sessão, uso único"
+        timestamptz desafio_expira_em
+    }
+    CELULAR_CONFIAVEL {
+        uuid id PK
+        uuid usuario_id FK
+        text nome
+        bytea chave_publica "EC P-256, 91 bytes"
+        timestamptz criado_em
+        timestamptz ultimo_uso_em
+        timestamptz expira_em
+        timestamptz removido_em
     }
     TOKEN_USO_UNICO {
         uuid id PK
@@ -284,6 +300,7 @@ erDiagram
 ```
 
 - **Sem segredo em claro:** o banco guarda hashes dos tokens e códigos, o hash argon2id da senha e o segredo do MFA cifrado. O IP só entra como HMAC.
+- **Celular confiável** (revisão `c4e8b2d95f17`, #287, [ADR 0011](adr/0011-autenticacao-cliente-movel.md)): só a chave pública. O `senpai_app` não apaga a linha; `app.excluir_titular` a apaga com a conta. O downgrade apaga os registros, e as pessoas voltam a usar o código.
 
 ## 1b. Dojos, convites e RLS (F06-04)
 

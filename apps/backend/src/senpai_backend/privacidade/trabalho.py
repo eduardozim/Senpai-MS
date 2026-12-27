@@ -62,16 +62,17 @@ from senpai_backend.models.dominio import (
     Video,
     VinculoDojo,
 )
-from senpai_backend.models.identidade import Exportacao, Responsavel
+from senpai_backend.models.identidade import CelularConfiavel, Exportacao, Responsavel
 
 ESQUEMA = "exportacao.v1"
 VALIDADE_ARQUIVO = timedelta(days=7)
 # Renovar a reserva a cada tantos trechos de mídia copiados.
 TRECHOS_POR_CONTROLE = 64
 _EXTENSOES = {"video/mp4": ".mp4", "video/webm": ".webm"}
-_OCULTAS = frozenset({"storage_ref"})
+_OCULTAS = frozenset({"storage_ref", "chave_publica"})
 TABELAS = (
     "perfil",
+    "celulares_confiaveis",
     "responsavel",
     "dojos",
     "vinculos",
@@ -131,6 +132,8 @@ def coletar(db: Session, titular_id: uuid.UUID, incluir_midia: bool) -> Conteudo
     conteudo = Conteudo()
     t = conteudo.tabelas
     t["perfil"].append(_linha(db.get_one(Usuario, titular_id)))
+    celulares = select(CelularConfiavel).where(CelularConfiavel.usuario_id == titular_id)
+    t["celulares_confiaveis"] += map(_linha, _todas(db, celulares))
     for pedido in _todas(db, select(Responsavel).where(Responsavel.menor_id == titular_id)):
         # O e-mail e o token são do responsável, não do titular.
         t["responsavel"].append(
