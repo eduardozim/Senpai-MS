@@ -109,11 +109,20 @@ export class PoseWorkerClient {
     });
   }
 
-  /** Libera a sessão e encerra o worker; pedidos pendentes são rejeitados. */
-  async close(): Promise<void> {
+  /**
+   * Libera a sessão e encerra o worker; pedidos pendentes são rejeitados. Um worker preso não responde: depois de
+   * `timeoutMs`, ele é encerrado à força.
+   */
+  async close(timeoutMs = 3_000): Promise<void> {
+    let timer: ReturnType<typeof setTimeout> | undefined;
     await new Promise<undefined>((resolve, reject) => {
       this.dispose = { resolve, reject };
+      timer = setTimeout(() => {
+        resolve(undefined);
+      }, timeoutMs);
       this.worker.postMessage({ type: "dispose" });
+    }).finally(() => {
+      clearTimeout(timer);
     });
     for (const p of this.pending.values()) p.reject(new Error("motor encerrado"));
     this.pending.clear();

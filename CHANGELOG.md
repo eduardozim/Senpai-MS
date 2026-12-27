@@ -79,6 +79,7 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Corrigido
 
+- **Motor parado ao abrir (#268; MT1 a MT4):** "Preparar o motor" agora desiste em 30 s, encerra o motor preso e oferece "Tentar de novo"; aos 10 s, avisa que está demorando. Antes, a tela podia esperar para sempre. Fechar um motor preso também deixa de esperar sem fim.
 - **Aviso quando a imagem da câmera muda de tamanho (#264):** na luta ao vivo, se o celular gira, os quadros novos não entram na análise, e o cartão agora diz isso. Antes, eles eram descartados sem explicação. O aviso some quando a posição volta.
 - **Player parado no fim do vídeo (#260):** quando a câmera caiu durante a luta, o vídeo acaba antes da análise. O player agora segue até o fim, só com o esqueleto, e a navegação funciona na luta inteira. Numa interrupção, aparece "Câmera sem imagem", e ninguém é desenhado.
 - **Reconexão automática da câmera RTSP (#253; RC4 a RC9):** na luta ao vivo, a câmera que fica 5 s sem vídeo deixa de ser dada como perdida: a tela tenta reconectar por até 2 minutos, na mesma transmissão, e as outras câmeras seguem. O vídeo gravado dela termina na primeira queda, com aviso. Se a fonte saiu do gateway, a perda é na hora. Testada com o gateway, um celular falso e um celular real.

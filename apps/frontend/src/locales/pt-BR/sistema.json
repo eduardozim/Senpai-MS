@@ -728,6 +728,7 @@
     "baixando": "Baixando o modelo: {{recebidos}} MB",
     "baixando_total": "Baixando o modelo: {{recebidos}} de {{total}} MB",
     "abrindo": "Conferindo o modelo e abrindo o motor…",
+    "demorando": "Está demorando mais que o normal…",
     "modo": "Modo",
     "modos": {
       "webgpu": "WebGPU (placa de vídeo)",
@@ -742,6 +743,7 @@
       "download": "Não foi possível baixar o modelo.",
       "divergente": "O modelo baixado não confere com o esperado e foi recusado.",
       "abertura": "O motor não abriu neste navegador.",
+      "parado": "O motor não respondeu. Tente de novo. Se acontecer outra vez, feche outros programas que usam a placa de vídeo e recarregue a página.",
       "execucao": "O motor parou com erro."
     },
     "indisponivel": {

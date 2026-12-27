@@ -182,3 +182,26 @@ describe("diagnóstico pelo worker", () => {
     await expect(client.simulateDeviceLoss()).rejects.toThrow(/em andamento/);
   });
 });
+
+describe("fechar um worker preso", () => {
+  it("encerra à força depois do limite e rejeita os pedidos pendentes (#268)", async () => {
+    let encerrado = false;
+    const mudo: WorkerLike = {
+      onmessage: null,
+      postMessage: () => undefined,
+      terminate: () => {
+        encerrado = true;
+      },
+    };
+    const client = new PoseWorkerClient(mudo);
+    const { pixels, width, height, sourceId, frameIndex, timestampMs } = infer(1) as Extract<
+      WorkerRequest,
+      { type: "infer" }
+    >;
+    const pendente = client.infer({ pixels, width, height, sourceId, frameIndex, timestampMs });
+    const recusado = expect(pendente).rejects.toThrow("motor encerrado");
+    await client.close(10);
+    await recusado;
+    expect(encerrado).toBe(true);
+  });
+});
