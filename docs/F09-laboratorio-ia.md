@@ -1,0 +1,130 @@
+# Fase 09: laboratório de IA
+
+- **Issue:** [#275](https://github.com/eduardozim/Senpai-MS/issues/275), com as etapas em issues próprias (F09-01: [#276](https://github.com/eduardozim/Senpai-MS/issues/276))
+- **Requisitos:** PR-05, PR-07 e PR-08
+- **Gate:** AC-07 e AC-06:
+  - importação, exportação, treino e rollback testados;
+  - conjuntos de treino, validação e teste separados, sem vazamento entre eles;
+  - dados sem autorização excluídos do treino.
+- **Entregáveis do kit:** ferramenta de rotulagem, gerenciadores de datasets, experimentos, modelos e regras, tarefas de treino, comparações e trilha de aprovação.
+
+**Objetivo:** transformar vídeos licenciados em golpes revisados por kendocas, treinar com eles e só trocar o modelo em uso quando o novo provar que é melhor.
+
+**Caminho de cada vídeo:** pasta no computador → poses → golpes sugeridos → revisão → dataset → treino → comparação → aprovação do responsável.
+
+## Ponto de partida (em 2026-12-26)
+
+**Informado pelo responsável, sem conferência documental:**
+- há licença de 3 a 4 canais do YouTube, que permite treinar IA e o uso comercial; um deles tem mais de 900 vídeos;
+- não aparecem menores, e há permissão de todos os filmados;
+- os revisores são o responsável (2º Dan) e, depois dos primeiros testes, donos dos canais e praticantes de 2º, 3º e 4º Dan.
+
+**Observado no código:**
+- **Detecção de golpes e técnica:** regras fixas sobre as poses, portadas na F03. Nenhum modelo treinado está em uso; o YOLO26 só dá os pontos do corpo.
+- **Modelos do legado,** não portados: o filtro de golpes (`strike_classifier.py`) é uma regressão logística sobre 16 medidas, e o classificador de técnica (`technique_classifier.py`), uma softmax sobre 17. Rodam em CPU, com numpy, e são salvos em JSON.
+- **Dados do legado:** 1.180 falsos positivos contra 32 verdadeiros, 774 vídeos do YouTube sem licença e um conjunto de teste sintético. Ficam como histórico e não alimentam o treino novo ([ADR 0003](adr/0003-dados-externos-treino-e-retencao-de-videos.md)).
+- **Revisão humana:** já existe na tela de resultado, guarda a graduação de quem revisou e não alimenta treino.
+- **Consentimento de treino:** já existe separado do de serviço, mas só fica registrado. O termo atual diz que nenhum dado é usado em treino. Usar vídeos de contas do sistema pede termo novo e proposta própria.
+- **Espaço em disco:** cerca de 46 GB livres no D: e 25 GB no C:.
+
+## Decisões do responsável (2026-12-26)
+
+| # | Decisão |
+| --- | --- |
+| LB1 | **O que aprende:** primeiro, se o movimento foi mesmo um golpe; depois, a técnica (Men, Kote, Do, Tsuki). Modelos pequenos, do tipo que o legado já usa, sem GPU. O YOLO26 e as regras de Kendo não mudam |
+| LB2 | **Extração das poses:** no navegador, com o mesmo motor do sistema, lendo uma pasta. O modelo aprende com as mesmas poses que verá no uso, e o [ADR 0006](adr/0006-inferencia-somente-no-navegador.md) continua valendo |
+| LB3 | **Vídeos:** ficam na pasta do responsável até a revisão terminar, porque o revisor precisa assistir ao golpe. O descarte vem depois, sempre com a confirmação dele |
+| LB4 | **Licença:** cada vídeo tem canal, licença, finalidade e hash. Sem licença registrada, não entra no treino. Os 774 vídeos antigos continuam bloqueados (#7) |
+| LB5 | **Peso por Dan:** igual ao número do Dan, como no legado. Quem tem menos de 2º Dan não alimenta o treino |
+| LB6 | **Teste separado:** cerca de 20% das lutas ficam fora do treino, sem repetir luta, evento nem, quando der para identificar, praticante. Nelas, dois revisores avaliam sem ver a resposta do outro, com um 3º ou 4º Dan |
+| LB7 | **Troca de modelo:** só com melhora no teste separado e a aprovação do responsável. A versão anterior fica guardada, e as análises antigas não mudam |
+| LB8 | **Piloto:** cerca de 30 vídeos de um canal, antes do acervo inteiro |
+
+A LB3 e a LB5 estão também no adendo do ADR 0003.
+
+### Diferença em relação ao legado
+
+O filtro do legado aprende se o golpe **vira ponto**. Pela LB1, o novo aprende se o movimento **foi um golpe**. A técnica de cálculo pode ser reaproveitada, mas os rótulos são outros, e o resultado não é comparável com o do legado. Nenhum dos dois modelos decide Ippon, e a probabilidade deles não é nota de qualidade técnica.
+
+## Origem dos vídeos
+
+- **Obtenção:** o dono do canal exporta os próprios vídeos (Google Takeout ou YouTube Studio) e entrega os arquivos. O sistema não baixa vídeos do YouTube: os termos dele proíbem o download automatizado sem autorização do próprio YouTube, mesmo com a licença do dono.
+- **Títulos e descrições pela API oficial do YouTube:** proposta própria, porque exige uma chave do Google.
+- **Licenças:** o registro guarda a referência e o alcance, nunca o contrato nem dados pessoais. A validação jurídica dos textos está pendente.
+
+## Etapas
+
+Cada etapa tem proposta, issue, PR e merge próprios. Os detalhes (arquivos, contratos e migrações) são decididos na proposta de cada uma.
+
+| Etapa | Conteúdo | Depende de |
+| --- | --- | --- |
+| F09-01 | Este plano | — |
+| F09-02 | **Fontes, licenças e vídeos:** registro, hash, bloqueio do que não tem licença e retirada de um vídeo | F09-01 |
+| F09-03 | **Importação da pasta e extração das poses,** com retomada, vídeos recusados e o motivo | F09-02 |
+| F09-04 | **Revisão dos golpes:** trecho do vídeo, golpe ou não, técnica, "não dá para saber" e golpes que o sistema não viu | F09-03 |
+| Piloto | Revisão de cerca de 30 vídeos pelo responsável e medição | F09-04 |
+| F09-05 | **Datasets versionados:** divisão dos conjuntos, importação e exportação em formato aberto | piloto |
+| F09-06 | **Treino e comparação:** registro de cada experimento, com dados, parâmetros e resultado | F09-05 |
+| F09-07 | **Aprovação, publicação e volta à versão anterior;** reprocessar uma análise cria outra, sem sobrescrever | F09-06 |
+| F09-08 | **Acesso dos colegas, treino agendado e aviso de quando treinar de novo,** sem publicar sozinho | F09-07 |
+| F09-09 | **Medições e relatório de aceite** | todas |
+
+## Piloto
+
+Serve para decidir se o caminho funciona antes de gastar tempo com o acervo inteiro.
+
+- **Vídeos:** de preferência com a luta inteira e a câmera parada. Algumas lutas filmadas por duas câmeras ajudam também o conjunto de referência da F08.
+- **O que mede:**
+  - quantos vídeos servem e por que os outros não (cortes, câmera lenta, câmera em movimento, lutador fora da imagem);
+  - tempo de extração por minuto de vídeo e espaço usado;
+  - golpes certos, golpes a mais e golpes perdidos do sistema atual;
+  - tempo de revisão por golpe e quantas respostas foram "não dá para saber".
+- **Ao final:** o responsável decide se segue, se ajusta ou se para. Os vídeos do piloto podem ir para o treino ou para o teste, mas nunca para os dois.
+
+## Métricas
+
+Nenhuma tem meta inventada: os limites são propostos depois da primeira medição.
+
+| Métrica | Como mede |
+| --- | --- |
+| Detecção de golpes | precisão, revocação e F1 no teste separado, com o número de golpes e de lutas |
+| Técnica | acerto por técnica e tabela de confusão no teste separado |
+| Comparação | o modelo novo contra o sistema em uso, nas mesmas lutas |
+| Concordância entre revisores | proporção de respostas iguais nas avaliações cegas, por técnica |
+| Vazamento | nenhuma luta, evento ou praticante identificado em mais de um conjunto |
+
+Com poucas lutas no teste, a melhora pode ser acaso. O resultado leva sempre o tamanho da amostra, e a regra para dizer que "melhorou" será aprovada na F09-06, antes de comparar.
+
+## Testes
+
+- **Autorização:** vídeo sem licença, com licença retirada ou da lista bloqueada nunca chega ao treino.
+- **Divisão:** a mesma luta, o mesmo evento e o mesmo praticante identificado ficam num conjunto só.
+- **Peso por Dan:** cada graduação da tabela, 1º Dan e Kyu recusados e graduação não informada recusada.
+- **Dataset:** exportar e importar dá o mesmo conteúdo e o mesmo hash; arquivo alterado é recusado.
+- **Treino:** com os mesmos dados e parâmetros, o mesmo modelo; dados insuficientes param com o motivo.
+- **Publicação:** sem aprovação, não publica; voltar à versão anterior funciona; análises antigas não mudam.
+- **Cobertura:** mínimo de 80% por pacote e integral nas regras acima.
+
+## Riscos
+
+- **Vídeos editados:** podem reduzir muito o acervo que serve.
+- **Um só revisor no início:** testa o processo, mas não prova que o modelo melhorou.
+- **Poucos exemplos de Tsuki e Do:** a técnica pode não ter dados suficientes, e o modelo precisa dizer isso.
+- **Estilo dos canais:** o modelo pode aprender o jeito de filmar de um canal. O teste precisa de mais de um, quando houver.
+- **Vídeo único no YouTube:** antes de qualquer descarte, o dono do canal precisa ter a cópia dele.
+- **Espaço em disco:** a importação provavelmente será em lotes.
+- **Descarte:** depois dele, não dá para extrair poses de novo com outro modelo sem receber o vídeo outra vez.
+- **Retirada de autorização:** o vídeo sai dos próximos datasets; o efeito nos modelos já treinados precisa ser avaliado (PR-05).
+- **Licença do YOLO (#5):** continua impedindo a publicação comercial.
+
+## Fora da F09, ou com proposta própria
+
+| Assunto | Onde |
+| --- | --- |
+| Treinar ou trocar o YOLO26 | não entra |
+| Decidir Ippon | não entra |
+| Mudar regras ou limiares de Kendo | proposta própria e ADR 0001 |
+| Classificador de modalidade de treino (#50) e fontes por modalidade (#46) | proposta própria, depois do piloto |
+| Perfil cinestésico por praticante (#45) | proposta própria, com autorização específica |
+| Treinar com vídeos das contas do sistema | proposta própria, com termo novo |
+| Busca automática pela API do YouTube | proposta própria |

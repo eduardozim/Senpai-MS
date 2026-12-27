@@ -47,10 +47,10 @@ Um ADR novo é criado para toda decisão que mude regra, arquitetura, dados ou p
 
 - **Vídeos são privados.**
   - Nunca vão para o Git nem para locais públicos.
-  - Os vídeos de treino são descartados após a extração dos dados necessários.
+  - Os vídeos de treino são descartados depois da revisão dos golpes, com a confirmação do responsável.
   - Um conjunto de referência fica guardado, criptografado, até a homologação (F11).
 - **Material da internet** serve só para pesquisa e para gerar dúvidas de curadoria. **Não treina modelos** sem licença compatível com uso comercial.
-- **Curadoria por kendocas:** a revisão pesa mais quanto maior o Dan do revisor. A tabela de pesos está **pendente de aprovação**.
+- **Curadoria por kendocas:** a revisão pesa mais quanto maior o Dan do revisor. O peso é o número do Dan, a partir do 2º; abaixo disso, a revisão não alimenta o treino (adendo do ADR 0003).
 - **Dados do legado:** os 774 vídeos sem licença e os dados de treino ficam como histórico, bloqueados para treino.
 
 ## 6.5 Licença
@@ -73,5 +73,4 @@ Pendências:
 | --- | --- |
 | #5 | Caminho de licença do YOLO; tornar o repositório privado; LICENSE e CLA |
 | #6 | Instalar Docker Desktop, WSL2 Ubuntu e Kubernetes local |
-| #8 | Tabela de pesos por Dan |
 | #24 | Fornecer clipes autorizados de luta e treino |
