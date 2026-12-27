@@ -11,7 +11,9 @@
 # - O IP anunciado ao navegador (`MTX_WEBRTCADDITIONALHOSTS`) e as origens permitidas (`MTX_WEBRTCALLOWORIGINS`) também
 #   vêm do ambiente; o padrão é 127.0.0.1, para o navegador na mesma máquina.
 
-logLevel: info
+# Só avisos e erros (#266; LG3): o nível `info` grava o IP de quem conecta. Para diagnosticar quedas, o
+# `ligar.sh --log-gateway` volta ao `info` naquela execução (MTX_LOGLEVEL).
+logLevel: warn
 logDestinations: [stdout]
 readTimeout: 10s
 writeTimeout: 10s

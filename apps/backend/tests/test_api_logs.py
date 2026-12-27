@@ -3,9 +3,17 @@
 from __future__ import annotations
 
 import json
+import logging
+import re
+import threading
+import time
+from pathlib import Path
 
 import pytest
+import uvicorn
 from fastapi.testclient import TestClient
+from websockets.exceptions import InvalidStatus
+from websockets.sync.client import connect
 
 from senpai_backend.api import logs
 from senpai_backend.api.app import create_app
@@ -76,3 +84,65 @@ def test_telemetria_desligada(monkeypatch: pytest.MonkeyPatch) -> None:
     config = app._telemetry
     assert not any(config[chave] for chave in ("tracing", "metrics", "logs", "operation_spans", "auto_configure"))
     assert app._native_telemetry.enabled() is False
+
+
+# --- WebSockets e serviços locais (#266) -------------------------------------------------------------------------
+
+UM_ID = "33333333-3333-4333-8333-333333333333"
+RAIZ = Path(__file__).resolve().parents[3]
+
+
+def test_websocket_recusado_pelo_uvicorn_de_verdade(
+    capsys: pytest.CaptureFixture[str], caplog: pytest.LogCaptureFixture
+) -> None:
+    """O uvicorn escreveria `IP - "WebSocket /caminho?query"`; só a nossa linha pode sair."""
+    config = uvicorn.Config(
+        create_app(Configuracao(database_url=None)), host="127.0.0.1", port=0, access_log=False, log_config=None
+    )
+    servidor = uvicorn.Server(config)
+    fio = threading.Thread(target=servidor.run, daemon=True)
+    with caplog.at_level(logging.INFO, logger="uvicorn.error"):
+        fio.start()
+        for _ in range(500):
+            if servidor.started:
+                break
+            time.sleep(0.01)
+        porta = servidor.servers[0].sockets[0].getsockname()[1]
+        capsys.readouterr()
+        url = f"ws://127.0.0.1:{porta}/api/v1/ws/transmissoes/{UM_ID}?dojo_id={UM_ID}&token={SEGREDO}"
+        with pytest.raises(InvalidStatus):
+            connect(url)
+        servidor.should_exit = True
+        fio.join(10)
+    assert not fio.is_alive()
+    # O log geral do uvicorn continua (partida e fim), sem a linha do WebSocket.
+    geral = [r.getMessage() for r in caplog.records if r.name == "uvicorn.error"]
+    assert any("startup complete" in linha for linha in geral)
+    assert not any("WebSocket" in linha for linha in geral)
+    [linha] = _linhas(capsys)
+    assert linha == {
+        "evento": "websocket",
+        "rota": "/api/v1/ws/transmissoes/{transmissao_id}",
+        "resultado": "recusado",
+        "codigo": 4403,  # sem `Origin`
+    }
+
+
+def test_filtro_do_uvicorn_entra_uma_vez() -> None:
+    logs.configurar()
+    logs.configurar()
+    filtros = logging.getLogger("uvicorn.error").filters
+    assert sum(type(f).__name__ == "_SemWebSocketDoUvicorn" for f in filtros) == 1
+
+
+@pytest.mark.parametrize("servidor", ["web/sistema.conf", "web/site.conf", "celular/celular.conf"])
+def test_nginx_sem_log_de_acesso(servidor: str) -> None:
+    conf = (RAIZ / "infrastructure" / "docker" / servidor).read_text(encoding="utf-8")
+    assert re.findall(r"^\s*(access_log [^;]+);", conf, re.MULTILINE) == ["access_log off"]
+    assert re.findall(r"^\s*(error_log [^;]+);", conf, re.MULTILINE) == ["error_log /dev/stderr crit"]
+
+
+def test_gateway_so_avisos_e_erros() -> None:
+    pasta = RAIZ / "infrastructure" / "docker"
+    assert re.search(r"^logLevel: warn$", (pasta / "gateway/mediamtx.yml").read_text(encoding="utf-8"), re.MULTILINE)
+    assert "MTX_LOGLEVEL: ${SENPAI_GATEWAY_LOG:-warn}" in (pasta / "compose.yaml").read_text(encoding="utf-8")
