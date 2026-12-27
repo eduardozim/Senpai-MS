@@ -23,7 +23,7 @@ from senpai_backend.models.dominio import Convite
 
 LIMITE_AUDITORIA = 50
 LIMITE_AUDITORIA_MAXIMO = 200
-Acao = Annotated[str, StringConstraints(pattern=r"^[a-z_]{1,40}(\.[a-z_]{1,40})?$")]
+Acao = Annotated[str, StringConstraints(pattern=r"^[a-z_-]{1,40}(\.[a-z_]{1,40})?$")]
 NomeDojo = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 Papel = Literal["gestor", "professor", "kendoca"]
 # Mesma lista de `models.dominio.GRADES` (conferido em teste). Nulo: não informada.

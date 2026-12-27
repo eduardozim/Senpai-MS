@@ -15,11 +15,12 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
+from senpai_backend.administracao import trilha
 from senpai_backend.administracao.contas import Filtros
 from senpai_backend.api.config import PREFIXO
 from senpai_backend.api.dependencias import ServicoAdministracao, conferir_origem
 from senpai_backend.api.erros import documentar
-from senpai_backend.api.rotas.dojos import Graduacao, Papel, SituacaoConta
+from senpai_backend.api.rotas.dojos import Acao, Graduacao, Papel, SituacaoConta
 from senpai_backend.models.dominio import Usuario
 
 router = APIRouter(prefix=f"{PREFIXO}/admin", tags=["administracao"], dependencies=[Depends(conferir_origem)])
@@ -73,6 +74,21 @@ class ContaPlataformaSaida(BaseModel):
     dojos: list[DojoDaContaSaida] = Field(description="Os dojos com vínculo ativo; vazio para a conta sem dojo")
 
 
+class AuditoriaPlataformaSaida(BaseModel):
+    """Um registro da trilha da plataforma (#281; AU3 e AU4). Nunca e-mail, conteúdo nem IP."""
+
+    id: uuid.UUID
+    em: datetime
+    acao: str
+    ator_id: uuid.UUID | None = Field(description="Quem fez; nulo para o sistema ou quando não identificado")
+    ator_nome: str | None
+    dojo_id: uuid.UUID | None = Field(description="Nulo no registro fora de um dojo")
+    dojo_nome: str | None
+    alvo_tipo: str | None
+    alvo_id: uuid.UUID | None
+    alvo_nome: str | None = Field(description="Só quando o alvo é uma conta (`usuario`)")
+
+
 class NovaSuspensao(BaseModel):
     motivo: Motivo = Field(description="Lista fechada, sem texto livre")
 
@@ -121,6 +137,33 @@ def contas(
     return [
         ContaPlataformaSaida.model_validate(conta, from_attributes=True)
         for conta in servico.contas(filtros, antes, antes_id, limite)
+    ]
+
+
+@router.get(
+    "/auditoria",
+    summary="Trilha de auditoria da plataforma, da mais nova para a mais antiga (administrador)",
+    responses=_erros(),
+)
+def auditoria(
+    servico: ServicoAdministracao,
+    desde: Annotated[datetime | None, Query(description="Desde este instante, inclusive")] = None,
+    ate: Annotated[datetime | None, Query(description="Até este instante, exclusive")] = None,
+    grupo: Annotated[trilha.Grupo | None, Query(description="Só as ações deste grupo")] = None,
+    acao: Annotated[Acao | None, Query(description="Só esta ação, como `plataforma.conta_suspensa`")] = None,
+    dojo_id: Annotated[uuid.UUID | None, Query(description="Só os registros deste dojo")] = None,
+    sem_dojo: Annotated[bool, Query(description="Só os registros fora de um dojo")] = False,
+    pessoa_id: Annotated[
+        uuid.UUID | None, Query(description="O que esta conta fez e o que foi feito diretamente nela")
+    ] = None,
+    limite: Annotated[int, Query(ge=1, le=LIMITE_MAXIMO)] = LIMITE_PADRAO,
+    antes: Annotated[datetime | None, Query(description="Pagina: o `em` do último item da página anterior")] = None,
+    antes_id: Annotated[uuid.UUID | None, Query(description="Pagina: o `id` do último item da página anterior")] = None,
+) -> list[AuditoriaPlataformaSaida]:
+    filtros = trilha.Filtros(desde, ate, grupo, acao, dojo_id, sem_dojo, pessoa_id)
+    return [
+        AuditoriaPlataformaSaida.model_validate(registro, from_attributes=True)
+        for registro in servico.auditoria(filtros, antes, antes_id, limite)
     ]
 
 

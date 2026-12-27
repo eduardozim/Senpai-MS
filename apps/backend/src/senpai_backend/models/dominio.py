@@ -838,7 +838,7 @@ class Auditoria(Base):
     """Trilha de auditoria, sem conteúdo privado (PR-04). Não aceita `UPDATE`, `DELETE` nem `TRUNCATE`."""
 
     __tablename__ = "auditoria"
-    __table_args__ = (_APP,)
+    __table_args__ = (Index("ix_auditoria_em", "em", "id"), _APP)
 
     id: Mapped[uuid.UUID] = uuid_pk()
     # Nulo nas operações administrativas fora de um dojo.

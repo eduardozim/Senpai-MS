@@ -134,6 +134,7 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 | `POST /responsaveis/menores/{menor_id}/exclusao` | 401 | 404 | 404 | 404 | 404 | 404 | 404 | 404 | sim |
 | `GET /admin/dojos` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `GET /admin/contas` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `GET /admin/auditoria` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/usuarios/{usuario_id}/suspender` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/usuarios/{usuario_id}/reativar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/usuarios/{usuario_id}/mfa/reiniciar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |

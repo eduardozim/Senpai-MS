@@ -283,6 +283,7 @@ MATRIZ: dict[str, dict[str, str]] = {
     "POST /api/v1/responsaveis/menores/{menor_id}/exclusao": _linha(OCULTO, anonimo=ANONIMO, responsavel=SIM),
     "GET /api/v1/admin/dojos": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "GET /api/v1/admin/contas": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "GET /api/v1/admin/auditoria": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/usuarios/{usuario_id}/suspender": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/usuarios/{usuario_id}/reativar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/usuarios/{usuario_id}/mfa/reiniciar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),

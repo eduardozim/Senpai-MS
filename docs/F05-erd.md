@@ -229,7 +229,7 @@ erDiagram
 
 - **Tenant:** toda tabela do domínio com dado de dojo tem `dojo_id NOT NULL` (omitido no diagrama); só a `auditoria` aceita nulo. O RLS entra na F06 (I5).
 - **Revisões humanas:** preservam a avaliação original (PR-04): a revisão é uma linha nova, e a `avaliacao` não aceita `UPDATE` (trigger, I4).
-- **Auditoria:** só inserção; `UPDATE`, `DELETE` e `TRUNCATE` são recusados (I4).
+- **Auditoria:** só inserção; `UPDATE`, `DELETE` e `TRUNCATE` são recusados (I4). A revisão `a6d1f8c37e25` (#281) acrescenta o índice `ix_auditoria_em` e a função `app.auditoria_da_plataforma` (SECURITY DEFINER), que lê a trilha toda só para o administrador da plataforma.
 - **Reprocessamento:** cria outra `ANALISE` que aponta para a anterior (`substitui_id`), sem sobrescrever (PR-07).
 - **Fora da F05:** as sessões de login (sessões revogáveis do PR-04) entraram na F06-03 (seção 1a).
 

@@ -318,6 +318,32 @@ def test_transmissao_downgrade_guard(temp_engine: Engine, alembic_config: Config
     command.downgrade(alembic_config, "base")
 
 
+def test_auditoria_da_plataforma_ida_e_volta(temp_engine: Engine, alembic_config: Config) -> None:
+    """A função e o índice da auditoria saem e voltam sem tocar nos registros (#281, etapa 3)."""
+
+    def estado() -> tuple[int, int, int]:
+        with temp_engine.connect() as conn:
+            linha = conn.execute(
+                text(
+                    "SELECT (SELECT count(*) FROM pg_proc WHERE proname = 'auditoria_da_plataforma'), "
+                    "(SELECT count(*) FROM pg_indexes WHERE indexname = 'ix_auditoria_em'), "
+                    "(SELECT count(*) FROM app.auditoria WHERE acao = 'teste.ida_e_volta')"
+                )
+            ).one()
+        return (linha[0], linha[1], linha[2])
+
+    command.upgrade(alembic_config, "head")
+    with temp_engine.begin() as conn:
+        conn.execute(text("INSERT INTO app.auditoria (acao) VALUES ('teste.ida_e_volta')"))
+    assert estado() == (1, 1, 1)
+    command.downgrade(alembic_config, "e3b7c5a90d42")
+    temp_engine.dispose()
+    assert estado() == (0, 0, 1)
+    command.upgrade(alembic_config, "head")
+    temp_engine.dispose()
+    assert estado() == (1, 1, 1)
+
+
 def test_laboratorio_downgrade_guard(temp_engine: Engine, alembic_config: Config) -> None:
     """Com fontes no laboratório, o downgrade da F09-02 recusa; sem elas, sai e volta (#278)."""
     command.upgrade(alembic_config, "head")

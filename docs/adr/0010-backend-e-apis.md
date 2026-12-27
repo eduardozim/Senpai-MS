@@ -113,3 +113,24 @@ Aprovado pelo responsável em 2026-12-27, como etapa 2 do menu:
 - **Busca do menor:** só o e-mail inteiro o encontra, porque uma parte revelaria aos poucos o que a máscara esconde.
 - **Contas excluídas** ficam fora da lista: já estão anonimizadas.
 - **Consequência:** o gestor passa a ver o e-mail dos membros adultos. Os termos, ainda rascunho, precisam dizer isso antes de publicar.
+
+## Adendo (2026-12-27, #281, etapa 3): auditoria da plataforma
+
+Aprovado pelo responsável em 2026-12-27, como etapa 3 do menu:
+
+| # | Decisão |
+| --- | --- |
+| AU1 | Uma tela só, "Auditoria", em "Administração", com os registros de todos os dojos e os sem dojo |
+| AU2 | Só o administrador. O gestor perde a tela e o acesso pela API na etapa 3b; muda a decisão T4 da F06 |
+| AU3 | Cada linha mostra horário, ação, quem fez, dojo e alvo, com o nome quando o alvo é uma conta |
+| AU4 | Nunca aparecem: e-mail, conteúdo, texto buscado e IP (que nem é gravado) |
+| AU5 | Filtros por período, grupo de ações, ação, dojo ou "sem dojo" e pessoa, em páginas de 50 |
+| AU6 | O filtro de pessoa vem de um link em "Contas": o que ela fez e o que foi feito diretamente na conta dela |
+| AU7 | Cada consulta também fica na auditoria, sem os filtros usados |
+| AU8 | Só leitura: sem exportar, editar, apagar nem definir prazo de guarda |
+| AU9 | O endereço antigo, dentro do dojo, leva o administrador à tela nova já filtrada; os demais veem "sem acesso" |
+
+- **Rota:** `GET /api/v1/admin/auditoria`. Auditoria da consulta: `plataforma.auditoria_consultada`.
+- **Com migração** (`a6d1f8c37e25`): a política de leitura mostra só as linhas do dojo declarado, e as linhas sem dojo não aparecem para ninguém. A função `app.auditoria_da_plataforma` (SECURITY DEFINER) lê todas e recusa, no próprio banco, quem não é administrador. A política e a imutabilidade da tabela não mudam.
+- **Grupos de ações:** ficam em `administracao/trilha.py`, pelo trecho antes do ponto. Um teste falha se uma ação nova ficar sem grupo.
+- **Pessoa:** uma ação sobre algo que é da pessoa, como um vídeo, só aparece no filtro dela se foi ela quem fez.

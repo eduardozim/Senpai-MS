@@ -1429,6 +1429,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/auditoria": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Trilha de auditoria da plataforma, da mais nova para a mais antiga (administrador) */
+        get: operations["auditoria_api_v1_admin_auditoria_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/usuarios/{usuario_id}/suspender": {
         parameters: {
             query?: never;
@@ -1931,6 +1948,47 @@ export interface components {
             criada_em: string;
             /** Cancelada Em */
             cancelada_em: string | null;
+        };
+        /**
+         * AuditoriaPlataformaSaida
+         * @description Um registro da trilha da plataforma (#281; AU3 e AU4). Nunca e-mail, conteúdo nem IP.
+         */
+        AuditoriaPlataformaSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Em
+             * Format: date-time
+             */
+            em: string;
+            /** Acao */
+            acao: string;
+            /**
+             * Ator Id
+             * @description Quem fez; nulo para o sistema ou quando não identificado
+             */
+            ator_id: string | null;
+            /** Ator Nome */
+            ator_nome: string | null;
+            /**
+             * Dojo Id
+             * @description Nulo no registro fora de um dojo
+             */
+            dojo_id: string | null;
+            /** Dojo Nome */
+            dojo_nome: string | null;
+            /** Alvo Tipo */
+            alvo_tipo: string | null;
+            /** Alvo Id */
+            alvo_id: string | null;
+            /**
+             * Alvo Nome
+             * @description Só quando o alvo é uma conta (`usuario`)
+             */
+            alvo_nome: string | null;
         };
         /**
          * AuditoriaSaida
@@ -11090,6 +11148,82 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ContaPlataformaSaida"][];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    auditoria_api_v1_admin_auditoria_get: {
+        parameters: {
+            query?: {
+                /** @description Desde este instante, inclusive */
+                desde?: string | null;
+                /** @description Até este instante, exclusive */
+                ate?: string | null;
+                /** @description Só as ações deste grupo */
+                grupo?: ("acesso" | "contas" | "dojos" | "analises" | "privacidade" | "laboratorio") | null;
+                /** @description Só esta ação, como `plataforma.conta_suspensa` */
+                acao?: string | null;
+                /** @description Só os registros deste dojo */
+                dojo_id?: string | null;
+                /** @description Só os registros fora de um dojo */
+                sem_dojo?: boolean;
+                /** @description O que esta conta fez e o que foi feito diretamente nela */
+                pessoa_id?: string | null;
+                limite?: number;
+                /** @description Pagina: o `em` do último item da página anterior */
+                antes?: string | null;
+                /** @description Pagina: o `id` do último item da página anterior */
+                antes_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditoriaPlataformaSaida"][];
                 };
             };
             /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */

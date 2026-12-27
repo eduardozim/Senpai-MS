@@ -2208,7 +2208,7 @@
               "anyOf": [
                 {
                   "type": "string",
-                  "pattern": "^[a-z_]{1,40}(\\.[a-z_]{1,40})?$"
+                  "pattern": "^[a-z_-]{1,40}(\\.[a-z_]{1,40})?$"
                 },
                 {
                   "type": "null"
@@ -9620,6 +9620,256 @@
         }
       }
     },
+    "/api/v1/admin/auditoria": {
+      "get": {
+        "tags": [
+          "administracao"
+        ],
+        "summary": "Trilha de auditoria da plataforma, da mais nova para a mais antiga (administrador)",
+        "operationId": "auditoria_api_v1_admin_auditoria_get",
+        "parameters": [
+          {
+            "name": "desde",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Desde este instante, inclusive",
+              "title": "Desde"
+            },
+            "description": "Desde este instante, inclusive"
+          },
+          {
+            "name": "ate",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Até este instante, exclusive",
+              "title": "Ate"
+            },
+            "description": "Até este instante, exclusive"
+          },
+          {
+            "name": "grupo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "acesso",
+                    "contas",
+                    "dojos",
+                    "analises",
+                    "privacidade",
+                    "laboratorio"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Só as ações deste grupo",
+              "title": "Grupo"
+            },
+            "description": "Só as ações deste grupo"
+          },
+          {
+            "name": "acao",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "pattern": "^[a-z_-]{1,40}(\\.[a-z_]{1,40})?$"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Só esta ação, como `plataforma.conta_suspensa`",
+              "title": "Acao"
+            },
+            "description": "Só esta ação, como `plataforma.conta_suspensa`"
+          },
+          {
+            "name": "dojo_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Só os registros deste dojo",
+              "title": "Dojo Id"
+            },
+            "description": "Só os registros deste dojo"
+          },
+          {
+            "name": "sem_dojo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Só os registros fora de um dojo",
+              "default": false,
+              "title": "Sem Dojo"
+            },
+            "description": "Só os registros fora de um dojo"
+          },
+          {
+            "name": "pessoa_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "O que esta conta fez e o que foi feito diretamente nela",
+              "title": "Pessoa Id"
+            },
+            "description": "O que esta conta fez e o que foi feito diretamente nela"
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limite"
+            }
+          },
+          {
+            "name": "antes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pagina: o `em` do último item da página anterior",
+              "title": "Antes"
+            },
+            "description": "Pagina: o `em` do último item da página anterior"
+          },
+          {
+            "name": "antes_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pagina: o `id` do último item da página anterior",
+              "title": "Antes Id"
+            },
+            "description": "Pagina: o `id` do último item da página anterior"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/AuditoriaPlataformaSaida"
+                  },
+                  "title": "Response Auditoria Api V1 Admin Auditoria Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/usuarios/{usuario_id}/suspender": {
       "post": {
         "tags": [
@@ -12109,6 +12359,122 @@
           "cancelada_em"
         ],
         "title": "AtividadeSaida"
+      },
+      "AuditoriaPlataformaSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Em"
+          },
+          "acao": {
+            "type": "string",
+            "title": "Acao"
+          },
+          "ator_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ator Id",
+            "description": "Quem fez; nulo para o sistema ou quando não identificado"
+          },
+          "ator_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ator Nome"
+          },
+          "dojo_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dojo Id",
+            "description": "Nulo no registro fora de um dojo"
+          },
+          "dojo_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Dojo Nome"
+          },
+          "alvo_tipo": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alvo Tipo"
+          },
+          "alvo_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alvo Id"
+          },
+          "alvo_nome": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alvo Nome",
+            "description": "Só quando o alvo é uma conta (`usuario`)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "em",
+          "acao",
+          "ator_id",
+          "ator_nome",
+          "dojo_id",
+          "dojo_nome",
+          "alvo_tipo",
+          "alvo_id",
+          "alvo_nome"
+        ],
+        "title": "AuditoriaPlataformaSaida",
+        "description": "Um registro da trilha da plataforma (#281; AU3 e AU4). Nunca e-mail, conteúdo nem IP."
       },
       "AuditoriaSaida": {
         "properties": {
