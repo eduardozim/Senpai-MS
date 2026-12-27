@@ -1,11 +1,11 @@
-import type { WorkerLike, WorkerRequest, WorkerResponse } from "@senpai/browser-engine";
-import { screen, waitFor } from "@testing-library/react";
+import type { InferResult, Mode, WorkerLike, WorkerRequest, WorkerResponse } from "@senpai/browser-engine";
+import { act, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { validarConfig, type Config, type ModeloConfig } from "../src/config";
 import { baixarModelo, ErroModelo, hex } from "../src/motor/modelo";
-import { abrirMotor, identidade } from "../src/motor/motor";
+import { abrirMotor, identidade, MotorParado } from "../src/motor/motor";
 import { responder, type Leitor, type Resposta } from "../plugins/modelo-local";
 import { CONFIG_DEV, montarSistema, PERFIL } from "./apoio";
 
@@ -14,10 +14,25 @@ class WorkerFalso implements WorkerLike {
   onmessage: ((ev: { data: WorkerResponse }) => void) | null = null;
   recebidas: WorkerRequest[] = [];
   encerrado = false;
+  /** O pedido que fica sem resposta, como num motor preso (#268). */
+  presoEm: WorkerRequest["type"] | null = null;
+  /** O modo depois do primeiro cálculo, se a GPU cair nele. */
+  modoDepois: Mode | null = null;
+  erroNoCalculo: string | null = null;
   constructor(private readonly aoIniciar: WorkerResponse) {}
   postMessage(msg: WorkerRequest): void {
     this.recebidas.push(msg);
-    if (msg.type === "init") {
+    if (msg.type === this.presoEm) {
+      return;
+    }
+    if (msg.type === "infer") {
+      const mode = this.modoDepois ?? (this.aoIniciar.type === "ready" ? this.aoIniciar.mode : "cpu");
+      const resposta: WorkerResponse =
+        this.erroNoCalculo === null
+          ? { type: "result", id: msg.id, result: { mode } as InferResult }
+          : { type: "error", id: msg.id, message: this.erroNoCalculo };
+      queueMicrotask(() => this.onmessage?.({ data: resposta }));
+    } else if (msg.type === "init") {
       queueMicrotask(() => this.onmessage?.({ data: this.aoIniciar }));
     } else if (msg.type === "dispose") {
       queueMicrotask(() => this.onmessage?.({ data: { type: "disposed" } }));
@@ -144,6 +159,42 @@ describe("abrirMotor", () => {
     const worker = new WorkerFalso({ type: "error", id: null, message: "sem WebAssembly" });
     await expect(abrirMotor(MODELO, BYTES.slice(0), () => worker, vi.fn())).rejects.toThrow("sem WebAssembly");
     expect(worker.encerrado).toBe(true);
+  });
+
+  const naGpu = () => new WorkerFalso({ type: "ready", mode: "webgpu", fallbackReason: null, gpu: GPU });
+  const abrir = (worker: WorkerFalso, limiteMs?: number) =>
+    abrirMotor(MODELO, BYTES.slice(0), () => worker, vi.fn(), limiteMs);
+
+  it("faz o primeiro cálculo com uma imagem vazia; a falha dele é falha da abertura (#253)", async () => {
+    const worker = naGpu();
+    expect((await abrir(worker)).pronto).toEqual(expect.objectContaining({ mode: "webgpu", gpu: GPU }));
+    const calculo = worker.recebidas.find((m) => m.type === "infer");
+    expect(calculo?.type === "infer" && calculo.pixels.byteLength).toBe(1280 * 720 * 4);
+    expect(worker.encerrado).toBe(false);
+
+    const caiu = naGpu();
+    caiu.modoDepois = "cpu";
+    expect((await abrir(caiu)).pronto).toEqual({
+      mode: "cpu",
+      gpu: null,
+      fallbackReason: "a GPU falhou no primeiro cálculo",
+    });
+
+    const comErro = naGpu();
+    comErro.erroNoCalculo = "GPU sem memória";
+    await expect(abrir(comErro)).rejects.toThrow("GPU sem memória");
+    expect(comErro.encerrado).toBe(true);
+  });
+
+  it.each(["init", "infer"] as const)("preso em %s: passa do limite e é encerrado à força (#268)", async (passo) => {
+    const worker = naGpu();
+    worker.presoEm = passo;
+    const erro = await abrir(worker, 20).catch((e: unknown) => e);
+    expect(erro).toBeInstanceOf(MotorParado);
+    expect((erro as MotorParado).message).toBe("sem resposta em 0.02 s");
+    expect(worker.encerrado).toBe(true);
+    // Sem pedir para fechar: preso, ele não responderia.
+    expect(worker.recebidas.some((m) => m.type === "dispose")).toBe(false);
   });
 });
 
@@ -274,6 +325,35 @@ describe("tela do motor", () => {
     expect(screen.getByText("Detalhe técnico: quebrou")).toBeInTheDocument();
     worker.emitir({ type: "event", event: { type: "warning", reason: "ignorado" } });
     expect(screen.queryByText("Aviso do motor: ignorado")).toBeNull();
+  });
+
+  it("motor preso: avisa aos 10 s, desiste aos 30 s, e tentar de novo funciona (#268)", async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true });
+    try {
+      const usuario = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+      const preso = new WorkerFalso({ type: "ready", mode: "webgpu", fallbackReason: null, gpu: GPU });
+      preso.presoEm = "infer";
+      roteiro.worker = preso;
+      await montarSistema(ME, { historico: ["/motor"], config: CONFIG });
+      await usuario.click(await screen.findByRole("button", { name: "Preparar o motor" }));
+      expect(await screen.findByText("Conferindo o modelo e abrindo o motor…")).toBeInTheDocument();
+      await waitFor(() => {
+        expect(preso.recebidas.some((m) => m.type === "infer")).toBe(true);
+      });
+      await act(() => vi.advanceTimersByTimeAsync(10_000));
+      expect(screen.getByText(/abrindo o motor… Está demorando mais que o normal…$/)).toBeInTheDocument();
+      expect(preso.encerrado).toBe(false);
+      await act(() => vi.advanceTimersByTimeAsync(20_000));
+      expect(screen.getByText(/^O motor não respondeu\. Tente de novo\./)).toBeInTheDocument();
+      expect(screen.getByText("Detalhe técnico: sem resposta em 30 s")).toBeInTheDocument();
+      expect(preso.encerrado).toBe(true);
+
+      roteiro.worker = new WorkerFalso({ type: "ready", mode: "webgpu", fallbackReason: null, gpu: GPU });
+      await usuario.click(screen.getByRole("button", { name: "Tentar de novo" }));
+      expect(await screen.findByText("WebGPU (placa de vídeo)")).toBeInTheDocument();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("WebGPU sem nome da placa", async () => {

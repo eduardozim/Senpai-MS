@@ -1,6 +1,8 @@
 import type { GpuInfo } from "@senpai/browser-engine";
+import { useEffect, useState } from "react";
 import { useTranslation } from "react-i18next";
 
+import { DEMORA_MS } from "./motor";
 import type { EstadoMotor } from "./use-motor";
 import { useNumeros } from "../numeros";
 
@@ -11,6 +13,26 @@ function gpuTexto(gpu: GpuInfo | null): string | null {
   }
   const nome = [gpu.vendor, gpu.architecture, gpu.description].filter((parte) => parte !== "").join(" · ");
   return nome === "" ? null : nome;
+}
+
+/** A abertura, com um aviso quando passa do tempo normal (#268; MT1). */
+function Abrindo() {
+  const { t } = useTranslation();
+  const [demora, setDemora] = useState(false);
+  useEffect(() => {
+    const relogio = setTimeout(() => {
+      setDemora(true);
+    }, DEMORA_MS);
+    return () => {
+      clearTimeout(relogio);
+    };
+  }, []);
+  return (
+    <p role="status">
+      {t("motor.abrindo")}
+      {demora && ` ${t("motor.demorando")}`}
+    </p>
+  );
 }
 
 export function SituacaoMotor({ estado }: { estado: EstadoMotor }) {
@@ -31,7 +53,7 @@ export function SituacaoMotor({ estado }: { estado: EstadoMotor }) {
       );
     }
     case "abrindo":
-      return <p role="status">{t("motor.abrindo")}</p>;
+      return <Abrindo />;
     case "falha":
       return (
         <div role="alert" className="flex flex-col gap-1">

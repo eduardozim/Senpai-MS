@@ -7,10 +7,10 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { ModeloConfig } from "../config";
 import { baixarModelo, ErroModelo, type Progresso } from "./modelo";
-import { abrirMotor, type CriarWorker } from "./motor";
+import { abrirMotor, falhaDaAbertura, type CriarWorker } from "./motor";
 import { criarWorker as criarWorkerReal } from "./worker";
 
-export type FalhaMotor = "download" | "divergente" | "abertura" | "execucao";
+export type FalhaMotor = "download" | "divergente" | "abertura" | "parado" | "execucao";
 
 export type EstadoMotor =
   | { fase: "parado" }
@@ -99,7 +99,7 @@ export function useMotor(modelo: ModeloConfig | undefined, criarWorker: CriarWor
       setEstado({ fase: "pronto", modo: mode, gpu, motivo: fallbackReason, avisos: [] });
     } catch (erro) {
       if (vale()) {
-        setEstado({ fase: "falha", falha: "abertura", detalhe: detalheDe(erro) });
+        setEstado({ fase: "falha", falha: falhaDaAbertura(erro), detalhe: detalheDe(erro) });
       }
     }
   }, [modelo, criarWorker, aoEvento]);
