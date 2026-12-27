@@ -22,6 +22,7 @@ Manual de uso inicial do sistema SenpAI (F07-08c, #162; decisão HH8). Ele descr
 | "Conta" | "Perfil", "Consentimentos", "Compartilhamentos", "Dados e exclusão" e, para o responsável, "Menores" | todos |
 | "Desempenho do Dojo" | "Atividades", "Metas", "Pareceres" | professor e gestor; para o kendoca, o grupo se chama "Meu acompanhamento" |
 | "Guia de uso" | | todos |
+| "Administração" | "Contas" | administrador (toda a plataforma) e gestor (só o dojo) |
 | "Administração" | "Lista de dojos" | administrador |
 | "Administração" | "Visão geral", "Auditoria" | gestor e administrador |
 | "Administração" | "Membros", "Convites" | professor, gestor e administrador |
@@ -87,6 +88,7 @@ O grupo "Conta" do menu tem os itens abaixo.
 As telas do dojo ficam no grupo "Administração". O kendoca, que não tem esse grupo, chega à "Visão geral" por "Abrir dojo", no cartão do dojo em "Início". Com mais de um dojo, o menu vale para o dojo mostrado no seletor do cabeçalho; o navegador guarda só qual foi o último.
 
 - **"Visão geral":** os seus vínculos e "Sair do dojo". O gestor também renomeia o dojo.
+- **"Contas"** (gestor): as pessoas com vínculo ativo no dojo, com e-mail, papéis, graduação e data de entrada, e busca por nome. É só para consulta; as mudanças ficam em "Membros". O e-mail de menores não aparece. Cada consulta fica registrada na auditoria.
 - **"Membros":** o professor vê nome e graduação.
   - O gestor atribui a graduação de qualquer membro, inclusive a própria. A lista tem "Não informada", "Sem graduação", do 6º ao 1º Kyu e do 1º ao 10º Dan; escolha e use "Salvar a graduação".
   - O gestor também troca o papel e encerra o vínculo, sempre com confirmação.
@@ -152,7 +154,7 @@ Só no ambiente local de desenvolvimento, nesta versão (seção 7.1). É precis
 
 ## 7.10 Administração da plataforma
 
-Em "Administração", o item "Lista de dojos" aparece só para o administrador. O administrador também tem o grupo "Treinamento do Modelo", com o registro de fontes, licenças e vídeos e o motor de análise. Os procedimentos estão no [guia administrativo](08-guia-administrativo.md).
+Em "Administração", o administrador tem "Contas", com todas as contas da plataforma, busca, filtros e as ações de suspender, reativar e reiniciar a verificação em duas etapas, e "Lista de dojos". O administrador também tem o grupo "Treinamento do Modelo", com o registro de fontes, licenças e vídeos e o motor de análise. Os procedimentos estão no [guia administrativo](08-guia-administrativo.md).
 
 ## 7.11 Mensagens frequentes
 

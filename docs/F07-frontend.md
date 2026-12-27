@@ -611,7 +611,26 @@ Decisões aprovadas pelo responsável em 2026-12-27. Substituem as abas do topo 
 - **Código:** as regras de quem vê o quê ficam em `src/menu.ts`, sem interface; `src/componentes/menu.tsx` só desenha.
 - **Permissões do servidor:** não mudam nesta etapa. A tela do motor não chama a API, então a restrição ME5 é só de interface.
 - **Dojo do menu:** o do endereço, senão o último escolhido, senão o primeiro vínculo. O seletor do cabeçalho mostra o mesmo.
-- **Próximas etapas, cada uma com proposta própria:** lista de contas, auditoria da plataforma e perfis de usuários.
+- **Próximas etapas, cada uma com proposta própria:** auditoria da plataforma e perfis de usuários.
+
+### Telas de contas (etapa 2b)
+
+Decisões aprovadas pelo responsável em 2026-12-27. As do backend (CT1 a CT8) estão no adendo do [ADR 0010](adr/0010-backend-e-apis.md).
+
+| # | Decisão |
+| --- | --- |
+| CV1 | "Contas" é o primeiro item de "Administração", acima do bloco "Dojo" |
+| CV2 | Quem é administrador e gestor vê um só item "Contas", com a lista completa |
+| CV3 | A busca só consulta com "Buscar" ou Enter, porque cada consulta fica na auditoria |
+| CV4 | O texto da busca e os filtros não vão para o endereço da página |
+| CV5 | As ações não aparecem na própria conta nem na de outro administrador. "Reiniciar a verificação" só aparece com a verificação ativa |
+| CV6 | As ações da conta continuam também em "Membros", com o mesmo código |
+| CV7 | Em tela estreita, cada conta vira um cartão |
+| CV8 | O filtro de dojo lista os 100 mais recentes |
+
+- **Telas:** `/admin/contas` (administrador, carregada sob demanda) e `/dojo/:dojoId/contas` (gestor e administrador, só leitura). Quem não tem acesso vê o aviso, sem chamada à API.
+- **Código:** `src/componentes/acoes-da-conta.tsx` (ações, também em "Membros") e `src/componentes/tabela.tsx` (tabela que vira cartões abaixo de 1024 px).
+- **Testes:** `tests/contas.test.tsx` e o E2E `e2e/contas.spec.ts`, que só roda no CI.
 
 ## Teste da homepage no E2E (#144, em observação)
 

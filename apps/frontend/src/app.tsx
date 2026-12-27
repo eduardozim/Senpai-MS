@@ -25,6 +25,7 @@ import { ExclusaoAgendada } from "./paginas/exclusao-agendada";
 import { Inicio } from "./paginas/inicio";
 import { CancelarExclusao, ConfirmarEmail, RecuperarSenha } from "./paginas/links";
 import { AuditoriaDojo } from "./paginas/dojo/auditoria";
+import { ContasDojo } from "./paginas/dojo/contas";
 import { ConvitesDojo } from "./paginas/dojo/convites";
 import { GeralDojo } from "./paginas/dojo/geral";
 import { EscolherDojo, LayoutDojo } from "./paginas/dojo/layout";
@@ -75,6 +76,10 @@ export const ROTAS: RouteObject[] = [
             path: "admin/dojos",
             lazy: async () => ({ Component: (await import("./paginas/admin/dojos")).AdminDojos }),
           },
+          {
+            path: "admin/contas",
+            lazy: async () => ({ Component: (await import("./paginas/admin/contas")).AdminContas }),
+          },
           // Laboratório de IA (F09-02b, #278): pedaço à parte, só o administrador usa.
           {
             path: "admin/laboratorio",
@@ -95,6 +100,7 @@ export const ROTAS: RouteObject[] = [
             element: <LayoutDojo />,
             children: [
               { index: true, element: <GeralDojo /> },
+              { path: "contas", element: <ContasDojo /> },
               { path: "membros", element: <MembrosDojo /> },
               { path: "convites", element: <ConvitesDojo /> },
               { path: "auditoria", element: <AuditoriaDojo /> },

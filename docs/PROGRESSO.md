@@ -30,8 +30,8 @@ F10 a F12 só ganham partes quando a proposta de cada uma for aprovada.
 Pedido do responsável em 2026-12-27, antes da F09-03. Decisões ME1 a ME8 em [F07-frontend.md](F07-frontend.md).
 
 - [x] Etapa 1: menu por grupos e papéis (PR #282)
-- [ ] Etapa 2a: lista de contas, backend (decisões CT1 a CT8 no [ADR 0010](adr/0010-backend-e-apis.md))
-- [ ] Etapa 2b: lista de contas, telas
+- [x] Etapa 2a: lista de contas, backend (decisões CT1 a CT8 no [ADR 0010](adr/0010-backend-e-apis.md); PR #285)
+- [ ] Etapa 2b: lista de contas, telas (decisões CV1 a CV8 em [F07-frontend.md](F07-frontend.md); implementada, sem merge)
 - [ ] Etapa 3: auditoria da plataforma, só para o administrador
 - [ ] Etapa 4: perfis de usuários
 

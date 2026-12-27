@@ -7,6 +7,7 @@ import { exigir } from "../../api/cliente";
 import { CHAVE_PERFIL, usePerfil } from "../../api/consultas";
 import { useSistema } from "../../api/contexto";
 import type { components } from "../../api/esquema";
+import { AcoesDaConta } from "../../componentes/acoes-da-conta";
 import { Confirmar } from "../../componentes/confirmar";
 import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
 import { Alerta } from "../../componentes/campo";
@@ -17,96 +18,6 @@ import { GRADUACOES, useNomeGraduacao, type Graduacao } from "../../graduacao";
 import { useDojo } from "./layout";
 
 type Membro = components["schemas"]["MembroSaida"];
-
-/** Motivos da suspensão: a lista fechada da API, sem texto livre (V2). */
-export const MOTIVOS_SUSPENSAO = ["seguranca", "uso_indevido", "pedido_do_titular"] as const;
-type Motivo = (typeof MOTIVOS_SUSPENSAO)[number];
-
-/**
- * Suspender e reativar a conta (F07-07d, decisões FF8 e GG5), só para o administrador da plataforma. A suspensão vale
- * para a plataforma toda e encerra as sessões; a API recusa a própria conta e a de outro administrador. Na conta ativa,
- * também o reinício do MFA (MFA-2, #164; D2), com as mesmas recusas.
- */
-function AcoesDaConta({
-  nome,
-  usuarioId,
-  situacao,
-  recarregar,
-}: {
-  nome: string;
-  usuarioId: string;
-  situacao: NonNullable<Membro["conta_situacao"]>;
-  recarregar: () => Promise<void>;
-}) {
-  const { t } = useTranslation();
-  const { cliente } = useSistema();
-  const id = useId();
-  const [motivo, setMotivo] = useState<Motivo>("seguranca");
-  const [mfaReiniciado, setMfaReiniciado] = useState(false);
-  const caminho = { params: { path: { usuario_id: usuarioId } } };
-  if (situacao === "suspensa") {
-    return (
-      <div className="flex flex-wrap items-center gap-2">
-        <Confirmar
-          rotulo={t("dojo.membros.reativar")}
-          titulo={t("dojo.membros.reativar_titulo", { nome })}
-          texto={t("dojo.membros.reativar_texto")}
-          acao={async () => {
-            await exigir(cliente.POST("/api/v1/admin/usuarios/{usuario_id}/reativar", caminho));
-            await recarregar();
-          }}
-        />
-      </div>
-    );
-  }
-  if (situacao !== "ativa") {
-    return null;
-  }
-  return (
-    <div className="flex flex-wrap items-center gap-2">
-      <label htmlFor={id} className="sr-only">
-        {t("dojo.membros.motivo", { nome })}
-      </label>
-      <select
-        id={id}
-        value={motivo}
-        onChange={(evento) => {
-          setMotivo(evento.target.value as Motivo);
-        }}
-        className="h-9 rounded-md border border-borda bg-superficie px-2 text-sm text-texto"
-      >
-        {MOTIVOS_SUSPENSAO.map((opcao) => (
-          <option key={opcao} value={opcao}>
-            {t(`dojo.membros.motivos.${opcao}`)}
-          </option>
-        ))}
-      </select>
-      <Confirmar
-        rotulo={t("dojo.membros.suspender")}
-        titulo={t("dojo.membros.suspender_titulo", { nome, motivo: t(`dojo.membros.motivos.${motivo}`) })}
-        texto={t("dojo.membros.suspender_texto")}
-        acao={async () => {
-          await exigir(cliente.POST("/api/v1/admin/usuarios/{usuario_id}/suspender", { ...caminho, body: { motivo } }));
-          await recarregar();
-        }}
-      />
-      <Confirmar
-        rotulo={t("dojo.membros.reiniciar_mfa")}
-        titulo={t("dojo.membros.reiniciar_mfa_titulo", { nome })}
-        texto={t("dojo.membros.reiniciar_mfa_texto")}
-        acao={async () => {
-          await exigir(cliente.POST("/api/v1/admin/usuarios/{usuario_id}/mfa/reiniciar", caminho));
-          setMfaReiniciado(true);
-        }}
-      />
-      {mfaReiniciado && (
-        <p role="status" className="w-full text-sm">
-          {t("dojo.membros.mfa_reiniciado", { nome })}
-        </p>
-      )}
-    </div>
-  );
-}
 
 /**
  * Graduação do membro (#173, ADR 0014), só para o gestor e o administrador: a lista fechada, mais "não informada".
