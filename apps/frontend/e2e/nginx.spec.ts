@@ -67,6 +67,15 @@ test("sistema: cabeçalhos, configuração, arquivos com hash e API na mesma ori
   expect(interno.status()).toBe(404);
 });
 
+test("sistema: a página aberta por 127.0.0.1 leva a localhost; a API não é desviada", async ({ request }) => {
+  const porNumero = SISTEMA.replace("//localhost", "//127.0.0.1");
+  test.skip(porNumero === SISTEMA, "o sistema não está em localhost");
+  const desvio = await request.get(`${porNumero}/entrar?volta=%2Fconta`, { maxRedirects: 0 });
+  expect(desvio.status()).toBe(302);
+  expect(desvio.headers().location).toBe(`${SISTEMA}/entrar?volta=%2Fconta`);
+  expect((await request.get(`${porNumero}/api/v1/health`, { maxRedirects: 0 })).status()).toBe(200);
+});
+
 test("sistema: rota protegida e acesso recusado pela API, pelo nginx", async ({ page }) => {
   await page.goto(`${SISTEMA}/conta`);
   await expect(page).toHaveURL(`${SISTEMA}/entrar?volta=%2Fconta`);
