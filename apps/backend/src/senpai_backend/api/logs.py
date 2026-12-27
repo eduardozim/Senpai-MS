@@ -10,7 +10,9 @@ O middleware também:
   identidade levam segredos);
 - transforma uma exceção não tratada no problema genérico `erro-interno` (500).
 
-O log de acesso do uvicorn repete o caminho com a query string; por isso a imagem o desliga (`--no-access-log`).
+O log de acesso do uvicorn repete o caminho com a query string; por isso a imagem o desliga (`--no-access-log`). Essa
+opção não alcança os WebSockets: o uvicorn escreve o IP e o caminho inteiro de cada um no log geral dele. Aqui essas
+linhas são descartadas, e entra uma própria, só com o modelo da rota e o resultado (#266).
 """
 
 from __future__ import annotations
@@ -38,8 +40,18 @@ class _SaidaPadrao(logging.Handler):
         sys.stdout.flush()
 
 
+class _SemWebSocketDoUvicorn(logging.Filter):
+    """Descarta as linhas `IP - "WebSocket /caminho?query" ...` do uvicorn."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        return '"WebSocket ' not in str(record.msg)
+
+
 def configurar() -> None:
-    """Liga a saída do logger `senpai.api` no stdout. Pode ser chamada mais de uma vez."""
+    """Liga a saída do logger `senpai.api` no stdout e filtra o do uvicorn. Pode ser chamada mais de uma vez."""
+    uvicorn = logging.getLogger("uvicorn.error")
+    if not any(isinstance(f, _SemWebSocketDoUvicorn) for f in uvicorn.filters):
+        uvicorn.addFilter(_SemWebSocketDoUvicorn())
     if not any(isinstance(h, _SaidaPadrao) for h in logger.handlers):
         logger.addHandler(_SaidaPadrao())
     logger.setLevel(logging.INFO)
@@ -60,6 +72,9 @@ class MiddlewareRequisicao:
         self.app = app
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "websocket":
+            await self._websocket(scope, receive, send)
+            return
         if scope["type"] != "http":
             await self.app(scope, receive, send)
             return
@@ -104,3 +119,24 @@ class MiddlewareRequisicao:
             if tipo_erro is not None:
                 campos["erro"] = tipo_erro
             _registrar(campos)
+
+    async def _websocket(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Uma linha por WebSocket, no aceite ou na recusa: sem o IP, o caminho bruto ou a query string."""
+        decidido = False
+
+        async def enviar(message: Message) -> None:
+            nonlocal decidido
+            if not decidido and message["type"] in ("websocket.accept", "websocket.close"):
+                decidido = True
+                aceito = message["type"] == "websocket.accept"
+                campos: dict[str, object] = {
+                    "evento": "websocket",
+                    "rota": getattr(scope.get("route"), "path", None),
+                    "resultado": "aceito" if aceito else "recusado",
+                }
+                if not aceito:
+                    campos["codigo"] = message.get("code")
+                _registrar(campos)
+            await send(message)
+
+        await self.app(scope, receive, enviar)

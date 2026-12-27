@@ -707,6 +707,7 @@ O gateway (MediaMTX 1.23.0, [ADR 0016](adr/0016-gateway-rtsp-webrtc.md)) puxa o 
 
 1. **Ligar:** `SENPAI_GATEWAY_REDES` no `.env` e `tools/dev/ligar.sh --gateway` (manual, seção 4.4). O script sobe o serviço `gateway` no perfil `stream` e dá à API e ao gateway um segredo novo a cada partida.
 2. **Variáveis da API:** `SENPAI_GATEWAY_API`, `SENPAI_GATEWAY_SEGREDO` e `SENPAI_GATEWAY_REDES` vêm juntas ou nenhuma. O segredo tem pelo menos 32 caracteres. As redes são IPv4 privadas, fora de loopback e de link-local. `SENPAI_GATEWAY_WHEP_URL` tem padrão `http://127.0.0.1:8889`. Sem elas, as rotas da fonte RTSP respondem `503 gateway-indisponivel`.
+   - **Log do gateway (#266):** só avisos e erros. Para diagnosticar quedas, `tools/dev/ligar.sh --gateway --log-gateway` grava também cada conexão, com os IPs, naquela execução. Ligue de novo sem a opção ao terminar.
 3. **Portas:** WHEP em 8889/TCP e mídia em 8189, por UDP e por TCP (F08-08c, W8), em `127.0.0.1`; com `SENPAI_GATEWAY_IP`, nesse IP. A API de controle (9997) fica só na rede do Compose.
 4. **Configuração:** `infrastructure/docker/gateway/mediamtx.yml`, montado só para leitura. Os caminhos criados pela API ficam só na memória do gateway: reiniciá-lo apaga todos.
 5. **Limitações:**

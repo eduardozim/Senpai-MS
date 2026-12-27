@@ -141,6 +141,7 @@ services:
       MTX_AUTHHTTPADDRESS: http://api:8000/api/v1/interno/gateway/autorizar?chave=${SENPAI_GATEWAY_SEGREDO:-}
       MTX_WEBRTCADDITIONALHOSTS: ${SENPAI_GATEWAY_IP:-127.0.0.1}
       MTX_WEBRTCALLOWORIGINS: ${SENPAI_API_ORIGENS:-}
+      MTX_LOGLEVEL: ${SENPAI_GATEWAY_LOG:-warn}
     volumes:
       - ./gateway/mediamtx.yml:/mediamtx.yml:ro
     ports:

@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Liga o sistema local (#177; manual, seção 4.4). Rode no Git Bash do Windows, de qualquer pasta do repositório:
-#   tools/dev/ligar.sh [--construir] [--sem-mfa] [--gateway] [--celular]
+#   tools/dev/ligar.sh [--construir] [--sem-mfa] [--gateway] [--celular] [--log-gateway]
 #
 # Ordem: Docker Desktop, banco, migrações pendentes, API, trabalhador, site e sistema; no fim, confere o /ready e
 # mostra os endereços. Rodar de novo com tudo no ar não muda nada.
@@ -15,6 +15,7 @@
 #                Abre a porta 8443 deste computador para o Wi-Fi, com HTTPS e só com as rotas do app (F08-08i, #262),
 #                e mostra o endereço e o código a conferir no app. O certificado fica em %LOCALAPPDATA%\SenpAI\celular.
 #                Pelo cabo, o adb continua servindo: o comando também aparece no fim. Ligar sem a opção fecha a porta.
+#   --log-gateway  com o gateway, grava também cada conexão no log dele (com IPs), para diagnosticar quedas (#266)
 #
 # Não apaga volumes, não altera o .env e não imprime segredos. A primeira vez (.env, senha do usuário da API e
 # administrador) está no manual, seção 4.4.
@@ -24,12 +25,14 @@ CONSTRUIR=0
 SEM_MFA=0
 GATEWAY=0
 CELULAR=0
+LOG_GATEWAY=warn
 for arg in "$@"; do
   case "$arg" in
     --construir) CONSTRUIR=1 ;;
     --sem-mfa) SEM_MFA=1 ;;
     --gateway) GATEWAY=1 ;;
     --celular) GATEWAY=1; CELULAR=1 ;;
+    --log-gateway) LOG_GATEWAY=info ;;
     -h | --ajuda) awk 'NR > 1 && !/^#/ { exit } NR > 1 { sub(/^# ?/, ""); print }' "$0"; exit 0 ;;
     *) echo "opção desconhecida: $arg (veja --ajuda)" >&2; exit 2 ;;
   esac
@@ -69,7 +72,7 @@ if [ "$GATEWAY" = 1 ]; then
   fi
   # Segredo compartilhado entre a API e o gateway, novo a cada partida: nunca vai para o .env nem para a tela.
   SEGREDO=$("$PYTHON" -I -c "import secrets; print(secrets.token_urlsafe(32))")
-  VARS+=" SENPAI_GATEWAY_API=http://gateway:9997 SENPAI_GATEWAY_SEGREDO=$SEGREDO"
+  VARS+=" SENPAI_GATEWAY_API=http://gateway:9997 SENPAI_GATEWAY_SEGREDO=$SEGREDO SENPAI_GATEWAY_LOG=$LOG_GATEWAY"
   if [ -n "${SENPAI_GATEWAY_IP:-}" ]; then
     VARS+=" SENPAI_GATEWAY_IP=$SENPAI_GATEWAY_IP SENPAI_GATEWAY_WHEP_URL=http://$SENPAI_GATEWAY_IP:8889"
   fi
