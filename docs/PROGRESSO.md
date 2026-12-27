@@ -31,7 +31,7 @@ Pedido do responsável em 2026-12-27, antes da F09-03. Decisões ME1 a ME8 em [F
 
 - [x] Etapa 1: menu por grupos e papéis (PR #282)
 - [x] Etapa 2a: lista de contas, backend (decisões CT1 a CT8 no [ADR 0010](adr/0010-backend-e-apis.md); PR #285)
-- [ ] Etapa 2b: lista de contas, telas (decisões CV1 a CV8 em [F07-frontend.md](F07-frontend.md); implementada, sem merge)
+- [x] Etapa 2b: lista de contas, telas (decisões CV1 a CV8 em [F07-frontend.md](F07-frontend.md); PR #286)
 - [ ] Etapa 3a: auditoria da plataforma, backend e migração (decisões AU1 a AU9 no [ADR 0010](adr/0010-backend-e-apis.md); implementada, sem merge)
 - [ ] Etapa 3b: auditoria da plataforma, telas, e retirada do acesso do gestor
 - [ ] Etapa 4: perfis de usuários
