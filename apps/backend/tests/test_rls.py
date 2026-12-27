@@ -286,6 +286,19 @@ def test_dojos_da_plataforma(base: Base) -> None:
         assert conn.execute(text(sql), mesmo).scalars().all() == [segundo]
 
 
+def test_auditoria_da_plataforma(base: Base) -> None:
+    """Só o administrador lê a trilha toda, e só pela função: a política da tabela não muda (#281, etapa 3)."""
+    with base.dono.begin() as conn:
+        conn.execute(text("INSERT INTO app.administrador_plataforma (usuario_id) VALUES (:u)"), {"u": base.u2})
+    sql = "SELECT dojo_id FROM app.auditoria_da_plataforma(NULL,NULL,NULL,NULL,NULL,false,NULL,NULL,NULL,100)"
+    for usuario in (base.u1, None):
+        with base.como(usuario=usuario, dojo=base.a) as conn:
+            _recusa(conn, sql, "só o administrador da plataforma")
+    with base.como(usuario=base.u2) as conn:
+        assert {base.a, base.b, None} <= set(conn.execute(text(sql)).scalars())
+        assert conn.execute(text("SELECT count(*) FROM app.auditoria")).scalar_one() == 0
+
+
 def test_exclusao_do_responsavel_suspende_o_menor(base: Base) -> None:
     """Excluída a conta do responsável, o menor fica sem responsável: suspenso e sem sessões; as
     suspensões do titular somem com ele (F06-08b, #126; U8 e V7)."""

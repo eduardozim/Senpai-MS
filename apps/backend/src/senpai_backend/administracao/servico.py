@@ -6,6 +6,8 @@
   legado fica de fora. Paginação por `criado_em` e `id`, do mais novo para o mais antigo.
 - **Contas** (#281, etapa 2; CT1 a CT7): a lista fica em `contas.py`. Cada consulta fica na auditoria
   (`plataforma.contas_consultadas`), só com quem consultou e quando, sem o texto buscado.
+- **Auditoria** (#281, etapa 3; AU1 a AU8): a trilha da plataforma toda fica em `trilha.py`. Cada consulta também fica
+  registrada (`plataforma.auditoria_consultada`), sem os filtros usados.
 - **Suspensão** (V2 a V5): pela API, ninguém suspende a si mesmo nem outro administrador (`sem-permissao`); isso só
   pela linha de comando (V6). As regras ficam em `suspensao.py`.
 - **Reinício do MFA** (MFA-2, #164; D2): só o administrador reinicia o MFA de outra conta, com as mesmas recusas da
@@ -23,7 +25,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from senpai_backend import auditoria
-from senpai_backend.administracao import contas, suspensao
+from senpai_backend.administracao import contas, suspensao, trilha
 from senpai_backend.administracao.erros import ErroAdministracao
 from senpai_backend.identidade import mfa
 from senpai_backend.identidade.email import EnviadorEmail
@@ -90,6 +92,16 @@ class Administracao:
             self._db, "plataforma.contas_consultadas", ator_id=self._eu.id, alvo_tipo="usuario", alvo_id=None
         )
         return lista
+
+    def auditoria(
+        self, filtros: trilha.Filtros, antes: datetime | None, antes_id: uuid.UUID | None, limite: int
+    ) -> list[trilha.Registro]:
+        self._exigir("auditoria", None)
+        registros = trilha.listar(self._db, filtros, antes, antes_id, limite)
+        auditoria.registrar(
+            self._db, "plataforma.auditoria_consultada", ator_id=self._eu.id, alvo_tipo="auditoria", alvo_id=None
+        )
+        return registros
 
     def _alvo(self, usuario_id: uuid.UUID) -> Usuario:
         self._exigir("usuario", usuario_id)
