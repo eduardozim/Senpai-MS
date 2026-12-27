@@ -86,7 +86,7 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | F07-06 | [#150](https://github.com/eduardozim/Senpai-MS/issues/150) | Resultado da análise, player, revisões e correção de Aka e Shiro | tipo:melhoria, fase:F04+ | closed |
 | F07-07 | [#154](https://github.com/eduardozim/Senpai-MS/issues/154) | Histórico, painel, exportação e administração | tipo:melhoria, fase:F04+ | closed |
 | F07-08 | [#162](https://github.com/eduardozim/Senpai-MS/issues/162) | E2E completos, site e sistema no Compose, manual, guia administrativo e aceite | tipo:melhoria, fase:F04+ | closed |
-| F08 | [#206](https://github.com/eduardozim/Senpai-MS/issues/206) | Streaming e multicâmera | tipo:melhoria, fase:F04+ | open |
+| F08 | [#206](https://github.com/eduardozim/Senpai-MS/issues/206) | Streaming e multicâmera | tipo:melhoria, fase:F04+ | closed |
 | F08-01 | [#207](https://github.com/eduardozim/Senpai-MS/issues/207) | Plano da F08, decisões II1 a II9, etapas, métricas e testes | tipo:decisao, fase:F04+ | closed |
 | F08-02 | [#209](https://github.com/eduardozim/Senpai-MS/issues/209) | Porte da fusão multicâmera | tipo:melhoria, fase:F04+ | closed |
 | F08-03 | [#211](https://github.com/eduardozim/Senpai-MS/issues/211) | Sessão com vários vídeos (backend) | tipo:melhoria, fase:F04+ | closed |
