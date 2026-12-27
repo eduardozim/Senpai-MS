@@ -316,3 +316,27 @@ def test_transmissao_downgrade_guard(temp_engine: Engine, alembic_config: Config
     assert _version(temp_engine) == ["9b4d2f6e8a31"]
     command.upgrade(alembic_config, "head")
     command.downgrade(alembic_config, "base")
+
+
+def test_laboratorio_downgrade_guard(temp_engine: Engine, alembic_config: Config) -> None:
+    """Com fontes no laboratório, o downgrade da F09-02 recusa; sem elas, sai e volta (#278)."""
+    command.upgrade(alembic_config, "head")
+    with temp_engine.begin() as conn:
+        conn.execute(
+            text(
+                "WITH u AS (INSERT INTO app.usuario (email, nome, data_nascimento) "
+                "VALUES ('x@example.invalid', 'x', '1990-01-01') RETURNING id) "
+                "INSERT INTO app.lab_fonte (tipo, nome, criada_por) SELECT 'propria', 'x', id FROM u"
+            )
+        )
+    with pytest.raises(Exception, match="há fontes no laboratório"):
+        command.downgrade(alembic_config, "4c7a2e9d1b58")
+    temp_engine.dispose()
+
+    with temp_engine.begin() as conn:
+        conn.execute(text("DELETE FROM app.lab_fonte"))
+    command.downgrade(alembic_config, "4c7a2e9d1b58")
+    temp_engine.dispose()
+    assert _version(temp_engine) == ["4c7a2e9d1b58"]
+    command.upgrade(alembic_config, "head")
+    command.downgrade(alembic_config, "base")

@@ -64,7 +64,9 @@ IDENTITY_TABLES = {
     "preparacao_foto",  # A3, Senpai_Mobile_Android#3: foto de ficha para a leitura com IA, da conta (RLS pelo dono)
     "transmissao",  # F08-06a, #223: transmissão ao vivo dos pontos de uma câmera (RLS por dojo)
 }
-APP_TABLES |= IDENTITY_TABLES
+# Laboratório de IA (F09-02, #278): fora dos dojos, só para o administrador da plataforma (RLS).
+LAB_TABLES = {"lab_fonte", "lab_licenca", "lab_video"}
+APP_TABLES |= IDENTITY_TABLES | LAB_TABLES
 LEGADO_TABLES = {
     "lote_importacao",
     "registro_legado",
@@ -235,7 +237,7 @@ def test_dates_always_with_time_zone(conn: Connection) -> None:
 
 def test_tenant_column_is_required(engine: Engine) -> None:
     insp = inspect(engine)
-    for table in APP_TABLES - IDENTITY_TABLES - {"dojo", "usuario", "perfil_regra_versao"}:
+    for table in APP_TABLES - IDENTITY_TABLES - LAB_TABLES - {"dojo", "usuario", "perfil_regra_versao"}:
         columns = {col["name"]: col for col in insp.get_columns(table, schema="app")}
         assert "dojo_id" in columns, table
         # Só a auditoria, a tarefa e o consentimento aceitam dojo nulo: operações administrativas fora de um dojo, as

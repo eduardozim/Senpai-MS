@@ -52,6 +52,44 @@ O filtro do legado aprende se o golpe **vira ponto**. Pela LB1, o novo aprende s
 - **Títulos e descrições pela API oficial do YouTube:** proposta própria, porque exige uma chave do Google.
 - **Licenças:** o registro guarda a referência e o alcance, nunca o contrato nem dados pessoais. A validação jurídica dos textos está pendente.
 
+## Fontes, licenças e vídeos (F09-02, #278)
+
+Decisões aprovadas pelo responsável em 2026-12-27:
+
+| # | Decisão |
+| --- | --- |
+| LC1 | Tabelas próprias, separadas dos dojos |
+| LC2 | Só o administrador da plataforma |
+| LC3 | A licença é de um canal e guarda: treino permitido, uso comercial permitido, validade, declarações de que não há menores e de que todos os filmados autorizaram, e onde está o documento. O contrato nunca entra no sistema |
+| LC4 | "Pode treinar" é calculado a cada consulta, com os motivos |
+| LC5 | Retirar uma licença bloqueia todos os vídeos dela; retirar um vídeo bloqueia só ele. O histórico fica |
+| LC6 | Se o vídeo é um dos 774 bloqueados do legado, o sistema avisa e pede confirmação, item a item |
+| LC7 | O manifesto do ADR 0003 é gerado sem nome nem endereço do canal, e só vai para o Git com aprovação |
+
+### F09-02a: backend
+
+- **Rotas:** `/api/v1/admin/laboratorio`, com fontes, licenças, vídeos e manifesto. Nenhuma recebe o arquivo do vídeo, só o hash e o tamanho.
+- **Tabelas:** `app.lab_fonte`, `app.lab_licenca` e `app.lab_video`, com RLS para o administrador da plataforma. A API não consegue apagar nada nem alterar os termos de uma licença já registrada.
+- **Regra:** `senpai_backend/laboratorio/regras.py`. O vídeo só pode treinar sem nenhum destes motivos:
+  - vídeo retirado, com finalidade de referência ou bloqueado no legado sem confirmação;
+  - sem licença, ou com licença retirada, vencida ou que ainda não começou;
+  - licença sem permissão de treino ou de uso comercial, ou sem uma das duas declarações.
+
+Escolhas da implementação, dentro das decisões acima:
+
+- **Licença não se edita:** para corrigir ou renovar, registra-se outra e aplica-se aos vídeos da fonte de uma vez.
+- **Retirada sem volta:** o vídeo retirado também não pode ser registrado de novo.
+- **Tipo da fonte:** canal do YouTube ou gravações próprias. No canal, o ID do YouTube é obrigatório, porque é por ele que se reconhece um vídeo bloqueado do legado.
+- **Finalidade:** treino ou referência. O vídeo de referência, que serve só para medir, nunca treina.
+- **Validade:** conta o dia de São Paulo, com o primeiro e o último dia incluídos.
+
+**Limites:**
+- As permissões e as declarações são informadas pelo administrador; o sistema não confere os documentos.
+- O bloqueio do legado compara o ID do YouTube. O mesmo vídeo com outro ID não é reconhecido.
+- Só há o bloqueio se o legado tiver sido importado naquele banco.
+
+A tela é a F09-02b, com proposta própria.
+
 ## Etapas
 
 Cada etapa tem proposta, issue, PR e merge próprios. Os detalhes (arquivos, contratos e migrações) são decididos na proposta de cada uma.
