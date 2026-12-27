@@ -2,7 +2,7 @@
 
 Só o administrador da plataforma, com a sessão completa (com MFA); qualquer outra conta recebe 403
 (`sem-permissao`). A lista de dojos traz só metadados e contagens. A suspensão e a reativação usam o ID da conta, que
-o administrador vê na lista de membros de cada dojo; ninguém suspende a si mesmo nem outro administrador pela API
+o administrador vê na lista de contas (#281, etapa 2) ou na de membros de cada dojo; ninguém suspende a si mesmo nem outro administrador pela API
 (isso só pela linha de comando). O reinício do MFA (MFA-2, #164) segue as mesmas recusas.
 """
 
@@ -15,9 +15,11 @@ from typing import Annotated, Literal
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, Field
 
+from senpai_backend.administracao.contas import Filtros
 from senpai_backend.api.config import PREFIXO
 from senpai_backend.api.dependencias import ServicoAdministracao, conferir_origem
 from senpai_backend.api.erros import documentar
+from senpai_backend.api.rotas.dojos import Graduacao, Papel, SituacaoConta
 from senpai_backend.models.dominio import Usuario
 
 router = APIRouter(prefix=f"{PREFIXO}/admin", tags=["administracao"], dependencies=[Depends(conferir_origem)])
@@ -50,6 +52,27 @@ class DojoPlataformaSaida(BaseModel):
     convites_pendentes: int
 
 
+class DojoDaContaSaida(BaseModel):
+    id: uuid.UUID
+    nome: str
+    papeis: list[Papel]
+
+
+class ContaPlataformaSaida(BaseModel):
+    """Uma conta da plataforma, para o administrador (#281; CT1, CT3 e CT4). Nunca a data de nascimento."""
+
+    id: uuid.UUID
+    nome: str
+    email: str = Field(description="Mascarado para o menor: só a primeira letra e o domínio")
+    menor: bool
+    situacao: SituacaoConta
+    graduacao: Graduacao | None = Field(description="Código da graduação; nulo quando não informada")
+    criado_em: datetime
+    mfa_ativo: bool
+    administrador: bool
+    dojos: list[DojoDaContaSaida] = Field(description="Os dojos com vínculo ativo; vazio para a conta sem dojo")
+
+
 class NovaSuspensao(BaseModel):
     motivo: Motivo = Field(description="Lista fechada, sem texto livre")
 
@@ -73,6 +96,32 @@ def dojos(
     antes_id: Annotated[uuid.UUID | None, Query(description="Pagina: o `id` do último item da página anterior")] = None,
 ) -> list[DojoPlataformaSaida]:
     return [DojoPlataformaSaida(**vars(d)) for d in servico.dojos(antes, antes_id, limite)]
+
+
+@router.get(
+    "/contas",
+    summary="Contas da plataforma, da mais nova para a mais antiga, sem as excluídas (administrador)",
+    responses=_erros(),
+)
+def contas(
+    servico: ServicoAdministracao,
+    busca: Annotated[
+        str | None, Query(max_length=320, description="Parte do nome ou do e-mail; o do menor, só inteiro")
+    ] = None,
+    situacao: SituacaoConta | None = None,
+    dojo_id: Annotated[uuid.UUID | None, Query(description="Só quem tem vínculo ativo com o dojo")] = None,
+    sem_dojo: Annotated[bool, Query(description="Só quem não tem vínculo ativo com nenhum dojo")] = False,
+    limite: Annotated[int, Query(ge=1, le=LIMITE_MAXIMO)] = LIMITE_PADRAO,
+    antes: Annotated[
+        datetime | None, Query(description="Pagina: o `criado_em` do último item da página anterior")
+    ] = None,
+    antes_id: Annotated[uuid.UUID | None, Query(description="Pagina: o `id` do último item da página anterior")] = None,
+) -> list[ContaPlataformaSaida]:
+    filtros = Filtros(None if busca is None else busca.strip(), situacao, dojo_id, sem_dojo)
+    return [
+        ContaPlataformaSaida.model_validate(conta, from_attributes=True)
+        for conta in servico.contas(filtros, antes, antes_id, limite)
+    ]
 
 
 @router.post(

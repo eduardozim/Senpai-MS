@@ -288,7 +288,7 @@ for _chave in (
     PREPAROS[_chave] = lambda ctx, pessoa: Chamada(json={}, cliente=ctx.mesma_sessao(pessoa))
 
 preparo("GET /api/v1/health", "GET /api/v1/ready", "GET /api/v1/termos")(_simples())
-preparo("GET /api/v1/auth/sessoes", "GET /api/v1/me", "GET /api/v1/admin/dojos")(_simples())
+preparo("GET /api/v1/auth/sessoes", "GET /api/v1/me", "GET /api/v1/admin/dojos", "GET /api/v1/admin/contas")(_simples())
 preparo("GET /api/v1/me/exportacoes", "GET /api/v1/responsaveis/menores")(_simples())
 
 
@@ -329,6 +329,7 @@ preparo(
     "GET /api/v1/dojos/{dojo_id}",
     "GET /api/v1/dojos/{dojo_id}/convites",
     "GET /api/v1/dojos/{dojo_id}/membros",
+    "GET /api/v1/dojos/{dojo_id}/contas",
     "GET /api/v1/dojos/{dojo_id}/auditoria",
     "GET /api/v1/dojos/{dojo_id}/sessoes",
     "GET /api/v1/dojos/{dojo_id}/historico",

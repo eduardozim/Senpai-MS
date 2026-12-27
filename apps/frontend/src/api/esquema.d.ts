@@ -347,6 +347,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dojos/{dojo_id}/contas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Contas do dojo, uma linha por pessoa, com o e-mail dos adultos (gestor e administrador) */
+        get: operations["contas_api_v1_dojos__dojo_id__contas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dojos/{dojo_id}/membros/{usuario_id}/graduacao": {
         parameters: {
             query?: never;
@@ -1395,6 +1412,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/contas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Contas da plataforma, da mais nova para a mais antiga, sem as excluídas (administrador) */
+        get: operations["contas_api_v1_admin_contas_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/usuarios/{usuario_id}/suspender": {
         parameters: {
             query?: never;
@@ -2115,6 +2149,83 @@ export interface components {
             /** Revogado Em */
             revogado_em: string | null;
         };
+        /**
+         * ContaDoDojoSaida
+         * @description Uma pessoa do dojo, para o gestor (#281; CT2 a CT4). Sem situação da conta, outros dojos nem data de nascimento.
+         */
+        ContaDoDojoSaida: {
+            /**
+             * Usuario Id
+             * Format: uuid
+             */
+            usuario_id: string;
+            /** Nome */
+            nome: string;
+            /**
+             * Email
+             * @description Nulo para o menor
+             */
+            email: string | null;
+            /** Menor */
+            menor: boolean;
+            /**
+             * Graduacao
+             * @description Código da graduação; nulo quando não informada
+             */
+            graduacao: ("sem" | "kyu6" | "kyu5" | "kyu4" | "kyu3" | "kyu2" | "kyu1" | "dan1" | "dan2" | "dan3" | "dan4" | "dan5" | "dan6" | "dan7" | "dan8" | "dan9" | "dan10") | null;
+            /** Papeis */
+            papeis: ("gestor" | "professor" | "kendoca")[];
+            /**
+             * Desde
+             * Format: date-time
+             * @description O vínculo ativo mais antigo no dojo
+             */
+            desde: string;
+        };
+        /**
+         * ContaPlataformaSaida
+         * @description Uma conta da plataforma, para o administrador (#281; CT1, CT3 e CT4). Nunca a data de nascimento.
+         */
+        ContaPlataformaSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nome */
+            nome: string;
+            /**
+             * Email
+             * @description Mascarado para o menor: só a primeira letra e o domínio
+             */
+            email: string;
+            /** Menor */
+            menor: boolean;
+            /**
+             * Situacao
+             * @enum {string}
+             */
+            situacao: "pendente_email" | "pendente_responsavel" | "ativa" | "suspensa" | "suspensa_responsavel" | "exclusao_pendente" | "excluida";
+            /**
+             * Graduacao
+             * @description Código da graduação; nulo quando não informada
+             */
+            graduacao: ("sem" | "kyu6" | "kyu5" | "kyu4" | "kyu3" | "kyu2" | "kyu1" | "dan1" | "dan2" | "dan3" | "dan4" | "dan5" | "dan6" | "dan7" | "dan8" | "dan9" | "dan10") | null;
+            /**
+             * Criado Em
+             * Format: date-time
+             */
+            criado_em: string;
+            /** Mfa Ativo */
+            mfa_ativo: boolean;
+            /** Administrador */
+            administrador: boolean;
+            /**
+             * Dojos
+             * @description Os dojos com vínculo ativo; vazio para a conta sem dojo
+             */
+            dojos: components["schemas"]["DojoDaContaSaida"][];
+        };
         /** ContaSaida */
         ContaSaida: {
             /**
@@ -2167,6 +2278,18 @@ export interface components {
              * Format: date-time
              */
             expira_em: string;
+        };
+        /** DojoDaContaSaida */
+        DojoDaContaSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nome */
+            nome: string;
+            /** Papeis */
+            papeis: ("gestor" | "professor" | "kendoca")[];
         };
         /** DojoPlataformaSaida */
         DojoPlataformaSaida: {
@@ -5333,6 +5456,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    contas_api_v1_dojos__dojo_id__contas_get: {
+        parameters: {
+            query?: {
+                /** @description Parte do nome */
+                busca?: string | null;
+            };
+            header?: never;
+            path: {
+                dojo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContaDoDojoSaida"][];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
                 };
             };
             /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
@@ -10828,6 +11021,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DojoPlataformaSaida"][];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    contas_api_v1_admin_contas_get: {
+        parameters: {
+            query?: {
+                /** @description Parte do nome ou do e-mail; o do menor, só inteiro */
+                busca?: string | null;
+                situacao?: ("pendente_email" | "pendente_responsavel" | "ativa" | "suspensa" | "suspensa_responsavel" | "exclusao_pendente" | "excluida") | null;
+                /** @description Só quem tem vínculo ativo com o dojo */
+                dojo_id?: string | null;
+                /** @description Só quem não tem vínculo ativo com nenhum dojo */
+                sem_dojo?: boolean;
+                limite?: number;
+                /** @description Pagina: o `criado_em` do último item da página anterior */
+                antes?: string | null;
+                /** @description Pagina: o `id` do último item da página anterior */
+                antes_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContaPlataformaSaida"][];
                 };
             };
             /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */

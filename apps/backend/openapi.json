@@ -1728,6 +1728,112 @@
         }
       }
     },
+    "/api/v1/dojos/{dojo_id}/contas": {
+      "get": {
+        "tags": [
+          "dojos"
+        ],
+        "summary": "Contas do dojo, uma linha por pessoa, com o e-mail dos adultos (gestor e administrador)",
+        "operationId": "contas_api_v1_dojos__dojo_id__contas_get",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          },
+          {
+            "name": "busca",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 200
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Parte do nome",
+              "title": "Busca"
+            },
+            "description": "Parte do nome"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContaDoDojoSaida"
+                  },
+                  "title": "Response Contas Api V1 Dojos  Dojo Id  Contas Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/dojos/{dojo_id}/membros/{usuario_id}/graduacao": {
       "put": {
         "tags": [
@@ -9322,6 +9428,198 @@
         }
       }
     },
+    "/api/v1/admin/contas": {
+      "get": {
+        "tags": [
+          "administracao"
+        ],
+        "summary": "Contas da plataforma, da mais nova para a mais antiga, sem as excluídas (administrador)",
+        "operationId": "contas_api_v1_admin_contas_get",
+        "parameters": [
+          {
+            "name": "busca",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "maxLength": 320
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Parte do nome ou do e-mail; o do menor, só inteiro",
+              "title": "Busca"
+            },
+            "description": "Parte do nome ou do e-mail; o do menor, só inteiro"
+          },
+          {
+            "name": "situacao",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "pendente_email",
+                    "pendente_responsavel",
+                    "ativa",
+                    "suspensa",
+                    "suspensa_responsavel",
+                    "exclusao_pendente",
+                    "excluida"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Situacao"
+            }
+          },
+          {
+            "name": "dojo_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Só quem tem vínculo ativo com o dojo",
+              "title": "Dojo Id"
+            },
+            "description": "Só quem tem vínculo ativo com o dojo"
+          },
+          {
+            "name": "sem_dojo",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "boolean",
+              "description": "Só quem não tem vínculo ativo com nenhum dojo",
+              "default": false,
+              "title": "Sem Dojo"
+            },
+            "description": "Só quem não tem vínculo ativo com nenhum dojo"
+          },
+          {
+            "name": "limite",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 50,
+              "title": "Limite"
+            }
+          },
+          {
+            "name": "antes",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "date-time"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pagina: o `criado_em` do último item da página anterior",
+              "title": "Antes"
+            },
+            "description": "Pagina: o `criado_em` do último item da página anterior"
+          },
+          {
+            "name": "antes_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Pagina: o `id` do último item da página anterior",
+              "title": "Antes Id"
+            },
+            "description": "Pagina: o `id` do último item da página anterior"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ContaPlataformaSaida"
+                  },
+                  "title": "Response Contas Api V1 Admin Contas Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/usuarios/{usuario_id}/suspender": {
       "post": {
         "tags": [
@@ -12266,6 +12564,198 @@
         ],
         "title": "ConsentimentoSaida"
       },
+      "ContaDoDojoSaida": {
+        "properties": {
+          "usuario_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Usuario Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email",
+            "description": "Nulo para o menor"
+          },
+          "menor": {
+            "type": "boolean",
+            "title": "Menor"
+          },
+          "graduacao": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sem",
+                  "kyu6",
+                  "kyu5",
+                  "kyu4",
+                  "kyu3",
+                  "kyu2",
+                  "kyu1",
+                  "dan1",
+                  "dan2",
+                  "dan3",
+                  "dan4",
+                  "dan5",
+                  "dan6",
+                  "dan7",
+                  "dan8",
+                  "dan9",
+                  "dan10"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Graduacao",
+            "description": "Código da graduação; nulo quando não informada"
+          },
+          "papeis": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "gestor",
+                "professor",
+                "kendoca"
+              ]
+            },
+            "type": "array",
+            "title": "Papeis"
+          },
+          "desde": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Desde",
+            "description": "O vínculo ativo mais antigo no dojo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "usuario_id",
+          "nome",
+          "email",
+          "menor",
+          "graduacao",
+          "papeis",
+          "desde"
+        ],
+        "title": "ContaDoDojoSaida",
+        "description": "Uma pessoa do dojo, para o gestor (#281; CT2 a CT4). Sem situação da conta, outros dojos nem data de nascimento."
+      },
+      "ContaPlataformaSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "email": {
+            "type": "string",
+            "title": "Email",
+            "description": "Mascarado para o menor: só a primeira letra e o domínio"
+          },
+          "menor": {
+            "type": "boolean",
+            "title": "Menor"
+          },
+          "situacao": {
+            "type": "string",
+            "enum": [
+              "pendente_email",
+              "pendente_responsavel",
+              "ativa",
+              "suspensa",
+              "suspensa_responsavel",
+              "exclusao_pendente",
+              "excluida"
+            ],
+            "title": "Situacao"
+          },
+          "graduacao": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sem",
+                  "kyu6",
+                  "kyu5",
+                  "kyu4",
+                  "kyu3",
+                  "kyu2",
+                  "kyu1",
+                  "dan1",
+                  "dan2",
+                  "dan3",
+                  "dan4",
+                  "dan5",
+                  "dan6",
+                  "dan7",
+                  "dan8",
+                  "dan9",
+                  "dan10"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Graduacao",
+            "description": "Código da graduação; nulo quando não informada"
+          },
+          "criado_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criado Em"
+          },
+          "mfa_ativo": {
+            "type": "boolean",
+            "title": "Mfa Ativo"
+          },
+          "administrador": {
+            "type": "boolean",
+            "title": "Administrador"
+          },
+          "dojos": {
+            "items": {
+              "$ref": "#/components/schemas/DojoDaContaSaida"
+            },
+            "type": "array",
+            "title": "Dojos",
+            "description": "Os dojos com vínculo ativo; vazio para a conta sem dojo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "email",
+          "menor",
+          "situacao",
+          "graduacao",
+          "criado_em",
+          "mfa_ativo",
+          "administrador",
+          "dojos"
+        ],
+        "title": "ContaPlataformaSaida",
+        "description": "Uma conta da plataforma, para o administrador (#281; CT1, CT3 e CT4). Nunca a data de nascimento."
+      },
       "ContaSaida": {
         "properties": {
           "id": {
@@ -12356,6 +12846,38 @@
           "expira_em"
         ],
         "title": "ConviteSaida"
+      },
+      "DojoDaContaSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "papeis": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "gestor",
+                "professor",
+                "kendoca"
+              ]
+            },
+            "type": "array",
+            "title": "Papeis"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "papeis"
+        ],
+        "title": "DojoDaContaSaida"
       },
       "DojoPlataformaSaida": {
         "properties": {

@@ -4,6 +4,8 @@
   auditoria.
 - **Dojos** (V1): `app.dojos_da_plataforma`, só com metadados e contagens, sem nomes nem e-mails; o dojo técnico do
   legado fica de fora. Paginação por `criado_em` e `id`, do mais novo para o mais antigo.
+- **Contas** (#281, etapa 2; CT1 a CT7): a lista fica em `contas.py`. Cada consulta fica na auditoria
+  (`plataforma.contas_consultadas`), só com quem consultou e quando, sem o texto buscado.
 - **Suspensão** (V2 a V5): pela API, ninguém suspende a si mesmo nem outro administrador (`sem-permissao`); isso só
   pela linha de comando (V6). As regras ficam em `suspensao.py`.
 - **Reinício do MFA** (MFA-2, #164; D2): só o administrador reinicia o MFA de outra conta, com as mesmas recusas da
@@ -21,7 +23,7 @@ from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from senpai_backend import auditoria
-from senpai_backend.administracao import suspensao
+from senpai_backend.administracao import contas, suspensao
 from senpai_backend.administracao.erros import ErroAdministracao
 from senpai_backend.identidade import mfa
 from senpai_backend.identidade.email import EnviadorEmail
@@ -51,12 +53,14 @@ class Administracao:
         agora: Callable[[], datetime],
         email: EnviadorEmail,
         app_url: str,
+        idade_minima: int,
     ) -> None:
         self._db = db
         self._eu = auth.usuario
         self._agora = agora
         self._email = email
         self._app_url = app_url
+        self._idade_minima = idade_minima
 
     def _negar(self, alvo_tipo: str, alvo_id: uuid.UUID | None) -> ErroAdministracao:
         auditoria.registrar(self._db, "acesso.negado", ator_id=self._eu.id, alvo_tipo=alvo_tipo, alvo_id=alvo_id)
@@ -76,6 +80,16 @@ class Administracao:
             _DOJOS, {"antes": antes, "antes_id": antes_id, "limite": limite, "agora": self._agora()}
         )
         return [DojoPlataforma(*linha) for linha in linhas]
+
+    def contas(
+        self, filtros: contas.Filtros, antes: datetime | None, antes_id: uuid.UUID | None, limite: int
+    ) -> list[contas.Conta]:
+        self._exigir("usuario", None)
+        lista = contas.listar(self._db, self._agora(), self._idade_minima, filtros, antes, antes_id, limite)
+        auditoria.registrar(
+            self._db, "plataforma.contas_consultadas", ator_id=self._eu.id, alvo_tipo="usuario", alvo_id=None
+        )
+        return lista
 
     def _alvo(self, usuario_id: uuid.UUID) -> Usuario:
         self._exigir("usuario", usuario_id)

@@ -139,7 +139,9 @@ def dojos(request: Request, auth: Autenticado, db: SessaoDb) -> Dojos:
     config = request.app.state.config.identidade
     assert config is not None  # `autenticado` já exigiu a identidade
     limites = (config.convites_pendentes, config.convites_por_hora)
-    return Dojos(db, auth, request.app.state.email, config.app_url, request.app.state.relogio, limites)
+    return Dojos(
+        db, auth, request.app.state.email, config.app_url, request.app.state.relogio, limites, config.idade_minima
+    )
 
 
 ServicoDojos = Annotated[Dojos, Depends(dojos)]
@@ -212,7 +214,7 @@ ServicoExportacoes = Annotated[Exportacoes, Depends(exportacoes)]
 def administracao(request: Request, auth: Autenticado, db: SessaoDb) -> Administracao:
     config = request.app.state.config.identidade
     assert config is not None  # existe sempre que há uma sessão autenticada
-    return Administracao(db, auth, request.app.state.relogio, request.app.state.email, config.app_url)
+    return Administracao(db, auth, request.app.state.relogio, request.app.state.email, config.app_url, config.idade_minima)
 
 
 ServicoAdministracao = Annotated[Administracao, Depends(administracao)]
