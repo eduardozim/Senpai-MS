@@ -33,7 +33,8 @@
     "analise": "Análise",
     "desempenho_dojo": "Desempenho do Dojo",
     "acompanhamento": "Meu acompanhamento",
-    "lista_dojos": "Lista de dojos"
+    "lista_dojos": "Lista de dojos",
+    "contas": "Contas"
   },
   "cabecalho": {
     "sair": "Sair",
@@ -1567,5 +1568,39 @@
       "retirar_titulo": "Retirar o vídeo {{video}}?",
       "retirar_texto": "Ele deixa de poder treinar. A retirada não tem volta, e o mesmo vídeo não pode ser registrado de novo."
     }
+  },
+  "contas": {
+    "titulo": "Contas",
+    "texto_plataforma": "Todas as contas da plataforma, da mais nova para a mais antiga, sem as excluídas. Cada consulta fica registrada na auditoria.",
+    "texto_dojo": "As pessoas com vínculo ativo neste dojo. Cada consulta fica registrada na auditoria. Para mudar papéis e graduação,",
+    "abrir_membros": "abra Membros",
+    "sem_acesso": "Só o gestor do dojo vê as contas.",
+    "busca": "Nome ou e-mail",
+    "busca_nome": "Nome",
+    "situacao": "Situação",
+    "qualquer_situacao": "Qualquer situação",
+    "dojo": "Dojo",
+    "qualquer_dojo": "Qualquer dojo",
+    "sem_dojo": "Sem dojo",
+    "dojos_falha": "Não foi possível carregar a lista de dojos deste filtro.",
+    "buscar": "Buscar",
+    "limpar": "Limpar",
+    "vazio": "Nenhuma conta encontrada.",
+    "mostradas": "Contas na lista: {{total}}",
+    "mostradas_ha_mais": "Contas na lista: {{total}}. Há mais.",
+    "mais": "Carregar mais",
+    "pessoa": "Pessoa",
+    "dojos": "Dojos e papéis",
+    "papeis": "Papéis",
+    "graduacao": "Graduação",
+    "criada_em": "Criada em",
+    "desde": "No dojo desde",
+    "mfa": "Duas etapas",
+    "mfa_ativa": "ativa",
+    "mfa_inativa": "não ativada",
+    "acoes": "Ações",
+    "administrador": "Administrador",
+    "menor": "Menor",
+    "email_oculto": "E-mail oculto"
   }
 }

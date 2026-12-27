@@ -33,7 +33,8 @@
     "analise": "",
     "desempenho_dojo": "",
     "acompanhamento": "",
-    "lista_dojos": ""
+    "lista_dojos": "",
+    "contas": ""
   },
   "cabecalho": {
     "sair": "ログアウト",
@@ -1567,5 +1568,39 @@
       "retirar_titulo": "",
       "retirar_texto": ""
     }
+  },
+  "contas": {
+    "titulo": "",
+    "texto_plataforma": "",
+    "texto_dojo": "",
+    "abrir_membros": "",
+    "sem_acesso": "",
+    "busca": "",
+    "busca_nome": "",
+    "situacao": "",
+    "qualquer_situacao": "",
+    "dojo": "",
+    "qualquer_dojo": "",
+    "sem_dojo": "",
+    "dojos_falha": "",
+    "buscar": "",
+    "limpar": "",
+    "vazio": "",
+    "mostradas": "",
+    "mostradas_ha_mais": "",
+    "mais": "",
+    "pessoa": "",
+    "dojos": "",
+    "papeis": "",
+    "graduacao": "",
+    "criada_em": "",
+    "desde": "",
+    "mfa": "",
+    "mfa_ativa": "",
+    "mfa_inativa": "",
+    "acoes": "",
+    "administrador": "",
+    "menor": "",
+    "email_oculto": ""
   }
 }

@@ -9,6 +9,10 @@
  *
  * F07-08b (#162; HH6): durante a suspensão, a sessão aberta do kendoca cai e o acesso dele é recusado.
  *
+ * #281 (etapa 2b): antes de o kendoca entrar no dojo, o administrador o acha na lista de contas, suspende e reativa, e
+ * abre a lista do dojo. Fica aqui para não criar contas: a suíte já usa os 10 cadastros ou recuperações por IP que a API
+ * aceita a cada 15 minutos.
+ *
  * #173 (ADR 0014): o gestor atribui o 3º Dan ao kendoca, que vê a graduação no perfil, só para leitura.
  */
 import { expect, test, type Browser, type Page } from "@playwright/test";
@@ -78,6 +82,33 @@ test("o gestor renomeia o dojo e convida um kendoca", async () => {
   await paginaGestor.getByRole("button", { name: "Enviar o convite" }).click();
   await expect(paginaGestor.getByText(`Convite enviado para ${aluno.email}.`)).toBeVisible();
   await expect(paginaGestor.getByText(aluno.email, { exact: true })).toBeVisible();
+});
+
+test("o administrador acha a conta sem dojo na lista, suspende e reativa, e vê a lista do dojo", async () => {
+  await paginaGestor.getByRole("link", { name: "Contas", exact: true }).click();
+  await expect(paginaGestor).toHaveURL("/admin/contas");
+  const busca = paginaGestor.getByRole("search");
+  await busca.getByLabel("Nome ou e-mail").fill(aluno.email);
+  await busca.getByLabel("Dojo").selectOption({ label: "Sem dojo" });
+  await busca.getByRole("button", { name: "Buscar" }).click();
+  await expect(paginaGestor.getByText("Contas na lista: 1", { exact: true })).toBeVisible();
+  // O e-mail buscado não vai para o endereço (CV4).
+  await expect(paginaGestor).toHaveURL("/admin/contas");
+
+  const linha = paginaGestor.getByRole("row", { name: aluno.nome });
+  for (const [acao, oposta] of [
+    ["Suspender a conta", "Reativar a conta"],
+    ["Reativar a conta", "Suspender a conta"],
+  ] as const) {
+    await linha.getByRole("button", { name: acao }).click();
+    await paginaGestor.getByRole("dialog").getByRole("button", { name: acao }).click();
+    await expect(linha.getByRole("button", { name: oposta })).toBeVisible();
+  }
+
+  await paginaGestor.goto(`/dojo/${dojoId}/contas`);
+  const tabela = paginaGestor.getByRole("table", { name: "Contas" });
+  await expect(tabela.getByRole("row", { name: gestor.nome })).toContainText(gestor.email);
+  await expect(tabela.getByRole("row", { name: aluno.nome })).toHaveCount(0);
 });
 
 test("o kendoca aceita pelo link sem sessão e concede o consentimento de serviço", async () => {

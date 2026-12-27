@@ -45,6 +45,7 @@ export function gruposDoMenu(perfil: Perfil, dojoId: string | null, temMenores: 
   const gerencia = papeis.includes("gestor") || perfil.administrador;
   const base = `/dojo/${dojoId ?? ""}`;
   const se = (mostrar: boolean, ...itens: ItemMenu[]) => (mostrar ? itens : []);
+  const noDojo = (...itens: ItemMenu[]) => itens.map((item) => ({ ...item, secao: "menu.dojo" }));
   const grupos: GrupoMenu[] = [
     {
       id: "analise",
@@ -100,17 +101,22 @@ export function gruposDoMenu(perfil: Perfil, dojoId: string | null, temMenores: 
       id: "admin",
       chave: "menu.admin",
       itens: [
-        ...se(perfil.administrador, { para: "/admin/dojos", chave: "menu.lista_dojos" }),
-        ...se(dojoId !== null && gerencia, { para: base, chave: "dojo.abas.geral", fim: true }),
-        // O professor vê os membros e convida kendocas (ME2).
-        ...se(
-          dojoId !== null && (gerencia || professor),
-          { para: `${base}/membros`, chave: "dojo.abas.membros" },
-          { para: `${base}/convites`, chave: "dojo.abas.convites" },
+        // Um item só: o administrador vê todas as contas; o gestor, as do dojo (CV1 e CV2).
+        ...se(perfil.administrador, { para: "/admin/contas", chave: "menu.contas" }),
+        ...se(papeis.includes("gestor") && !perfil.administrador, { para: `${base}/contas`, chave: "menu.contas" }),
+        ...noDojo(
+          ...se(perfil.administrador, { para: "/admin/dojos", chave: "menu.lista_dojos" }),
+          ...se(dojoId !== null && gerencia, { para: base, chave: "dojo.abas.geral", fim: true }),
+          // O professor vê os membros e convida kendocas (ME2).
+          ...se(
+            dojoId !== null && (gerencia || professor),
+            { para: `${base}/membros`, chave: "dojo.abas.membros" },
+            { para: `${base}/convites`, chave: "dojo.abas.convites" },
+          ),
+          // Continua com o gestor até a etapa da auditoria (ME6).
+          ...se(dojoId !== null && gerencia, { para: `${base}/auditoria`, chave: "dojo.abas.auditoria" }),
         ),
-        // Continua com o gestor até a etapa da auditoria (ME6).
-        ...se(dojoId !== null && gerencia, { para: `${base}/auditoria`, chave: "dojo.abas.auditoria" }),
-      ].map((item) => ({ ...item, secao: "menu.dojo" })),
+      ],
     },
   ];
   return grupos.filter((grupo) => grupo.itens.length > 0);

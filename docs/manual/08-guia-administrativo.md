@@ -54,11 +54,16 @@ O job de E2E do CI faz os passos 1 a 3 e 5 num banco descartável a cada execuç
 - **Na interface** ("Administração" → "Lista de dojos"):
   - **"Criar dojo":** nome e e-mail do primeiro gestor, com confirmação. O gestor recebe o convite por e-mail.
   - **Lista de dojos:** nome, data e contagens de gestores, professores, kendocas e convites pendentes, em páginas de 50. Não mostra nomes nem e-mails de pessoas.
+- **Contas da plataforma** ("Administração" → "Contas"):
+  - **O que mostra:** nome, e-mail, situação, dojos e papéis, graduação, data de criação e se a verificação em duas etapas está ativa. Não mostra as contas excluídas. O e-mail do menor aparece mascarado.
+  - **Busca e filtros:** por nome ou e-mail, situação e dojo, inclusive "Sem dojo". A consulta só é feita com "Buscar" ou Enter, em páginas de 50. O filtro de dojo lista os 100 mais recentes.
+  - **Auditoria:** cada consulta fica registrada.
+  - **Ações:** as mesmas de "Membros". Não aparecem na própria conta nem na de outro administrador.
 - **Suspender e reativar uma conta:**
-  - **Na interface:** em "Administração" → "Membros", com o dojo da pessoa aberto, o administrador vê a situação da conta, "Suspender a conta" (motivo: segurança, uso indevido ou pedido do titular) e "Reativar a conta". A conta suspensa perde as sessões na hora, e o login dela responde "Esta conta está suspensa". Dados, compartilhamentos e tarefas ficam. Ninguém suspende a própria conta nem outro administrador.
-  - **Pela linha de comando:** `admin suspender --email ... --motivo ...` e `admin reativar --email ...`, para contas sem vínculo com dojo, que a interface não mostra, e para o menor que ficou sem responsável (SETUP, seção 14, "Administração da plataforma").
+  - **Na interface:** em "Administração" → "Contas", ou em "Membros", com o dojo da pessoa aberto, o administrador vê a situação da conta, "Suspender a conta" (motivo: segurança, uso indevido ou pedido do titular) e "Reativar a conta". A conta suspensa perde as sessões na hora, e o login dela responde "Esta conta está suspensa". Dados, compartilhamentos e tarefas ficam. Ninguém suspende a própria conta nem outro administrador.
+  - **Pela linha de comando:** `admin suspender --email ... --motivo ...` e `admin reativar --email ...`, para uso sem a interface e para o menor que ficou sem responsável (SETUP, seção 14, "Administração da plataforma").
 - **Data de nascimento errada:** `admin data-nascimento --email ... --data AAAA-MM-DD`.
-- **Não existe nesta versão:** busca de contas, lista de suspensões, transferência de dojo e administração do MFA por usuário (#164).
+- **Não existe nesta versão:** criar, editar, apagar ou exportar contas pela lista, e transferência de dojo.
 
 ## 8.6 E-mails
 
