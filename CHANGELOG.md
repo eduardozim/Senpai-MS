@@ -79,6 +79,7 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Corrigido
 
+- **Treino com um trecho faltando no vídeo (#272; TR1 a TR3, adendo do ADR 0001):** a falta de mais de 1 s passa a ser tempo não medido, como na luta. Antes, o tempo em cena, a cadência, as repetições e o ritmo saíam errados. O intervalo entre golpes que atravessa a falta sai do ritmo. `training-analysis.v1` ganha o campo opcional `interruptions` (`senpai-schemas` 0.8.0), e a tela e o Markdown mostram o aviso. Sem falta, nada muda. Sem migração.
 - **Motor parado ao abrir (#268; MT1 a MT4):** "Preparar o motor" agora desiste em 30 s, encerra o motor preso e oferece "Tentar de novo"; aos 10 s, avisa que está demorando. Antes, a tela podia esperar para sempre. Fechar um motor preso também deixa de esperar sem fim.
 - **Aviso quando a imagem da câmera muda de tamanho (#264):** na luta ao vivo, se o celular gira, os quadros novos não entram na análise, e o cartão agora diz isso. Antes, eles eram descartados sem explicação. O aviso some quando a posição volta.
 - **Player parado no fim do vídeo (#260):** quando a câmera caiu durante a luta, o vídeo acaba antes da análise. O player agora segue até o fim, só com o esqueleto, e a navegação funciona na luta inteira. Numa interrupção, aparece "Câmera sem imagem", e ninguém é desenhado.

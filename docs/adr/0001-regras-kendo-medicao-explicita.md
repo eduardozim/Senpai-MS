@@ -200,3 +200,26 @@ Pesos, sub-limiares, regras eliminatórias, a combinação com o Hasuji (15%), o
 - **Equivalência (AC-01):** `build_diagnosis` e a composição completa comparados com o legado com tolerância 0.
 - **O que não mudou:** textos, referências, gravidades, escolha de exercícios, plano e metas do legado.
 - **Pendências futuras** (fora desta etapa): texto em Markdown e narrativa por IA (F07); evolução entre sessões (F05); perfil cinestésico por praticante (F09, com autorização, porque grava dados de cada pessoa); princípios aprendidos e fontes da web (F09, ADR 0003); edição e gravação do catálogo pelo sensei (F05/F07); revisão do catálogo por um sensei; filtro por nível e equipamento (D2).
+
+## Adendo 2026-12-26: treino com falta de imagem no meio do vídeo ([#272](https://github.com/eduardozim/Senpai-MS/issues/272))
+
+**Decisões do responsável** (recomendações aprovadas):
+
+| Achado ou ponto | Decisão | Onde |
+| --- | --- | --- |
+| TR1: com uma falta de mais de 1 s, o fps médio caía, e a presença, a cadência e as repetições saíam erradas | A falta é tempo não medido, como na luta (#252): o fps sai só dos trechos com imagem, e a falta não conta como presença, nem na regra dos 70% do trecho. | `analises/interrupcoes.py` e `kenshi_training` |
+| TR2: o intervalo entre golpes que atravessa a falta virava uma pausa enorme no ritmo | Esse intervalo não entra na regularidade do ritmo. Com menos de 2 intervalos inteiros, a submétrica fica `None`, com o motivo. | `kenshi_training` |
+| TR3: o resultado não dizia que faltou imagem | Campo opcional `interruptions` no `training-analysis.v1` (`schemas` 0.8.0), com o aviso da luta na tela e no Markdown. | `training-analysis.v1` |
+
+- **O que não mudou:** fórmulas, pesos, faixas de cadência e limiares. Sem falta, o resultado do treino é o mesmo.
+- **Medido** em 30 treinos sintéticos de suburi, de 75 s, com um praticante e um trecho retirado do meio, contra o que aparece no vídeo:
+
+  | | Faltam 8 s, antes | Agora | Faltam 30 s, antes | Agora |
+  | --- | --- | --- | --- | --- |
+  | Tempo em cena, erro médio | 12% | 0% | 67% | 0% |
+  | Cadência, erro médio | 9% | 0,6% | 34% | 0,8% |
+  | Golpes achados | 615 de 669 | 664 | 427 de 454 | 443 |
+  | Golpes a mais | 75 | 8 | 71 | 15 |
+  | Regularidade do ritmo, diferença média | 15,9 | 0,3 | 18,6 | 1,8 |
+
+- **Limites:** o rastreamento não vê a falta; quem troca de lugar durante ela pode ser confundido com outro praticante. Com dois praticantes, só foi testado que os dois continuam os mesmos em três lutas sintéticas com falta de cerca de 1,5 s. Nada disso foi medido com treinos reais.

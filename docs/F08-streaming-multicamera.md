@@ -415,7 +415,7 @@ Parte A da reconexão automática. Se a câmera cai e volta na mesma transmissã
   | 3 s | 63 | 40 | 61 | 17 | 13 |
 
 - **Limite conhecido: golpes a mais junto da falta.** Dos 19 golpes a mais, 16 saíram até 0,35 s depois da volta: em geral, o golpe aconteceu durante a falta, e só o fim do movimento foi visto. Saíram VALIDO 1 (falta de 1,5 s) e 3 (falta de 3 s), os mesmos números de antes. Eles levam a nota na tela. Descartá-los ou mudar o veredito seria mudança de regra e pede decisão própria.
-- **Fora desta parte:** a análise de treino não trata interrupções, porque a transmissão ao vivo é só de luta. Se os lutadores trocarem de lado durante a falta, Aka e Shiro podem sair trocados, porque o rastreamento segue pela última posição vista; a correção de lados do resultado continua valendo. Nada disso foi medido com lutas reais.
+- **Treino:** ficou de fora desta parte, porque a transmissão ao vivo é só de luta; foi tratado depois, na #272. Se os lutadores trocarem de lado durante a falta, Aka e Shiro podem sair trocados, porque o rastreamento segue pela última posição vista; a correção de lados do resultado continua valendo. Nada disso foi medido com lutas reais.
 - **Parte B (#253):** a reconexão da câmera na tela, na seção seguinte.
 
 ## Reconexão automática da câmera RTSP (#253, aprovada em 2026-12-25)

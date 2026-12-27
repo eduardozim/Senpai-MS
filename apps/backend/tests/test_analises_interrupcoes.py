@@ -1,4 +1,4 @@
-"""Interrupção no meio da luta (#252; RC1 a RC3). Sem banco; lutas sintéticas do ai-engine."""
+"""Falta de imagem no meio da luta (#252; RC1 a RC3) e do treino (#272; TR1 a TR3). Sem banco; lutas sintéticas do ai-engine."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ import senpai_kendo_rules as kr
 from analises_sinteticas import PERFIS_LEGADO, quadros_luta
 
 from senpai_backend.analises import interrupcoes, motor, perfis
+from senpai_backend.analises.erros import ErroAnalise
 
 FPS_DA_CENA = 1000 / 33.3
 
@@ -115,3 +116,73 @@ def test_fusao_alinhada_com_uma_camera_interrompida(perfil: kr.ProfileVersion) -
     assert doc["cameras"][1]["fps"] == pytest.approx(FPS_DA_CENA)
     inteira = motor.fundir_luta([angulo(quadros, 1), angulo(quadros, 2)], perfil)
     assert len(doc["strikes"]) == len(inteira["strikes"])
+
+
+# --- Treino (#272; TR1 a TR3) ------------------------------------------------------------------------------------
+
+
+def _treino(quadros: list[Any], **extra: Any) -> dict[str, Any]:
+    pedido: dict[str, Any] = {
+        "fps_declarado": None,
+        "video_sha256": None,
+        "modalidade": "kihon",
+        "trechos_ms": None,
+    }
+    return motor.analisar_treino(quadros, **(pedido | extra))
+
+
+@pytest.mark.parametrize("semente", [1, 3, 9])
+def test_treino_com_falta(semente: int) -> None:
+    quadros = quadros_luta(semente)
+    meio = len(quadros) // 2
+    cortados = _sem_o_trecho(quadros, meio - 22, meio + 23)
+    antes, depois = quadros[meio - 23].timestamp_ms, quadros[meio + 23].timestamp_ms
+    inteiro, doc = _treino(quadros), _treino(cortados)
+    assert "interruptions" not in inteiro
+    assert doc["interruptions"] == [{"start_ms": antes, "end_ms": depois}]
+    assert doc["fps"] == doc["read"]["fps"] == pytest.approx(FPS_DA_CENA)
+
+    # Só os quadros recebidos aparecem, e os mesmos praticantes atravessam a falta.
+    assert doc["read"]["frames_kept"] == doc["tracking"]["frames"] == len(cortados)
+    assert len(doc["kenshis"]) == len(inteiro["kenshis"]) == 2
+    duracao = len(cortados) / FPS_DA_CENA
+    for kenshi in doc["kenshis"]:
+        assert kenshi["presence_s"] == pytest.approx(kenshi["observed_frames"] / FPS_DA_CENA)
+        assert kenshi["presence_s"] <= duracao + 0.01
+    for kenshi in doc["tracking"]["kenshis"]:
+        assert kenshi["last"]["frame"] <= cortados[-1].frame_index
+        assert kenshi["last"]["timestamp_ms"] <= cortados[-1].timestamp_ms
+    # As repetições fora da falta ficam nos mesmos instantes.
+    instantes = [r["timestamp_ms"] for k in doc["kenshis"] for r in k["repetitions"]]
+    esperados = [
+        r["timestamp_ms"]
+        for k in inteiro["kenshis"]
+        for r in k["repetitions"]
+        if not antes - 700 < r["timestamp_ms"] < depois + 700
+    ]
+    assert esperados
+    for esperado in esperados:
+        assert any(i == pytest.approx(esperado, abs=70) for i in instantes), esperado
+
+
+def test_treino_com_trechos_informados_e_falta() -> None:
+    quadros = quadros_luta(1)
+    meio = len(quadros) // 2
+    cortados = _sem_o_trecho(quadros, meio - 22, meio + 23)
+    antes, depois, fim = quadros[meio - 23].timestamp_ms, quadros[meio + 23].timestamp_ms, quadros[-1].timestamp_ms
+    trechos = [(0.0, antes + 1, "kihon"), (antes + 1, fim + 1, "suburi")]
+    doc = _treino(cortados, modalidade=None, trechos_ms=trechos)
+    primeiro, segundo = doc["segments"]
+    # Cada trecho começa e termina em quadros recebidos, e a falta não conta em nenhum.
+    assert primeiro["last"]["timestamp_ms"] == antes and segundo["start"]["timestamp_ms"] == depois
+    assert sum(b["frames"] for b in doc["blocks"]) == len(cortados)
+    # Um trecho todo dentro da falta não tem o que analisar.
+    with pytest.raises(ErroAnalise, match="trechos-invalidos"):
+        _treino(cortados, modalidade=None, trechos_ms=[(antes + 100, depois - 100, "kihon")])
+
+
+def test_posicoes_com_duas_faltas() -> None:
+    faltas = interrupcoes.encontrar([0.0, 100.0, 200.0, 1400.0, 1500.0, 4500.0, 4600.0])
+    assert [interrupcoes.nova_posicao(p, faltas) for p in range(7)] == [0, 1, 2, 14, 15, 45, 46]
+    assert interrupcoes.lados(faltas) == [(2, 14), (15, 45)]
+    assert interrupcoes.lados(()) == []

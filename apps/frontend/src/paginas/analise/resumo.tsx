@@ -70,7 +70,7 @@ export function ResumoAnalise({ analise, tipo, resultado }: { analise: Analise; 
           <p className="text-sm text-texto-suave">{t("analise.resumo.nao_placar")}</p>
         </div>
       )}
-      {lido?.schema_version === "match-analysis.v1" && <AvisoInterrupcoes interrupcoes={lido.interruptions} />}
+      <AvisoInterrupcoes interrupcoes={lido?.interruptions} />
       {praticantes !== null && <p className="text-sm">{t("analise.resumo.praticantes", { n: praticantes })}</p>}
       {ressalvas.length > 0 && (
         <div className="flex flex-col gap-1">

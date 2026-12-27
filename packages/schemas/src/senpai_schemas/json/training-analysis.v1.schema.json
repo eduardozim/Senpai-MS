@@ -52,6 +52,12 @@
       "description": "Ressalvas da análise inteira. sem_imagem (0.6.0): análise só sobre os pontos da pose, sem a imagem do vídeo (ADR 0006); os praticantes são separados só pela posição e pelo corpo, sem a aparência.",
       "items": {"enum": ["leitura_incompleta", "fps_variavel", "modalidade_nao_informada", "sem_imagem"]}
     },
+    "interruptions": {
+      "type": "array",
+      "description": "Opcional (0.8.0, #272): trechos do meio do vídeo sem nenhum quadro, do último antes da falta ao primeiro depois dela. Ausente quando não houve interrupção. É tempo não medido: não conta como presença, e o intervalo entre golpes que atravessa a falta não entra no ritmo.",
+      "minItems": 1,
+      "items": {"$ref": "https://senpai.local/schemas/match-analysis.v1.schema.json#/$defs/interruption"}
+    },
     "modality": {
       "type": "object",
       "additionalProperties": false,

@@ -116,6 +116,7 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | F08-08h | [#260](https://github.com/eduardozim/Senpai-MS/issues/260) | Resultado: o player para no fim do vídeo quando a câmera caiu durante a luta | tipo:bug | closed |
 | F08-08 | [#264](https://github.com/eduardozim/Senpai-MS/issues/264) | Orientação do vídeo: aviso quando a imagem muda e medida do treino em pé | — | open |
 | F08-08 | [#268](https://github.com/eduardozim/Senpai-MS/issues/268) | Preparar o motor pode ficar parado para sempre | tipo:bug | closed |
+| F07 | [#272](https://github.com/eduardozim/Senpai-MS/issues/272) | Treino: medidas de tempo erradas quando falta um trecho do vídeo | tipo:bug | closed |
 | SEG | [#266](https://github.com/eduardozim/Senpai-MS/issues/266) | Logs locais guardam IP, identificadores e tokens de links | tipo:bug, seguranca | closed |
 | F08-08i | [#262](https://github.com/eduardozim/Senpai-MS/issues/262) | F08-08i: celular na conta pelo Wi-Fi, com HTTPS | — | open |
 | MOB-A1 | [Senpai_Mobile_Android#1](https://github.com/eduardozim/Senpai_Mobile_Android/issues/1) | Autenticação do cliente móvel (SenpAI Mobile): sessão por Authorization: Bearer | tipo:melhoria, seguranca, fase:F04+ | open |

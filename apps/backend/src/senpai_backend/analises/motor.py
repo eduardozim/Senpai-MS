@@ -19,7 +19,7 @@ prontos, e quadros sem imagem. Nenhuma regra muda.
 - **Interrupção no meio da luta** (#252; RC1 a RC3): quando faltam quadros por mais de 1 s, o fps sai só dos trechos com
   imagem, e a falta entra na análise como tempo sem pose (`analises.interrupcoes`). As contagens de quadros continuam só
   com os recebidos, e a ressalva `fps_variavel` continua como antes. O documento traz as faltas em `interruptions`, só
-  quando há alguma. O treino não passa por aqui.
+  quando há alguma. No treino (#272; TR1 a TR3), igual; e o intervalo entre golpes que atravessa a falta sai do ritmo.
 """
 
 from __future__ import annotations
@@ -164,6 +164,19 @@ def _conferir_perfil(perfil: kr.ProfileVersion) -> None:
         raise ErroAnalise("perfil-invalido") from None
 
 
+def _leitura_com_faltas(
+    quadros: Sequence[PoseFrame], fps_declarado: float | None
+) -> tuple[ReadReport, tuple[interrupcoes.Interrupcao, ...]]:
+    """A leitura, com o fps só dos trechos com imagem, e as faltas de mais de 1 s."""
+    lido = leitura(quadros, fps_declarado)
+    instantes = [q.timestamp_ms for q in quadros]
+    faltas = interrupcoes.encontrar(instantes)
+    if faltas:
+        abertos = interrupcoes.abrir_instantes(instantes, faltas)
+        lido = replace(lido, fps=measure_fps(abertos, fps_declarado, 1, TIMESTAMPS_FROM_DECODER)[0])
+    return lido, faltas
+
+
 @dataclass(frozen=True)
 class _Luta:
     analise: MatchAnalysis
@@ -186,12 +199,7 @@ def _analise_da_luta(
 ) -> _Luta:
     if not quadros:
         raise ErroAnalise("sem-quadros")
-    lido = leitura(quadros, fps_declarado)
-    instantes = [q.timestamp_ms for q in quadros]
-    faltas = interrupcoes.encontrar(instantes)
-    if faltas:
-        abertos = interrupcoes.abrir_instantes(instantes, faltas)
-        lido = replace(lido, fps=measure_fps(abertos, fps_declarado, 1, TIMESTAMPS_FROM_DECODER)[0])
+    lido, faltas = _leitura_com_faltas(quadros, fps_declarado)
     assert lido.fps is not None
     try:
         rastreado = track_video(
@@ -281,7 +289,7 @@ def analisar_treino(
     """Documento `training-analysis.v1`, com a ressalva `sem_imagem`."""
     if not quadros:
         raise ErroAnalise("sem-quadros")
-    lido = leitura(quadros, fps_declarado)
+    lido, faltas = _leitura_com_faltas(quadros, fps_declarado)
     assert lido.fps is not None
     try:
         rastreado = track_training(
@@ -297,7 +305,13 @@ def analisar_treino(
         raise ErroAnalise("sem-praticantes")
     try:
         trechos = segments_from_ms(rastreado.timestamps_ms, trechos_ms) if trechos_ms else None
-        analise = analyze_training(rastreado.histories, lido.fps, modalidade, trechos)
+        if trechos is not None:
+            trechos = [interrupcoes.abrir_trecho(t, faltas) for t in trechos]
+        aberto = interrupcoes.abrir_treino(rastreado, faltas)
+        analise = analyze_training(aberto.histories, lido.fps, modalidade, trechos, interrupcoes.lados(faltas))
     except ValueError:
         raise ErroAnalise("trechos-invalidos") from None
-    return _sem_imagem(training_document(analise, rastreado, lido, video_sha256), TRAINING_ANALYSIS_V1)
+    documento = training_document(analise, aberto, lido, video_sha256)
+    documento["tracking"]["frames"] = len(rastreado)
+    _com_interrupcoes(documento, faltas)
+    return _sem_imagem(documento, TRAINING_ANALYSIS_V1)
