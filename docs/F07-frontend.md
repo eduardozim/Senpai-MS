@@ -630,7 +630,7 @@ Decisões aprovadas pelo responsável em 2026-12-27. As do backend (CT1 a CT8) e
 
 - **Telas:** `/admin/contas` (administrador, carregada sob demanda) e `/dojo/:dojoId/contas` (gestor e administrador, só leitura). Quem não tem acesso vê o aviso, sem chamada à API.
 - **Código:** `src/componentes/acoes-da-conta.tsx` (ações, também em "Membros") e `src/componentes/tabela.tsx` (tabela que vira cartões abaixo de 1024 px).
-- **Testes:** `tests/contas.test.tsx` e o E2E `e2e/contas.spec.ts`, que só roda no CI.
+- **Testes:** `tests/contas.test.tsx` e o E2E em `e2e/dojo.spec.ts`, com as contas que ele já cria, por causa do limite de cadastros por IP.
 
 ## Teste da homepage no E2E (#144, em observação)
 
