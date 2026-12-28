@@ -80,7 +80,12 @@ TITULOS: dict[str, str] = {
     "convite-encerrado": "Convite já aceito, revogado ou expirado",
     "ja-vinculado": "A pessoa já tem esse papel no dojo",
     "kendoca-ja-vinculado": "O kendoca já tem um dojo ativo",
-    "ultimo-gestor": "O dojo precisa de ao menos um gestor",
+    "ultimo-gestor": "O dojo precisa de ao menos uma pessoa com o perfil Gestor",
+    "perfil-invalido": "O perfil não existe, foi excluído ou não serve para este papel",
+    "perfil-em-uso": "Há pessoas ou convites pendentes com este perfil",
+    "perfil-original": "Os perfis originais não se renomeiam nem se excluem",
+    "nome-de-perfil-indisponivel": "Já existe um perfil com este nome, ou o nome é reservado",
+    "permissao-de-outro-papel": "O papel de origem do perfil não tem essa permissão",
     # Vídeos e keypoints (F06-05, #112): os status estão em senpai_backend.midia.erros.
     "armazenamento-nao-configurado": "Armazenamento de objetos não configurado",
     "armazenamento-indisponivel": "Armazenamento de objetos indisponível",

@@ -165,3 +165,24 @@ Aprovado pelo responsável em 2026-12-27. As etapas 4b (Sensei e Gestor) e 4c (p
 - **O que não depende das permissões:** sair do dojo, revogar o próprio convite e cancelar uma atividade já criada (a própria ou, para o gestor, qualquer uma do dojo). O administrador da plataforma também não depende delas.
 - **PC9 nesta etapa:** ninguém recupera, dando a si mesmo outro papel, uma permissão desligada nos papéis que já tem. O gestor continua atribuindo o papel de Sensei a outras pessoas, como antes, mesmo que o Sensei tenha uma permissão que o Gestor perdeu. A comparação entre quem atribui e o perfil atribuído entra com os perfis derivados, na 4c-1.
 - **Perfil da conta:** cada vínculo em `GET /api/v1/me` traz `permissoes`, para o site saber o que mostrar. A regra continua no servidor.
+
+**Etapa 4c-1 (perfis novos, servidor), decisões aprovadas pelo responsável em 2026-12-27:**
+
+| # | Decisão |
+| --- | --- |
+| PD1 | O papel continua. O vínculo e o convite também guardam o perfil; vazio quer dizer o original, Sensei ou Gestor |
+| PD2 | Cada perfil é independente: desligar algo no Sensei não muda os derivados dele. O teto é o papel de origem |
+| PD3 | Nome de 1 a 60 caracteres, diferente do de outro perfil ativo e de Kendoca, Professor, Responsável e Administrador |
+| PD4 | Só se exclui sem vínculo ativo nem convite pendente. O perfil sai das listas, fica no banco e libera o nome. O banco impede que alguém o receba durante a exclusão |
+| PD5 | O administrador e o Gestor original atribuem qualquer perfil. O gestor derivado não atribui um perfil com uma permissão de gestor que ele não tem. O sensei continua convidando só kendocas |
+| PD6 | O gestor derivado também não troca nem encerra o vínculo de quem tem uma permissão de gestor que ele não tem |
+| PD7 | Ninguém aumenta as próprias permissões |
+| PD8 | Só o Gestor original conta como gestor do dojo: o último não troca de perfil, não sai e não exclui a conta |
+| PD9 | Trocar de perfil encerra o vínculo e cria outro. Os compartilhamentos continuam |
+| PD10 | O convite guarda o perfil escolhido, e o e-mail mostra o nome dele |
+
+- **Rotas:** `POST /admin/perfis`, `PATCH` e `DELETE /admin/perfis/{perfil_id}`, só do administrador, e `GET /dojos/{dojo_id}/perfis`, com os perfis que a pessoa pode atribuir no dojo. O convite e a troca de vínculo aceitam `perfil_id`; sem ele, vale o original.
+- **Onde o perfil aparece:** em `GET /me`, nos convites, nas contas, nos membros (só para o gestor e o administrador) e na exportação dos dados. A lista do administrador traz quantas pessoas e quantos convites pendentes cada perfil tem.
+- **Auditoria:** `plataforma.perfil_criado`, `plataforma.perfil_renomeado`, `plataforma.perfil_excluido` e `vinculo.perfil_alterado`. A tela mostra o nome atual do perfil; o nome anterior a uma troca de nome não fica guardado.
+- **Migração** (`f1c8a47d3e90`): `perfil_id` no vínculo e no convite, com chave que leva o papel junto; as funções `app.arquivar_perfil` e `app.uso_dos_perfis`; e versões novas de `app.unico_gestor` e `app.auditoria_da_plataforma`. Nenhuma linha existente muda. O downgrade recusa enquanto houver um perfil criado, mesmo excluído, porque sem ele a pessoa ganharia o acesso todo do papel.
+- **Limite conhecido:** o convite pendente vale com o perfil que tinha ao ser enviado, mesmo que quem convidou perca permissões depois. Para impedir, revogue o convite.

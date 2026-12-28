@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import ACOES from "../src/acoes-da-auditoria.json";
 import type { components } from "../src/api/esquema";
 import pt from "../src/locales/pt-BR/sistema.json";
-import PERFIS_DO_SISTEMA from "../src/perfis-do-sistema.json";
 import { type Chamada, local, montarSistema, PERFIL, problema } from "./apoio";
 
 const A = "10000000-0000-0000-0000-00000000000a";
@@ -57,19 +56,22 @@ async function abrir(
 }
 
 describe("auditoria da plataforma (#281, etapa 3b)", () => {
-  it("a mudança de permissão diz qual e de que perfil; um perfil desconhecido fica sem o nome (PT9)", async () => {
-    const mudanca = (n: number, alvo_id: string | null) =>
+  it("a mudança de permissão diz qual e de que perfil, com o nome que veio do servidor (PT9)", async () => {
+    const mudanca = (n: number, alvo_nome: string | null) =>
       registro(n, {
         acao: "plataforma.permissao_desligada",
         dojo_id: null,
         dojo_nome: null,
         alvo_tipo: "permissao_convidar",
-        alvo_id,
+        alvo_id: B,
+        alvo_nome,
       });
-    await abrir(ok([mudanca(1, PERFIS_DO_SISTEMA.professor), mudanca(2, PERFIS_DO_SISTEMA.gestor), mudanca(3, B)]));
+    const criado = { acao: "plataforma.perfil_criado", alvo_tipo: "perfil_acesso", alvo_id: B, alvo_nome: "Auxiliar" };
+    await abrir(ok([mudanca(1, "Sensei"), mudanca(2, "Sensei auxiliar"), mudanca(3, null), registro(4, criado)]));
     expect(await screen.findByText("Permissão: convidar (Sensei)")).toBeInTheDocument();
-    expect(screen.getByText("Permissão: convidar (Gestor)")).toBeInTheDocument();
+    expect(screen.getByText("Permissão: convidar (Sensei auxiliar)")).toBeInTheDocument();
     expect(screen.getByText("Permissão: convidar")).toBeInTheDocument();
+    expect(screen.getByText("Auxiliar")).toBeInTheDocument();
   });
 
   it("toda ação da lista tem nome, e todo nome tem ação (AV6)", () => {

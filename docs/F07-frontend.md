@@ -685,7 +685,7 @@ Decisões aprovadas pelo responsável em 2026-12-27. As das permissões em si (P
 - **De onde vêm:** a tela usa `GET /admin/perfis` e `PUT /admin/perfis/{id}/permissoes/{permissao}`. O menu e as outras telas usam as `permissoes` de cada vínculo em `GET /me` (`temPermissao`, em `src/dojos.ts`). Quem autoriza é o servidor.
 - **Telas do dojo:** `useDojo()` traz `pode` (algum papel da pessoa tem a permissão), `gere` (com o alcance do gestor, ou administrador) e `desligada` (é professor ou gestor e está sem ela). O próprio conteúdo do kendoca nunca depende delas.
 - **O que continua sem a permissão:** cancelar atividades que já existem, os convites já enviados, os compartilhamentos já feitos e sair do dojo.
-- **Tabela:** em `src/perfis-de-usuario.json`, `permissao` marca a linha com interruptor, e `segue`, a linha que depende de outra. `test_interruptores_da_tela_sao_as_permissoes_do_servidor` compara os interruptores e os identificadores de `src/perfis-do-sistema.json` com o servidor.
+- **Tabela:** em `src/perfis-de-usuario.json`, `permissao` marca a linha com interruptor, e `segue`, a linha que depende de outra. `test_interruptores_da_tela_sao_as_permissoes_do_servidor` compara os interruptores com o servidor. Desde a 4c-1, o nome do perfil na auditoria vem do servidor, e a tela mostra só o Sensei e o Gestor até a 4c-2 trazer os perfis criados.
 - **Testes:** `tests/perfis.test.tsx`, `tests/permissoes.test.tsx` e `tests/menu.test.tsx`. O E2E não muda permissões, porque elas valem para todos os dojos e atrapalhariam os outros testes.
 - **Voltar atrás:** as permissões desligadas continuam valendo no servidor mesmo sem a tela. Antes de reverter, ligue todas.
 

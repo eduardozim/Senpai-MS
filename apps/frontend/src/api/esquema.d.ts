@@ -364,6 +364,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/dojos/{dojo_id}/perfis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Os perfis que a pessoa pode atribuir no dojo (gestor e administrador) */
+        get: operations["perfis_api_v1_dojos__dojo_id__perfis_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dojos/{dojo_id}/membros": {
         parameters: {
             query?: never;
@@ -429,7 +446,7 @@ export interface paths {
         delete: operations["encerrar_vinculo_api_v1_dojos__dojo_id__vinculos__vinculo_id__delete"];
         options?: never;
         head?: never;
-        /** Troca o papel: encerra o vínculo e cria outro (gestor e administrador) */
+        /** Troca o papel ou o perfil: encerra o vínculo e cria outro (gestor e administrador) */
         patch: operations["alterar_vinculo_api_v1_dojos__dojo_id__vinculos__vinculo_id__patch"];
         trace?: never;
     };
@@ -1473,11 +1490,30 @@ export interface paths {
         /** Perfis do dojo e as permissões de cada um (administrador) */
         get: operations["perfis_api_v1_admin_perfis_get"];
         put?: never;
-        post?: never;
+        /** Cria um perfil a partir de Sensei ou Gestor (administrador) */
+        post: operations["criar_perfil_api_v1_admin_perfis_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/perfis/{perfil_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Exclui um perfil sem pessoas nem convites pendentes (administrador) */
+        delete: operations["excluir_perfil_api_v1_admin_perfis__perfil_id__delete"];
+        options?: never;
+        head?: never;
+        /** Renomeia um perfil criado pelo administrador (administrador) */
+        patch: operations["renomear_perfil_api_v1_admin_perfis__perfil_id__patch"];
         trace?: never;
     };
     "/api/v1/admin/perfis/{perfil_id}/permissoes/{permissao}": {
@@ -1880,6 +1916,11 @@ export interface components {
              * @enum {string}
              */
             papel: "gestor" | "professor" | "kendoca";
+            /**
+             * Perfil Id
+             * @description Perfil do mesmo papel; sem ele, vale o original (Sensei ou Gestor)
+             */
+            perfil_id?: string | null;
         };
         /**
          * AnaliseDaSessaoSaida
@@ -2085,7 +2126,7 @@ export interface components {
             alvo_id: string | null;
             /**
              * Alvo Nome
-             * @description Só quando o alvo é uma conta (`usuario`)
+             * @description Quando o alvo é uma conta, um perfil ou uma permissão: o nome atual da conta ou do perfil
              */
             alvo_nome: string | null;
         };
@@ -2351,6 +2392,11 @@ export interface components {
             /** Papeis */
             papeis: ("gestor" | "professor" | "kendoca")[];
             /**
+             * Perfis
+             * @description Só os criados pelo administrador
+             */
+            perfis: components["schemas"]["PerfilResumo"][];
+            /**
              * Desde
              * Format: date-time
              * @description O vínculo ativo mais antigo no dojo
@@ -2441,6 +2487,8 @@ export interface components {
              * @enum {string}
              */
             papel: "gestor" | "professor" | "kendoca";
+            /** @description O perfil criado pelo administrador; nulo para o original do papel */
+            perfil: components["schemas"]["PerfilResumo"] | null;
             /**
              * Situacao
              * @enum {string}
@@ -2481,6 +2529,11 @@ export interface components {
             nome: string;
             /** Papeis */
             papeis: ("gestor" | "professor" | "kendoca")[];
+            /**
+             * Perfis
+             * @description Só os criados pelo administrador
+             */
+            perfis: components["schemas"]["PerfilResumo"][];
         };
         /** DojoPlataformaSaida */
         DojoPlataformaSaida: {
@@ -3008,6 +3061,8 @@ export interface components {
              * @enum {string}
              */
             papel: "gestor" | "professor" | "kendoca";
+            /** @description O perfil criado pelo administrador; nulo para o original do papel; só para o gestor e o administrador */
+            perfil?: components["schemas"]["PerfilResumo"] | null;
             /** Vinculo Id */
             vinculo_id?: string | null;
             /** Usuario Id */
@@ -3160,6 +3215,11 @@ export interface components {
              * @description Aka ou Shiro; nulo quer dizer não sei
              */
             lado: ("AKA" | "SHIRO") | null;
+        };
+        /** NomeDoPerfil */
+        NomeDoPerfil: {
+            /** Nome */
+            nome: string;
         };
         /**
          * NotaTreino
@@ -3357,6 +3417,11 @@ export interface components {
              * @enum {string}
              */
             papel: "gestor" | "professor" | "kendoca";
+            /**
+             * Perfil Id
+             * @description Perfil do mesmo papel; sem ele, vale o original (Sensei ou Gestor)
+             */
+            perfil_id?: string | null;
         };
         /** NovoDojo */
         NovoDojo: {
@@ -3381,6 +3446,21 @@ export interface components {
             sessao_id?: string | null;
             /** Analise Id */
             analise_id?: string | null;
+        };
+        /** NovoPerfil */
+        NovoPerfil: {
+            /** Nome */
+            nome: string;
+            /**
+             * Papel Base
+             * @enum {string}
+             */
+            papel_base: "gestor" | "professor";
+            /**
+             * Permissoes
+             * @description As ligadas; as outras do papel começam desligadas
+             */
+            permissoes: ("convidar" | "criar_atividades" | "escrever_metas" | "gerir_membros" | "renomear_dojo" | "revisar_golpes" | "ver_analises" | "ver_email" | "ver_membros")[];
         };
         /** NovoVideo */
         NovoVideo: {
@@ -3550,6 +3630,36 @@ export interface components {
             sistema: boolean;
             /** Permissoes */
             permissoes: components["schemas"]["PermissaoSaida"][];
+            /**
+             * Pessoas
+             * @description Quantas pessoas têm o perfil, em todos os dojos
+             */
+            pessoas: number;
+            /**
+             * Convites
+             * @description Convites pendentes com o perfil
+             */
+            convites: number;
+        };
+        /** PerfilAtribuivel */
+        PerfilAtribuivel: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nome */
+            nome: string;
+            /**
+             * Papel Base
+             * @enum {string}
+             */
+            papel_base: "gestor" | "professor";
+            /**
+             * Sistema
+             * @description Os originais, Sensei e Gestor: o mesmo que não informar o perfil
+             */
+            sistema: boolean;
         };
         /**
          * PerfilIa
@@ -3592,6 +3702,24 @@ export interface components {
             restricoes?: string | null;
             /** Dias Ate Shiai */
             dias_ate_shiai?: number | null;
+        };
+        /**
+         * PerfilResumo
+         * @description Um perfil criado pelo administrador, a partir de um papel do dojo (#281, etapa 4c).
+         */
+        PerfilResumo: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nome */
+            nome: string;
+            /**
+             * Papel Base
+             * @enum {string}
+             */
+            papel_base: "gestor" | "professor";
         };
         /**
          * PerfilSaida
@@ -4243,6 +4371,8 @@ export interface components {
              * @enum {string}
              */
             papel: "gestor" | "professor" | "kendoca";
+            /** @description O perfil criado pelo administrador; nulo para o original do papel */
+            perfil: components["schemas"]["PerfilResumo"] | null;
             /**
              * Desde
              * Format: date-time
@@ -4250,7 +4380,7 @@ export interface components {
             desde: string;
             /**
              * Permissoes
-             * @description As permissões configuráveis que valem para este papel; vazia para o kendoca
+             * @description As permissões configuráveis que valem para este papel, com o perfil dele; vazia para o kendoca
              */
             permissoes: ("convidar" | "criar_atividades" | "escrever_metas" | "gerir_membros" | "renomear_dojo" | "revisar_golpes" | "ver_analises" | "ver_email" | "ver_membros")[];
         };
@@ -5764,7 +5894,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problema"];
                 };
             };
-            /** @description E-mail inválido (`email-invalido`); Entrada inválida (`entrada-invalida`) */
+            /** @description E-mail inválido (`email-invalido`); Entrada inválida (`entrada-invalida`); O perfil não existe, foi excluído ou não serve para este papel (`perfil-invalido`) */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -5841,6 +5971,73 @@ export interface operations {
             };
             /** @description Convite já aceito, revogado ou expirado (`convite-encerrado`) */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    perfis_api_v1_dojos__dojo_id__perfis_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                dojo_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerfilAtribuivel"][];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6123,7 +6320,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problema"];
                 };
             };
-            /** @description O dojo precisa de ao menos um gestor (`ultimo-gestor`) */
+            /** @description O dojo precisa de ao menos uma pessoa com o perfil Gestor (`ultimo-gestor`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6204,7 +6401,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problema"];
                 };
             };
-            /** @description A pessoa já tem esse papel no dojo (`ja-vinculado`); O kendoca já tem um dojo ativo (`kendoca-ja-vinculado`); O dojo precisa de ao menos um gestor (`ultimo-gestor`) */
+            /** @description A pessoa já tem esse papel no dojo (`ja-vinculado`); O kendoca já tem um dojo ativo (`kendoca-ja-vinculado`); O dojo precisa de ao menos uma pessoa com o perfil Gestor (`ultimo-gestor`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -6213,7 +6410,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problema"];
                 };
             };
-            /** @description Entrada inválida (`entrada-invalida`) */
+            /** @description Entrada inválida (`entrada-invalida`); O perfil não existe, foi excluído ou não serve para este papel (`perfil-invalido`) */
             422: {
                 headers: {
                     [name: string]: unknown;
@@ -9987,7 +10184,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problema"];
                 };
             };
-            /** @description A conta já tem exclusão agendada (`exclusao-em-andamento`); O dojo precisa de ao menos um gestor (`ultimo-gestor`) */
+            /** @description A conta já tem exclusão agendada (`exclusao-em-andamento`); O dojo precisa de ao menos uma pessoa com o perfil Gestor (`ultimo-gestor`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -10376,7 +10573,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problema"];
                 };
             };
-            /** @description A conta já tem exclusão agendada (`exclusao-em-andamento`); O dojo precisa de ao menos um gestor (`ultimo-gestor`) */
+            /** @description A conta já tem exclusão agendada (`exclusao-em-andamento`); O dojo precisa de ao menos uma pessoa com o perfil Gestor (`ultimo-gestor`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -11622,6 +11819,229 @@ export interface operations {
             };
             /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    criar_perfil_api_v1_admin_perfis_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NovoPerfil"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerfilAcessoSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Já existe um perfil com este nome, ou o nome é reservado (`nome-de-perfil-indisponivel`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`); O papel de origem do perfil não tem essa permissão (`permissao-de-outro-papel`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    excluir_perfil_api_v1_admin_perfis__perfil_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                perfil_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Os perfis originais não se renomeiam nem se excluem (`perfil-original`); Há pessoas ou convites pendentes com este perfil (`perfil-em-uso`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    renomear_perfil_api_v1_admin_perfis__perfil_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                perfil_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NomeDoPerfil"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerfilAcessoSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Os perfis originais não se renomeiam nem se excluem (`perfil-original`); Já existe um perfil com este nome, ou o nome é reservado (`nome-de-perfil-indisponivel`) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -1650,7 +1650,7 @@
             }
           },
           "422": {
-            "description": "E-mail inválido (`email-invalido`); Entrada inválida (`entrada-invalida`)",
+            "description": "E-mail inválido (`email-invalido`); Entrada inválida (`entrada-invalida`); O perfil não existe, foi excluído ou não serve para este papel (`perfil-invalido`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -1832,6 +1832,93 @@
           },
           "409": {
             "description": "Convite já aceito, revogado ou expirado (`convite-encerrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/dojos/{dojo_id}/perfis": {
+      "get": {
+        "tags": [
+          "dojos"
+        ],
+        "summary": "Os perfis que a pessoa pode atribuir no dojo (gestor e administrador)",
+        "operationId": "perfis_api_v1_dojos__dojo_id__perfis_get",
+        "parameters": [
+          {
+            "name": "dojo_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Dojo Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/PerfilAtribuivel"
+                  },
+                  "title": "Response Perfis Api V1 Dojos  Dojo Id  Perfis Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2154,7 +2241,7 @@
         "tags": [
           "dojos"
         ],
-        "summary": "Troca o papel: encerra o vínculo e cria outro (gestor e administrador)",
+        "summary": "Troca o papel ou o perfil: encerra o vínculo e cria outro (gestor e administrador)",
         "operationId": "alterar_vinculo_api_v1_dojos__dojo_id__vinculos__vinculo_id__patch",
         "parameters": [
           {
@@ -2240,7 +2327,7 @@
             }
           },
           "409": {
-            "description": "A pessoa já tem esse papel no dojo (`ja-vinculado`); O kendoca já tem um dojo ativo (`kendoca-ja-vinculado`); O dojo precisa de ao menos um gestor (`ultimo-gestor`)",
+            "description": "A pessoa já tem esse papel no dojo (`ja-vinculado`); O kendoca já tem um dojo ativo (`kendoca-ja-vinculado`); O dojo precisa de ao menos uma pessoa com o perfil Gestor (`ultimo-gestor`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2250,7 +2337,7 @@
             }
           },
           "422": {
-            "description": "Entrada inválida (`entrada-invalida`)",
+            "description": "Entrada inválida (`entrada-invalida`); O perfil não existe, foi excluído ou não serve para este papel (`perfil-invalido`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -2334,7 +2421,7 @@
             }
           },
           "409": {
-            "description": "O dojo precisa de ao menos um gestor (`ultimo-gestor`)",
+            "description": "O dojo precisa de ao menos uma pessoa com o perfil Gestor (`ultimo-gestor`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -7630,7 +7717,7 @@
             }
           },
           "409": {
-            "description": "A conta já tem exclusão agendada (`exclusao-em-andamento`); O dojo precisa de ao menos um gestor (`ultimo-gestor`)",
+            "description": "A conta já tem exclusão agendada (`exclusao-em-andamento`); O dojo precisa de ao menos uma pessoa com o perfil Gestor (`ultimo-gestor`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -8120,7 +8207,7 @@
             }
           },
           "409": {
-            "description": "A conta já tem exclusão agendada (`exclusao-em-andamento`); O dojo precisa de ao menos um gestor (`ultimo-gestor`)",
+            "description": "A conta já tem exclusão agendada (`exclusao-em-andamento`); O dojo precisa de ao menos uma pessoa com o perfil Gestor (`ultimo-gestor`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -9942,6 +10029,272 @@
           },
           "503": {
             "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "administracao"
+        ],
+        "summary": "Cria um perfil a partir de Sensei ou Gestor (administrador)",
+        "operationId": "criar_perfil_api_v1_admin_perfis_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovoPerfil"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PerfilAcessoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`); O papel de origem do perfil não tem essa permissão (`permissao-de-outro-papel`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Já existe um perfil com este nome, ou o nome é reservado (`nome-de-perfil-indisponivel`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/perfis/{perfil_id}": {
+      "patch": {
+        "tags": [
+          "administracao"
+        ],
+        "summary": "Renomeia um perfil criado pelo administrador (administrador)",
+        "operationId": "renomear_perfil_api_v1_admin_perfis__perfil_id__patch",
+        "parameters": [
+          {
+            "name": "perfil_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Perfil Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NomeDoPerfil"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PerfilAcessoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Os perfis originais não se renomeiam nem se excluem (`perfil-original`); Já existe um perfil com este nome, ou o nome é reservado (`nome-de-perfil-indisponivel`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "administracao"
+        ],
+        "summary": "Exclui um perfil sem pessoas nem convites pendentes (administrador)",
+        "operationId": "excluir_perfil_api_v1_admin_perfis__perfil_id__delete",
+        "parameters": [
+          {
+            "name": "perfil_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Perfil Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "Os perfis originais não se renomeiam nem se excluem (`perfil-original`); Há pessoas ou convites pendentes com este perfil (`perfil-em-uso`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -12456,6 +12809,19 @@
               "kendoca"
             ],
             "title": "Papel"
+          },
+          "perfil_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Perfil Id",
+            "description": "Perfil do mesmo papel; sem ele, vale o original (Sensei ou Gestor)"
           }
         },
         "type": "object",
@@ -12914,7 +13280,7 @@
               }
             ],
             "title": "Alvo Nome",
-            "description": "Só quando o alvo é uma conta (`usuario`)"
+            "description": "Quando o alvo é uma conta, um perfil ou uma permissão: o nome atual da conta ou do perfil"
           }
         },
         "type": "object",
@@ -13468,6 +13834,14 @@
             "type": "array",
             "title": "Papeis"
           },
+          "perfis": {
+            "items": {
+              "$ref": "#/components/schemas/PerfilResumo"
+            },
+            "type": "array",
+            "title": "Perfis",
+            "description": "Só os criados pelo administrador"
+          },
           "desde": {
             "type": "string",
             "format": "date-time",
@@ -13483,6 +13857,7 @@
           "menor",
           "graduacao",
           "papeis",
+          "perfis",
           "desde"
         ],
         "title": "ContaDoDojoSaida",
@@ -13650,6 +14025,17 @@
             ],
             "title": "Papel"
           },
+          "perfil": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PerfilResumo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "O perfil criado pelo administrador; nulo para o original do papel"
+          },
           "situacao": {
             "type": "string",
             "enum": [
@@ -13676,6 +14062,7 @@
           "id",
           "email",
           "papel",
+          "perfil",
           "situacao",
           "criado_em",
           "expira_em"
@@ -13724,13 +14111,22 @@
             },
             "type": "array",
             "title": "Papeis"
+          },
+          "perfis": {
+            "items": {
+              "$ref": "#/components/schemas/PerfilResumo"
+            },
+            "type": "array",
+            "title": "Perfis",
+            "description": "Só os criados pelo administrador"
           }
         },
         "type": "object",
         "required": [
           "id",
           "nome",
-          "papeis"
+          "papeis",
+          "perfis"
         ],
         "title": "DojoDaContaSaida"
       },
@@ -14952,6 +15348,17 @@
             ],
             "title": "Papel"
           },
+          "perfil": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PerfilResumo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "O perfil criado pelo administrador; nulo para o original do papel; só para o gestor e o administrador"
+          },
           "vinculo_id": {
             "anyOf": [
               {
@@ -15331,6 +15738,23 @@
           "lado"
         ],
         "title": "MudarLado"
+      },
+      "NomeDoPerfil": {
+        "properties": {
+          "nome": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f\\u2028\\u2029]+$",
+            "title": "Nome"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "nome"
+        ],
+        "title": "NomeDoPerfil"
       },
       "NotaTreino": {
         "properties": {
@@ -15849,6 +16273,19 @@
               "kendoca"
             ],
             "title": "Papel"
+          },
+          "perfil_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Perfil Id",
+            "description": "Perfil do mesmo papel; sem ele, vale o original (Sensei ou Gestor)"
           }
         },
         "type": "object",
@@ -15927,6 +16364,53 @@
         ],
         "title": "NovoParecer",
         "description": "`sessao_id` ou `analise_id`, opcionais e nunca os dois: uma sessão ou análise do próprio aluno."
+      },
+      "NovoPerfil": {
+        "properties": {
+          "nome": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "pattern": "^[^\\x00-\\x1f\\x7f-\\x9f\\u2028\\u2029]+$",
+            "title": "Nome"
+          },
+          "papel_base": {
+            "type": "string",
+            "enum": [
+              "gestor",
+              "professor"
+            ],
+            "title": "Papel Base"
+          },
+          "permissoes": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "convidar",
+                "criar_atividades",
+                "escrever_metas",
+                "gerir_membros",
+                "renomear_dojo",
+                "revisar_golpes",
+                "ver_analises",
+                "ver_email",
+                "ver_membros"
+              ]
+            },
+            "type": "array",
+            "uniqueItems": true,
+            "title": "Permissoes",
+            "description": "As ligadas; as outras do papel começam desligadas"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "nome",
+          "papel_base",
+          "permissoes"
+        ],
+        "title": "NovoPerfil"
       },
       "NovoVideo": {
         "properties": {
@@ -16325,6 +16809,16 @@
             },
             "type": "array",
             "title": "Permissoes"
+          },
+          "pessoas": {
+            "type": "integer",
+            "title": "Pessoas",
+            "description": "Quantas pessoas têm o perfil, em todos os dojos"
+          },
+          "convites": {
+            "type": "integer",
+            "title": "Convites",
+            "description": "Convites pendentes com o perfil"
           }
         },
         "type": "object",
@@ -16333,10 +16827,46 @@
           "nome",
           "papel_base",
           "sistema",
-          "permissoes"
+          "permissoes",
+          "pessoas",
+          "convites"
         ],
         "title": "PerfilAcessoSaida",
         "description": "Um perfil do dojo e as permissões configuráveis dele (#281, etapa 4b)."
+      },
+      "PerfilAtribuivel": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "papel_base": {
+            "type": "string",
+            "enum": [
+              "gestor",
+              "professor"
+            ],
+            "title": "Papel Base"
+          },
+          "sistema": {
+            "type": "boolean",
+            "title": "Sistema",
+            "description": "Os originais, Sensei e Gestor: o mesmo que não informar o perfil"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "papel_base",
+          "sistema"
+        ],
+        "title": "PerfilAtribuivel"
       },
       "PerfilIa": {
         "properties": {
@@ -16445,6 +16975,35 @@
         "type": "object",
         "title": "PerfilIa",
         "description": "Perfil de treino sem identificação (D-029 do app)."
+      },
+      "PerfilResumo": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "papel_base": {
+            "type": "string",
+            "enum": [
+              "gestor",
+              "professor"
+            ],
+            "title": "Papel Base"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "papel_base"
+        ],
+        "title": "PerfilResumo",
+        "description": "Um perfil criado pelo administrador, a partir de um papel do dojo (#281, etapa 4c)."
       },
       "PerfilSaida": {
         "properties": {
@@ -17916,6 +18475,17 @@
             ],
             "title": "Papel"
           },
+          "perfil": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PerfilResumo"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "O perfil criado pelo administrador; nulo para o original do papel"
+          },
           "desde": {
             "type": "string",
             "format": "date-time",
@@ -17938,7 +18508,7 @@
             },
             "type": "array",
             "title": "Permissoes",
-            "description": "As permissões configuráveis que valem para este papel; vazia para o kendoca"
+            "description": "As permissões configuráveis que valem para este papel, com o perfil dele; vazia para o kendoca"
           }
         },
         "type": "object",
@@ -17947,6 +18517,7 @@
           "dojo_id",
           "dojo_nome",
           "papel",
+          "perfil",
           "desde",
           "permissoes"
         ],

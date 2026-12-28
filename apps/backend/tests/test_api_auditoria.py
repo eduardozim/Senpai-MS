@@ -123,7 +123,7 @@ def test_mostra_todos_os_dojos_e_o_que_nao_tem_dojo(cen: Cenario) -> None:
         "alvo_nome": "Kendocaa",
     }
     assert {r["dojo_nome"] for r in registros if r["dojo_id"] == a.id} == {"Dojo a"}
-    # O alvo que não é uma conta fica só com o tipo e o ID; sem autor, o nome é nulo.
+    # O alvo que não é conta nem perfil fica só com o tipo e o ID; sem autor, o nome é nulo.
     assert all(r["alvo_nome"] is None for r in registros if r["alvo_tipo"] != "usuario")
     assert any(r["ator_id"] is None and r["ator_nome"] is None for r in registros)
     # Sem e-mail (AU4).

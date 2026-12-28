@@ -10,6 +10,7 @@
   registrada (`plataforma.auditoria_consultada`), sem os filtros usados.
 - **Perfis e permissões** (#281, etapa 4b; PC1 a PC12): as regras ficam em `dojos/permissoes.py`. Cada mudança fica na
   auditoria, com a permissão no tipo do alvo (`permissao_convidar`) e o perfil no ID.
+- **Perfis criados** (etapa 4c; PD1 a PD4): criar, renomear e excluir. Sensei e Gestor não se renomeiam nem se excluem.
 - **Suspensão** (V2 a V5): pela API, ninguém suspende a si mesmo nem outro administrador (`sem-permissao`); isso só
   pela linha de comando (V6). As regras ficam em `suspensao.py`.
 - **Reinício do MFA** (MFA-2, #164; D2): só o administrador reinicia o MFA de outra conta, com as mesmas recusas da
@@ -24,6 +25,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from sqlalchemy import text
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from senpai_backend import auditoria
@@ -33,6 +35,7 @@ from senpai_backend.dojos import permissoes
 from senpai_backend.identidade import mfa
 from senpai_backend.identidade.email import EnviadorEmail
 from senpai_backend.identidade.servico import Autenticacao
+from senpai_backend.models.acesso import PerfilAcesso
 from senpai_backend.models.dominio import Usuario
 from senpai_backend.models.identidade import AdministradorPlataforma
 
@@ -108,7 +111,7 @@ class Administracao:
 
     def perfis(self) -> list[permissoes.Perfil]:
         self._exigir("perfil_acesso", None)
-        return permissoes.perfis(self._db)
+        return permissoes.perfis(self._db, self._agora())
 
     def mudar_permissao(self, perfil_id: uuid.UUID, permissao: str, ligada: bool) -> permissoes.Perfil:
         """Repetir o valor atual não muda nada nem vai para a auditoria."""
@@ -126,6 +129,56 @@ class Administracao:
                 alvo_id=perfil_id,
             )
         return perfil
+
+    def _auditar_perfil(self, acao: str, perfil_id: uuid.UUID) -> None:
+        auditoria.registrar(self._db, acao, ator_id=self._eu.id, alvo_tipo="perfil_acesso", alvo_id=perfil_id)
+
+    def _nome(self, nome: str) -> str:
+        nome = permissoes.normalizar_nome(nome)
+        if permissoes.nome_reservado(nome):
+            raise ErroAdministracao("nome-de-perfil-indisponivel")
+        return nome
+
+    def _com_nome_livre(self, gravar: Callable[[], permissoes.Perfil]) -> permissoes.Perfil:
+        """O índice único decide, também com dois administradores ao mesmo tempo."""
+        try:
+            with self._db.begin_nested():
+                return gravar()
+        except IntegrityError as exc:
+            if getattr(getattr(exc.orig, "diag", None), "constraint_name", None) == "uq_perfil_acesso_nome":
+                raise ErroAdministracao("nome-de-perfil-indisponivel") from None
+            raise
+
+    def criar_perfil(self, nome: str, papel_base: str, ligadas: frozenset[str]) -> permissoes.Perfil:
+        self._exigir("perfil_acesso", None)
+        nome = self._nome(nome)
+        if not ligadas <= permissoes.DO_PAPEL[papel_base]:
+            raise ErroAdministracao("permissao-de-outro-papel")
+        perfil = self._com_nome_livre(lambda: permissoes.criar(self._db, nome, papel_base, ligadas, self._agora()))
+        self._auditar_perfil("plataforma.perfil_criado", perfil.id)
+        return perfil
+
+    def renomear_perfil(self, perfil_id: uuid.UUID, nome: str) -> permissoes.Perfil:
+        """Repetir o nome atual não vai para a auditoria."""
+        self._exigir("perfil_acesso", perfil_id)
+        linha = self._db.get(PerfilAcesso, perfil_id)
+        if linha is None or linha.arquivado_em is not None:
+            raise ErroAdministracao("nao-encontrado")
+        if linha.sistema:
+            raise ErroAdministracao("perfil-original")
+        nome = self._nome(nome)
+        mudou = linha.nome != nome
+        perfil = self._com_nome_livre(lambda: permissoes.renomear(self._db, linha, nome, self._agora()))
+        if mudou:
+            self._auditar_perfil("plataforma.perfil_renomeado", perfil_id)
+        return perfil
+
+    def excluir_perfil(self, perfil_id: uuid.UUID) -> None:
+        self._exigir("perfil_acesso", perfil_id)
+        recusa = permissoes.arquivar(self._db, perfil_id, self._agora())
+        if recusa is not None:
+            raise ErroAdministracao(recusa)
+        self._auditar_perfil("plataforma.perfil_excluido", perfil_id)
 
     def _alvo(self, usuario_id: uuid.UUID) -> Usuario:
         self._exigir("usuario", usuario_id)

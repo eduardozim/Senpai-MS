@@ -38,6 +38,7 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    ForeignKeyConstraint,
     Index,
     Integer,
     Numeric,
@@ -51,6 +52,7 @@ from sqlalchemy import (
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
+from senpai_backend.models.acesso import GESTOR_ID, SENSEI_ID
 from senpai_backend.models.base import SCHEMA_APP, Base, created_at, one_of, sha256_check, uuid_pk
 
 # Dojo técnico que recebe o histórico do legado (decisão G1). Criado pela migração, com este UUID fixo.
@@ -169,6 +171,18 @@ class Usuario(Base):
     atualizado_em: Mapped[datetime] = created_at()
 
 
+def _perfil(tabela: str) -> tuple[ForeignKeyConstraint, CheckConstraint]:
+    """O perfil criado pelo administrador (#281, etapa 4c; PD1), do mesmo papel; nulo é o original, Sensei ou Gestor."""
+    return (
+        ForeignKeyConstraint(
+            ["perfil_id", "papel"],
+            [f"{SCHEMA_APP}.perfil_acesso.id", f"{SCHEMA_APP}.perfil_acesso.papel_base"],
+            name=f"fk_{tabela}_perfil_id",
+        ),
+        CheckConstraint(f"perfil_id NOT IN ('{SENSEI_ID}', '{GESTOR_ID}')", name="perfil_derivado"),
+    )
+
+
 class VinculoDojo(Base):
     __tablename__ = "vinculo_dojo"
     __table_args__ = (
@@ -190,6 +204,7 @@ class VinculoDojo(Base):
             unique=True,
             postgresql_where=text("situacao IN ('pendente', 'ativo')"),
         ),
+        *_perfil("vinculo_dojo"),
         _APP,
     )
 
@@ -199,6 +214,7 @@ class VinculoDojo(Base):
     )
     dojo_id: Mapped[uuid.UUID] = _dojo_fk()
     papel: Mapped[str] = mapped_column(Text, nullable=False)
+    perfil_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, index=True)
     situacao: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'pendente'"))
     criado_em: Mapped[datetime] = created_at()
     encerrado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
@@ -216,6 +232,7 @@ class Convite(Base):
         CheckConstraint("expira_em > criado_em", name="validade"),
         CheckConstraint("aceito_em IS NULL OR revogado_em IS NULL", name="aceito_ou_revogado"),
         CheckConstraint("(aceito_em IS NULL) = (aceito_por IS NULL)", name="aceite_completo"),
+        *_perfil("convite"),
         _APP,
     )
 
@@ -223,6 +240,7 @@ class Convite(Base):
     dojo_id: Mapped[uuid.UUID] = _dojo_fk()
     email: Mapped[str] = mapped_column(Text, nullable=False)
     papel: Mapped[str] = mapped_column(Text, nullable=False)
+    perfil_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, index=True)
     token_sha256: Mapped[str] = mapped_column(Text, nullable=False)
     criado_por: Mapped[uuid.UUID] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.usuario.id"), nullable=False)
     criado_em: Mapped[datetime] = created_at()

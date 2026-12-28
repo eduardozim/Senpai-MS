@@ -13,21 +13,33 @@ from datetime import datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 
 from senpai_backend.administracao import trilha
 from senpai_backend.administracao.contas import Filtros
 from senpai_backend.api.config import PREFIXO
 from senpai_backend.api.dependencias import ServicoAdministracao, conferir_origem
 from senpai_backend.api.erros import documentar
-from senpai_backend.api.rotas.dojos import Acao, Graduacao, Papel, SituacaoConta
+from senpai_backend.api.rotas.dojos import Acao, Graduacao, Papel, PerfilResumo, SituacaoConta
 from senpai_backend.dojos.permissoes import Permissao
+from senpai_backend.models.acesso import PROFILE_NAME_MAX
 from senpai_backend.models.dominio import Usuario
 
 router = APIRouter(prefix=f"{PREFIXO}/admin", tags=["administracao"], dependencies=[Depends(conferir_origem)])
 
 LIMITE_PADRAO = 50
 LIMITE_MAXIMO = 100
+PapelBase = Literal["gestor", "professor"]
+# Sem caracteres de controle: o nome vai no texto do e-mail do convite.
+NomePerfil = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True,
+        min_length=1,
+        max_length=PROFILE_NAME_MAX,
+        pattern=r"^[^\x00-\x1f\x7f-\x9f\u2028\u2029]+$",
+    ),
+]
 Motivo = Literal["seguranca", "uso_indevido", "pedido_do_titular"]
 
 
@@ -58,6 +70,7 @@ class DojoDaContaSaida(BaseModel):
     id: uuid.UUID
     nome: str
     papeis: list[Papel]
+    perfis: list[PerfilResumo] = Field(description="Só os criados pelo administrador")
 
 
 class ContaPlataformaSaida(BaseModel):
@@ -87,7 +100,9 @@ class AuditoriaPlataformaSaida(BaseModel):
     dojo_nome: str | None
     alvo_tipo: str | None
     alvo_id: uuid.UUID | None
-    alvo_nome: str | None = Field(description="Só quando o alvo é uma conta (`usuario`)")
+    alvo_nome: str | None = Field(
+        description="Quando o alvo é uma conta, um perfil ou uma permissão: o nome atual da conta ou do perfil"
+    )
 
 
 class PermissaoSaida(BaseModel):
@@ -107,9 +122,25 @@ class PerfilAcessoSaida(BaseModel):
 
     id: uuid.UUID
     nome: str
-    papel_base: Literal["gestor", "professor"] = Field(description="O papel de que o perfil parte e que é o teto dele")
+    papel_base: PapelBase = Field(description="O papel de que o perfil parte e que é o teto dele")
     sistema: bool = Field(description="Os perfis originais, que não se renomeiam nem se excluem")
     permissoes: list[PermissaoSaida]
+    pessoas: int = Field(description="Quantas pessoas têm o perfil, em todos os dojos")
+    convites: int = Field(description="Convites pendentes com o perfil")
+
+
+class NovoPerfil(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    nome: NomePerfil
+    papel_base: PapelBase
+    permissoes: set[Permissao] = Field(description="As ligadas; as outras do papel começam desligadas")
+
+
+class NomeDoPerfil(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    nome: NomePerfil
 
 
 class MudancaPermissao(BaseModel):
@@ -199,6 +230,41 @@ def auditoria(
 @router.get("/perfis", summary="Perfis do dojo e as permissões de cada um (administrador)", responses=_erros())
 def perfis(servico: ServicoAdministracao) -> list[PerfilAcessoSaida]:
     return [PerfilAcessoSaida.model_validate(p) for p in servico.perfis()]
+
+
+@router.post(
+    "/perfis",
+    status_code=201,
+    summary="Cria um perfil a partir de Sensei ou Gestor (administrador)",
+    responses=_erros(
+        documentar(409, "nome-de-perfil-indisponivel"),
+        documentar(422, "entrada-invalida", "permissao-de-outro-papel"),
+    ),
+)
+def criar_perfil(dados: NovoPerfil, servico: ServicoAdministracao) -> PerfilAcessoSaida:
+    perfil = servico.criar_perfil(dados.nome, dados.papel_base, frozenset(dados.permissoes))
+    return PerfilAcessoSaida.model_validate(perfil)
+
+
+@router.patch(
+    "/perfis/{perfil_id}",
+    summary="Renomeia um perfil criado pelo administrador (administrador)",
+    responses=_erros(
+        documentar(404, "nao-encontrado"), documentar(409, "perfil-original", "nome-de-perfil-indisponivel")
+    ),
+)
+def renomear_perfil(perfil_id: uuid.UUID, dados: NomeDoPerfil, servico: ServicoAdministracao) -> PerfilAcessoSaida:
+    return PerfilAcessoSaida.model_validate(servico.renomear_perfil(perfil_id, dados.nome))
+
+
+@router.delete(
+    "/perfis/{perfil_id}",
+    status_code=204,
+    summary="Exclui um perfil sem pessoas nem convites pendentes (administrador)",
+    responses=_erros(documentar(404, "nao-encontrado"), documentar(409, "perfil-original", "perfil-em-uso")),
+)
+def excluir_perfil(perfil_id: uuid.UUID, servico: ServicoAdministracao) -> None:
+    servico.excluir_perfil(perfil_id)
 
 
 @router.put(

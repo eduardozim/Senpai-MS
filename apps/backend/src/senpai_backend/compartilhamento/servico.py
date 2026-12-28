@@ -26,7 +26,7 @@ from sqlalchemy.orm import Session
 
 from senpai_backend.compartilhamento import acesso as leitura
 from senpai_backend.compartilhamento.erros import ErroCompartilhamento
-from senpai_backend.dojos.permissoes import Permissao
+from senpai_backend.dojos.permissoes import Permissao, com
 from senpai_backend.dojos.servico import TODOS, Acesso, Dojos
 from senpai_backend.identidade.servico import normalizar_email
 from senpai_backend.models.dominio import (
@@ -72,17 +72,6 @@ class Compartilhamentos:
     def _abrir(self, dojo_id: uuid.UUID, permitidos: frozenset[str], permissao: Permissao | None = None) -> Acesso:
         return self._dojos.abrir(dojo_id, permitidos, permissao, administrador=False)
 
-    def _papeis(self, dojo_id: uuid.UUID, usuario_id: uuid.UUID) -> frozenset[str]:
-        return frozenset(
-            self._db.scalars(
-                select(VinculoDojo.papel).where(
-                    VinculoDojo.usuario_id == usuario_id,
-                    VinculoDojo.dojo_id == dojo_id,
-                    VinculoDojo.situacao == "ativo",
-                )
-            )
-        )
-
     def _evento(self, acesso: Acesso, evento_id: uuid.UUID) -> tuple[Evento, SessaoAnalise]:
         evento = self._db.get(Evento, evento_id)
         if evento is None or evento.dojo_id != acesso.dojo.id:
@@ -112,7 +101,7 @@ class Compartilhamentos:
             destinatario is None
             or destinatario.id == self._eu
             or destinatario.situacao != "ativa"
-            or not self._dojos.papeis_com(self._papeis(dojo_id, destinatario.id) & leitura.LEEM, "ver_analises")
+            or not com(self._dojos.permissoes_de(dojo_id, destinatario.id), "ver_analises") & leitura.LEEM
         ):
             # Não diz se o e-mail tem conta: só que não é professor nem gestor ativo deste dojo, com a
             # permissão de ver análises (#281, etapa 4b).

@@ -420,6 +420,28 @@ def test_perfis_de_acesso_ida_e_volta(temp_engine: Engine, alembic_config: Confi
     assert ligadas() == completo
 
 
+def test_perfis_criados_downgrade_guard(temp_engine: Engine, alembic_config: Config) -> None:
+    """Com um perfil criado, mesmo excluído, o downgrade recusa; sem ele, sai e volta (#281, etapa 4c)."""
+    command.upgrade(alembic_config, "head")
+    with temp_engine.begin() as conn:
+        conn.execute(
+            text("INSERT INTO app.perfil_acesso (nome, papel_base, arquivado_em) VALUES ('x', 'gestor', now())")
+        )
+    with pytest.raises(DBAPIError, match="perfis criados pelo administrador"):
+        command.downgrade(alembic_config, "d3a9f6b27c14")
+    temp_engine.dispose()
+    with temp_engine.begin() as conn:
+        conn.execute(text("DELETE FROM app.perfil_acesso WHERE NOT sistema"))
+    command.downgrade(alembic_config, "d3a9f6b27c14")
+    temp_engine.dispose()
+    with temp_engine.connect() as conn:
+        for funcao in ("unico_gestor", "auditoria_da_plataforma"):
+            corpo = conn.execute(text("SELECT prosrc FROM pg_proc WHERE proname = :f"), {"f": funcao}).scalar_one()
+            assert "perfil" not in corpo
+    command.upgrade(alembic_config, "head")
+    temp_engine.dispose()
+
+
 def test_laboratorio_downgrade_guard(temp_engine: Engine, alembic_config: Config) -> None:
     """Com fontes no laboratório, o downgrade da F09-02 recusa; sem elas, sai e volta (#278)."""
     command.upgrade(alembic_config, "head")

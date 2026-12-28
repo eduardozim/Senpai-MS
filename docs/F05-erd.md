@@ -301,7 +301,7 @@ erDiagram
 
 - **Sem segredo em claro:** o banco guarda hashes dos tokens e códigos, o hash argon2id da senha e o segredo do MFA cifrado. O IP só entra como HMAC.
 - **Celular confiável** (revisão `c4e8b2d95f17`, #287, [ADR 0011](adr/0011-autenticacao-cliente-movel.md)): só a chave pública. O `senpai_app` não apaga a linha; `app.excluir_titular` a apaga com a conta. O downgrade apaga os registros, e as pessoas voltam a usar o código.
-- **Perfis de acesso** (revisão `d3a9f6b27c14`, #281, [ADR 0010](adr/0010-backend-e-apis.md)): `perfil_acesso` (nome, papel de origem, se é do sistema, arquivamento) e `perfil_permissao` (perfil, permissão, ligada, data da mudança). São da plataforma, sem `dojo_id`. Todos leem; só o administrador altera, e só `ligada` e `alterada_em`.
+- **Perfis de acesso** (revisão `d3a9f6b27c14`, #281, [ADR 0010](adr/0010-backend-e-apis.md)): `perfil_acesso` (nome, papel de origem, se é do sistema, arquivamento) e `perfil_permissao` (perfil, permissão, ligada, data da mudança). São da plataforma, sem `dojo_id`. Todos leem; só o administrador altera, e só `ligada` e `alterada_em`. Desde a revisão `f1c8a47d3e90`, o administrador também cria perfis e renomeia os criados; o arquivamento é só pela função `app.arquivar_perfil`, que confere o uso em todos os dojos. `app.uso_dos_perfis` conta pessoas e convites pendentes por perfil.
 
 ## 1b. Dojos, convites e RLS (F06-04)
 
@@ -318,6 +318,7 @@ erDiagram
         uuid dojo_id FK
         text email "minúsculas"
         text papel "gestor | professor | kendoca"
+        uuid perfil_id FK "nulo: o original do papel"
         text token_sha256 "único"
         uuid criado_por FK
         timestamptz expira_em "7 dias"
@@ -349,6 +350,7 @@ erDiagram
 
 - **Papéis:** `administrador` saiu de `vinculo_dojo.papel`; é papel da plataforma, em `administrador_plataforma` (Q1).
 - **Vínculos:** índice único parcial `uq_vinculo_dojo_kendoca_ativo` (um vínculo ativo de kendoca por pessoa) e `uq_vinculo_dojo_papel_vigente` (um vínculo pendente ou ativo por pessoa, dojo e papel) (Q7).
+- **Perfil do vínculo e do convite** (revisão `f1c8a47d3e90`, #281): `perfil_id` aponta um perfil criado, do mesmo papel (chave composta com `papel_base`); nulo quer dizer Sensei ou Gestor originais. O gatilho `perfil_ativo` recusa um perfil arquivado, inclusive durante o arquivamento.
 - **RLS:** ligado na `dojo` e nas 12 tabelas com `dojo_id` (13 com a `tarefa`, F06-06), com as funções `app.usuario_atual()`, `app.dojo_declarado()`, `app.dojo_atual()`, `app.dojos_do_usuario()` e `app.dojo_do_convite()` (Q3 e Q4). O papel `senpai_app` é o usuário de banco da API (Q2).
 
 ## 1c. Vídeos e keypoints (F06-05)

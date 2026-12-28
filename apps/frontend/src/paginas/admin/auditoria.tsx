@@ -14,7 +14,6 @@ import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
 import { Selecao } from "../../componentes/selecao";
 import { Celula, Linha, Tabela } from "../../componentes/tabela";
 import { useDatas } from "../../datas";
-import PERFIS_DO_SISTEMA from "../../perfis-do-sistema.json";
 
 type Registro = components["schemas"]["AuditoriaPlataformaSaida"];
 type Grupo = keyof typeof ACOES;
@@ -163,19 +162,16 @@ function Busca({ iniciais, aplicar }: { iniciais: Filtros; aplicar: (filtros: Fi
   );
 }
 
-/** A permissão mudou em qual perfil: o registro leva só o identificador dele (PT9). */
-function perfilDaPermissao({ alvo_tipo: tipo, alvo_id: id }: Registro): string | null {
-  return tipo?.startsWith("permissao_") === true
-    ? (Object.entries(PERFIS_DO_SISTEMA).find(([, perfil]) => perfil === id)?.[0] ?? null)
-    : null;
-}
-
 function LinhaDoRegistro({ registro }: { registro: Registro }) {
   const { t } = useTranslation();
   const datas = useDatas();
   const { alvo_tipo: tipo } = registro;
-  const perfil = perfilDaPermissao(registro);
   const alvo = tipo === null ? "" : t(`auditoria.alvos.${tipo}`, { defaultValue: tipo });
+  // Na mudança de permissão, o nome é o do perfil: mostra os dois (PT9).
+  const nome =
+    registro.alvo_nome !== null && tipo?.startsWith("permissao_") === true
+      ? t("auditoria.alvo_do_perfil", { alvo, perfil: registro.alvo_nome })
+      : registro.alvo_nome;
   return (
     <Linha>
       <Celula rotulo={t("auditoria.quando")}>{datas.instante(registro.em)}</Celula>
@@ -187,15 +183,13 @@ function LinhaDoRegistro({ registro }: { registro: Registro }) {
         {registro.dojo_nome ?? <span className="text-texto-suave">{t("auditoria.sem_dojo")}</span>}
       </Celula>
       <Celula rotulo={t("auditoria.alvo")}>
-        {registro.alvo_nome ?? (
+        {nome ?? (
           <span className="text-texto-suave">
             {tipo === null
               ? t("auditoria.sem_alvo")
               : tipo === "usuario" && registro.alvo_id !== null
                 ? t("auditoria.conta_sem_nome")
-                : perfil === null
-                  ? alvo
-                  : t("auditoria.alvo_do_perfil", { alvo, perfil: t(`perfis.perfis.${perfil}`) })}
+                : alvo}
           </span>
         )}
       </Celula>

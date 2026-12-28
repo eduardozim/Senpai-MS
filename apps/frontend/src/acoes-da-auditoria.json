@@ -37,6 +37,9 @@
     "plataforma.auditoria_consultada",
     "plataforma.permissao_desligada",
     "plataforma.permissao_ligada",
+    "plataforma.perfil_criado",
+    "plataforma.perfil_renomeado",
+    "plataforma.perfil_excluido",
     "responsavel.confirmado",
     "responsavel.menor_lido"
   ],
@@ -51,6 +54,7 @@
     "vinculo.criado",
     "vinculo.encerrado",
     "vinculo.papel_alterado",
+    "vinculo.perfil_alterado",
     "membro.graduacao_alterada",
     "atividade.criada",
     "atividade.cancelada",
