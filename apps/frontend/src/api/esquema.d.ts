@@ -140,6 +140,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/auth/mfa/celular/desafio": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** O app pede o desafio para entrar com um celular confiável; vale 2 minutos e uma vez */
+        post: operations["mfa_celular_desafio_api_v1_auth_mfa_celular_desafio_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/mfa/celular/verificar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Confere a assinatura do desafio, no lugar do código TOTP, e abre a sessão */
+        post: operations["mfa_celular_verificar_api_v1_auth_mfa_celular_verificar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/auth/recuperacao": {
         parameters: {
             query?: never;
@@ -1671,6 +1705,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/me/celulares": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Os celulares confiáveis da própria conta, só os que ainda valem */
+        get: operations["listar_api_v1_me_celulares_get"];
+        put?: never;
+        /** O app registra o celular para entrar com a senha e a digital por 30 dias */
+        post: operations["registrar_api_v1_me_celulares_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/me/celulares/{celular_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove um celular da própria conta e encerra as outras sessões ligadas a ele */
+        delete: operations["remover_api_v1_me_celulares__celular_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/dojos/{dojo_id}/sessoes/{sessao_id}/transmissoes": {
         parameters: {
             query?: never;
@@ -1921,6 +1990,19 @@ export interface components {
              */
             em_uso: boolean;
         };
+        /** AssinaturaCelular */
+        AssinaturaCelular: {
+            /**
+             * Celular Id
+             * Format: uuid
+             */
+            celular_id: string;
+            /**
+             * Assinatura
+             * @description ECDSA com SHA-256 do texto de entrada, em DER e base64
+             */
+            assinatura: string;
+        };
         /** AtividadeSaida */
         AtividadeSaida: {
             /**
@@ -2096,6 +2178,48 @@ export interface components {
             estado: "pronta" | "pausada";
             /** Em Uso */
             em_uso: boolean;
+        };
+        /** CelularRegistrado */
+        CelularRegistrado: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nome */
+            nome: string;
+            /**
+             * Criado Em
+             * Format: date-time
+             */
+            criado_em: string;
+            /**
+             * Expira Em
+             * Format: date-time
+             */
+            expira_em: string;
+        };
+        /** CelularSaida */
+        CelularSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nome */
+            nome: string;
+            /**
+             * Criado Em
+             * Format: date-time
+             */
+            criado_em: string;
+            /**
+             * Expira Em
+             * Format: date-time
+             */
+            expira_em: string;
+            /** Ultimo Uso Em */
+            ultimo_uso_em: string | null;
         };
         /** CodigoMfa */
         CodigoMfa: {
@@ -2331,6 +2455,19 @@ export interface components {
              * Format: date-time
              */
             criado_em: string;
+            /**
+             * Expira Em
+             * Format: date-time
+             */
+            expira_em: string;
+        };
+        /** Desafio */
+        Desafio: {
+            /**
+             * Desafio
+             * @description Base64url de 32 bytes, sem `=`; o app assina este texto, sem decodificar
+             */
+            desafio: string;
             /**
              * Expira Em
              * Format: date-time
@@ -3147,6 +3284,29 @@ export interface components {
              */
             motivo: "seguranca" | "uso_indevido" | "pedido_do_titular";
         };
+        /** NovoCelular */
+        NovoCelular: {
+            /**
+             * Nome
+             * @description Escolhido pela pessoa, ou o modelo do aparelho; sem quebras de linha
+             */
+            nome: string;
+            /**
+             * Chave Publica
+             * @description EC P-256 em SubjectPublicKeyInfo (DER), em base64
+             */
+            chave_publica: string;
+            /**
+             * Assinatura
+             * @description ECDSA com SHA-256 do texto de registro, em DER e base64
+             */
+            assinatura: string;
+            /**
+             * Substitui Id
+             * @description Remove, na mesma operação, este registro anterior; ignorado se não valer
+             */
+            substitui_id?: string | null;
+        };
         /** NovoCompartilhamento */
         NovoCompartilhamento: {
             /**
@@ -3283,6 +3443,14 @@ export interface components {
              * Format: date-time
              */
             criada_em: string;
+        };
+        /** PedidoDesafio */
+        PedidoDesafio: {
+            /**
+             * Celular Id
+             * Format: uuid
+             */
+            celular_id: string;
         };
         /** PedidoExportacao */
         PedidoExportacao: {
@@ -4506,6 +4674,189 @@ export interface operations {
             };
             /** @description Origem da requisição recusada (`origem-recusada`) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description MFA não configurado (`mfa-nao-configurado`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Muitas tentativas; aguarde (`muitas-tentativas`) */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    mfa_celular_desafio_api_v1_auth_mfa_celular_desafio_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PedidoDesafio"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Desafio"];
+                };
+            };
+            /** @description Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Só o app SenpAI Camera faz este pedido (`so-no-app`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Celular não encontrado, removido ou vencido (`celular-nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description MFA não configurado (`mfa-nao-configurado`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    mfa_celular_verificar_api_v1_auth_mfa_celular_verificar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AssinaturaCelular"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SessaoAberta"];
+                };
+            };
+            /** @description Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`); A assinatura do celular não confere (`assinatura-invalida`); O desafio venceu, já foi usado ou não foi pedido (`desafio-vencido`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Só o app SenpAI Camera faz este pedido (`so-no-app`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Celular não encontrado, removido ou vencido (`celular-nao-encontrado`) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -12413,6 +12764,214 @@ export interface operations {
                 };
             };
             /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); O gateway de vídeo RTSP não está ligado ou não respondeu (`gateway-indisponivel`); Este servidor não aceita o app SenpAI Camera (`app-desligado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    listar_api_v1_me_celulares_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CelularSaida"][];
+                };
+            };
+            /** @description Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Conta suspensa (`conta-suspensa`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    registrar_api_v1_me_celulares_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NovoCelular"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CelularRegistrado"];
+                };
+            };
+            /** @description Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Só o app SenpAI Camera faz este pedido (`so-no-app`); Entre de novo com o código do autenticador para registrar o celular (`confirmacao-antiga`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description A conta já tem o máximo de 3 celulares confiáveis (`limite-de-celulares`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    remover_api_v1_me_celulares__celular_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                celular_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Celular não encontrado, removido ou vencido (`celular-nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
             503: {
                 headers: {
                     [name: string]: unknown;

@@ -1,7 +1,7 @@
 """Suspensão e reativação de contas (F06-08b, #126; decisões V2 a V7), para a API e a linha de comando.
 
 - **Suspender:** só conta `ativa`. A conta passa a `suspensa`, a suspensão fica em `suspensao` com o motivo (lista
-  fechada) e todas as sessões terminam. Dados, compartilhamentos e tarefas na fila ficam como estão (V5).
+  fechada), todas as sessões terminam e os celulares confiáveis são removidos (#287). Dados, compartilhamentos e tarefas na fila ficam como estão (V5).
 - **Reativar:** conta `suspensa` volta a `ativa` e a suspensão aberta recebe quem reativou e quando. Pela linha de
   comando, também o menor `suspensa_responsavel` que não tem mais responsável (o responsável excluiu a conta, V7);
   com um responsável vigente, quem decide é ele.
@@ -19,6 +19,7 @@ from sqlalchemy.orm import Session
 
 from senpai_backend import auditoria
 from senpai_backend.administracao.erros import ErroAdministracao
+from senpai_backend.identidade import celulares
 from senpai_backend.models.dominio import Usuario
 from senpai_backend.models.identidade import SessaoUsuario, Suspensao
 from senpai_backend.privacidade import tutela
@@ -30,6 +31,7 @@ def suspender(db: Session, usuario: Usuario, motivo: str, ator_id: uuid.UUID | N
     usuario.situacao = "suspensa"
     usuario.atualizado_em = agora
     db.add(Suspensao(usuario_id=usuario.id, motivo=motivo, suspensa_por=ator_id, suspensa_em=agora))
+    celulares.remover_todos(db, usuario.id, agora)
     db.execute(
         update(SessaoUsuario)
         .where(SessaoUsuario.usuario_id == usuario.id, SessaoUsuario.revogada_em.is_(None))

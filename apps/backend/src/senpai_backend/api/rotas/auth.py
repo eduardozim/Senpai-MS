@@ -12,6 +12,9 @@ responsável recebe o link (`POST /api/v1/responsaveis/confirmar`); até ele con
 
 Cliente móvel (ADR 0011): com `X-Senpai-Cliente: senpai-mobile` e o modo ligado, `login`, `mfa/ativar` e
 `mfa/verificar` devolvem o token no campo `token`, sem cookie; o app o envia por `Authorization: Bearer`.
+
+Celular confiável (#287): num celular já registrado (`rotas/celulares.py`), `mfa/celular/desafio` e
+`mfa/celular/verificar` conferem uma assinatura no lugar do código. `mfa/verificar` continua valendo na mesma pré-sessão.
 """
 
 from __future__ import annotations
@@ -30,11 +33,12 @@ from senpai_backend.api.dependencias import (
     QualquerSessao,
     Servico,
     apagar_cookie,
+    cliente_mobile,
     conferir_origem,
     entregar_sessao,
     ip,
 )
-from senpai_backend.api.erros import documentar
+from senpai_backend.api.erros import ProblemaHTTP, documentar
 
 Nome = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 
@@ -104,6 +108,20 @@ class CodigosRecuperacao(BaseModel):
 class SessaoAberta(BaseModel):
     status: Literal["autenticado"]
     token: str | None = Field(default=None, description=_TOKEN_MOBILE)
+
+
+class PedidoDesafio(BaseModel):
+    celular_id: uuid.UUID
+
+
+class Desafio(BaseModel):
+    desafio: str = Field(description="Base64url de 32 bytes, sem `=`; o app assina este texto, sem decodificar")
+    expira_em: datetime
+
+
+class AssinaturaCelular(BaseModel):
+    celular_id: uuid.UUID
+    assinatura: str = Field(max_length=200, description="ECDSA com SHA-256 do texto de entrada, em DER e base64")
 
 
 class Recuperacao(BaseModel):
@@ -233,6 +251,50 @@ def mfa_verificar(
 ) -> SessaoAberta:
     token = entregar_sessao(request, response, identidade.verificar_mfa(auth, dados.codigo), _agora(request))
     return SessaoAberta(status="autenticado", token=token)
+
+
+def _so_no_app(request: Request, _: PreSessao) -> None:
+    """Depois da autenticação: sem a pré-sessão, a resposta continua 401."""
+    if not cliente_mobile(request):
+        raise ProblemaHTTP(403, "so-no-app")
+
+
+@router.post(
+    "/mfa/celular/desafio",
+    summary="O app pede o desafio para entrar com um celular confiável; vale 2 minutos e uma vez",
+    dependencies=[Depends(_so_no_app)],
+    responses=_erros(
+        _AMBIGUA,
+        documentar(401, "nao-autenticado", "sessao-expirada"),
+        documentar(403, "so-no-app", "conta-suspensa", "origem-recusada"),
+        documentar(404, "celular-nao-encontrado"),
+        documentar(409, "mfa-nao-configurado"),
+    ),
+)
+def mfa_celular_desafio(dados: PedidoDesafio, auth: PreSessao, identidade: Servico) -> Desafio:
+    desafio, expira_em = identidade.desafiar_celular(auth, dados.celular_id)
+    return Desafio(desafio=desafio, expira_em=expira_em)
+
+
+@router.post(
+    "/mfa/celular/verificar",
+    response_model_exclude_none=True,
+    summary="Confere a assinatura do desafio, no lugar do código TOTP, e abre a sessão",
+    dependencies=[Depends(_so_no_app)],
+    responses=_erros(
+        _AMBIGUA,
+        documentar(401, "nao-autenticado", "sessao-expirada", "assinatura-invalida", "desafio-vencido"),
+        documentar(403, "so-no-app", "conta-suspensa", "origem-recusada"),
+        documentar(404, "celular-nao-encontrado"),
+        documentar(409, "mfa-nao-configurado"),
+        documentar(429, "muitas-tentativas"),
+    ),
+)
+def mfa_celular_verificar(
+    dados: AssinaturaCelular, auth: PreSessao, request: Request, response: Response, identidade: Servico
+) -> SessaoAberta:
+    sessao = identidade.verificar_celular(auth, dados.celular_id, dados.assinatura)
+    return SessaoAberta(status="autenticado", token=entregar_sessao(request, response, sessao, _agora(request)))
 
 
 @router.post(

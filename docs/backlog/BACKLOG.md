@@ -135,4 +135,5 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | — | [#177](https://github.com/eduardozim/Senpai-MS/issues/177) | Manual: como ligar e desligar o sistema local | documentation, infra | closed |
 | — | [#182](https://github.com/eduardozim/Senpai-MS/issues/182) | Identidade visual: pendências de revisão (traduções, hanko e símbolo de 16 px) | tipo:melhoria, fase:F04+ | open |
 | — | [#281](https://github.com/eduardozim/Senpai-MS/issues/281) | Reorganizar o menu do sistema por grupos e papéis | tipo:melhoria, fase:F04+ | open |
+| — | [#287](https://github.com/eduardozim/Senpai-MS/issues/287) | Celular confiável: a digital do app como segundo fator (A6) | — | open |
 | — | [#283](https://github.com/eduardozim/Senpai-MS/issues/283) | Página aberta por 127.0.0.1 deve levar a localhost | tipo:melhoria, infra | closed |

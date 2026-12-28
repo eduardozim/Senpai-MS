@@ -52,6 +52,7 @@ APP_TABLES = {
 # Identidade (F06-03, #108): da conta, não de um dojo; ficam fora da regra do `dojo_id`.
 IDENTITY_TABLES = {
     "credencial",
+    "celular_confiavel",
     "codigo_recuperacao",
     "sessao_usuario",
     "token_uso_unico",

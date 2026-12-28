@@ -554,6 +554,218 @@
         }
       }
     },
+    "/api/v1/auth/mfa/celular/desafio": {
+      "post": {
+        "tags": [
+          "identidade"
+        ],
+        "summary": "O app pede o desafio para entrar com um celular confiável; vale 2 minutos e uma vez",
+        "operationId": "mfa_celular_desafio_api_v1_auth_mfa_celular_desafio_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PedidoDesafio"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Desafio"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Só o app SenpAI Camera faz este pedido (`so-no-app`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Celular não encontrado, removido ou vencido (`celular-nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MFA não configurado (`mfa-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/auth/mfa/celular/verificar": {
+      "post": {
+        "tags": [
+          "identidade"
+        ],
+        "summary": "Confere a assinatura do desafio, no lugar do código TOTP, e abre a sessão",
+        "operationId": "mfa_celular_verificar_api_v1_auth_mfa_celular_verificar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssinaturaCelular"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessaoAberta"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Só o app SenpAI Camera faz este pedido (`so-no-app`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`); A assinatura do celular não confere (`assinatura-invalida`); O desafio venceu, já foi usado ou não foi pedido (`desafio-vencido`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Celular não encontrado, removido ou vencido (`celular-nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MFA não configurado (`mfa-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Muitas tentativas; aguarde (`muitas-tentativas`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/auth/recuperacao": {
       "post": {
         "tags": [
@@ -11332,6 +11544,246 @@
         }
       }
     },
+    "/api/v1/me/celulares": {
+      "get": {
+        "tags": [
+          "identidade"
+        ],
+        "summary": "Os celulares confiáveis da própria conta, só os que ainda valem",
+        "operationId": "listar_api_v1_me_celulares_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CelularSaida"
+                  },
+                  "type": "array",
+                  "title": "Response Listar Api V1 Me Celulares Get"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Conta suspensa (`conta-suspensa`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "identidade"
+        ],
+        "summary": "O app registra o celular para entrar com a senha e a digital por 30 dias",
+        "operationId": "registrar_api_v1_me_celulares_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovoCelular"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CelularRegistrado"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Só o app SenpAI Camera faz este pedido (`so-no-app`); Entre de novo com o código do autenticador para registrar o celular (`confirmacao-antiga`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A conta já tem o máximo de 3 celulares confiáveis (`limite-de-celulares`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/me/celulares/{celular_id}": {
+      "delete": {
+        "tags": [
+          "identidade"
+        ],
+        "summary": "Remove um celular da própria conta e encerra as outras sessões ligadas a ele",
+        "operationId": "remover_api_v1_me_celulares__celular_id__delete",
+        "parameters": [
+          {
+            "name": "celular_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Celular Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "400": {
+            "description": "Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Celular não encontrado, removido ou vencido (`celular-nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/dojos/{dojo_id}/sessoes/{sessao_id}/transmissoes": {
       "post": {
         "tags": [
@@ -12286,6 +12738,27 @@
         ],
         "title": "AnuncioSaida"
       },
+      "AssinaturaCelular": {
+        "properties": {
+          "celular_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Celular Id"
+          },
+          "assinatura": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Assinatura",
+            "description": "ECDSA com SHA-256 do texto de entrada, em DER e base64"
+          }
+        },
+        "type": "object",
+        "required": [
+          "celular_id",
+          "assinatura"
+        ],
+        "title": "AssinaturaCelular"
+      },
       "AtividadeSaida": {
         "properties": {
           "id": {
@@ -12687,6 +13160,81 @@
           "em_uso"
         ],
         "title": "CameraSaida"
+      },
+      "CelularRegistrado": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "criado_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criado Em"
+          },
+          "expira_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expira Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "criado_em",
+          "expira_em"
+        ],
+        "title": "CelularRegistrado"
+      },
+      "CelularSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "criado_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criado Em"
+          },
+          "expira_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expira Em"
+          },
+          "ultimo_uso_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultimo Uso Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "criado_em",
+          "expira_em",
+          "ultimo_uso_em"
+        ],
+        "title": "CelularSaida"
       },
       "CodigoMfa": {
         "properties": {
@@ -13212,6 +13760,26 @@
           "expira_em"
         ],
         "title": "ConviteSaida"
+      },
+      "Desafio": {
+        "properties": {
+          "desafio": {
+            "type": "string",
+            "title": "Desafio",
+            "description": "Base64url de 32 bytes, sem `=`; o app assina este texto, sem decodificar"
+          },
+          "expira_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Expira Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "desafio",
+          "expira_em"
+        ],
+        "title": "Desafio"
       },
       "DojoDaContaSaida": {
         "properties": {
@@ -15220,6 +15788,49 @@
         ],
         "title": "NovaSuspensao"
       },
+      "NovoCelular": {
+        "properties": {
+          "nome": {
+            "type": "string",
+            "maxLength": 60,
+            "minLength": 1,
+            "title": "Nome",
+            "description": "Escolhido pela pessoa, ou o modelo do aparelho; sem quebras de linha"
+          },
+          "chave_publica": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Chave Publica",
+            "description": "EC P-256 em SubjectPublicKeyInfo (DER), em base64"
+          },
+          "assinatura": {
+            "type": "string",
+            "maxLength": 200,
+            "title": "Assinatura",
+            "description": "ECDSA com SHA-256 do texto de registro, em DER e base64"
+          },
+          "substitui_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Substitui Id",
+            "description": "Remove, na mesma operação, este registro anterior; ignorado se não valer"
+          }
+        },
+        "type": "object",
+        "required": [
+          "nome",
+          "chave_publica",
+          "assinatura"
+        ],
+        "title": "NovoCelular"
+      },
       "NovoCompartilhamento": {
         "properties": {
           "destinatario_email": {
@@ -15556,6 +16167,20 @@
           "criada_em"
         ],
         "title": "ParecerSaida"
+      },
+      "PedidoDesafio": {
+        "properties": {
+          "celular_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Celular Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "celular_id"
+        ],
+        "title": "PedidoDesafio"
       },
       "PedidoExportacao": {
         "properties": {

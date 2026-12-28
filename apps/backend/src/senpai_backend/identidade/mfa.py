@@ -6,7 +6,7 @@ Regra comum à própria pessoa (`POST /me/mfa/reiniciar`), ao administrador da p
 - só conta com MFA ativo (`mfa-nao-configurado` se não);
 - apaga o segredo, a ativação e o último passo TOTP, e dá como usados os códigos de recuperação que restavam (o
   `senpai_app` não apaga linhas, só as marca);
-- encerra todas as sessões da conta;
+- encerra todas as sessões da conta e remove os celulares confiáveis (#287);
 - a pessoa recebe um aviso por e-mail. No próximo login ela configura o MFA de novo; não há dispensa por usuário (D1).
 
 A auditoria fica com quem chama, porque a ação e o ator mudam.
@@ -19,6 +19,7 @@ from datetime import datetime
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
+from senpai_backend.identidade import celulares
 from senpai_backend.identidade.email import Mensagem
 from senpai_backend.identidade.erros import ErroIdentidade
 from senpai_backend.models.dominio import Usuario
@@ -39,6 +40,7 @@ def reiniciar(db: Session, usuario: Usuario, agora: datetime) -> None:
         .where(CodigoRecuperacao.usuario_id == usuario.id, CodigoRecuperacao.usado_em.is_(None))
         .values(usado_em=agora)
     )
+    celulares.remover_todos(db, usuario.id, agora)
     db.execute(
         update(SessaoUsuario)
         .where(SessaoUsuario.usuario_id == usuario.id, SessaoUsuario.revogada_em.is_(None))
@@ -52,7 +54,7 @@ def aviso(usuario: Usuario, app_url: str) -> Mensagem:
         assunto=ASSUNTO,
         corpo=(
             "O MFA (verificação em duas etapas) da sua conta no SenpAI foi reiniciado e as sessões abertas foram "
-            "encerradas. Os códigos de recuperação antigos não valem mais.\n\n"
+            "encerradas. Os códigos de recuperação antigos e os celulares que entravam com a digital não valem mais.\n\n"
             f"No próximo login em {app_url}/entrar, você vai configurar o MFA de novo.\n\n"
             "Se você não pediu isso, redefina a sua senha agora, pela opção “Esqueci a senha” da tela de entrada.\n"
         ),

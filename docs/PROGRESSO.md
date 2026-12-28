@@ -36,6 +36,13 @@ Pedido do responsável em 2026-12-27, antes da F09-03. Decisões ME1 a ME8 em [F
 - [ ] Etapa 3b: auditoria da plataforma, telas, e retirada do acesso do gestor
 - [ ] Etapa 4: perfis de usuários
 
+### Celular confiável (#287)
+
+Proposta A6 da trilha SenpAI Mobile, aprovada em 2026-12-27. Decisões no adendo do [ADR 0011](adr/0011-autenticacao-cliente-movel.md).
+
+- [ ] Parte 1: servidor e migração (implementada, sem merge)
+- [ ] Parte 2: lista de celulares em "Conta"
+
 ### F09 Laboratório de IA (#275)
 
 - [x] F09-01 Plano, decisões LB1 a LB8 (#276)

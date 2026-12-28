@@ -342,7 +342,12 @@
     "correcao-indisponivel": "",
     "angulos-insuficientes": "",
     "keypoints-indisponiveis": "",
-    "keypoints-ilegiveis": ""
+    "keypoints-ilegiveis": "",
+    "confirmacao-antiga": "",
+    "limite-de-celulares": "",
+    "celular-nao-encontrado": "",
+    "assinatura-invalida": "",
+    "desafio-vencido": ""
   },
   "cadastro": {
     "titulo": "",

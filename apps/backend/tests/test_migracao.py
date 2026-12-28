@@ -344,6 +344,45 @@ def test_auditoria_da_plataforma_ida_e_volta(temp_engine: Engine, alembic_config
     assert estado() == (1, 1, 1)
 
 
+def test_celular_confiavel_ida_e_volta(temp_engine: Engine, alembic_config: Config) -> None:
+    """A tabela, as colunas da sessão e as linhas da exclusão saem e voltam; as sessões ficam (#287)."""
+
+    def estado() -> tuple[bool, int, bool, int]:
+        with temp_engine.connect() as conn:
+            linha = conn.execute(
+                text(
+                    "SELECT to_regclass('app.celular_confiavel') IS NOT NULL, "
+                    "(SELECT count(*) FROM information_schema.columns WHERE table_schema = 'app' "
+                    " AND table_name = 'sessao_usuario' "
+                    " AND column_name IN ('fator', 'celular_id', 'desafio', 'desafio_expira_em')), "
+                    "(SELECT prosrc LIKE '%celular_confiavel%' FROM pg_proc WHERE proname = 'excluir_titular'), "
+                    "(SELECT count(*) FROM app.sessao_usuario)"
+                )
+            ).one()
+        return (linha[0], linha[1], linha[2], linha[3])
+
+    command.upgrade(alembic_config, "head")
+    with temp_engine.begin() as conn:
+        conn.execute(
+            text(
+                "WITH u AS (INSERT INTO app.usuario (email, nome, data_nascimento) "
+                "VALUES ('a@example.org', 'A', '1990-01-01') RETURNING id), "
+                "c AS (INSERT INTO app.celular_confiavel (usuario_id, nome, chave_publica, expira_em) "
+                "SELECT id, 'Moto', decode(repeat('00', 91), 'hex'), now() FROM u RETURNING id, usuario_id) "
+                "INSERT INTO app.sessao_usuario (usuario_id, token_sha256, estado, ultimo_uso_em, "
+                "expira_em, fator, celular_id) "
+                "SELECT usuario_id, repeat('a', 64), 'ativa', now(), now(), 'celular', id FROM c"
+            )
+        )
+    assert estado() == (True, 4, True, 1)
+    command.downgrade(alembic_config, "a6d1f8c37e25")
+    temp_engine.dispose()
+    assert estado() == (False, 0, False, 1)
+    command.upgrade(alembic_config, "head")
+    temp_engine.dispose()
+    assert estado() == (True, 4, True, 1)
+
+
 def test_laboratorio_downgrade_guard(temp_engine: Engine, alembic_config: Config) -> None:
     """Com fontes no laboratório, o downgrade da F09-02 recusa; sem elas, sai e volta (#278)."""
     command.upgrade(alembic_config, "head")

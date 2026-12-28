@@ -66,6 +66,8 @@ MATRIZ: dict[str, dict[str, str]] = {
     "POST /api/v1/auth/mfa/configurar": _linha(SIM, anonimo=ANONIMO),
     "POST /api/v1/auth/mfa/ativar": _linha(SIM, anonimo=ANONIMO),
     "POST /api/v1/auth/mfa/verificar": _linha("codigo-mfa-invalido", anonimo=ANONIMO),
+    "POST /api/v1/auth/mfa/celular/desafio": _linha("celular-nao-encontrado", anonimo=ANONIMO),
+    "POST /api/v1/auth/mfa/celular/verificar": _linha("desafio-vencido", anonimo=ANONIMO),
     "POST /api/v1/auth/recuperacao": _linha(SIM),
     "POST /api/v1/auth/recuperacao/concluir": _linha(SIM),
     "POST /api/v1/auth/exclusao/cancelar": _linha(SIM),
@@ -147,6 +149,9 @@ MATRIZ: dict[str, dict[str, str]] = {
         OCULTO, anonimo=ANONIMO, kendoca=SIM, outro_kendoca=NEGADO, professor=NEGADO, gestor=NEGADO
     ),
     # Celular na conta (F08-08f, #256): cada pessoa só vê e muda as próprias câmeras.
+    "POST /api/v1/me/celulares": _linha(SIM, anonimo=ANONIMO),
+    "GET /api/v1/me/celulares": _linha(SIM, anonimo=ANONIMO),
+    "DELETE /api/v1/me/celulares/{celular_id}": _linha("celular-nao-encontrado", anonimo=ANONIMO, kendoca=SIM),
     "GET /api/v1/me/cameras": _linha(SIM, anonimo=ANONIMO),
     "PUT /api/v1/me/cameras/{camera_id}": _linha(SIM, anonimo=ANONIMO),
     "DELETE /api/v1/me/cameras/{camera_id}": _linha(SIM, anonimo=ANONIMO),
@@ -320,6 +325,10 @@ NOTAS = {
     "POST /api/v1/me/preparacao/ia/fichas": "Com o provedor `falso` e o consentimento `preparacao-ia` de cada persona; o pedido é dela.",
     "POST /api/v1/me/preparacao/ia/leituras": "Com uma foto enviada do kendoca, nova a cada chamada: para as outras personas ela não existe.",
     "PUT /api/v1/me/cameras/{camera_id}": "Só pelo app (`so-no-app`, 403, fora dele); o teste manda o cabeçalho do cliente. A câmera é da própria persona, mesmo com o id igual ao de outra conta.",
+    "POST /api/v1/me/celulares": "Só pelo app (`so-no-app`, 403, fora dele). O teste manda um corpo inválido (422): confere que nenhuma barreira de autenticação a fecha.",
+    "DELETE /api/v1/me/celulares/{celular_id}": "Um celular novo do kendoca a cada chamada: para as outras personas ele não existe (404).",
+    "POST /api/v1/auth/mfa/celular/desafio": "Só pelo app, com a sessão à espera do MFA. O celular não existe: `celular-nao-encontrado` (404).",
+    "POST /api/v1/auth/mfa/celular/verificar": "Só pelo app, com a sessão à espera do MFA, sem ter pedido o desafio: `desafio-vencido` (401).",
     "GET /api/v1/me/tarefas/{tarefa_id}": "Uma tarefa de IA do kendoca: para as outras personas ela não existe.",
 }
 for _acao in ("licencas/{licenca_id}/aplicar", "licencas/{licenca_id}/retirar", "videos/{video_id}/retirar"):

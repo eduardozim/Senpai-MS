@@ -28,6 +28,7 @@ from __future__ import annotations
 
 import hashlib
 import re
+import secrets
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass
@@ -41,12 +42,13 @@ from sqlalchemy.orm.attributes import set_committed_value
 
 from senpai_backend import auditoria
 from senpai_backend.dojos import contexto
-from senpai_backend.identidade import mfa, senhas, tokens, totp
+from senpai_backend.identidade import celulares, mfa, senhas, tokens, totp
 from senpai_backend.identidade.config import ConfigIdentidade
 from senpai_backend.identidade.email import EnviadorEmail, Mensagem
 from senpai_backend.identidade.erros import ErroIdentidade
 from senpai_backend.models.dominio import Tarefa, Usuario
 from senpai_backend.models.identidade import (
+    CelularConfiavel,
     CodigoRecuperacao,
     Credencial,
     LimiteTentativa,
@@ -179,7 +181,9 @@ class Identidade:
         linha.usado_em = self._agora()
         return linha
 
-    def _abrir_sessao(self, usuario_id: uuid.UUID, estado: str) -> SessaoEmitida:
+    def _abrir_sessao(
+        self, usuario_id: uuid.UUID, estado: str, fator: str | None = None, celular_id: uuid.UUID | None = None
+    ) -> SessaoEmitida:
         agora = self._agora()
         duracao = self._config.pre_sessao if estado == "pendente_mfa" else self._config.duracao_maxima
         token, resumo = tokens.novo()
@@ -192,6 +196,8 @@ class Identidade:
                 criada_em=agora,
                 ultimo_uso_em=agora,
                 expira_em=expira,
+                fator=fator,
+                celular_id=celular_id,
             )
         )
         return SessaoEmitida(token, expira)
@@ -365,23 +371,24 @@ class Identidade:
         assert credencial.mfa_segredo_cifrado is not None
         return self._config.chaves.decifrar(credencial.mfa_segredo_cifrado, credencial.usuario_id.bytes).decode()
 
-    def _falha_mfa(self, auth: Autenticacao) -> ErroIdentidade:
+    def _falha_mfa(
+        self, auth: Autenticacao, codigo: str = "codigo-mfa-invalido", acao: str = "mfa_recusado"
+    ) -> ErroIdentidade:
         auth.sessao.tentativas_mfa += 1
         self._contar(f"conta:{auth.usuario.id}")
-        self._auditar("mfa_recusado", auth.usuario.id)
-        codigo = "codigo-mfa-invalido"
+        self._auditar(acao, auth.usuario.id)
         if auth.sessao.tentativas_mfa >= LIMITE_MFA_PRE_SESSAO:
             auth.sessao.revogada_em = self._agora()
             codigo = "muitas-tentativas"
         self._db.commit()
         return ErroIdentidade(codigo)
 
-    def _concluir_login(self, auth: Autenticacao) -> SessaoEmitida:
+    def _concluir_login(self, auth: Autenticacao, fator: str, celular_id: uuid.UUID | None = None) -> SessaoEmitida:
         """Troca a pré-sessão por uma sessão nova: o token muda quando o privilégio muda."""
         auth.sessao.revogada_em = self._agora()
         self._zerar(f"conta:{auth.usuario.id}")
         self._auditar("login_aceito", auth.usuario.id)
-        return self._abrir_sessao(auth.usuario.id, "ativa")
+        return self._abrir_sessao(auth.usuario.id, "ativa", fator, celular_id)
 
     def ativar_mfa(self, auth: Autenticacao, codigo: str) -> tuple[SessaoEmitida, list[str]]:
         credencial = self._db.get_one(Credencial, auth.usuario.id)
@@ -399,7 +406,7 @@ class Identidade:
             hmac_ = self._config.chaves.hmac(tokens.normalizar_codigo(texto))
             self._db.add(CodigoRecuperacao(usuario_id=auth.usuario.id, codigo_hmac=hmac_))
         self._auditar("mfa_ativado", auth.usuario.id)
-        return self._concluir_login(auth), codigos
+        return self._concluir_login(auth, "codigo"), codigos
 
     def _segundo_fator(self, credencial: Credencial, codigo: str) -> bool:
         """Confere o código TOTP ou um código de recuperação e o gasta. False se não confere.
@@ -438,7 +445,111 @@ class Identidade:
             raise ErroIdentidade("mfa-nao-configurado")
         if not self._segundo_fator(credencial, codigo):
             raise self._falha_mfa(auth)
-        return self._concluir_login(auth)
+        return self._concluir_login(auth, "codigo" if totp.eh_codigo_totp(codigo.strip()) else "recuperacao")
+
+    # --- Celular confiável (#287) ----------------------------------------------------------------------------
+
+    def _exigir_mfa(self, auth: Autenticacao) -> None:
+        if not self.mfa_ativo(auth.usuario):
+            raise ErroIdentidade("mfa-nao-configurado")
+
+    def registrar_celular(
+        self, auth: Autenticacao, nome: str, chave_publica: str, assinatura: str, substitui_id: uuid.UUID | None
+    ) -> CelularConfiavel:
+        """Só na sessão aberta com o código do autenticador há pouco. A mesma chave de novo devolve o que já existe."""
+        agora = self._agora()
+        if auth.sessao.fator != "codigo" or agora - auth.sessao.criada_em > celulares.JANELA_REGISTRO:
+            raise ErroIdentidade("confirmacao-antiga")
+        chave = celulares.ler_chave(chave_publica)
+        texto = celulares.texto_registrar(auth.sessao.token_sha256, chave_publica)
+        if chave is None or not celulares.conferir(chave, assinatura, texto):
+            raise ErroIdentidade("entrada-invalida")
+        # Um registro por vez na conta: o limite não passa com dois pedidos juntos.
+        self._db.get_one(Credencial, auth.usuario.id, with_for_update=True)
+        meus = celulares.validos(self._db, auth.usuario.id, agora)
+        igual = next((c for c in meus if c.chave_publica == chave), None)
+        anterior = next((c for c in meus if c.id == substitui_id and c is not igual), None)
+        if anterior is not None:
+            self._remover_celular(auth, anterior, agora)
+        if igual is None:
+            if len(meus) - (anterior is not None) >= celulares.MAXIMO:
+                raise ErroIdentidade("limite-de-celulares")
+            igual = CelularConfiavel(
+                id=uuid.uuid4(),
+                usuario_id=auth.usuario.id,
+                nome=nome,
+                chave_publica=chave,
+                criado_em=agora,
+                expira_em=agora + celulares.VALIDADE,
+            )
+            self._db.add(igual)
+            self._db.flush()
+            self._auditar("celular_registrado", auth.usuario.id)
+            self._email.enviar(celulares.aviso(auth.usuario, igual, self._config.app_url))
+        auth.sessao.celular_id = igual.id
+        return igual
+
+    def celulares(self, auth: Autenticacao) -> list[CelularConfiavel]:
+        return celulares.validos(self._db, auth.usuario.id, self._agora())
+
+    def _remover_celular(self, auth: Autenticacao, celular: CelularConfiavel, agora: datetime) -> None:
+        """Encerra também as outras sessões ligadas ao celular; a que fez o pedido continua."""
+        celular.removido_em = agora
+        self._db.flush()
+        self._db.execute(
+            update(SessaoUsuario)
+            .where(
+                SessaoUsuario.celular_id == celular.id,
+                SessaoUsuario.estado == "ativa",
+                SessaoUsuario.id != auth.sessao.id,
+                SessaoUsuario.revogada_em.is_(None),
+            )
+            .values(revogada_em=agora)
+        )
+        self._auditar("celular_removido", auth.usuario.id)
+
+    def remover_celular(self, auth: Autenticacao, celular_id: uuid.UUID) -> None:
+        agora = self._agora()
+        celular = celulares.valido(self._db, auth.usuario.id, celular_id, agora, travar=True)
+        if celular is None:
+            raise ErroIdentidade("celular-nao-encontrado")
+        self._remover_celular(auth, celular, agora)
+
+    def desafiar_celular(self, auth: Autenticacao, celular_id: uuid.UUID) -> tuple[str, datetime]:
+        """Um desafio novo na pré-sessão; o anterior deixa de valer."""
+        self._exigir_mfa(auth)
+        agora = self._agora()
+        if celulares.valido(self._db, auth.usuario.id, celular_id, agora) is None:
+            raise ErroIdentidade("celular-nao-encontrado")
+        desafio = secrets.token_urlsafe(32)
+        expira = agora + celulares.VALIDADE_DESAFIO
+        auth.sessao.celular_id = celular_id
+        auth.sessao.desafio = desafio
+        auth.sessao.desafio_expira_em = expira
+        return desafio, expira
+
+    def verificar_celular(self, auth: Autenticacao, celular_id: uuid.UUID, assinatura: str) -> SessaoEmitida:
+        """Confere a assinatura do desafio. Ele é gasto em qualquer resposta; só a assinatura errada conta."""
+        self._exigir_mfa(auth)
+        agora = self._agora()
+        sessao = auth.sessao
+        desafio, expira, esperado = sessao.desafio, sessao.desafio_expira_em, sessao.celular_id
+        sessao.desafio = sessao.desafio_expira_em = sessao.celular_id = None
+        if desafio is None or expira is None or expira <= agora:
+            self._db.commit()
+            raise ErroIdentidade("desafio-vencido")
+        if celular_id != esperado:
+            raise self._falha_mfa(auth, "assinatura-invalida", "celular_recusado")
+        # Travado até o fim: uma remoção que chega depois espera e encerra também a sessão que nasce aqui.
+        celular = celulares.valido(self._db, auth.usuario.id, celular_id, agora, travar=True)
+        if celular is None:
+            self._db.commit()
+            raise ErroIdentidade("celular-nao-encontrado")
+        if not celulares.conferir(celular.chave_publica, assinatura, celulares.texto_entrar(celular.id, desafio)):
+            raise self._falha_mfa(auth, "assinatura-invalida", "celular_recusado")
+        celular.ultimo_uso_em = agora
+        self._auditar("celular_aceito", auth.usuario.id)
+        return self._concluir_login(auth, "celular", celular.id)
 
     # --- Sessões ---------------------------------------------------------------------------------------------
 
@@ -550,6 +661,7 @@ class Identidade:
             )
             .values(usado_em=self._agora())
         )
+        celulares.remover_todos(self._db, usuario.id, self._agora())
         self._revogar_todas(usuario.id)
         self._zerar(f"conta:{usuario.id}")
         self._auditar("senha_redefinida", usuario.id)
@@ -623,6 +735,7 @@ class Identidade:
         )
         titular.situacao = "exclusao_pendente"
         titular.atualizado_em = agora
+        celulares.remover_todos(self._db, titular.id, agora)
         self._revogar_todas(titular.id)
         token = self._emitir_token(titular.id, "cancelar_exclusao", self._config.prazo_exclusao)
         auditoria.registrar(

@@ -36,6 +36,8 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 | `POST /auth/mfa/configurar` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
 | `POST /auth/mfa/ativar` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
 | `POST /auth/mfa/verificar` | 401 | `codigo-mfa-invalido` | `codigo-mfa-invalido` | `codigo-mfa-invalido` | `codigo-mfa-invalido` | `codigo-mfa-invalido` | `codigo-mfa-invalido` | `codigo-mfa-invalido` | `codigo-mfa-invalido` |
+| `POST /auth/mfa/celular/desafio` | 401 | `celular-nao-encontrado` | `celular-nao-encontrado` | `celular-nao-encontrado` | `celular-nao-encontrado` | `celular-nao-encontrado` | `celular-nao-encontrado` | `celular-nao-encontrado` | `celular-nao-encontrado` |
+| `POST /auth/mfa/celular/verificar` | 401 | `desafio-vencido` | `desafio-vencido` | `desafio-vencido` | `desafio-vencido` | `desafio-vencido` | `desafio-vencido` | `desafio-vencido` | `desafio-vencido` |
 | `POST /auth/recuperacao` | sim | sim | sim | sim | sim | sim | sim | sim | sim |
 | `POST /auth/recuperacao/concluir` | sim | sim | sim | sim | sim | sim | sim | sim | sim |
 | `POST /auth/exclusao/cancelar` | sim | sim | sim | sim | sim | sim | sim | sim | sim |
@@ -69,6 +71,9 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 | `PUT /dojos/{dojo_id}/transmissoes/{transmissao_id}/fonte-rtsp` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
 | `DELETE /dojos/{dojo_id}/transmissoes/{transmissao_id}/fonte-rtsp` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
 | `POST /dojos/{dojo_id}/transmissoes/{transmissao_id}/fonte-rtsp/token` | 401 | 404 | sim | 403 | 403 | 403 | 404 | 404 | 404 |
+| `POST /me/celulares` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
+| `GET /me/celulares` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
+| `DELETE /me/celulares/{celular_id}` | 401 | `celular-nao-encontrado` | sim | `celular-nao-encontrado` | `celular-nao-encontrado` | `celular-nao-encontrado` | `celular-nao-encontrado` | `celular-nao-encontrado` | `celular-nao-encontrado` |
 | `GET /me/cameras` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
 | `PUT /me/cameras/{camera_id}` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
 | `DELETE /me/cameras/{camera_id}` | 401 | sim | sim | sim | sim | sim | sim | sim | sim |
@@ -158,6 +163,8 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 - `POST /auth/mfa/configurar`: Só com a sessão à espera do MFA; o teste abre uma, com login, para cada persona.
 - `POST /auth/mfa/ativar`: Só com a sessão à espera do MFA; o teste abre uma, com login, para cada persona.
 - `POST /auth/mfa/verificar`: Com um código errado: `codigo-mfa-invalido` (401) para quem tem a sessão à espera do MFA.
+- `POST /auth/mfa/celular/desafio`: Só pelo app, com a sessão à espera do MFA. O celular não existe: `celular-nao-encontrado` (404).
+- `POST /auth/mfa/celular/verificar`: Só pelo app, com a sessão à espera do MFA, sem ter pedido o desafio: `desafio-vencido` (401).
 - `POST /auth/recuperacao`: Pública. O teste manda um corpo inválido (422): confere que nenhuma barreira de autenticação a fecha, sem gastar o limite por IP.
 - `POST /auth/recuperacao/concluir`: Pública. O teste manda um corpo inválido (422): confere que nenhuma barreira de autenticação a fecha, sem gastar o limite por IP.
 - `POST /auth/exclusao/cancelar`: Pública. O teste manda um corpo inválido (422): confere que nenhuma barreira de autenticação a fecha, sem gastar o limite por IP.
@@ -165,6 +172,8 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 - `DELETE /auth/sessoes/{sessao_id}`: Uma sessão a mais do kendoca, criada para cada chamada: a de outra pessoa responde `sessao-nao-encontrada` (404).
 - `POST /convites/aceitar`: Com um token fictício: a recusa vem do token, não da autorização.
 - `GET /dojos/{dojo_id}/sessoes`: As listas do dojo respondem a todo membro, filtradas pelo que cada um pode ver; o filtro é conferido nos testes de cada etapa, não aqui.
+- `POST /me/celulares`: Só pelo app (`so-no-app`, 403, fora dele). O teste manda um corpo inválido (422): confere que nenhuma barreira de autenticação a fecha.
+- `DELETE /me/celulares/{celular_id}`: Um celular novo do kendoca a cada chamada: para as outras personas ele não existe (404).
 - `PUT /me/cameras/{camera_id}`: Só pelo app (`so-no-app`, 403, fora dele); o teste manda o cabeçalho do cliente. A câmera é da própria persona, mesmo com o id igual ao de outra conta.
 - `DELETE /me/cameras/{camera_id}`: Só pelo app (`so-no-app`, 403, fora dele); o teste manda o cabeçalho do cliente. A câmera é da própria persona, mesmo com o id igual ao de outra conta.
 - `PUT /objetos/{token}`: A URL temporária é a credencial (F06-05): quem a tem envia ou baixa, com ou sem sessão.
