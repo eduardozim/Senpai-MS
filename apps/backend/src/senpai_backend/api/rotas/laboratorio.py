@@ -75,6 +75,11 @@ class FonteEntrada(BaseModel):
     endereco: Endereco | None = Field(default=None, description="Endereço do canal, se houver")
 
 
+class FonteCorrecao(BaseModel):
+    nome: Nome
+    endereco: Endereco | None = Field(description="Endereço do canal; nulo quer dizer sem endereço")
+
+
 class FonteSaida(_Saida):
     id: uuid.UUID
     tipo: TipoFonte
@@ -266,6 +271,25 @@ def fontes(servico: ServicoLaboratorio) -> list[FonteSaida]:
 @router.post("/fontes", status_code=201, summary="Registra uma fonte de vídeo (administrador)", responses=_erros())
 def criar_fonte(dados: FonteEntrada, servico: ServicoLaboratorio) -> FonteSaida:
     return FonteSaida.model_validate(servico.criar_fonte(dados.tipo, dados.nome, dados.endereco))
+
+
+@router.put(
+    "/fontes/{fonte_id}",
+    summary="Corrige o nome e o endereço de uma fonte; o tipo não muda (administrador)",
+    responses=_erros(_AUSENTE),
+)
+def corrigir_fonte(fonte_id: uuid.UUID, dados: FonteCorrecao, servico: ServicoLaboratorio) -> FonteSaida:
+    return FonteSaida.model_validate(servico.corrigir_fonte(fonte_id, dados.nome, dados.endereco))
+
+
+@router.delete(
+    "/fontes/{fonte_id}",
+    status_code=204,
+    summary="Apaga, sem volta, uma fonte que nunca teve vídeo, com as licenças dela (administrador)",
+    responses=_erros(_AUSENTE, documentar(409, "fonte-com-videos")),
+)
+def apagar_fonte(fonte_id: uuid.UUID, servico: ServicoLaboratorio) -> None:
+    servico.apagar_fonte(fonte_id)
 
 
 @router.get("/fontes/{fonte_id}/licencas", summary="Licenças de uma fonte (administrador)", responses=_erros(_AUSENTE))

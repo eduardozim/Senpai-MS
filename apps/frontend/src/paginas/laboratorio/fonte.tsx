@@ -6,6 +6,7 @@ import { Link, useParams } from "react-router";
 import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
 import type { Fonte } from "../../laboratorio";
 import { useFontes } from "./consultas";
+import { CorrigirOuApagar } from "./corrigir";
 import { Licencas } from "./licencas";
 import { Videos } from "./videos";
 
@@ -48,6 +49,7 @@ export function FonteLaboratorio() {
             <h1 className="text-2xl font-bold">{fonte.nome}</h1>
             <p className="text-sm text-texto-suave">{t(`laboratorio.tipos.${fonte.tipo}`)}</p>
             {fonte.endereco !== null && <p className="text-sm break-all text-texto-suave">{fonte.endereco}</p>}
+            <CorrigirOuApagar fonte={fonte} />
             <Botao asChild className="mt-3">
               <Link to="importar">{t("laboratorio.importar.abrir")}</Link>
             </Botao>

@@ -483,10 +483,8 @@ def test_criar_dojo_so_com_o_id_declarado(base: Base) -> None:
         "DELETE FROM app.preparacao_backup",
         "DELETE FROM app.preparacao_foto",
         # F09-02 (#278): o laboratório não apaga nada, e da licença e do vídeo só muda a situação.
-        "DELETE FROM app.lab_fonte",
-        "DELETE FROM app.lab_licenca",
         "DELETE FROM app.lab_video",
-        "UPDATE app.lab_fonte SET nome = 'x'",
+        "UPDATE app.lab_fonte SET tipo = 'propria'",
         "UPDATE app.lab_licenca SET permite_treino = true",
         "UPDATE app.lab_video SET sha256 = 'x'",
         # F09-03 (#299): a extração não se apaga nem muda de vídeo.
@@ -519,6 +517,10 @@ def test_laboratorio_so_para_o_administrador(base: Base) -> None:
         assert conn.execute(text("SELECT app.video_no_legado('ficticio001')")).scalar_one() is False
     with base.como(usuario=base.u2, dojo=base.a) as conn:
         assert conn.execute(text("SELECT count(*) FROM app.lab_fonte")).scalar_one() == 0
+        # Corrigir e apagar (#299, CA5): sem erro, mas sem alcançar nenhuma linha.
+        assert conn.execute(text("UPDATE app.lab_fonte SET nome = 'y'")).rowcount == 0
+        assert conn.execute(text("DELETE FROM app.lab_licenca")).rowcount == 0
+        assert conn.execute(text("DELETE FROM app.lab_fonte")).rowcount == 0
         with pytest.raises(DBAPIError, match="row-level security"):
             conn.execute(text(novo), {"u": base.u2})
 

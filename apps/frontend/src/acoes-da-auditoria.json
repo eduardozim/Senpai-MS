@@ -126,6 +126,8 @@
   ],
   "laboratorio": [
     "laboratorio.fonte_criada",
+    "laboratorio.fonte_corrigida",
+    "laboratorio.fonte_apagada",
     "laboratorio.licenca_criada",
     "laboratorio.licenca_aplicada",
     "laboratorio.licenca_retirada",

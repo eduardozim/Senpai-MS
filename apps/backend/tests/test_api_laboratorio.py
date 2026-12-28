@@ -15,7 +15,7 @@ from typing import Any, get_args
 
 import pytest
 from sqlalchemy.exc import DBAPIError
-from test_api_dojos import Cenario, Mundo, Pessoa, _codigo, cen, mundo  # noqa: F401
+from test_api_dojos import V1, Cenario, Mundo, Pessoa, _codigo, cen, mundo  # noqa: F401
 
 from senpai_backend.api.rotas.laboratorio import Finalidade, TipoFonte
 from senpai_backend.laboratorio import regras
@@ -335,9 +335,59 @@ def test_manifesto_sem_nome_nem_endereco(lab: Lab) -> None:
     assert not any(t in texto for t in ("secret", "canal", "http", video["youtube_id"]))
 
 
+def _corrigir(pessoa: Pessoa, fonte: object, nome: str, endereco: str | None) -> Any:
+    return pessoa.client.put(f"{V1}{LAB}/fontes/{fonte}", json={"nome": nome, "endereco": endereco})
+
+
+def test_corrigir_fonte(lab: Lab) -> None:
+    """CA1 e CA5: muda o nome e o endereço, com ou sem vídeos, e nunca o tipo."""
+    fonte = lab.fonte()
+    lab.video(fonte)
+    r = _corrigir(lab.admin, fonte, "  Nome Certo ", None)
+    assert r.status_code == 200, r.text
+    assert (r.json()["tipo"], r.json()["nome"], r.json()["endereco"]) == ("youtube", "Nome Certo", None)
+    assert lab.admin.get(f"{LAB}/fontes").json() == [r.json()]
+    assert _corrigir(lab.admin, fonte, "Nome Certo", None).status_code == 200  # sem mudança, sem registro novo
+    [(detalhes,)] = lab.m.sql(
+        "SELECT to_jsonb(a)::text FROM app.auditoria AS a WHERE acao = 'laboratorio.fonte_corrigida'"
+    )
+    assert fonte in detalhes and "Nome Certo" not in detalhes
+
+
+def test_apagar_fonte_sem_videos_leva_as_licencas(lab: Lab) -> None:
+    """CA2 e CA5: só a fonte pedida sai, com as licenças dela, mesmo as retiradas."""
+    outra = lab.fonte(nome="Fica")
+    fica = lab.licenca(outra)
+    fonte = lab.fonte()
+    lab.licenca(fonte)
+    assert lab.admin.post(f"{LAB}/licencas/{lab.licenca(fonte)}/retirar").status_code == 200
+    r = lab.admin.delete(f"{LAB}/fontes/{fonte}")
+    assert (r.status_code, r.content) == (204, b"")
+    assert [f["id"] for f in lab.admin.get(f"{LAB}/fontes").json()] == [outra]
+    assert [str(i) for (i,) in lab.m.sql("SELECT id FROM app.lab_licenca")] == [fica]
+    [(alvo,)] = lab.m.sql("SELECT alvo_id FROM app.auditoria WHERE acao = 'laboratorio.fonte_apagada'")
+    assert str(alvo) == fonte
+    r = lab.admin.delete(f"{LAB}/fontes/{fonte}")
+    assert (r.status_code, _codigo(r)) == (404, "nao-encontrado")
+
+
+def test_fonte_que_ja_teve_video_nao_se_apaga(lab: Lab) -> None:
+    """CA3: nem depois de o vídeo ser retirado."""
+    fonte = lab.fonte()
+    video = lab.video(fonte, lab.licenca(fonte))
+    for _ in range(2):
+        r = lab.admin.delete(f"{LAB}/fontes/{fonte}")
+        assert (r.status_code, _codigo(r)) == (409, "fonte-com-videos")
+        lab.admin.post(f"{LAB}/videos/{video['id']}/retirar")
+    assert lab.m.sql("SELECT (SELECT count(*) FROM app.lab_fonte), (SELECT count(*) FROM app.lab_licenca)") == [(1, 1)]
+    assert lab.m.sql("SELECT count(*) FROM app.auditoria WHERE acao = 'laboratorio.fonte_apagada'") == [(0,)]
+
+
 def test_ausentes(lab: Lab) -> None:
     nada = uuid.uuid4()
     respostas = [
+        _corrigir(lab.admin, nada, "x", None),
+        lab.admin.delete(f"{LAB}/fontes/{nada}"),
         lab.admin.get(f"{LAB}/fontes/{nada}/licencas"),
         lab.admin.post(f"{LAB}/fontes/{nada}/licencas", lab.corpo_licenca()),
         lab.admin.post(f"{LAB}/licencas/{nada}/aplicar"),
@@ -358,6 +408,9 @@ def test_entradas_invalidas(lab: Lab) -> None:
     respostas = [
         lab.admin.post(f"{LAB}/fontes", {"tipo": "outro", "nome": "x"}),
         lab.admin.post(f"{LAB}/fontes", {"tipo": "propria", "nome": "   "}),
+        _corrigir(lab.admin, fonte, "   ", None),
+        _corrigir(lab.admin, fonte, "x", ""),
+        lab.admin.client.put(f"{V1}{LAB}/fontes/{fonte}", json={"nome": "x"}),
         lab.admin.post(f"{LAB}/fontes/{fonte}/licencas", lab.corpo_licenca(vale_ate=ontem)),
         lab.admin.post(f"{LAB}/fontes/{fonte}/licencas", lab.corpo_licenca(referencia="")),
         lab.admin.post(f"{LAB}/fontes/{fonte}/licencas", sem_declaracao),

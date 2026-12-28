@@ -345,6 +345,7 @@
     "camera-em-uso": "Este celular já está em outra câmera de uma luta ao vivo.",
     "video-nao-enviado": "O arquivo do vídeo ainda não foi enviado.",
     "licenca-retirada": "Esta licença já foi retirada.",
+    "fonte-com-videos": "Já houve vídeos registrados aqui, e a licença deles faz parte do histórico: por isso, não dá para apagar. Você pode corrigir o cadastro ou retirar a licença.",
     "licenca-outra-fonte": "Esta licença é de outra fonte.",
     "video-repetido": "Este vídeo já está registrado.",
     "video-retirado": "Este vídeo já foi retirado.",
@@ -1494,9 +1495,22 @@
       "titulo": "Canais e gravações próprias",
       "vazio": "Nenhum canal ou gravação cadastrada."
     },
+    "corrigir": {
+      "abrir": "Corrigir",
+      "titulo": "Corrigir o cadastro",
+      "tipo": "O tipo não muda. Se ele estiver errado, apague e cadastre de novo.",
+      "salvar": "Salvar",
+      "cancelar": "Cancelar",
+      "corrigida": "Cadastro corrigido."
+    },
+    "apagar": {
+      "botao": "Apagar",
+      "titulo": "Apagar \"{{nome}}\"?",
+      "texto": "O cadastro e as licenças dele são apagados, sem volta. Só dá para apagar enquanto nenhum vídeo tiver sido registrado aqui."
+    },
     "criar": {
       "titulo": "Cadastrar",
-      "texto": "Confira antes de cadastrar: o registro não se edita nem se apaga.",
+      "texto": "Depois de cadastrar, dá para corrigir o nome e o endereço, mas não o tipo.",
       "tipo": "Tipo",
       "nome": "Nome",
       "endereco": "Endereço do canal (opcional)",
@@ -1853,6 +1867,8 @@
       "exclusao.falhou": "Tarefa de exclusão falhou",
       "exclusao.cancelada": "Tarefa de exclusão cancelada",
       "laboratorio.fonte_criada": "Fonte de vídeos criada",
+      "laboratorio.fonte_corrigida": "Fonte de vídeos corrigida",
+      "laboratorio.fonte_apagada": "Fonte de vídeos apagada",
       "laboratorio.licenca_criada": "Licença registrada",
       "laboratorio.licenca_aplicada": "Licença aplicada",
       "laboratorio.licenca_retirada": "Licença retirada",

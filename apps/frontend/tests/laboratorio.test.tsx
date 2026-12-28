@@ -251,6 +251,71 @@ describe("laboratório: página do canal", () => {
     );
   });
 
+  it("corrige o nome e o endereço; o tipo não muda", async () => {
+    const usuario = userEvent.setup();
+    const certa = fonte({ nome: "Canal Certo", endereco: null });
+    const { chamadas } = await montarSistema(
+      {
+        ...rotas,
+        [`GET ${LAB}/fontes`]: [ok([fonte()]), ok([certa])],
+        [`PUT ${LAB}/fontes/${F}`]: [problema(503, "banco-nao-configurado"), ok(certa)],
+      },
+      { historico },
+    );
+    await usuario.click(await screen.findByRole("button", { name: "Corrigir" }));
+    await usuario.click(screen.getByRole("button", { name: "Cancelar" }));
+    await usuario.click(screen.getByRole("button", { name: "Corrigir" }));
+    const formulario = within(screen.getByRole("form", { name: "Corrigir o cadastro" }));
+    const nome = formulario.getByLabelText("Nome");
+    expect(nome).toHaveValue("Canal Fictício");
+    await usuario.clear(nome);
+    await usuario.type(nome, " Canal Certo ");
+    await usuario.clear(formulario.getByLabelText("Endereço do canal (opcional)"));
+    await usuario.click(formulario.getByRole("button", { name: "Salvar" }));
+    expect(await formulario.findByRole("alert")).toBeInTheDocument();
+    await usuario.click(formulario.getByRole("button", { name: "Salvar" }));
+    expect(await screen.findByText("Cadastro corrigido.")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Canal Certo" })).toBeInTheDocument();
+    expect(chamadas.filter((c) => c.metodo === "PUT").at(-1)?.corpo).toEqual({ nome: "Canal Certo", endereco: null });
+  });
+
+  it("gravação própria corrige só o nome", async () => {
+    const usuario = userEvent.setup();
+    const propria = fonte({ tipo: "propria", endereco: null });
+    const { chamadas } = await montarSistema(
+      { ...rotas, [`GET ${LAB}/fontes`]: ok([propria]), [`PUT ${LAB}/fontes/${F}`]: ok(propria) },
+      { historico },
+    );
+    await usuario.click(await screen.findByRole("button", { name: "Corrigir" }));
+    expect(screen.queryByLabelText("Endereço do canal (opcional)")).toBeNull();
+    await usuario.click(screen.getByRole("button", { name: "Salvar" }));
+    expect(await screen.findByText("Cadastro corrigido.")).toBeInTheDocument();
+    expect(chamadas.find((c) => c.metodo === "PUT")?.corpo).toEqual({ nome: "Canal Fictício", endereco: null });
+  });
+
+  it("apaga com confirmação e volta à lista; com vídeos, explica por que não dá", async () => {
+    const usuario = userEvent.setup();
+    const { chamadas, roteador } = await montarSistema(
+      {
+        ...rotas,
+        [`GET ${LAB}/fontes`]: [ok([fonte()]), ok([])],
+        [`GET ${LAB}/manifesto`]: ok(manifesto()),
+        [`DELETE ${LAB}/fontes/${F}`]: [problema(409, "fonte-com-videos"), { status: 204 }],
+      },
+      { historico },
+    );
+    await usuario.click(await screen.findByRole("button", { name: "Apagar" }));
+    const dialogo = within(screen.getByRole("dialog", { name: 'Apagar "Canal Fictício"?', hidden: true }));
+    expect(chamadas.some((c) => c.metodo === "DELETE")).toBe(false);
+    const confirmar = dialogo.getByRole("button", { name: "Apagar", hidden: true });
+    await usuario.click(confirmar);
+    expect(await dialogo.findByText(/^Já houve vídeos registrados aqui/)).toBeInTheDocument();
+    expect(roteador.state.location.pathname).toBe(`/admin/laboratorio/${F}`);
+    await usuario.click(confirmar);
+    expect(await screen.findByText("Nenhum canal ou gravação cadastrada.")).toBeInTheDocument();
+    expect(roteador.state.location.pathname).toBe("/admin/laboratorio");
+  });
+
   it("cada parte falha e recarrega sozinha", async () => {
     const usuario = userEvent.setup();
     const falha = problema(503, "banco-nao-configurado");

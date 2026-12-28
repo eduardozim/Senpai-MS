@@ -5,7 +5,8 @@ retirada do vídeo apaga.
 - **Quem** (LC2): só o administrador da plataforma. Qualquer outra conta recebe `sem-permissao`, com `acesso.negado` na
   auditoria; o RLS das três tabelas repete a regra no banco.
 - **Fonte:** um canal do YouTube ou gravações próprias. O vídeo de canal exige o ID do YouTube: sem ele, não daria
-  para saber se é um dos vídeos bloqueados do legado (LC6).
+  para saber se é um dos vídeos bloqueados do legado (LC6). O nome e o endereço se corrigem; apagar, com as licenças,
+  só a fonte que nunca teve vídeo, nem retirado (CA1 a CA3).
 - **Licença** (LC3): não se edita. Para corrigir ou renovar, registra-se outra e aplica-se aos vídeos da fonte. O
   contrato não entra no sistema: só a referência de onde ele está.
 - **Retirada** (LC5): sem volta, de propósito. O vídeo retirado não pode ser registrado de novo (o hash é único).
@@ -22,7 +23,7 @@ from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import Row, Select, case, func, select, tuple_, update
+from sqlalchemy import Row, Select, case, delete, func, select, tuple_, update
 from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -39,6 +40,10 @@ from senpai_backend.models.laboratorio import EXTRACTION_ACTIVE, LabExtracao, La
 VERSAO_MANIFESTO = "manifesto-laboratorio.v1"
 # ADR 0003, decisão 3 e adendo de 2026-12-26.
 DESCARTE = {"treino": "depois da revisão dos golpes", "referencia": "depois da homologação (F11)"}
+# Travas da fonte: quem registra uma licença ou um vídeo nela e quem a apaga esperam um pelo outro.
+_EM_USO = {"read": True, "key_share": True}
+_PARA_MUDAR = {"key_share": True}
+_PARA_APAGAR = {"key_share": False}
 
 
 @dataclass(frozen=True)
@@ -140,11 +145,30 @@ class Laboratorio:
         self._auditar("fonte_criada", "lab_fonte", fonte.id)
         return fonte
 
-    def _fonte(self, fonte_id: uuid.UUID) -> LabFonte:
-        fonte = self._db.get(LabFonte, fonte_id)
+    def _fonte(self, fonte_id: uuid.UUID, trava: dict[str, bool] | None = None) -> LabFonte:
+        fonte = self._db.get(LabFonte, fonte_id, with_for_update=trava)
         if fonte is None:
             raise ErroLaboratorio("nao-encontrado")
         return fonte
+
+    def corrigir_fonte(self, fonte_id: uuid.UUID, nome: str, endereco: str | None) -> LabFonte:
+        """O tipo não muda: dele depende a exigência do ID do YouTube nos vídeos (CA1)."""
+        self._exigir("lab_fonte", fonte_id)
+        fonte = self._fonte(fonte_id, _PARA_MUDAR)
+        if (fonte.nome, fonte.endereco) != (nome, endereco):
+            fonte.nome, fonte.endereco = nome, endereco
+            self._auditar("fonte_corrigida", "lab_fonte", fonte.id)
+        return fonte
+
+    def apagar_fonte(self, fonte_id: uuid.UUID) -> None:
+        """Apaga a fonte e as licenças dela. Com vídeo, mesmo retirado, recusa: a licença dele é histórico (CA3)."""
+        self._exigir("lab_fonte", fonte_id)
+        fonte = self._fonte(fonte_id, _PARA_APAGAR)
+        if self._db.scalar(select(LabVideo.id).where(LabVideo.fonte_id == fonte_id).limit(1)) is not None:
+            raise ErroLaboratorio("fonte-com-videos")
+        self._db.execute(delete(LabLicenca).where(LabLicenca.fonte_id == fonte_id))
+        self._db.delete(fonte)
+        self._auditar("fonte_apagada", "lab_fonte", fonte_id)
 
     # --- Licenças --------------------------------------------------------------------------------------------------
 
@@ -156,7 +180,7 @@ class Laboratorio:
 
     def criar_licenca(self, fonte_id: uuid.UUID, dados: NovaLicenca) -> LabLicenca:
         self._exigir("lab_fonte", fonte_id)
-        self._fonte(fonte_id)
+        self._fonte(fonte_id, _EM_USO)
         licenca = LabLicenca(fonte_id=fonte_id, criada_por=self._eu, criada_em=self._agora(), **vars(dados))
         self._db.add(licenca)
         self._db.flush()
@@ -239,7 +263,7 @@ class Laboratorio:
 
     def registrar_video(self, dados: NovoVideo) -> VideoSituacao:
         self._exigir("lab_video")
-        fonte = self._fonte(dados.fonte_id)
+        fonte = self._fonte(dados.fonte_id, _EM_USO)
         if (fonte.tipo == "youtube") != (dados.youtube_id is not None):
             raise ErroLaboratorio("id-youtube-incompativel")
         if dados.licenca_id is not None and self._licenca(dados.licenca_id).fonte_id != fonte.id:

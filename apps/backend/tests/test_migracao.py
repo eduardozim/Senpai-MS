@@ -502,4 +502,31 @@ def test_extracao_do_laboratorio_downgrade_guard(temp_engine: Engine, alembic_co
         assert conn.execute(text("SELECT count(*) FROM app.lab_video")).scalar_one() == 1
     command.upgrade(alembic_config, "head")
     temp_engine.dispose()
-    assert _version(temp_engine) == ["a7d4e1c95b36"]
+    assert _version(temp_engine) == ["b2f6d8a41e73"]
+
+
+def test_corrigir_fonte_sai_e_volta_sem_mudar_dados(temp_engine: Engine, alembic_config: Config) -> None:
+    """A revisão só dá permissões: o downgrade as tira, e a fonte fica (#299, CA1 e CA2)."""
+    pode = text(
+        "SELECT has_column_privilege('senpai_app', 'app.lab_fonte', 'nome', 'UPDATE'), "
+        "has_column_privilege('senpai_app', 'app.lab_fonte', 'tipo', 'UPDATE'), "
+        "has_table_privilege('senpai_app', 'app.lab_fonte', 'DELETE'), "
+        "has_table_privilege('senpai_app', 'app.lab_licenca', 'DELETE'), "
+        "has_table_privilege('senpai_app', 'app.lab_video', 'DELETE'), "
+        "(SELECT count(*) FROM app.lab_fonte WHERE nome = 'corrigir')"
+    )
+    command.upgrade(alembic_config, "head")
+    with temp_engine.begin() as conn:
+        conn.execute(
+            text(
+                "WITH u AS (INSERT INTO app.usuario (email, nome, data_nascimento) "
+                "VALUES ('corrigir@example.invalid', 'x', '1990-01-01') RETURNING id) "
+                "INSERT INTO app.lab_fonte (tipo, nome, criada_por) SELECT 'propria', 'corrigir', id FROM u"
+            )
+        )
+        assert tuple(conn.execute(pode).one()) == (True, False, True, True, False, 1)
+    command.downgrade(alembic_config, "a7d4e1c95b36")
+    temp_engine.dispose()
+    with temp_engine.connect() as conn:
+        assert tuple(conn.execute(pode).one()) == (False, False, False, False, False, 1)
+    command.upgrade(alembic_config, "head")

@@ -150,6 +150,8 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 | `POST /admin/usuarios/{usuario_id}/mfa/reiniciar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `GET /admin/laboratorio/fontes` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/laboratorio/fontes` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `PUT /admin/laboratorio/fontes/{fonte_id}` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `DELETE /admin/laboratorio/fontes/{fonte_id}` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `GET /admin/laboratorio/fontes/{fonte_id}/licencas` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/laboratorio/fontes/{fonte_id}/licencas` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/laboratorio/licencas/{licenca_id}/aplicar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
@@ -205,6 +207,7 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 - `POST /me/exclusao`: Por último, com a senha e um código de recuperação: a conta de cada persona entra em exclusão pendente.
 - `POST /me/mfa/reiniciar`: Numa sessão a mais da persona, com a senha e um código de recuperação; depois, o teste devolve o MFA e as sessões dela.
 - `POST /admin/usuarios/{usuario_id}/mfa/reiniciar`: Uma conta avulsa com MFA ativo, nova a cada chamada.
+- `DELETE /admin/laboratorio/fontes/{fonte_id}`: Uma fonte sem vídeos, nova a cada chamada.
 - `POST /admin/laboratorio/licencas/{licenca_id}/aplicar`: Um registro do laboratório, novo a cada chamada.
 - `POST /admin/laboratorio/licencas/{licenca_id}/retirar`: Um registro do laboratório, novo a cada chamada.
 - `POST /admin/laboratorio/videos/{video_id}/retirar`: Um registro do laboratório, novo a cada chamada.

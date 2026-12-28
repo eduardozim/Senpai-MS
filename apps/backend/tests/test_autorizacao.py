@@ -866,6 +866,10 @@ def _video_lab(ctx: Ctx) -> dict[str, Any]:
 
 preparo(f"GET {_LAB}/fontes", f"GET {_LAB}/videos", f"GET {_LAB}/manifesto")(_simples())
 preparo(f"POST {_LAB}/fontes")(lambda ctx, _: Chamada(json={"tipo": "propria", "nome": "Fonte"}))
+preparo(f"PUT {_LAB}/fontes/{{fonte_id}}")(
+    lambda ctx, _: Chamada({"fonte_id": _fonte_lab(ctx)}, json={"nome": "Outro", "endereco": None})
+)
+preparo(f"DELETE {_LAB}/fontes/{{fonte_id}}")(lambda ctx, _: Chamada({"fonte_id": _fonte_lab(ctx)}))
 preparo(f"GET {_LAB}/fontes/{{fonte_id}}/licencas")(lambda ctx, _: Chamada({"fonte_id": _fonte_lab(ctx)}))
 preparo(f"POST {_LAB}/fontes/{{fonte_id}}/licencas")(
     lambda ctx, _: Chamada({"fonte_id": _fonte_lab(ctx)}, json=_LICENCA)
