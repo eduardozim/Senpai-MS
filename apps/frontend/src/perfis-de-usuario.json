@@ -1,0 +1,241 @@
+{
+  "analise": [
+    {
+      "id": "criar_luta",
+      "respostas": {
+        "kendoca": "proprio",
+        "professor": "nao",
+        "gestor": "nao",
+        "responsavel": "nao",
+        "administrador": "nao"
+      },
+      "operacoes": [
+        "POST /api/v1/dojos/{dojo_id}/sessoes",
+        "POST /api/v1/dojos/{dojo_id}/sessoes/{sessao_id}/videos",
+        "POST /api/v1/dojos/{dojo_id}/sessoes/{sessao_id}/analises"
+      ]
+    },
+    {
+      "id": "ver_analises",
+      "respostas": {
+        "kendoca": "proprio",
+        "professor": "compartilhado",
+        "gestor": "compartilhado",
+        "responsavel": "nao",
+        "administrador": "nao"
+      },
+      "operacoes": ["GET /api/v1/dojos/{dojo_id}/sessoes", "GET /api/v1/dojos/{dojo_id}/historico"]
+    },
+    {
+      "id": "compartilhar",
+      "respostas": {
+        "kendoca": "proprio",
+        "professor": "nao",
+        "gestor": "nao",
+        "responsavel": "nao",
+        "administrador": "nao"
+      },
+      "operacoes": ["POST /api/v1/dojos/{dojo_id}/compartilhamentos"]
+    },
+    {
+      "id": "revisar_golpes",
+      "respostas": {
+        "kendoca": "nao",
+        "professor": "compartilhado",
+        "gestor": "nao",
+        "responsavel": "nao",
+        "administrador": "nao"
+      },
+      "operacoes": ["POST /api/v1/dojos/{dojo_id}/eventos/{evento_id}/revisoes"]
+    }
+  ],
+  "ensino": [
+    {
+      "id": "criar_atividades",
+      "respostas": {
+        "kendoca": "nao",
+        "professor": "sim",
+        "gestor": "sim",
+        "responsavel": "nao",
+        "administrador": "nao"
+      },
+      "operacoes": ["POST /api/v1/dojos/{dojo_id}/atividades"]
+    },
+    {
+      "id": "escrever_metas",
+      "respostas": {
+        "kendoca": "nao",
+        "professor": "compartilhado",
+        "gestor": "nao",
+        "responsavel": "nao",
+        "administrador": "nao"
+      },
+      "operacoes": [
+        "POST /api/v1/dojos/{dojo_id}/kendocas/{kendoca_id}/metas",
+        "POST /api/v1/dojos/{dojo_id}/kendocas/{kendoca_id}/pareceres"
+      ]
+    },
+    {
+      "id": "ver_metas",
+      "respostas": {
+        "kendoca": "proprio",
+        "professor": "compartilhado",
+        "gestor": "compartilhado",
+        "responsavel": "nao",
+        "administrador": "nao"
+      },
+      "operacoes": ["GET /api/v1/dojos/{dojo_id}/metas", "GET /api/v1/dojos/{dojo_id}/pareceres"]
+    }
+  ],
+  "dojo": [
+    {
+      "id": "ver_membros",
+      "respostas": {
+        "kendoca": "nao",
+        "professor": "sim",
+        "gestor": "sim",
+        "responsavel": "nao",
+        "administrador": "sim"
+      },
+      "operacoes": ["GET /api/v1/dojos/{dojo_id}/membros"]
+    },
+    {
+      "id": "convidar",
+      "respostas": {
+        "kendoca": "nao",
+        "professor": "kendocas",
+        "gestor": "sim",
+        "responsavel": "nao",
+        "administrador": "sim"
+      },
+      "operacoes": ["POST /api/v1/dojos/{dojo_id}/convites"]
+    },
+    {
+      "id": "gerir_membros",
+      "respostas": {
+        "kendoca": "nao",
+        "professor": "nao",
+        "gestor": "sim",
+        "responsavel": "nao",
+        "administrador": "sim"
+      },
+      "operacoes": [
+        "PATCH /api/v1/dojos/{dojo_id}/vinculos/{vinculo_id}",
+        "DELETE /api/v1/dojos/{dojo_id}/vinculos/{vinculo_id}",
+        "PUT /api/v1/dojos/{dojo_id}/membros/{usuario_id}/graduacao"
+      ]
+    },
+    {
+      "id": "renomear_dojo",
+      "respostas": {
+        "kendoca": "nao",
+        "professor": "nao",
+        "gestor": "sim",
+        "responsavel": "nao",
+        "administrador": "sim"
+      },
+      "operacoes": ["PATCH /api/v1/dojos/{dojo_id}"]
+    },
+    {
+      "id": "ver_contas",
+      "respostas": {
+        "kendoca": "nao",
+        "professor": "nao",
+        "gestor": "sim",
+        "responsavel": "nao",
+        "administrador": "sim"
+      },
+      "operacoes": ["GET /api/v1/dojos/{dojo_id}/contas"]
+    }
+  ],
+  "conta": [
+    {
+      "id": "autorizar_videos",
+      "respostas": {
+        "kendoca": "proprio",
+        "professor": "nao",
+        "gestor": "nao",
+        "responsavel": "menor",
+        "administrador": "nao"
+      },
+      "operacoes": [
+        "POST /api/v1/dojos/{dojo_id}/consentimentos",
+        "POST /api/v1/responsaveis/menores/{menor_id}/dojos/{dojo_id}/consentimentos"
+      ]
+    },
+    {
+      "id": "dados_proprios",
+      "respostas": {
+        "kendoca": "proprio",
+        "professor": "proprio",
+        "gestor": "proprio",
+        "responsavel": "proprio",
+        "administrador": "proprio"
+      },
+      "operacoes": ["POST /api/v1/me/exportacao", "POST /api/v1/me/exclusao"]
+    },
+    {
+      "id": "dados_do_menor",
+      "respostas": {
+        "kendoca": "nao",
+        "professor": "nao",
+        "gestor": "nao",
+        "responsavel": "menor",
+        "administrador": "nao"
+      },
+      "operacoes": [
+        "POST /api/v1/responsaveis/menores/{menor_id}/exportacao",
+        "POST /api/v1/responsaveis/menores/{menor_id}/exclusao"
+      ]
+    }
+  ],
+  "plataforma": [
+    {
+      "id": "criar_dojos",
+      "respostas": {
+        "kendoca": "nao",
+        "professor": "nao",
+        "gestor": "nao",
+        "responsavel": "nao",
+        "administrador": "sim"
+      },
+      "operacoes": ["POST /api/v1/dojos"]
+    },
+    {
+      "id": "suspender_contas",
+      "respostas": {
+        "kendoca": "nao",
+        "professor": "nao",
+        "gestor": "nao",
+        "responsavel": "nao",
+        "administrador": "sim"
+      },
+      "operacoes": [
+        "POST /api/v1/admin/usuarios/{usuario_id}/suspender",
+        "POST /api/v1/admin/usuarios/{usuario_id}/mfa/reiniciar"
+      ]
+    },
+    {
+      "id": "ver_auditoria",
+      "respostas": {
+        "kendoca": "nao",
+        "professor": "nao",
+        "gestor": "nao",
+        "responsavel": "nao",
+        "administrador": "sim"
+      },
+      "operacoes": ["GET /api/v1/admin/auditoria"]
+    },
+    {
+      "id": "treinar_modelo",
+      "respostas": {
+        "kendoca": "nao",
+        "professor": "nao",
+        "gestor": "nao",
+        "responsavel": "nao",
+        "administrador": "sim"
+      },
+      "operacoes": ["GET /api/v1/admin/laboratorio/fontes", "POST /api/v1/admin/laboratorio/fontes"]
+    }
+  ]
+}

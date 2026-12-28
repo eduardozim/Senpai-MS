@@ -104,6 +104,7 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Adicionado
 
+- **Perfis de usuários, consulta (#281, etapa 4a; PU1 a PU6):** "Perfis de usuários" em "Administração", só para o administrador, com o que cada perfil pode fazer. Só leitura; nenhuma permissão muda.
 - **Auditoria da plataforma, telas (#281, etapa 3b; AU1 a AU9 e AV1 a AV7):** "Auditoria" em "Administração", só para o administrador, com os registros de todos os dojos, nomes, filtros por período, grupo, ação e dojo, e "Ver na auditoria" em cada conta.
 - **Celular confiável, servidor (#287; proposta A6; C1 a C4 e CF1 a CF6, adendo do ADR 0011):** num celular registrado, o app entra com a senha e a digital por 30 dias, no lugar do código do autenticador. Rotas `/api/v1/me/celulares` e `/api/v1/auth/mfa/celular`, até 3 celulares por conta, com aviso por e-mail. Redefinir a senha, reiniciar o MFA, suspender a conta ou pedir a exclusão remove todos. Migração `c4e8b2d95f17`. A tela em "Conta" fica para a parte 2.
 - **Auditoria da plataforma, backend (#281, etapa 3a; AU1 a AU9, adendo do ADR 0010):** `GET /api/v1/admin/auditoria`, só para o administrador, com os registros de todos os dojos e os sem dojo, o nome de quem fez, filtros por período, grupo de ações, ação, dojo e pessoa, e páginas. Sem e-mail. Cada consulta fica registrada. Migração `a6d1f8c37e25`: função `app.auditoria_da_plataforma` e índice por data, sem alterar registros. Ainda sem tela.

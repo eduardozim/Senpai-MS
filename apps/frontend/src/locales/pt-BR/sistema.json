@@ -35,7 +35,8 @@
     "acompanhamento": "Meu acompanhamento",
     "lista_dojos": "Lista de dojos",
     "contas": "Contas",
-    "auditoria": "Auditoria"
+    "auditoria": "Auditoria",
+    "perfis": "Perfis de usuários"
   },
   "cabecalho": {
     "sair": "Sair",
@@ -1756,6 +1757,67 @@
       "laboratorio.video_liberado": "Vídeo do laboratório liberado",
       "importacao_legado": "Dados do sistema antigo importados",
       "reverter_lote_importacao": "Importação do sistema antigo revertida"
+    }
+  },
+  "perfis": {
+    "titulo": "Perfis de usuários",
+    "texto": "O que cada perfil pode fazer no sistema. É um resumo, só para consulta: as permissões não são alteradas por esta tela.",
+    "tabela": "Permissões: {{grupo}}",
+    "acao": "Ação",
+    "perfis": {
+      "kendoca": "Kendoca",
+      "professor": "Sensei",
+      "gestor": "Gestor",
+      "responsavel": "Responsável",
+      "administrador": "Administrador"
+    },
+    "respostas": {
+      "sim": "Sim",
+      "nao": "Não",
+      "proprio": "Só o próprio",
+      "compartilhado": "Só o que compartilharem",
+      "kendocas": "Só kendocas",
+      "menor": "Só do menor"
+    },
+    "grupos": {
+      "analise": "Análise",
+      "ensino": "Ensino",
+      "dojo": "Dojo",
+      "conta": "Conta e privacidade",
+      "plataforma": "Plataforma"
+    },
+    "acoes": {
+      "criar_luta": "Gravar lutas e treinos e pedir análises",
+      "ver_analises": "Ver análises e desempenho",
+      "compartilhar": "Compartilhar análises e vídeos",
+      "revisar_golpes": "Revisar golpes",
+      "criar_atividades": "Criar atividades do dojo",
+      "escrever_metas": "Criar metas e escrever pareceres",
+      "ver_metas": "Ver metas e pareceres",
+      "ver_membros": "Ver a lista de membros",
+      "convidar": "Convidar pessoas",
+      "gerir_membros": "Trocar papéis, encerrar vínculos e atribuir graduação",
+      "renomear_dojo": "Renomear o dojo",
+      "ver_contas": "Ver as contas do dojo, com o e-mail dos adultos",
+      "autorizar_videos": "Autorizar o uso dos vídeos",
+      "dados_proprios": "Exportar os próprios dados e excluir a conta",
+      "dados_do_menor": "Exportar os dados do menor e excluir a conta dele",
+      "criar_dojos": "Criar dojos",
+      "suspender_contas": "Suspender contas e reiniciar a verificação em duas etapas",
+      "ver_auditoria": "Ver a auditoria",
+      "treinar_modelo": "Usar o treinamento do modelo"
+    },
+    "notas": {
+      "titulo": "Como ler",
+      "dojo": "Os perfis de kendoca, sensei e gestor valem só dentro do dojo do vínculo. Quem tem mais de um perfil soma as permissões.",
+      "responsavel": "O responsável é a conta adulta que responde por um menor de idade.",
+      "administrador": "O administrador da plataforma não vê lutas, vídeos nem análises das pessoas."
+    },
+    "trocar": {
+      "titulo": "Como mudar o perfil de alguém",
+      "membros": "Kendoca, sensei e gestor: abra o dojo e use “Membros”, em “Administração”.",
+      "abrir": "Abrir a lista de dojos",
+      "administrador": "Administrador: só pela linha de comando do servidor, por segurança."
     }
   }
 }

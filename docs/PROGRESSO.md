@@ -34,13 +34,14 @@ Pedido do responsável em 2026-12-27, antes da F09-03. Decisões ME1 a ME8 em [F
 - [x] Etapa 2b: lista de contas, telas (decisões CV1 a CV8 em [F07-frontend.md](F07-frontend.md); PR #286)
 - [x] Etapa 3a: auditoria da plataforma, backend e migração (decisões AU1 a AU9 no [ADR 0010](adr/0010-backend-e-apis.md); PR #288)
 - [ ] Etapa 3b: auditoria da plataforma, telas, e retirada do acesso do gestor (decisões AV1 a AV7 em [F07-frontend.md](F07-frontend.md); implementada, sem merge)
-- [ ] Etapa 4: perfis de usuários
+- [ ] Etapa 4a: perfis de usuários, consulta (decisões PU1 a PU6 em [F07-frontend.md](F07-frontend.md); implementada, sem merge)
+- [ ] Etapa 4b: perfis de usuários, configuração das permissões
 
 ### Celular confiável (#287)
 
 Proposta A6 da trilha SenpAI Mobile, aprovada em 2026-12-27. Decisões no adendo do [ADR 0011](adr/0011-autenticacao-cliente-movel.md).
 
-- [ ] Parte 1: servidor e migração (implementada, sem merge)
+- [x] Parte 1: servidor e migração (PR #289)
 - [ ] Parte 2: lista de celulares em "Conta"
 
 ### F09 Laboratório de IA (#275)

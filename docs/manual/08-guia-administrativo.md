@@ -64,6 +64,7 @@ O job de E2E do CI faz os passos 1 a 3 e 5 num banco descartável a cada execuç
   - **Filtros:** período, grupo de ações, ação e dojo, inclusive "Fora de um dojo". A consulta só é feita com "Filtrar".
   - **Uma pessoa:** abra "Contas" e use "Ver na auditoria". Aparece o que a conta fez e o que foi feito nela.
   - **Registro:** cada consulta também fica na auditoria.
+- **Perfis de usuários** ("Administração" → "Perfis de usuários"): tabela com o que cada perfil pode fazer, só para consulta. As permissões não são alteradas por ela. O papel de alguém no dojo muda em "Membros"; o de administrador, só pela linha de comando.
 - **Suspender e reativar uma conta:**
   - **Na interface:** em "Administração" → "Contas", ou em "Membros", com o dojo da pessoa aberto, o administrador vê a situação da conta, "Suspender a conta" (motivo: segurança, uso indevido ou pedido do titular) e "Reativar a conta". A conta suspensa perde as sessões na hora, e o login dela responde "Esta conta está suspensa". Dados, compartilhamentos e tarefas ficam. Ninguém suspende a própria conta nem outro administrador.
   - **Pela linha de comando:** `admin suspender --email ... --motivo ...` e `admin reativar --email ...`, para uso sem a interface e para o menor que ficou sem responsável (SETUP, seção 14, "Administração da plataforma").

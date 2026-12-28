@@ -26,7 +26,7 @@ Manual de uso inicial do sistema SenpAI (F07-08c, #162; decisão HH8). Ele descr
 | "Administração" | "Lista de dojos" | administrador |
 | "Administração" | "Visão geral" | gestor e administrador |
 | "Administração" | "Membros", "Convites" | professor, gestor e administrador |
-| "Administração" | "Auditoria" | administrador |
+| "Administração" | "Auditoria", "Perfis de usuários" | administrador |
 - **Análise de vídeo:** a pose roda no seu navegador. **Nesta versão, a análise só está disponível no ambiente local de desenvolvimento**, até a decisão sobre a licença do modelo (#5). Nos outros ambientes, as telas de análise avisam que ela não está disponível.
 
 ## 7.2 Papéis
