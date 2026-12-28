@@ -19,6 +19,20 @@ STATUS: dict[str, int] = {
     "extracao-encerrada": 409,
     "pedaco-fora-de-ordem": 409,
     "pedaco-divergente": 409,
+    # Busca de vídeos (F09 entrega 2, #299).
+    "chave-invalida": 401,
+    "coletor-sem-chave": 409,
+    "busca-aberta": 409,
+    "busca-encerrada": 409,
+    "canal-repetido": 409,
+    "canal-nao-identificado": 409,
+    "canal-ja-identificado": 409,
+    "canal-nao-autorizado": 409,
+    "canal-invalido": 422,
+    "licenca-ja-vencida": 422,
+    "cookies-invalidos": 422,
+    "cookies-sem-conta": 422,
+    "cookies-vencidos": 422,
 }
 
 

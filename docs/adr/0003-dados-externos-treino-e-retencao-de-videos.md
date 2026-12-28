@@ -84,9 +84,12 @@ Decisões LB3 e LB5, aprovadas pelo responsável em 2026-12-26. O plano completo
 Decisões do responsável, aprovadas em 2026-12-28. O plano completo está em [F09-laboratorio-ia.md](../F09-laboratorio-ia.md).
 
 - **Busca e download automáticos:** o sistema pode procurar vídeos no YouTube e baixar os dos canais que o responsável autorizar. Um canal encontrado sem autorização só gera um aviso: nada dele é baixado nem treina.
-- **Risco aceito:** os termos do YouTube proíbem o download automatizado sem autorização do próprio YouTube, mesmo com a licença do dono do canal. O responsável foi avisado e aceitou esse risco. O sistema não usa conta do Google nem contorna bloqueios: se o YouTube recusar, ele para e avisa.
+- **Risco aceito:** os termos do YouTube proíbem o download automatizado sem autorização do próprio YouTube, mesmo com a licença do dono do canal. O responsável foi avisado e aceitou esse risco. Se o YouTube recusar, o sistema para e avisa, sem insistir.
 - **Autorização:** por canal, nos vídeos baixados, ou por pasta, nos vídeos que o responsável fornece. Sempre com quatro garantias: treino de IA, uso comercial, ausência de menores e autorização de todos os filmados. São declarações do responsável; o sistema não confere os documentos.
 - **Licença Creative Commons:** não dispensa a autorização, porque não diz nada sobre menores nem sobre a imagem dos filmados.
 - **Legado fora do treino:** os 774 vídeos da decisão 1 e o treinamento do legado não são usados na versão 1.0, porque a eficácia dele não foi comprovada na prática. Os registros continuam bloqueados; apagá-los exige proposta própria.
+
+- **Conta para o download** (LJ1 a LJ7, no mesmo dia, depois de o YouTube recusar o teste sem conta): o coletor pode usar os cookies de uma conta separada, nunca a pessoal, cadastrada pelo responsável. Ficam cifrados, só saem para o coletor e só para baixar de canal autorizado. O coletor também pode se apresentar como os aplicativos que o legado usava. Vale só no sistema local; a F13 revê antes de publicar.
+- **Vídeos do legado de um canal autorizado** (LI8): a autorização do canal também libera os vídeos dele que estão entre os 774. Substitui, nesse caso, a confirmação item a item da decisão 1.
 
 A regra do item 4 da decisão 2 continua: só treina material licenciado para uso comercial ou próprio, com consentimento.

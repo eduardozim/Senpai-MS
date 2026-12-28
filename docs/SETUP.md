@@ -431,7 +431,7 @@ Decisões P1 a P8 em [F06-backend-apis.md](F06-backend-apis.md). Rotas em `/api/
 4. **Limites:** 5 falhas por conta (senha ou MFA) e 20 falhas de login por IP em 15 minutos; 10 cadastros ou recuperações por IP em 15 minutos; 5 códigos por pré-sessão. Ao estourar, 429 com `Retry-After`.
 5. **Menores:** abaixo de `SENPAI_IDADE_MINIMA`, o cadastro é recusado (`menor-requer-responsavel`) sem gravar nada, até o fluxo do responsável (F06-07).
 6. **Cuidados:**
-   - **Chave:** perder a `SENPAI_CHAVE_SEGREDOS` torna o MFA de todas as contas ilegível; guarde-a junto com o backup do banco (seção 13, item 7). Trocar a chave tem o mesmo efeito; a rotação fica para a F12.
+   - **Chave:** perder a `SENPAI_CHAVE_SEGREDOS` torna ilegíveis o MFA de todas as contas e os cookies da conta de download do laboratório; guarde-a junto com o backup do banco (seção 13, item 7). Trocar a chave tem o mesmo efeito; a rotação fica para a F12.
    - **E-mails:** os `.eml` têm links válidos (confirmação por 24 h, recuperação por 30 min). A pasta fica fora do Git; apague as mensagens antigas.
    - **Respostas:** todas saem com `Cache-Control: no-store`.
 - **Licenças:** argon2-cffi e argon2-cffi-bindings (MIT), pyotp (MIT), cryptography (Apache-2.0 ou BSD-3-Clause), cffi (MIT-0) e pycparser (BSD-3-Clause).

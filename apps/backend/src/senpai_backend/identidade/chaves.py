@@ -7,7 +7,8 @@ Uma chave mestra de 32 bytes, em base64. Por HKDF-SHA256 saem:
 - a chave AES-256-GCM que embrulha a chave de cada objeto do armazenamento (F06-05, #112; R6); o ID do objeto entra
   como dado associado;
 - a chave HMAC-SHA256 das URLs temporárias do armazenamento (R5);
-- a chave HMAC-SHA256 do token de leitura do gateway RTSP (F08-08b, #233; B5).
+- a chave HMAC-SHA256 do token de leitura do gateway RTSP (F08-08b, #233; B5);
+- a chave AES-256-GCM dos cookies da conta de download do laboratório (F09 entrega 2, #299; LJ2).
 
 Perder a chave mestra torna ilegíveis os segredos de MFA e os vídeos e keypoints guardados: guarde-a com o backup do banco (docs/SETUP.md, seção 14).
 """
@@ -44,6 +45,7 @@ class Chaves:
         self._objetos = AESGCM(_derivar(mestra, b"senpai/objetos/v1"))
         self._urls = _derivar(mestra, b"senpai/objetos-url/v1")
         self._gateway = _derivar(mestra, b"senpai/gateway-token/v1")
+        self._conta = AESGCM(_derivar(mestra, b"senpai/lab-conta/v1"))
 
     @classmethod
     def de_base64(cls, texto: str) -> Chaves:
@@ -59,6 +61,13 @@ class Chaves:
 
     def decifrar(self, blob: bytes, contexto: bytes) -> bytes:
         return self._aes.decrypt(blob[:_NONCE], blob[_NONCE:], contexto)
+
+    def cifrar_conta(self, dado: bytes, contexto: bytes) -> bytes:
+        nonce = os.urandom(_NONCE)
+        return nonce + self._conta.encrypt(nonce, dado, contexto)
+
+    def decifrar_conta(self, blob: bytes, contexto: bytes) -> bytes:
+        return self._conta.decrypt(blob[:_NONCE], blob[_NONCE:], contexto)
 
     def hmac(self, valor: str) -> str:
         return hmac.new(self._hmac, valor.encode("utf-8"), hashlib.sha256).hexdigest()

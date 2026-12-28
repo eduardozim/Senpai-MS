@@ -41,7 +41,7 @@ Uma etapa sem dados suficientes é pulada, com o motivo.
 | LH2 | Só baixa sozinho de canal autorizado. Vídeo com licença Creative Commons passa pelo mesmo aviso |
 | LH3 | Limites do legado, ajustáveis: 3 vídeos por rodada, até 20 minutos cada e 10 GB no total. Para se faltar espaço no disco |
 | LH4 | A busca e o download rodam no computador do responsável, por um botão ou pelo Agendador de Tarefas do Windows |
-| LH5 | Sem conta do Google e sem contornar bloqueios. Se o YouTube recusar, o sistema para e avisa |
+| LH5 | O coletor pode usar os cookies de uma conta separada, cadastrada pelo responsável. Se o YouTube recusar, para e avisa, sem insistir (texto da LJ7; antes, sem conta nenhuma) |
 
 A LG1 (não buscar na internet) foi retirada pelo responsável.
 
@@ -105,7 +105,7 @@ Decisões aprovadas pelo responsável em 2026-12-27:
 | LC3 | A licença é de um canal e guarda: treino permitido, uso comercial permitido, validade, declarações de que não há menores e de que todos os filmados autorizaram, e onde está o documento. O contrato nunca entra no sistema |
 | LC4 | "Pode treinar" é calculado a cada consulta, com os motivos |
 | LC5 | Retirar uma licença bloqueia todos os vídeos dela; retirar um vídeo bloqueia só ele. O histórico fica |
-| LC6 | Se o vídeo é um dos 774 bloqueados do legado, o sistema avisa e pede confirmação, item a item |
+| LC6 | Se o vídeo é um dos 774 bloqueados do legado, o sistema avisa e pede confirmação, item a item. Desde a LI8, autorizar o canal na busca já vale como confirmação para os vídeos dele |
 | LC7 | O manifesto do ADR 0003 é gerado sem nome nem endereço do canal, e só vai para o Git com aprovação |
 
 ### F09-02a: backend
@@ -267,16 +267,76 @@ O vídeo é um desenho, e o motor não achou pessoas nele: isso confere a leitur
 - "Pode treinar" fala só da confirmação e das marcas do vídeo. Um vídeo com as poses recusadas também aparece assim.
 - Ainda não foi testada com um vídeo real nem contra o servidor real.
 
+## Busca, aviso de canal novo e download (entrega 2, #299)
+
+Decisões aprovadas pelo responsável em 2026-12-28:
+
+| # | Decisão |
+| --- | --- |
+| LI1 | Testar a busca e o download antes de construir |
+| LI2 | O coletor, o programa que busca e baixa no computador do responsável, tem chave própria, criada na tela e cancelável a qualquer momento. Ela só serve para enviar achados, saber quais canais estão autorizados e registrar downloads |
+| LI3 | O coletor liga junto com o sistema e espera o botão. O Agendador de Tarefas do Windows é opcional |
+| LI4 | As 15 consultas do legado, com 5 resultados cada, e os canais autorizados. As consultas podem ser mudadas |
+| LI5 | Os vídeos ficam numa pasta fora do repositório. Além dos limites da LH3, para se restarem menos de 10 GB no disco |
+| LI6 | MP4 até 720p, sem áudio |
+| LI7 | A confirmação por pasta (LG2) só é pedida para os vídeos que o responsável colocou nela |
+| LI8 | Autorizar um canal libera também os vídeos dele que estão entre os 774 do legado (muda a LC6) |
+| LI9 | Guarda nome e link do canal, título e duração do vídeo. De canal sem autorização, até 5 exemplos; de canal rejeitado, só o necessário para não avisar de novo |
+| LI10 | Baixa os 3 regulamentos do legado e avisa se algum mudar. Nenhuma regra de Kendo muda por isso |
+| LJ1 | Só o coletor recebe os cookies, e só para baixar de canal autorizado. A busca funciona sem eles |
+| LJ2 | Depois de guardados, ninguém vê os cookies, nem o administrador. A tela mostra a data de envio e se funcionam. Podem ser trocados ou apagados |
+| LJ3 | Só o administrador envia e apaga. Cada ação fica na auditoria, sem o conteúdo |
+| LJ4 | Os valores nunca entram em logs, mensagens de erro ou Git |
+| LJ5 | A conta é separada, não a pessoal |
+| LJ6 | Só no sistema local. A F13 revê antes de publicar |
+| LJ7 | Novo texto da LH5 |
+
+### Teste de 2026-12-28
+
+- **Busca:** funcionou, com cerca de 2 segundos por consulta de 5 resultados.
+- **Download:** o YouTube recusou a consulta de um vídeo e pediu login, como cliente comum e também como os aplicativos do Vision Pro e do Android, que o legado usava. Com cookies já vencidos, recusou de novo. Nenhum vídeo foi baixado.
+- **O que falta:** um teste com cookies válidos. Se ele falhar, os vídeos entram pela pasta, exportados pelos donos dos canais, e a busca serve só para achar canais.
+
+A verificação de certificado fica sempre ligada; o legado a desligava.
+
+### Partes
+
+| Parte | Conteúdo | Situação |
+| --- | --- | --- |
+| 2a | Servidor: canais, buscas, chave do coletor, conta de download, ajustes e regulamentos | implementada |
+| 2b | Coletor, em `tools/coletor/` | a fazer |
+| 2c | Tela: botão de busca, avisos de canal, progresso e ajustes. A caixa "Conta para download" só entra se o teste com cookies válidos funcionar | a fazer |
+
+### Parte 2a: servidor
+
+O servidor nunca fala com o YouTube.
+
+- **Tabelas** (migração `c5a9e2f47b16`): `lab_canal`, `lab_busca`, `lab_candidato`, `lab_coletor`, `lab_conta`, `lab_ajuste` e `lab_regulamento`. O RLS só as mostra ao administrador da plataforma. O downgrade para se houver canais.
+- **Rotas do administrador,** em `/api/v1/admin/laboratorio`: `canais`, `buscas`, `ajustes`, `coletor`, `conta` e `regulamentos`.
+- **Rotas do coletor,** em `/api/v1/coletor`, com `Authorization: Bearer <chave>`:
+  - uma sessão não entra nelas, e a chave não abre nenhuma outra rota;
+  - o coletor age em nome de quem criou a chave. Se a pessoa deixar de ser administradora ou for suspensa, a chave para de valer;
+  - o banco guarda só o SHA-256 da chave. Criar outra cancela a anterior.
+- **Autorizar um canal** cria a fonte e uma licença com as quatro garantias. Renovar cria outra licença. Rejeitar retira as licenças, bloqueia os vídeos já baixados e apaga da lista os que não foram.
+- **Download:** a licença é conferida ao listar e de novo ao registrar. Um vídeo que já está no laboratório não é baixado outra vez.
+- **Uma busca por vez.** Cancelada na tela, ela para o coletor no próximo pedido dele.
+- **Cookies:** do arquivo enviado, só as linhas do YouTube ficam, cifradas com uma chave derivada da `SENPAI_CHAVE_SEGREDOS`. Cada entrega ao coletor fica na auditoria.
+
+**Limites:**
+- Se o coletor parar de repente, a busca continua "em andamento" até ele voltar ou o administrador a cancelar.
+- O limite da pasta e o espaço livre no disco são conferidos pelo coletor (2b), porque o servidor não vê a pasta.
+- Trocar a `SENPAI_CHAVE_SEGREDOS` torna os cookies ilegíveis: é preciso enviá-los de novo.
+
 ## Etapas
 
 Cada etapa tem proposta, issue, PR e merge próprios. Os detalhes (arquivos, contratos e migrações) são decididos na proposta de cada uma.
 
-A F09-01 (plano), a F09-02 (fontes, licenças e vídeos), a F09-03a (servidor da extração) e a F09-03b-1 (leitura da pasta) já estão na `main`. O que falta segue as entregas do plano em vigor:
+A F09-01 (plano), a F09-02 (fontes, licenças e vídeos), a F09-03a (servidor da extração), a F09-03b-1 (leitura da pasta) e a entrega 1 (extração das poses) já estão na `main`. O que falta segue as entregas do plano em vigor:
 
 | Entrega | Conteúdo | Observação |
 | --- | --- | --- |
-| 1 | **Pasta e extração das poses** (F09-03b-2) | sem migração |
-| 2 | **Busca, aviso de canal novo e download** | provável migração, com proposta e backup antes |
+| 1 | **Pasta e extração das poses** (F09-03b-2) | na `main` (PR #303) |
+| 2 | **Busca, aviso de canal novo e download** | em três partes; a 2a tem migração |
 | 3 | **Golpes sugeridos e Fila de Curadoria** | |
 | 4 | **Piloto:** 3 a 5 vídeos e, depois, cerca de 30 | decide se segue |
 | 5 | **Treino, comparação e histórico,** com o botão "Rodar ciclo agora" | |

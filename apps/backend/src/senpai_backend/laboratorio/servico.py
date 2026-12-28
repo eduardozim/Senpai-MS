@@ -21,7 +21,7 @@ import uuid
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
-from typing import Any
+from typing import Any, Protocol
 
 from sqlalchemy import Row, Select, case, delete, func, select, tuple_, update
 from sqlalchemy.dialects.postgresql import distinct_on
@@ -30,10 +30,11 @@ from sqlalchemy.orm import Session
 
 from senpai_backend import auditoria
 from senpai_backend.armazenamento.local import ArmazenamentoLocal
-from senpai_backend.identidade.servico import Autenticacao
 from senpai_backend.laboratorio import regras
 from senpai_backend.laboratorio.erros import ErroLaboratorio
 from senpai_backend.midia.erros import ErroMidia
+from senpai_backend.models.busca import LabCanal
+from senpai_backend.models.dominio import Usuario
 from senpai_backend.models.identidade import AdministradorPlataforma
 from senpai_backend.models.laboratorio import EXTRACTION_ACTIVE, LabExtracao, LabFonte, LabLicenca, LabVideo
 
@@ -108,11 +109,18 @@ def _consulta() -> Select[LabVideo, LabLicenca, str, Any]:
     )
 
 
+class Quem(Protocol):
+    """A conta que age: a da sessão ou, no coletor, a de quem criou a chave dele."""
+
+    @property
+    def usuario(self) -> Usuario: ...
+
+
 class Laboratorio:
     def __init__(
         self,
         db: Session,
-        auth: Autenticacao,
+        auth: Quem,
         agora: Callable[[], datetime],
         armazenamento: ArmazenamentoLocal | None = None,
     ) -> None:
@@ -128,7 +136,7 @@ class Laboratorio:
             self._db.commit()
             raise ErroLaboratorio("sem-permissao")
 
-    def _auditar(self, acao: str, alvo_tipo: str, alvo_id: uuid.UUID) -> None:
+    def _auditar(self, acao: str, alvo_tipo: str, alvo_id: uuid.UUID | None) -> None:
         auditoria.registrar(self._db, f"laboratorio.{acao}", ator_id=self._eu, alvo_tipo=alvo_tipo, alvo_id=alvo_id)
 
     # --- Fontes ----------------------------------------------------------------------------------------------------
@@ -166,6 +174,14 @@ class Laboratorio:
         fonte = self._fonte(fonte_id, _PARA_APAGAR)
         if self._db.scalar(select(LabVideo.id).where(LabVideo.fonte_id == fonte_id).limit(1)) is not None:
             raise ErroLaboratorio("fonte-com-videos")
+        # O canal autorizado volta a esperar a decisão, porque a autorização era a licença que sai agora; o rejeitado
+        # continua rejeitado, só sem a fonte.
+        self._db.execute(
+            update(LabCanal)
+            .where(LabCanal.fonte_id == fonte_id, LabCanal.situacao == "autorizado")
+            .values(fonte_id=None, situacao="aguardando", decidido_em=None, decidido_por=None)
+        )
+        self._db.execute(update(LabCanal).where(LabCanal.fonte_id == fonte_id).values(fonte_id=None))
         self._db.execute(delete(LabLicenca).where(LabLicenca.fonte_id == fonte_id))
         self._db.delete(fonte)
         self._auditar("fonte_apagada", "lab_fonte", fonte_id)

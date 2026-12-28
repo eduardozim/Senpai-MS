@@ -60,8 +60,11 @@ Sem teste no sistema real: o botão "Encerrar" das sessões, coberto só pelos t
 - [x] F09-03a Importação da pasta e extração das poses: servidor (#299, PR #300)
 - [x] F09-03b-1 Tela: pasta, hash, registro em lote e "não serve" (#299, PR #301)
 - [x] Corrigir e apagar uma fonte do laboratório (#299, PR #302)
-- [ ] Entrega 1 (F09-03b-2) Pasta e extração das poses (#299; implementada, sem merge)
-- [ ] Entrega 2 Busca, aviso de canal novo e download
+- [x] Entrega 1 (F09-03b-2) Pasta e extração das poses (#299, PR #303)
+- [ ] Entrega 2 Busca, aviso de canal novo e download (#299)
+  - [ ] 2a Servidor (implementada, sem merge)
+  - [ ] 2b Coletor
+  - [ ] 2c Tela
 - [ ] Entrega 3 Golpes sugeridos e Fila de Curadoria
 - [ ] Entrega 4 Piloto: 3 a 5 vídeos e, depois, cerca de 30
 - [ ] Entrega 5 Treino, comparação e histórico

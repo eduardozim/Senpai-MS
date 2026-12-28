@@ -502,7 +502,7 @@ def test_extracao_do_laboratorio_downgrade_guard(temp_engine: Engine, alembic_co
         assert conn.execute(text("SELECT count(*) FROM app.lab_video")).scalar_one() == 1
     command.upgrade(alembic_config, "head")
     temp_engine.dispose()
-    assert _version(temp_engine) == ["b2f6d8a41e73"]
+    assert _version(temp_engine) == ["c5a9e2f47b16"]
 
 
 def test_corrigir_fonte_sai_e_volta_sem_mudar_dados(temp_engine: Engine, alembic_config: Config) -> None:
@@ -529,4 +529,22 @@ def test_corrigir_fonte_sai_e_volta_sem_mudar_dados(temp_engine: Engine, alembic
     temp_engine.dispose()
     with temp_engine.connect() as conn:
         assert tuple(conn.execute(pode).one()) == (False, False, False, False, False, 1)
+    command.upgrade(alembic_config, "head")
+
+
+def test_busca_do_laboratorio_downgrade_guard(temp_engine: Engine, alembic_config: Config) -> None:
+    """Com canais, o downgrade da busca recusa; sem eles, sai e volta (F09 entrega 2, #299)."""
+    command.upgrade(alembic_config, "head")
+    with temp_engine.begin() as conn:
+        conn.execute(text("INSERT INTO app.lab_canal (apelido, nome) VALUES ('@ficticio', '@ficticio')"))
+    with pytest.raises(DBAPIError, match="há canais no laboratório"):
+        command.downgrade(alembic_config, "b2f6d8a41e73")
+    temp_engine.dispose()
+    with temp_engine.begin() as conn:
+        conn.execute(text("DELETE FROM app.lab_canal"))
+    command.downgrade(alembic_config, "b2f6d8a41e73")
+    temp_engine.dispose()
+    with temp_engine.connect() as conn:
+        assert conn.execute(text("SELECT to_regclass('app.lab_busca')")).scalar_one() is None
+        assert conn.execute(text("SELECT to_regprocedure('app.coletor_da_chave(text)')")).scalar_one() is None
     command.upgrade(alembic_config, "head")

@@ -37,6 +37,7 @@ from senpai_backend.dojos import contexto
 from senpai_backend.dojos.servico import Dojos
 from senpai_backend.ensino.servico import Ensino
 from senpai_backend.identidade.servico import Autenticacao, Identidade, SessaoEmitida
+from senpai_backend.laboratorio.busca import Busca, Coleta, abrir_coleta
 from senpai_backend.laboratorio.extracoes import Extracoes
 from senpai_backend.laboratorio.servico import Laboratorio
 from senpai_backend.midia.servico import Midia
@@ -238,6 +239,32 @@ def extracoes(request: Request, auth: Autenticado, db: SessaoDb) -> Extracoes:
 
 
 ServicoExtracoes = Annotated[Extracoes, Depends(extracoes)]
+
+
+def busca(request: Request, auth: Autenticado, db: SessaoDb) -> Busca:
+    """Busca de vídeos (F09 entrega 2, #299), do lado do administrador."""
+    config = request.app.state.config.identidade
+    assert config is not None  # `autenticado` já exigiu a identidade
+    return Busca(db, auth, request.app.state.relogio, config.chaves)
+
+
+ServicoBusca = Annotated[Busca, Depends(busca)]
+
+
+def coleta(request: Request, db: SessaoDb) -> Coleta:
+    """O coletor (LI2): só `Authorization: Bearer <chave>`. Com o cookie da sessão junto: 400."""
+    config = request.app.state.config.identidade
+    if config is None:
+        raise ProblemaHTTP(503, "identidade-nao-configurada")
+    esquema, _, chave = request.headers.get("authorization", "").partition(" ")
+    if esquema.lower() != "bearer" or not chave.strip():
+        raise ProblemaHTTP(401, "chave-invalida")
+    if COOKIE in request.cookies:
+        raise ProblemaHTTP(400, "credencial-ambigua")
+    return abrir_coleta(db, chave.strip(), request.app.state.relogio, config.chaves)
+
+
+ServicoColeta = Annotated[Coleta, Depends(coleta)]
 
 
 def _idade_minima(request: Request) -> int:
