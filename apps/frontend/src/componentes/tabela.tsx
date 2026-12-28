@@ -5,13 +5,28 @@ import type { ReactNode } from "react";
  * Tabela que vira cartões em tela estreita (#281; CV7). Os papéis de acessibilidade são explícitos porque o
  * `display: block` dos cartões os tiraria em alguns navegadores.
  */
-export function Tabela({ rotulo, colunas, children }: { rotulo: string; colunas: string[]; children: ReactNode }) {
+export function Tabela({
+  rotulo,
+  colunas,
+  fixa = false,
+  children,
+}: {
+  rotulo: string;
+  colunas: string[];
+  /** Colunas da mesma largura, para tabelas seguidas ficarem alinhadas; a primeira é mais larga. */
+  fixa?: boolean;
+  children: ReactNode;
+}) {
   return (
-    <table role="table" aria-label={rotulo} className="w-full text-left text-sm max-lg:block">
+    <table
+      role="table"
+      aria-label={rotulo}
+      className={cn("w-full text-left text-sm max-lg:block", fixa && "table-fixed")}
+    >
       <thead role="rowgroup" className="max-lg:sr-only">
         <tr role="row" className="border-b border-borda">
           {colunas.map((coluna) => (
-            <th key={coluna} role="columnheader" scope="col" className="p-2">
+            <th key={coluna} role="columnheader" scope="col" className={cn("p-2", fixa && "first:w-[30%]")}>
               {coluna}
             </th>
           ))}

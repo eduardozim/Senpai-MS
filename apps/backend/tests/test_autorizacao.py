@@ -27,6 +27,7 @@ import os
 import uuid
 from collections.abc import Callable
 from dataclasses import dataclass, field, replace
+from pathlib import Path
 from typing import Any
 
 import httpx
@@ -903,6 +904,26 @@ def test_matriz_cobre_o_openapi() -> None:
     assert set(TERMINAIS) <= set(MATRIZ)
     for chave, linha in MATRIZ.items():
         assert tuple(linha) == PERSONAS, chave
+
+
+def test_perfis_da_tela_seguem_a_matriz() -> None:
+    """A tela "Perfis de usuários" (#281, etapa 4a; PU5) não diz "sim" nem "não" diferente do que a API faz."""
+    lista = Path(__file__).resolve().parents[2] / "frontend" / "src" / "perfis-de-usuario.json"
+    grupos: dict[str, list[dict[str, Any]]] = json.loads(lista.read_text(encoding="utf-8"))
+    personas = {"administrador": "admin"}
+    for linha in (linha for linhas in grupos.values() for linha in linhas):
+        assert linha["operacoes"], linha["id"]
+        do_menor = [op for op in linha["operacoes"] if "/responsaveis/menores/" in op]
+        demais = [op for op in linha["operacoes"] if op not in do_menor]
+        assert set(linha["respostas"]) == {"kendoca", "professor", "gestor", "responsavel", "administrador"}
+        for perfil, resposta in linha["respostas"].items():
+            assert resposta in {"sim", "nao", "proprio", "compartilhado", "kendocas", "menor"}
+            # O responsável chega ao menor por rotas só dele; as outras rotas da mesma linha são dos outros perfis.
+            esperado = [(op, resposta == "menor") for op in do_menor]
+            esperado += [(op, resposta not in {"nao", "menor"}) for op in demais]
+            for operacao, permitido in esperado:
+                real = MATRIZ[operacao][personas.get(perfil, perfil)] == PERMITIDO
+                assert real is permitido, (linha["id"], perfil, operacao)
 
 
 def test_documento_da_matriz() -> None:

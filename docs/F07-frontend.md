@@ -649,6 +649,24 @@ Decisões aprovadas pelo responsável em 2026-12-27. As da auditoria em si (AU1 
 - **Lista de ações:** `src/acoes-da-auditoria.json`, por grupo. Um teste do backend a compara com as ações gravadas pelo código; um do frontend, com o dicionário. Uma ação nova precisa entrar nos dois.
 - **Testes:** `tests/auditoria.test.tsx` e o E2E em `e2e/dojo.spec.ts`.
 
+### Perfis de usuários (etapa 4a)
+
+Decisões aprovadas pelo responsável em 2026-12-27.
+
+| # | Decisão |
+| --- | --- |
+| PU1 | Só leitura, dito na tela. Nenhum botão de configurar antes de a configuração existir |
+| PU2 | Ações em linguagem comum, em grupos, sem as rotas da API |
+| PU3 | Colunas: Kendoca, Sensei, Gestor, Responsável e Administrador |
+| PU4 | Respostas sempre em texto: "Sim", "Não", "Só o próprio", "Só o que compartilharem", "Só kendocas" e "Só do menor" |
+| PU5 | A tabela fica no frontend, e um teste a compara com a matriz de autorização do backend |
+| PU6 | A tela explica como trocar o papel de alguém |
+
+- **Tela:** `/admin/perfis`, só para o administrador, sem chamada própria à API.
+- **Tabela:** `src/perfis-de-usuario.json`, com as operações da API de cada ação. `test_perfis_da_tela_seguem_a_matriz` confere, para cada perfil, se o acesso é permitido ou negado.
+- **Limite do teste:** o complemento da resposta, como "Só o que compartilharem", não é conferido por ele; vem das regras do backend e foi escrito à mão.
+- **Etapa 4b (configurar permissões):** proposta própria. Direção apresentada: só restringir o que cada perfil já tem, numa lista fechada, nunca o acesso a conteúdo sem compartilhamento, os dados de menores, o MFA, a auditoria nem o papel de administrador.
+
 ## Teste da homepage no E2E (#144, em observação)
 
 **Sintoma:** de vez em quando, o teste "a homepage leva à tela de acesso do sistema" estoura o tempo limite. O log do Vite do site mostra `Invalid hook call` e um React carregado direto de `node_modules/react/cjs/react.development.js`, fora do otimizador de dependências.

@@ -37,6 +37,7 @@ const CONTA = ["Perfil", "Consentimentos", "Compartilhamentos", "Dados e exclus�
 const ENSINO = ["Atividades", "Metas", "Pareceres"];
 const TREINAMENTO = ["Treinamento de IA", "Motor de análise"];
 const CONTAS_ADMIN = ["Contas", "Lista de dojos"];
+const PLATAFORMA = ["Auditoria", "Perfis de usuários"];
 const DOJO = ["Visão geral", "Membros", "Convites"];
 const NOVAS = ["Nova luta gravada", "Luta ao vivo", "Novo treino"];
 const LEITURA = ["Análises", "Desempenho"];
@@ -72,7 +73,7 @@ describe("menu por papel (#281)", () => {
         "Treinamento do Modelo": TREINAMENTO,
         Conta: CONTA,
         "Desempenho do Dojo": ENSINO,
-        Administração: [...CONTAS_ADMIN, ...DOJO, "Auditoria"],
+        Administração: [...CONTAS_ADMIN, ...DOJO, ...PLATAFORMA],
       },
     ],
   ])("%s", (_, perfil, esperado) => {
@@ -86,8 +87,8 @@ describe("menu por papel (#281)", () => {
 
   it("o administrador sem vínculo só vê o dojo que abriu, e nunca o ensino nem as análises", () => {
     const base = { "Treinamento do Modelo": TREINAMENTO, Conta: CONTA };
-    expect(menu(pessoa([], true), null)).toEqual({ ...base, Administração: [...CONTAS_ADMIN, "Auditoria"] });
-    expect(menu(pessoa([], true), B)).toEqual({ ...base, Administração: [...CONTAS_ADMIN, ...DOJO, "Auditoria"] });
+    expect(menu(pessoa([], true), null)).toEqual({ ...base, Administração: [...CONTAS_ADMIN, ...PLATAFORMA] });
+    expect(menu(pessoa([], true), B)).toEqual({ ...base, Administração: [...CONTAS_ADMIN, ...DOJO, ...PLATAFORMA] });
   });
 
   it("o dojo é o do endereço, depois o guardado, depois o primeiro", () => {

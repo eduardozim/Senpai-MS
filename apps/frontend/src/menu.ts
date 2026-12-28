@@ -115,7 +115,11 @@ export function gruposDoMenu(perfil: Perfil, dojoId: string | null, temMenores: 
           ),
         ),
         // De toda a plataforma, só para o administrador (AU1 e AU2).
-        ...se(perfil.administrador, { para: "/admin/auditoria", chave: "menu.auditoria" }),
+        ...se(
+          perfil.administrador,
+          { para: "/admin/auditoria", chave: "menu.auditoria" },
+          { para: "/admin/perfis", chave: "menu.perfis" },
+        ),
       ],
     },
   ];

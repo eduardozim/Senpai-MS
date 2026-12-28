@@ -35,7 +35,8 @@
     "acompanhamento": "",
     "lista_dojos": "",
     "contas": "",
-    "auditoria": ""
+    "auditoria": "",
+    "perfis": ""
   },
   "cabecalho": {
     "sair": "ログアウト",
@@ -1756,6 +1757,67 @@
       "laboratorio.video_liberado": "",
       "importacao_legado": "",
       "reverter_lote_importacao": ""
+    }
+  },
+  "perfis": {
+    "titulo": "",
+    "texto": "",
+    "tabela": "",
+    "acao": "",
+    "perfis": {
+      "kendoca": "",
+      "professor": "",
+      "gestor": "",
+      "responsavel": "",
+      "administrador": ""
+    },
+    "respostas": {
+      "sim": "",
+      "nao": "",
+      "proprio": "",
+      "compartilhado": "",
+      "kendocas": "",
+      "menor": ""
+    },
+    "grupos": {
+      "analise": "",
+      "ensino": "",
+      "dojo": "",
+      "conta": "",
+      "plataforma": ""
+    },
+    "acoes": {
+      "criar_luta": "",
+      "ver_analises": "",
+      "compartilhar": "",
+      "revisar_golpes": "",
+      "criar_atividades": "",
+      "escrever_metas": "",
+      "ver_metas": "",
+      "ver_membros": "",
+      "convidar": "",
+      "gerir_membros": "",
+      "renomear_dojo": "",
+      "ver_contas": "",
+      "autorizar_videos": "",
+      "dados_proprios": "",
+      "dados_do_menor": "",
+      "criar_dojos": "",
+      "suspender_contas": "",
+      "ver_auditoria": "",
+      "treinar_modelo": ""
+    },
+    "notas": {
+      "titulo": "",
+      "dojo": "",
+      "responsavel": "",
+      "administrador": ""
+    },
+    "trocar": {
+      "titulo": "",
+      "membros": "",
+      "abrir": "",
+      "administrador": ""
     }
   }
 }
