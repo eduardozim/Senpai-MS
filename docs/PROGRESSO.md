@@ -34,7 +34,7 @@ Pedido do responsável em 2026-12-27, antes da F09-03. Decisões ME1 a ME8 em [F
 - [x] Etapa 2b: lista de contas, telas (decisões CV1 a CV8 em [F07-frontend.md](F07-frontend.md); PR #286)
 - [x] Etapa 3a: auditoria da plataforma, backend e migração (decisões AU1 a AU9 no [ADR 0010](adr/0010-backend-e-apis.md); PR #288)
 - [x] Etapa 3b: auditoria da plataforma, telas, e retirada do acesso do gestor (decisões AV1 a AV7 em [F07-frontend.md](F07-frontend.md); PR #290)
-- [ ] Etapa 4a: perfis de usuários, consulta (decisões PU1 a PU6 em [F07-frontend.md](F07-frontend.md); implementada, sem merge)
+- [x] Etapa 4a: perfis de usuários, consulta (decisões PU1 a PU6 em [F07-frontend.md](F07-frontend.md); PR #291)
 - [ ] Etapa 4b-1: permissões do Sensei e do Gestor, servidor e migração (decisões PC1 a PC12 no [ADR 0010](adr/0010-backend-e-apis.md); implementada, sem merge)
 - [ ] Etapa 4b-2: permissões do Sensei e do Gestor, tela
 - [ ] Etapa 4c-1: criar, alterar, excluir e atribuir perfis, servidor e migração
