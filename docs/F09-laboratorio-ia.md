@@ -106,6 +106,57 @@ Em `/admin/laboratorio`, com item próprio no menu: "Treinamento de IA", no grup
 - **E2E:** `e2e/laboratorio.spec.ts` só roda no CI, porque o laboratório não apaga registros.
 - **Limite:** canal, licença e vídeo cadastrados com erro não se editam nem se apagam.
 
+## Importação da pasta e extração das poses (F09-03, #299)
+
+Decisões aprovadas pelo responsável em 2026-12-28:
+
+| # | Decisão |
+| --- | --- |
+| LE1 | A pasta é escolhida na tela. Os vídeos não são enviados nem copiados. Para continuar outro dia, escolhe-se a mesma pasta, e cada vídeo é reconhecido pelo hash |
+| LE2 | Registro em lote, com uma licença e uma finalidade para todos. O ID do YouTube vem do nome do arquivo, quando está entre colchetes, ou do link colado; nunca é adivinhado pelo título |
+| LE3 | Hash calculado em partes, sem o limite de 1 GB. Código próprio, sem dependência nova, conferido com o cálculo do próprio navegador |
+| LE4 | Só extrai com licença válida, conferida pelo servidor no início e em cada envio. O vídeo de referência também é extraído, mas nunca treina |
+| LE5 | Poses em tabela própria, só para o administrador, com os arquivos cifrados. Guarda o modelo, GPU ou CPU, os quadros, o fps medido e as falhas |
+| LE6 | Retomada: as poses vão em pedaços de cerca de 1 minuto de vídeo, e a extração continua do último pedaço recebido |
+| LE7 | Recusa automática só por fato: arquivo ilegível, nenhum quadro ou nenhuma pessoa. Fps baixo, falhas e menos de duas pessoas viram aviso com o número, sem limite inventado |
+| LE8 | "Não serve" é marcado pela pessoa: cortes, câmera lenta, câmera em movimento, lutador fora do quadro ou outro. Pode ser desfeito |
+| LE9 | Um vídeo por vez, com fila, progresso, tempo restante, pausa e cancelamento. Pede ao navegador para manter a tela ligada; com a aba escondida, a extração pausa |
+| LE10 | Retirar um vídeo apaga as poses dele, sem volta; o registro da retirada fica. Retirar uma licença só bloqueia |
+
+### F09-03a: servidor
+
+- **Rotas,** em `/api/v1/admin/laboratorio`, só para o administrador da plataforma:
+
+| Rota | O que faz |
+| --- | --- |
+| `POST /videos/procurar` | Devolve os vídeos já registrados com os hashes informados, até 200 por vez |
+| `POST /videos/{id}/extracao` | Abre a extração, ou devolve a que está aberta |
+| `PUT /extracoes/{id}/pedacos/{n}` | Recebe um pedaço das poses |
+| `POST /extracoes/{id}/concluir` | Conclui, ou recusa se não houve quadro ou pessoa |
+| `POST /extracoes/{id}/arquivo-ilegivel` | Recusa, porque o navegador não leu o arquivo |
+| `POST /extracoes/{id}/cancelar` | Cancela e apaga os pedaços recebidos |
+| `PUT` e `DELETE /videos/{id}/nao-serve` | Marca e desfaz o "não serve" |
+
+- **Tabela:** `app.lab_extracao`, uma linha por tentativa, com RLS para o administrador. Cada vídeo tem no máximo uma extração aberta ou concluída. A API não apaga linhas.
+- **Arquivos:** `laboratorio/poses/{extracao}/{n}`, cifrados como os demais.
+
+Escolhas da implementação, dentro das decisões acima:
+
+- **O que bloqueia a extração:** os mesmos motivos que bloqueiam o treino, menos a finalidade de referência. A marca "não serve" bloqueia os dois.
+- **Licença perdida no meio:** o envio é recusado, mas nada é apagado. Com uma licença válida de novo, a extração continua.
+- **Origem dos quadros:** o `source_id` de cada quadro tem de ser o ID do vídeo. As poses de um vídeo não entram em outro, e o nome do arquivo não é guardado.
+- **Pedaço repetido:** aceito, sem mudar nada. Com outro conteúdo, ou fora de ordem, é recusado.
+- **Pedaço inválido:** nada dele fica, e a extração continua aberta.
+- **Medidas:** fps, maior intervalo entre dois quadros, quadros com alguém e quadros com duas pessoas ou mais. São contagens do motor, não uma nota do vídeo.
+- **Depois de recusar ou cancelar,** o vídeo pode ser extraído de novo, do começo.
+
+**Limites:**
+- O servidor confere os quadros, mas não tem como saber se eles vieram mesmo daquele arquivo.
+- Uma extração só continua com o mesmo modelo e no mesmo modo, GPU ou CPU. Para trocar, é preciso cancelar e recomeçar.
+- Não há rota para refazer uma extração já concluída.
+- A retirada apaga os arquivos em uso. As cópias de segurança já feitas da pasta dos objetos não mudam.
+- A migração `a7d4e1c95b36` não volta enquanto houver extrações ou vídeos marcados.
+
 ## Etapas
 
 Cada etapa tem proposta, issue, PR e merge próprios. Os detalhes (arquivos, contratos e migrações) são decididos na proposta de cada uma.

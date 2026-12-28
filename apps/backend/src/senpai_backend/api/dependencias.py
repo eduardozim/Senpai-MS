@@ -37,6 +37,7 @@ from senpai_backend.dojos import contexto
 from senpai_backend.dojos.servico import Dojos
 from senpai_backend.ensino.servico import Ensino
 from senpai_backend.identidade.servico import Autenticacao, Identidade, SessaoEmitida
+from senpai_backend.laboratorio.extracoes import Extracoes
 from senpai_backend.laboratorio.servico import Laboratorio
 from senpai_backend.midia.servico import Midia
 from senpai_backend.midia.transmissoes import Transmissoes
@@ -221,10 +222,22 @@ ServicoAdministracao = Annotated[Administracao, Depends(administracao)]
 
 
 def laboratorio(request: Request, auth: Autenticado, db: SessaoDb) -> Laboratorio:
-    return Laboratorio(db, auth, request.app.state.relogio)
+    return Laboratorio(db, auth, request.app.state.relogio, request.app.state.armazenamento)
 
 
 ServicoLaboratorio = Annotated[Laboratorio, Depends(laboratorio)]
+
+
+def extracoes(request: Request, auth: Autenticado, db: SessaoDb) -> Extracoes:
+    """Extração das poses do laboratório (F09-03, #299): precisa do armazenamento."""
+    armazenamento = request.app.state.armazenamento
+    config = request.app.state.config.midia
+    if armazenamento is None or config is None:
+        raise ProblemaHTTP(503, "armazenamento-nao-configurado")
+    return Extracoes(db, auth, request.app.state.relogio, armazenamento, config.pesos)
+
+
+ServicoExtracoes = Annotated[Extracoes, Depends(extracoes)]
 
 
 def _idade_minima(request: Request) -> int:

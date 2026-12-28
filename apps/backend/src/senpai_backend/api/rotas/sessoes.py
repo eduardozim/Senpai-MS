@@ -63,6 +63,15 @@ def erros_midia(
     return respostas
 
 
+def ndjson_comprimido(request: Request) -> bool:
+    """Se o corpo de keypoints veio com gzip; recusa o que não é NDJSON."""
+    tipo = request.headers.get("content-type", "").split(";")[0].strip().lower()
+    codificacao = request.headers.get("content-encoding", "identity").strip().lower()
+    if tipo != NDJSON or codificacao not in ("identity", "gzip"):
+        raise ErroMidia("tipo-midia-invalido")
+    return codificacao == "gzip"
+
+
 class NovaSessao(BaseModel):
     tipo: Literal["luta", "treino"]
     inicio: datetime | None = None
@@ -295,7 +304,7 @@ def criar_video(dojo_id: uuid.UUID, sessao_id: uuid.UUID, dados: NovoVideo, serv
     return VideoEnvio(video=video_saida(envio.video), envio=url_saida(envio.url))
 
 
-_CORPO_POSES: dict[str, Any] = {
+CORPO_POSES: dict[str, Any] = {
     "requestBody": {
         "required": True,
         "description": "Um quadro pose.v1 por linha (NDJSON); com `Content-Encoding: gzip`, comprimido.",
@@ -308,7 +317,7 @@ _CORPO_POSES: dict[str, Any] = {
     "/{dojo_id}/sessoes/{sessao_id}/poses",
     status_code=201,
     summary="Envia os keypoints pose.v1 da sessão, validados quadro a quadro; exige o consentimento de serviço vigente",
-    openapi_extra=_CORPO_POSES,
+    openapi_extra=CORPO_POSES,
     responses=erros_midia(
         documentar(403, "sem-permissao", "consentimento-ausente", "conta-suspensa", "origem-recusada"),
         documentar(409, "video-indisponivel"),
@@ -325,11 +334,6 @@ def enviar_poses(
     servico: ServicoMidia,
     video_id: Annotated[uuid.UUID | None, Query(description="Vídeo da mesma sessão, se houver")] = None,
 ) -> PoseSaida:
-    tipo = request.headers.get("content-type", "").split(";")[0].strip().lower()
-    codificacao = request.headers.get("content-encoding", "identity").strip().lower()
-    if tipo != NDJSON or codificacao not in ("identity", "gzip"):
-        raise ErroMidia("tipo-midia-invalido")
-    ref = servico.enviar_poses(
-        dojo_id, sessao_id, video_id, corpo_em_trechos(request), comprimido=codificacao == "gzip"
-    )
+    comprimido = ndjson_comprimido(request)
+    ref = servico.enviar_poses(dojo_id, sessao_id, video_id, corpo_em_trechos(request), comprimido=comprimido)
     return pose_saida(ref)

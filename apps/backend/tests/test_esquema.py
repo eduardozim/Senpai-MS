@@ -65,8 +65,8 @@ IDENTITY_TABLES = {
     "preparacao_foto",  # A3, Senpai_Mobile_Android#3: foto de ficha para a leitura com IA, da conta (RLS pelo dono)
     "transmissao",  # F08-06a, #223: transmissão ao vivo dos pontos de uma câmera (RLS por dojo)
 }
-# Laboratório de IA (F09-02, #278): fora dos dojos, só para o administrador da plataforma (RLS).
-LAB_TABLES = {"lab_fonte", "lab_licenca", "lab_video"}
+# Laboratório de IA (F09-02, #278; F09-03, #299): fora dos dojos, só para o administrador da plataforma (RLS).
+LAB_TABLES = {"lab_fonte", "lab_licenca", "lab_video", "lab_extracao"}
 # Perfis de acesso (#281, etapa 4b): da plataforma, valem para todos os dojos.
 ACCESS_TABLES = {"perfil_acesso", "perfil_permissao"}
 APP_TABLES |= IDENTITY_TABLES | LAB_TABLES | ACCESS_TABLES

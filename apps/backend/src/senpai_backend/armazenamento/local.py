@@ -6,6 +6,8 @@
   - `dojos/{dojo}/poses/{pose}`: keypoints `pose.v1` em NDJSON com gzip;
   - `dojos/{dojo}/transmissoes/{transmissao}/{n}`: o pedaço `n` (8 dígitos) dos keypoints de uma transmissão ao
     vivo ainda aberta, em NDJSON sem gzip (F08-06a, #223; L8);
+  - `laboratorio/poses/{extracao}/{n}`: o pedaço `n` das poses de um vídeo do laboratório, em NDJSON com gzip
+    (F09-03, #299; LE5 e LE6);
   - `contas/{titular}/exportacoes/{exportacao}`: ZIP da exportação dos dados (F06-07c2, #118; T8);
   - `tmp/{id}`: vídeo enviado e ainda não conferido;
   - `tmp/.parcial-{id}`: arquivo em gravação, que só vira objeto quando termina (troca atômica).
@@ -32,6 +34,7 @@ _PARCIAL = ".parcial-"
 _UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
 _CHAVE = re.compile(
     rf"^(dojos/{_UUID}/(videos|poses)/{_UUID}|dojos/{_UUID}/transmissoes/{_UUID}/[0-9]{{8}}"
+    rf"|laboratorio/poses/{_UUID}/[0-9]{{8}}"
     rf"|contas/{_UUID}/(exportacoes|fotos)/{_UUID}|tmp/(\.parcial-)?[0-9a-f]{{32}})$"
 )
 
@@ -47,6 +50,11 @@ def chave_pose(dojo_id: uuid.UUID, pose_id: uuid.UUID) -> str:
 def chave_pedaco(dojo_id: uuid.UUID, transmissao_id: uuid.UUID, numero: int) -> str:
     """Pedaço de uma transmissão ao vivo (F08-06a, #223): fica só até a transmissão terminar."""
     return f"dojos/{dojo_id}/transmissoes/{transmissao_id}/{numero:08d}"
+
+
+def chave_extracao(extracao_id: uuid.UUID, numero: int) -> str:
+    """Pedaço das poses de um vídeo do laboratório de IA (F09-03, #299)."""
+    return f"laboratorio/poses/{extracao_id}/{numero:08d}"
 
 
 def chave_exportacao(titular_id: uuid.UUID, exportacao_id: uuid.UUID) -> str:
@@ -72,6 +80,10 @@ def contexto_pose(pose_id: uuid.UUID) -> bytes:
 
 def contexto_transmissao(transmissao_id: uuid.UUID) -> bytes:
     return f"transmissao:{transmissao_id}".encode()
+
+
+def contexto_extracao(extracao_id: uuid.UUID) -> bytes:
+    return f"extracao:{extracao_id}".encode()
 
 
 def contexto_foto(foto_id: uuid.UUID) -> bytes:
@@ -183,6 +195,17 @@ class ArmazenamentoLocal:
             self.remover(chave_pedaco(dojo_id, transmissao_id, numero))
         with contextlib.suppress(OSError):
             self._caminho(chave_pedaco(dojo_id, transmissao_id, 0)).parent.rmdir()
+
+    def remover_extracao(self, extracao_id: uuid.UUID) -> bool:
+        """Apaga todos os pedaços das poses de um vídeo do laboratório, e a pasta deles. Diz se havia algum."""
+        pasta = self._caminho(chave_extracao(extracao_id, 0)).parent
+        if not pasta.is_dir():
+            return False
+        for arquivo in pasta.iterdir():
+            self.remover(f"laboratorio/poses/{extracao_id}/{arquivo.name}")
+        with contextlib.suppress(OSError):
+            pasta.rmdir()
+        return True
 
     def temporarios(self, antes: datetime) -> list[str]:
         """Chaves dos temporários (concluídos ou parciais) modificados antes de `antes`."""

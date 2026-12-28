@@ -349,6 +349,12 @@
     "video-repetido": "Este vídeo já está registrado.",
     "video-retirado": "Este vídeo já foi retirado.",
     "video-sem-bloqueio": "Este vídeo não está bloqueado, ou já foi liberado.",
+    "video-sem-marca": "Este vídeo não está marcado como \"não serve\".",
+    "extracao-bloqueada": "As poses deste vídeo não podem ser extraídas agora. Veja os motivos na lista de vídeos.",
+    "extracao-concluida": "As poses deste vídeo já foram extraídas.",
+    "extracao-encerrada": "Esta extração já foi encerrada.",
+    "pedaco-fora-de-ordem": "Falta um pedaço das poses. Continue a extração para mandar o que falta.",
+    "pedaco-divergente": "As poses enviadas são diferentes das que já estavam guardadas. Cancele a extração e comece de novo.",
     "id-youtube-incompativel": "Informe o ID do YouTube só nos vídeos de canal. Neles, o ID é obrigatório.",
     "generico": "Não foi possível concluir. Tente de novo.",
     "sem-conexao": "Sem conexão com o servidor. Confira a internet e tente de novo.",
@@ -1463,6 +1469,7 @@
     },
     "motivos": {
       "video-retirado": "O vídeo foi retirado.",
+      "nao-serve": "O vídeo foi marcado como \"não serve\".",
       "finalidade-referencia": "O vídeo é de referência e não treina.",
       "bloqueado-no-legado": "O vídeo está na lista antiga de vídeos sem licença e pede a sua confirmação.",
       "sem-licenca": "O vídeo não tem licença.",
@@ -1679,7 +1686,8 @@
       "auditoria": "Auditoria",
       "lab_fonte": "Fonte de vídeos",
       "lab_licenca": "Licença",
-      "lab_video": "Vídeo do laboratório"
+      "lab_video": "Vídeo do laboratório",
+      "lab_extracao": "Extração das poses"
     },
     "acoes": {
       "identidade.login_aceito": "Entrada na conta",
@@ -1804,6 +1812,13 @@
       "laboratorio.video_registrado": "Vídeo do laboratório registrado",
       "laboratorio.video_retirado": "Vídeo do laboratório retirado",
       "laboratorio.video_liberado": "Vídeo do laboratório liberado",
+      "laboratorio.extracao_iniciada": "Extração das poses iniciada",
+      "laboratorio.extracao_concluida": "Extração das poses concluída",
+      "laboratorio.extracao_recusada": "Extração das poses recusada",
+      "laboratorio.extracao_cancelada": "Extração das poses cancelada",
+      "laboratorio.poses_apagadas": "Poses do laboratório apagadas",
+      "laboratorio.video_nao_serve": "Vídeo do laboratório marcado como \"não serve\"",
+      "laboratorio.video_volta_a_servir": "Marca de \"não serve\" desfeita",
       "importacao_legado": "Dados do sistema antigo importados",
       "reverter_lote_importacao": "Importação do sistema antigo revertida"
     }

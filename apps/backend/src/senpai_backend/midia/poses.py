@@ -25,7 +25,7 @@ import zlib
 from collections.abc import Callable, Iterable, Iterator
 from dataclasses import dataclass
 from functools import cache
-from typing import Any
+from typing import Any, Self
 
 from jsonschema import Draft202012Validator
 from senpai_schemas import POSE_V1, load_schema
@@ -65,7 +65,7 @@ class ValidadorPoses:
     @classmethod
     def retomar(
         cls, pesos: frozenset[str], dimensoes: tuple[int, int] | None, estado: dict[str, Any] | None, quadros: int
-    ) -> ValidadorPoses:
+    ) -> Self:
         """Um validador que continua de onde `estado()` parou, depois de `quadros` quadros."""
         validador = cls(pesos, dimensoes)
         if estado is not None:

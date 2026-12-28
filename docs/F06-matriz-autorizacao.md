@@ -159,6 +159,14 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 | `POST /admin/laboratorio/videos/{video_id}/retirar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/laboratorio/videos/{video_id}/liberar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `GET /admin/laboratorio/manifesto` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/laboratorio/videos/procurar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `PUT /admin/laboratorio/videos/{video_id}/nao-serve` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `DELETE /admin/laboratorio/videos/{video_id}/nao-serve` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/laboratorio/videos/{video_id}/extracao` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `PUT /admin/laboratorio/extracoes/{extracao_id}/pedacos/{numero}` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/laboratorio/extracoes/{extracao_id}/concluir` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/laboratorio/extracoes/{extracao_id}/arquivo-ilegivel` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/laboratorio/extracoes/{extracao_id}/cancelar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 
 ## Notas por operação
 
@@ -201,6 +209,13 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 - `POST /admin/laboratorio/licencas/{licenca_id}/retirar`: Um registro do laboratório, novo a cada chamada.
 - `POST /admin/laboratorio/videos/{video_id}/retirar`: Um registro do laboratório, novo a cada chamada.
 - `POST /admin/laboratorio/videos/{video_id}/liberar`: Um vídeo novo, sem bloqueio do legado: o administrador recebe `video-sem-bloqueio` (409), que não é recusa de acesso.
+- `PUT /admin/laboratorio/videos/{video_id}/nao-serve`: Um vídeo novo a cada chamada.
+- `DELETE /admin/laboratorio/videos/{video_id}/nao-serve`: Um vídeo novo, sem a marca: o administrador recebe `video-sem-marca` (409), que não é recusa de acesso.
+- `POST /admin/laboratorio/videos/{video_id}/extracao`: Um vídeo novo, sem licença: o administrador recebe `extracao-bloqueada` (409), que não é recusa de acesso.
+- `PUT /admin/laboratorio/extracoes/{extracao_id}/pedacos/{numero}`: Uma extração nova a cada chamada, com um quadro sintético.
+- `POST /admin/laboratorio/extracoes/{extracao_id}/concluir`: Uma extração aberta, nova a cada chamada.
+- `POST /admin/laboratorio/extracoes/{extracao_id}/arquivo-ilegivel`: Uma extração aberta, nova a cada chamada.
+- `POST /admin/laboratorio/extracoes/{extracao_id}/cancelar`: Uma extração aberta, nova a cada chamada.
 
 ## Divergências conhecidas da matriz proposta
 

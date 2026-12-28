@@ -489,6 +489,9 @@ def test_criar_dojo_so_com_o_id_declarado(base: Base) -> None:
         "UPDATE app.lab_fonte SET nome = 'x'",
         "UPDATE app.lab_licenca SET permite_treino = true",
         "UPDATE app.lab_video SET sha256 = 'x'",
+        # F09-03 (#299): a extração não se apaga nem muda de vídeo.
+        "DELETE FROM app.lab_extracao",
+        "UPDATE app.lab_extracao SET video_id = gen_random_uuid()",
         "SELECT count(*) FROM legado.video_internet",
         # Etapa 4 da #281: a API não apaga perfis, não troca o papel de origem nem arquiva sem a função do banco.
         "INSERT INTO app.perfil_acesso (nome, papel_base, sistema) VALUES ('x', 'gestor', true)",
@@ -518,6 +521,35 @@ def test_laboratorio_so_para_o_administrador(base: Base) -> None:
         assert conn.execute(text("SELECT count(*) FROM app.lab_fonte")).scalar_one() == 0
         with pytest.raises(DBAPIError, match="row-level security"):
             conn.execute(text(novo), {"u": base.u2})
+
+
+def test_extracao_so_para_o_administrador(base: Base) -> None:
+    """F09-03 (#299): as poses de um vídeo do laboratório não aparecem nem entram para outra conta."""
+    nova = "INSERT INTO app.lab_extracao (video_id, iniciada_por, atualizada_em) VALUES (:v, :u, now())"
+    with base.dono.begin() as conn:
+        conn.execute(text("INSERT INTO app.administrador_plataforma (usuario_id) VALUES (:u)"), {"u": base.u1})
+        fonte = _um(
+            conn,
+            "INSERT INTO app.lab_fonte (tipo, nome, criada_por) VALUES ('propria', 'x', :u) RETURNING id",
+            u=base.u1,
+        )
+        video = _um(
+            conn,
+            "INSERT INTO app.lab_video (fonte_id, sha256, tamanho_bytes, finalidade, criado_por) "
+            "VALUES (:f, repeat('a', 64), 1, 'treino', :u) RETURNING id",
+            f=fonte,
+            u=base.u1,
+        )
+    with base.como(usuario=base.u1) as conn:
+        conn.execute(text(nova), {"v": video, "u": base.u1})
+        assert conn.execute(text("SELECT count(*) FROM app.lab_extracao")).scalar_one() == 1
+    with base.dono.begin() as conn:
+        conn.execute(text(nova), {"v": video, "u": base.u1})
+    with base.como(usuario=base.u2, dojo=base.a) as conn:
+        assert conn.execute(text("SELECT count(*) FROM app.lab_extracao")).scalar_one() == 0
+        assert conn.execute(text("UPDATE app.lab_extracao SET bytes = 1")).rowcount == 0
+        with pytest.raises(DBAPIError, match="row-level security"):
+            conn.execute(text(nova), {"v": video, "u": base.u2})
 
 
 def test_permissoes_so_o_administrador_altera(base: Base) -> None:
