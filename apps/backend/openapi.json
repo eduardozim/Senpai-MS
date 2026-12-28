@@ -9888,6 +9888,184 @@
         }
       }
     },
+    "/api/v1/admin/perfis": {
+      "get": {
+        "tags": [
+          "administracao"
+        ],
+        "summary": "Perfis do dojo e as permissões de cada um (administrador)",
+        "operationId": "perfis_api_v1_admin_perfis_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PerfilAcessoSaida"
+                  },
+                  "type": "array",
+                  "title": "Response Perfis Api V1 Admin Perfis Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/perfis/{perfil_id}/permissoes/{permissao}": {
+      "put": {
+        "tags": [
+          "administracao"
+        ],
+        "summary": "Liga ou desliga uma permissão de um perfil, em todos os dojos (administrador)",
+        "operationId": "mudar_permissao_api_v1_admin_perfis__perfil_id__permissoes__permissao__put",
+        "parameters": [
+          {
+            "name": "perfil_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Perfil Id"
+            }
+          },
+          {
+            "name": "permissao",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "enum": [
+                "convidar",
+                "criar_atividades",
+                "escrever_metas",
+                "gerir_membros",
+                "renomear_dojo",
+                "revisar_golpes",
+                "ver_analises",
+                "ver_email",
+                "ver_membros"
+              ],
+              "type": "string",
+              "title": "Permissao"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MudancaPermissao"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PerfilAcessoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/usuarios/{usuario_id}/suspender": {
       "post": {
         "tags": [
@@ -13241,7 +13419,7 @@
               }
             ],
             "title": "Email",
-            "description": "Nulo para o menor"
+            "description": "Nulo para o menor e para o gestor sem a permissão `ver_email`"
           },
           "menor": {
             "type": "boolean",
@@ -13460,7 +13638,8 @@
           },
           "email": {
             "type": "string",
-            "title": "Email"
+            "title": "Email",
+            "description": "Mascarado para o gestor sem a permissão `ver_email`, menos nos convites que ele fez"
           },
           "papel": {
             "type": "string",
@@ -15091,6 +15270,20 @@
         "title": "MetricasSaida",
         "description": "Métricas da câmera (L7), no relógio do servidor; nenhuma imagem."
       },
+      "MudancaPermissao": {
+        "properties": {
+          "ligada": {
+            "type": "boolean",
+            "title": "Ligada"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "ligada"
+        ],
+        "title": "MudancaPermissao"
+      },
       "MudarDeslocamento": {
         "properties": {
           "deslocamento_ms": {
@@ -16101,6 +16294,50 @@
         ],
         "title": "Perfil"
       },
+      "PerfilAcessoSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "nome": {
+            "type": "string",
+            "title": "Nome"
+          },
+          "papel_base": {
+            "type": "string",
+            "enum": [
+              "gestor",
+              "professor"
+            ],
+            "title": "Papel Base",
+            "description": "O papel de que o perfil parte e que é o teto dele"
+          },
+          "sistema": {
+            "type": "boolean",
+            "title": "Sistema",
+            "description": "Os perfis originais, que não se renomeiam nem se excluem"
+          },
+          "permissoes": {
+            "items": {
+              "$ref": "#/components/schemas/PermissaoSaida"
+            },
+            "type": "array",
+            "title": "Permissoes"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "nome",
+          "papel_base",
+          "sistema",
+          "permissoes"
+        ],
+        "title": "PerfilAcessoSaida",
+        "description": "Um perfil do dojo e as permissões configuráveis dele (#281, etapa 4b)."
+      },
       "PerfilIa": {
         "properties": {
           "graduacao": {
@@ -16233,6 +16470,79 @@
         ],
         "title": "PerfilSaida",
         "description": "Perfil aprovado usado na análise. Quem aprovou fica na governança (ADR 0001)."
+      },
+      "PermissaoSaida": {
+        "properties": {
+          "permissao": {
+            "type": "string",
+            "enum": [
+              "convidar",
+              "criar_atividades",
+              "escrever_metas",
+              "gerir_membros",
+              "renomear_dojo",
+              "revisar_golpes",
+              "ver_analises",
+              "ver_email",
+              "ver_membros"
+            ],
+            "title": "Permissao"
+          },
+          "ligada": {
+            "type": "boolean",
+            "title": "Ligada"
+          },
+          "vale": {
+            "type": "boolean",
+            "title": "Vale",
+            "description": "Falso também quando a permissão que ela exige está desligada"
+          },
+          "exige": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "convidar",
+                  "criar_atividades",
+                  "escrever_metas",
+                  "gerir_membros",
+                  "renomear_dojo",
+                  "revisar_golpes",
+                  "ver_analises",
+                  "ver_email",
+                  "ver_membros"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Exige",
+            "description": "A permissão sem a qual esta não vale"
+          },
+          "alterada_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alterada Em",
+            "description": "Nulo enquanto ninguém mudou"
+          }
+        },
+        "type": "object",
+        "required": [
+          "permissao",
+          "ligada",
+          "vale",
+          "exige",
+          "alterada_em"
+        ],
+        "title": "PermissaoSaida"
       },
       "PessoaSaida": {
         "properties": {
@@ -17610,6 +17920,25 @@
             "type": "string",
             "format": "date-time",
             "title": "Desde"
+          },
+          "permissoes": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "convidar",
+                "criar_atividades",
+                "escrever_metas",
+                "gerir_membros",
+                "renomear_dojo",
+                "revisar_golpes",
+                "ver_analises",
+                "ver_email",
+                "ver_membros"
+              ]
+            },
+            "type": "array",
+            "title": "Permissoes",
+            "description": "As permissões configuráveis que valem para este papel; vazia para o kendoca"
           }
         },
         "type": "object",
@@ -17618,7 +17947,8 @@
           "dojo_id",
           "dojo_nome",
           "papel",
-          "desde"
+          "desde",
+          "permissoes"
         ],
         "title": "VinculoSaida"
       },

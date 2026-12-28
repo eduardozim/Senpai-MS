@@ -9,6 +9,8 @@
   `compartilhamento.lido`).
 - **Respostas negadas** (Q8): dojo de que a pessoa não participa, ou recurso de outro dojo, `nao-encontrado`; no
   próprio dojo, sem o papel ou sem o compartilhamento, `sem-permissao`. O administrador da plataforma não tem acesso.
+- **Permissões do perfil** (#281, etapa 4b): criar atividades e escrever metas e pareceres podem estar desligadas. Cancelar
+  a atividade já criada continua valendo.
 - **Auditoria:** só IDs e ação; nunca títulos nem textos.
 """
 
@@ -23,6 +25,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from senpai_backend.compartilhamento import acesso as leitura
+from senpai_backend.dojos.permissoes import Permissao
 from senpai_backend.dojos.servico import TODOS, Acesso, Dojos
 from senpai_backend.ensino.erros import ErroEnsino
 from senpai_backend.models.dominio import Analise, Atividade, Meta, Parecer, SessaoAnalise, Usuario
@@ -48,8 +51,8 @@ class Ensino:
 
     # --- Auxiliares ------------------------------------------------------------------------------------------
 
-    def _abrir(self, dojo_id: uuid.UUID, permitidos: frozenset[str]) -> Acesso:
-        return self._dojos.abrir(dojo_id, permitidos, administrador=False)
+    def _abrir(self, dojo_id: uuid.UUID, permitidos: frozenset[str], permissao: Permissao | None = None) -> Acesso:
+        return self._dojos.abrir(dojo_id, permitidos, permissao, administrador=False)
 
     def _nome(self, usuario_id: uuid.UUID) -> str:
         return self._db.get_one(Usuario, usuario_id).nome
@@ -85,7 +88,7 @@ class Ensino:
     # --- Atividades ------------------------------------------------------------------------------------------
 
     def criar_atividade(self, dojo_id: uuid.UUID, titulo: str, descricao: str | None, data: date | None) -> ComAutor:
-        self._abrir(dojo_id, CRIAM_ATIVIDADE)
+        self._abrir(dojo_id, CRIAM_ATIVIDADE, "criar_atividades")
         atividade = Atividade(
             id=uuid.uuid4(),
             dojo_id=dojo_id,
@@ -130,7 +133,7 @@ class Ensino:
     def criar_meta(
         self, dojo_id: uuid.UUID, kendoca_id: uuid.UUID, titulo: str, descricao: str | None, prazo: date | None
     ) -> ComAutor:
-        self._aluno(self._abrir(dojo_id, PROFESSOR), kendoca_id, "meta")
+        self._aluno(self._abrir(dojo_id, PROFESSOR, "escrever_metas"), kendoca_id, "meta")
         meta = Meta(
             id=uuid.uuid4(),
             dojo_id=dojo_id,
@@ -159,7 +162,7 @@ class Ensino:
         return [ComAutor(m, nome) for m, nome in linhas]
 
     def alterar_meta(self, dojo_id: uuid.UUID, meta_id: uuid.UUID, situacao: str) -> ComAutor:
-        acesso = self._abrir(dojo_id, PROFESSOR)
+        acesso = self._abrir(dojo_id, PROFESSOR, "escrever_metas")
         meta = self._db.get(Meta, meta_id)
         if meta is None or meta.dojo_id != dojo_id:
             raise self._dojos.negar("nao-encontrado", dojo_id, "meta", meta_id)
@@ -184,7 +187,7 @@ class Ensino:
         sessao_id: uuid.UUID | None,
         analise_id: uuid.UUID | None,
     ) -> ComAutor:
-        self._aluno(self._abrir(dojo_id, PROFESSOR), kendoca_id, "parecer")
+        self._aluno(self._abrir(dojo_id, PROFESSOR, "escrever_metas"), kendoca_id, "parecer")
         self._conferir_ligacao(dojo_id, kendoca_id, sessao_id, analise_id)
         parecer = Parecer(
             id=uuid.uuid4(),

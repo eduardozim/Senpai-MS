@@ -19,6 +19,7 @@ from sqlalchemy import ColumnElement, and_, func, or_, select, text, tuple_
 from sqlalchemy.orm import Session
 
 from senpai_backend.dojos import contexto
+from senpai_backend.identidade.mascara import mascarar
 from senpai_backend.identidade.servico import nascidos_depois
 from senpai_backend.models.dominio import Usuario, VinculoDojo
 from senpai_backend.models.identidade import AdministradorPlataforma, Credencial
@@ -54,12 +55,6 @@ class Conta:
     mfa_ativo: bool
     administrador: bool
     dojos: list[DojoDaConta] = field(default_factory=list)
-
-
-def mascarar(email: str) -> str:
-    """Só a primeira letra e o domínio."""
-    local, _, dominio = email.partition("@")
-    return f"{local[:1]}•••@{dominio}"
 
 
 def _vinculos(

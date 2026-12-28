@@ -3,6 +3,7 @@
 - **Titular:** sempre lê o que é seu.
 - **Destinatário:** lê só com o compartilhamento vigente, conferido a cada requisição. O acesso acaba na revogação e
   também quando termina o vínculo de kendoca do titular ou o de professor ou gestor do destinatário.
+  Sem a permissão `ver_analises` no perfil (#281, etapa 4b), não lê, mas o compartilhamento continua guardado.
 - **Escopo:** `analises` cobre sessões, análises, eventos, revisões e histórico; `videos`, a URL de leitura do vídeo.
 - **Auditoria:** toda leitura pelo compartilhamento gera `compartilhamento.lido`, com o alvo; a negação, `acesso.negado`.
 """
@@ -67,7 +68,7 @@ def conferir(
     if titular_id == eu:
         return
     compartilhamento = None
-    if titular_id is not None and acesso.papeis & LEEM:
+    if titular_id is not None and dojos.papeis_com(acesso.papeis & LEEM, "ver_analises"):
         compartilhamento = vigente(db, acesso.dojo.id, titular_id, eu)
     if compartilhamento is None or (escopo == "videos" and not compartilhamento.videos):
         raise dojos.negar("sem-permissao", acesso.dojo.id, alvo_tipo, alvo_id)

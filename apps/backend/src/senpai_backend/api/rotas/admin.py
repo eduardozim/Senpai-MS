@@ -13,7 +13,7 @@ from datetime import datetime
 from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 from senpai_backend.administracao import trilha
 from senpai_backend.administracao.contas import Filtros
@@ -21,6 +21,7 @@ from senpai_backend.api.config import PREFIXO
 from senpai_backend.api.dependencias import ServicoAdministracao, conferir_origem
 from senpai_backend.api.erros import documentar
 from senpai_backend.api.rotas.dojos import Acao, Graduacao, Papel, SituacaoConta
+from senpai_backend.dojos.permissoes import Permissao
 from senpai_backend.models.dominio import Usuario
 
 router = APIRouter(prefix=f"{PREFIXO}/admin", tags=["administracao"], dependencies=[Depends(conferir_origem)])
@@ -87,6 +88,34 @@ class AuditoriaPlataformaSaida(BaseModel):
     alvo_tipo: str | None
     alvo_id: uuid.UUID | None
     alvo_nome: str | None = Field(description="Só quando o alvo é uma conta (`usuario`)")
+
+
+class PermissaoSaida(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    permissao: Permissao
+    ligada: bool
+    vale: bool = Field(description="Falso também quando a permissão que ela exige está desligada")
+    exige: Permissao | None = Field(description="A permissão sem a qual esta não vale")
+    alterada_em: datetime | None = Field(description="Nulo enquanto ninguém mudou")
+
+
+class PerfilAcessoSaida(BaseModel):
+    """Um perfil do dojo e as permissões configuráveis dele (#281, etapa 4b)."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
+    nome: str
+    papel_base: Literal["gestor", "professor"] = Field(description="O papel de que o perfil parte e que é o teto dele")
+    sistema: bool = Field(description="Os perfis originais, que não se renomeiam nem se excluem")
+    permissoes: list[PermissaoSaida]
+
+
+class MudancaPermissao(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+    ligada: bool
 
 
 class NovaSuspensao(BaseModel):
@@ -165,6 +194,22 @@ def auditoria(
         AuditoriaPlataformaSaida.model_validate(registro, from_attributes=True)
         for registro in servico.auditoria(filtros, antes, antes_id, limite)
     ]
+
+
+@router.get("/perfis", summary="Perfis do dojo e as permissões de cada um (administrador)", responses=_erros())
+def perfis(servico: ServicoAdministracao) -> list[PerfilAcessoSaida]:
+    return [PerfilAcessoSaida.model_validate(p) for p in servico.perfis()]
+
+
+@router.put(
+    "/perfis/{perfil_id}/permissoes/{permissao}",
+    summary="Liga ou desliga uma permissão de um perfil, em todos os dojos (administrador)",
+    responses=_erros(documentar(404, "nao-encontrado")),
+)
+def mudar_permissao(
+    perfil_id: uuid.UUID, permissao: Permissao, dados: MudancaPermissao, servico: ServicoAdministracao
+) -> PerfilAcessoSaida:
+    return PerfilAcessoSaida.model_validate(servico.mudar_permissao(perfil_id, permissao, dados.ligada))
 
 
 @router.post(

@@ -135,3 +135,33 @@ Aprovado pelo responsável em 2026-12-27, como etapa 3 do menu:
 - **Grupos de ações:** ficam em `administracao/trilha.py`, pelo trecho antes do ponto. Um teste falha se uma ação nova ficar sem grupo.
 - **Etapa 3b:** a rota `GET /api/v1/dojos/{dojo_id}/auditoria` saiu da API (AV1), e com ela o acesso do gestor. As ações do dojo continuam sendo gravadas; `auditoria.consultada` fica só nos registros antigos. As decisões da tela (AV1 a AV7) estão em [F07-frontend.md](../F07-frontend.md).
 - **Pessoa:** uma ação sobre algo que é da pessoa, como um vídeo, só aparece no filtro dela se foi ela quem fez.
+
+## Adendo (2026-12-27, #281, etapa 4): perfis e permissões configuráveis
+
+Aprovado pelo responsável em 2026-12-27. As etapas 4b (Sensei e Gestor) e 4c (perfis novos) têm servidor e telas em entregas separadas.
+
+| # | Decisão |
+| --- | --- |
+| PC1 | Podem ser desligadas, conforme o perfil de origem: convidar, ver membros, criar atividades, ver análises, revisar golpes, escrever metas e pareceres, gerir membros, renomear o dojo e ver o e-mail dos adultos |
+| PC2 | Só restringir: as regras do servidor são o teto |
+| PC3 | Só o administrador configura, e os perfis valem para todos os dojos |
+| PC4 | Nunca configuráveis: conteúdo sem compartilhamento, dados de menores, MFA, auditoria e quem é administrador |
+| PC5 | Incluir um perfil: nome, perfil de origem (Sensei ou Gestor) e permissões ligadas |
+| PC6 | Alterar: nome e permissões, com efeito na ação seguinte. O perfil de origem não muda |
+| PC7 | Excluir: só sem ninguém usando nem convite pendente. Sai das listas e fica no banco, para a auditoria fazer sentido |
+| PC8 | Kendoca, Sensei, Gestor, Responsável e Administrador não se excluem nem se renomeiam. Só Sensei e Gestor podem ter permissões desligadas |
+| PC9 | Gestor e administrador atribuem perfis. Ninguém atribui um perfil com mais permissões que o seu, nem aumenta as próprias |
+| PC10 | Todo dojo mantém ao menos um gestor completo; perfil derivado não conta |
+| PC11 | Quem tem dois perfis soma as permissões |
+| PC12 | Toda mudança pede confirmação na tela e vai para a auditoria |
+
+**Etapa 4b-1 (servidor):**
+
+- **Rotas:** `GET /api/v1/admin/perfis` e `PUT /api/v1/admin/perfis/{perfil_id}/permissoes/{permissao}`. Auditoria: `plataforma.permissao_ligada` e `plataforma.permissao_desligada`, com a permissão no tipo do alvo e o perfil no ID.
+- **Migração** (`d3a9f6b27c14`): `app.perfil_acesso` e `app.perfil_permissao`, com o Sensei e o Gestor e tudo ligado. O RLS deixa todos lerem e só o administrador alterar. O downgrade recusa enquanto houver permissão desligada.
+- **Dependências:** revisar golpes e escrever metas e pareceres exigem ver análises; gerir membros e ver o e-mail exigem ver membros. A permissão que perde a exigência continua ligada, mas não vale.
+- **Ver análises** abrange tudo o que o kendoca compartilha: sessões, análises, histórico, vídeos, poses, revisões, metas e pareceres. Desligada, o compartilhamento fica guardado e volta a valer se ela for religada; o titular pode revogá-lo a qualquer momento. Um compartilhamento novo com quem não vê análises é recusado (`destinatario-invalido`).
+- **Ver o e-mail:** desligada, a lista de contas do dojo vem sem endereço, e a de convites, com o endereço mascarado, menos nos convites que o próprio gestor fez.
+- **O que não depende das permissões:** sair do dojo, revogar o próprio convite e cancelar uma atividade já criada (a própria ou, para o gestor, qualquer uma do dojo). O administrador da plataforma também não depende delas.
+- **PC9 nesta etapa:** ninguém recupera, dando a si mesmo outro papel, uma permissão desligada nos papéis que já tem. O gestor continua atribuindo o papel de Sensei a outras pessoas, como antes, mesmo que o Sensei tenha uma permissão que o Gestor perdeu. A comparação entre quem atribui e o perfil atribuído entra com os perfis derivados, na 4c-1.
+- **Perfil da conta:** cada vínculo em `GET /api/v1/me` traz `permissoes`, para o site saber o que mostrar. A regra continua no servidor.

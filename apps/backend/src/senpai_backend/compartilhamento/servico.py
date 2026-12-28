@@ -26,6 +26,7 @@ from sqlalchemy.orm import Session
 
 from senpai_backend.compartilhamento import acesso as leitura
 from senpai_backend.compartilhamento.erros import ErroCompartilhamento
+from senpai_backend.dojos.permissoes import Permissao
 from senpai_backend.dojos.servico import TODOS, Acesso, Dojos
 from senpai_backend.identidade.servico import normalizar_email
 from senpai_backend.models.dominio import (
@@ -68,8 +69,8 @@ class Compartilhamentos:
 
     # --- Auxiliares ------------------------------------------------------------------------------------------
 
-    def _abrir(self, dojo_id: uuid.UUID, permitidos: frozenset[str]) -> Acesso:
-        return self._dojos.abrir(dojo_id, permitidos, administrador=False)
+    def _abrir(self, dojo_id: uuid.UUID, permitidos: frozenset[str], permissao: Permissao | None = None) -> Acesso:
+        return self._dojos.abrir(dojo_id, permitidos, permissao, administrador=False)
 
     def _papeis(self, dojo_id: uuid.UUID, usuario_id: uuid.UUID) -> frozenset[str]:
         return frozenset(
@@ -111,9 +112,10 @@ class Compartilhamentos:
             destinatario is None
             or destinatario.id == self._eu
             or destinatario.situacao != "ativa"
-            or not self._papeis(dojo_id, destinatario.id) & leitura.LEEM
+            or not self._dojos.papeis_com(self._papeis(dojo_id, destinatario.id) & leitura.LEEM, "ver_analises")
         ):
-            # Não diz se o e-mail tem conta: só que não é professor nem gestor ativo deste dojo.
+            # Não diz se o e-mail tem conta: só que não é professor nem gestor ativo deste dojo, com a
+            # permissão de ver análises (#281, etapa 4b).
             raise ErroCompartilhamento("destinatario-invalido")
         agora = self._agora()
         anterior = self._vigente_proprio(dojo_id, destinatario.id)
@@ -151,7 +153,7 @@ class Compartilhamentos:
 
     def recebidos(self, dojo_id: uuid.UUID) -> list[Concedido]:
         """Os compartilhamentos vigentes recebidos, enquanto o titular for kendoca do dojo."""
-        self._abrir(dojo_id, leitura.LEEM)
+        self._abrir(dojo_id, leitura.LEEM, "ver_analises")
         linhas = self._db.execute(
             select(Compartilhamento, Usuario)
             .join(Usuario, Usuario.id == Compartilhamento.titular_id)
@@ -189,7 +191,7 @@ class Compartilhamentos:
     def revisar(
         self, dojo_id: uuid.UUID, evento_id: uuid.UUID, decisao: str, veredito: str | None, notas: str | None
     ) -> RevisaoFeita:
-        acesso = self._abrir(dojo_id, PROFESSOR)
+        acesso = self._abrir(dojo_id, PROFESSOR, "revisar_golpes")
         evento, sessao = self._evento(acesso, evento_id)
         if sessao.criada_por == self._eu:
             raise self._dojos.negar("sem-permissao", dojo_id, "evento", evento_id)
