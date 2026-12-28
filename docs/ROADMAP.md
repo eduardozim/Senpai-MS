@@ -46,6 +46,22 @@ O texto do checklist reproduz o kit. As marcações são do responsável, em 202
 - **F08:** aceite **condicional** em 2026-12-26 ([relatório](F08-relatorio-aceite.md)).
 - **F07 em diante:** cada fase só é marcada depois do aceite do responsável.
 
+### Fase acrescentada pelo responsável
+
+- [ ] **F13 Processo de release e privacidade.** Última fase do projeto, depois da F12. Não faz parte do kit; pedida pelo responsável em 2026-12-28.
+
+**Por que existe:** em 2026-12-28, o responsável tornou públicos os repositórios do sistema e do app. Nos privados, o plano tem um máximo de 2.000 minutos do GitHub Actions por mês, e o CI tinha parado de iniciar. A decisão é mantê-los públicos até a v1.0 final e, depois dela, avaliar como manter o repositório seguro.
+
+**Escopo inicial, a detalhar na proposta da fase:**
+- **Visibilidade:** decidir se cada repositório continua público ou volta a ser privado. Se voltar, definir como o CI cabe nos minutos do plano.
+- **O que já foi público:** rever o histórico do Git, e não só a versão atual. Tornar privado depois não desfaz cópias já feitas.
+- **Licença:** confirmar se a GPL-3.0 do sistema continua adequada ao SaaS, definir a do app, que não tem, e rever a do YOLO e a dos pesos.
+- **Dados do legado:** decidir o destino de `legacy/streamlit/data/`, que tem títulos, canais e endereços de vídeos públicos.
+- **Processo de release:** versão, etiqueta, notas, artefatos, quem aprova e como voltar atrás.
+- **Acesso:** proteção da `main`, varredura de segredos, dependências e permissões de quem colabora.
+
+**Enquanto os repositórios forem públicos:** segredos, vídeos, dados de pessoas, endereços da rede local e contratos de licença nunca entram em commits, issues, PRs ou logs do CI.
+
 A situação de cada item fica nos documentos abaixo:
 - registro de progresso: [PROGRESSO.md](PROGRESSO.md);
 - backlog: [backlog/BACKLOG.md](backlog/BACKLOG.md);
