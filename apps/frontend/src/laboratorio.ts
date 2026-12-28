@@ -1,4 +1,4 @@
-/** Laboratório de IA (F09-02b, #278; decisões LD1 a LD7): tipos, ID do YouTube, limite de arquivo e resumo. */
+/** Laboratório de IA (F09-02b, #278; decisões LD1 a LD7): tipos, ID do YouTube, "não serve" e resumo. */
 import type { components } from "./api/esquema";
 
 export type Fonte = components["schemas"]["FonteSaida"];
@@ -10,8 +10,16 @@ export type Motivo = LabVideo["motivos"][number];
 /** Prefixo das consultas: invalidá-lo atualiza o resumo, as fontes, as licenças e os vídeos. */
 export const CHAVE_LAB = ["laboratorio"] as const;
 
-/** O hash é calculado com o arquivo inteiro na memória (LD3); acima disso, só a importação da pasta (F09-03). */
-export const LIMITE_ARQUIVO = 1024 ** 3;
+export type NaoServe = NonNullable<LabVideo["nao_serve"]>;
+
+/** Por que um vídeo não serve (LE8), na ordem da tela. */
+export const NAO_SERVE: readonly NaoServe[] = [
+  "cortes",
+  "camera-lenta",
+  "camera-em-movimento",
+  "fora-do-quadro",
+  "outro",
+];
 
 const ID = /^[A-Za-z0-9_-]{11}$/;
 const SITES = new Set(["youtube.com", "www.youtube.com", "m.youtube.com", "music.youtube.com"]);

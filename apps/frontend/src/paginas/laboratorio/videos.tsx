@@ -3,7 +3,6 @@ import { useInfiniteQuery, useQueryClient } from "@tanstack/react-query";
 import { useId, useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { sha256DoArquivo } from "../../analise/envio";
 import { exigir } from "../../api/cliente";
 import { useSistema } from "../../api/contexto";
 import { Alerta, Campo } from "../../componentes/campo";
@@ -11,13 +10,13 @@ import { Confirmar } from "../../componentes/confirmar";
 import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
 import { useDatas } from "../../datas";
 import { campo, useEnvio } from "../../formulario";
-import { CHAVE_LAB, idDoYoutube, LIMITE_ARQUIVO, type Fonte, type LabVideo } from "../../laboratorio";
+import { sha256EmPartes } from "../../importacao/hash";
+import { CHAVE_LAB, idDoYoutube, NAO_SERVE, type Fonte, type LabVideo, type NaoServe } from "../../laboratorio";
 import { useNumeros } from "../../numeros";
 import { useLicencas } from "./consultas";
+import { LicencaEFinalidade, SELECT } from "./opcoes";
 
 const TAMANHO = 50;
-const FINALIDADES: readonly LabVideo["finalidade"][] = ["treino", "referencia"];
-const SELECT = "h-10 rounded-md border border-borda bg-superficie px-3 text-texto";
 
 /** Registra um vídeo por vez (LD2): o hash é calculado aqui, e o arquivo não sai do computador. */
 function RegistrarVideo({ fonte }: { fonte: Fonte }) {
@@ -30,17 +29,12 @@ function RegistrarVideo({ fonte }: { fonte: Fonte }) {
   const [falha, setFalha] = useState<string | null>(null);
   const [registrado, setRegistrado] = useState(false);
   const { erro, enviando, enviar } = useEnvio();
-  const ativas = (licencas.data ?? []).filter((l) => l.retirada_em === null);
 
   const registrar = async (dados: FormData, formulario: HTMLFormElement) => {
     setFalha(null);
     setRegistrado(false);
     if (arquivo === null || arquivo.size === 0) {
       setFalha(t("laboratorio.video.arquivo_vazio"));
-      return;
-    }
-    if (arquivo.size > LIMITE_ARQUIVO) {
-      setFalha(t("laboratorio.video.arquivo_grande"));
       return;
     }
     const youtubeId = fonte.tipo === "youtube" ? idDoYoutube(campo(dados, "youtube")) : null;
@@ -50,7 +44,7 @@ function RegistrarVideo({ fonte }: { fonte: Fonte }) {
     }
     let sha256: string;
     try {
-      sha256 = await sha256DoArquivo(arquivo);
+      sha256 = await sha256EmPartes(arquivo);
     } catch {
       setFalha(t("laboratorio.video.arquivo_ilegivel"));
       return;
@@ -102,37 +96,7 @@ function RegistrarVideo({ fonte }: { fonte: Fonte }) {
       {fonte.tipo === "youtube" && (
         <Campo rotulo={t("laboratorio.video.youtube")} name="youtube" required maxLength={300} />
       )}
-      <div className="flex flex-col gap-1">
-        <label htmlFor={`${id}-licenca`} className="text-sm font-medium">
-          {t("laboratorio.video.licenca")}
-        </label>
-        <select
-          key={ativas.at(-1)?.id ?? ""}
-          id={`${id}-licenca`}
-          name="licenca"
-          defaultValue={ativas.at(-1)?.id ?? ""}
-          className={SELECT}
-        >
-          <option value="">{t("laboratorio.video.sem_licenca")}</option>
-          {ativas.map((licenca) => (
-            <option key={licenca.id} value={licenca.id}>
-              {licenca.referencia}
-            </option>
-          ))}
-        </select>
-      </div>
-      <div className="flex flex-col gap-1">
-        <label htmlFor={`${id}-finalidade`} className="text-sm font-medium">
-          {t("laboratorio.video.finalidade")}
-        </label>
-        <select id={`${id}-finalidade`} name="finalidade" defaultValue="treino" className={SELECT}>
-          {FINALIDADES.map((opcao) => (
-            <option key={opcao} value={opcao}>
-              {t(`laboratorio.finalidades.${opcao}`)}
-            </option>
-          ))}
-        </select>
-      </div>
+      <LicencaEFinalidade licencas={licencas.data ?? []} />
       <Alerta>{falha ?? erro}</Alerta>
       {enviando ? (
         <p role="status" className="text-sm">
@@ -162,6 +126,9 @@ function ItemVideo({ video, licenca }: { video: LabVideo; licenca: string | unde
   const { decimal } = useNumeros();
   const caminho = { params: { path: { video_id: video.id } } };
   const nome = video.youtube_id ?? video.sha256.slice(0, 12);
+  const id = useId();
+  const [motivo, setMotivo] = useState<NaoServe>(NAO_SERVE[0]);
+  const desfazer = useEnvio();
   return (
     <li className="flex flex-col gap-2 rounded-md border border-borda p-3 text-sm">
       <p className="font-medium">{nome}</p>
@@ -190,6 +157,10 @@ function ItemVideo({ video, licenca }: { video: LabVideo; licenca: string | unde
           </ul>
         </div>
       )}
+      {video.nao_serve !== null && (
+        <p>{t("laboratorio.video.nao_serve_motivo", { motivo: t(`laboratorio.nao_serve.${video.nao_serve}`) })}</p>
+      )}
+      <Alerta>{desfazer.erro}</Alerta>
       {video.retirado_em === null && (
         <div className="flex flex-wrap gap-2">
           {video.motivos.includes("bloqueado-no-legado") && (
@@ -202,6 +173,57 @@ function ItemVideo({ video, licenca }: { video: LabVideo; licenca: string | unde
                 await consultas.invalidateQueries({ queryKey: CHAVE_LAB });
               }}
             />
+          )}
+          {video.nao_serve === null ? (
+            <Confirmar
+              rotulo={t("laboratorio.video.nao_serve")}
+              titulo={t("laboratorio.video.nao_serve_titulo", { video: nome })}
+              texto={t("laboratorio.video.nao_serve_texto")}
+              acao={async () => {
+                await exigir(
+                  cliente.PUT("/api/v1/admin/laboratorio/videos/{video_id}/nao-serve", {
+                    ...caminho,
+                    body: { motivo },
+                  }),
+                );
+                await consultas.invalidateQueries({ queryKey: CHAVE_LAB });
+              }}
+            >
+              <div className="flex flex-col gap-1">
+                <label htmlFor={`${id}-motivo`} className="text-sm font-medium">
+                  {t("laboratorio.video.nao_serve_porque")}
+                </label>
+                <select
+                  id={`${id}-motivo`}
+                  value={motivo}
+                  onChange={(evento) => {
+                    setMotivo(evento.currentTarget.value as NaoServe);
+                  }}
+                  className={SELECT}
+                >
+                  {NAO_SERVE.map((opcao) => (
+                    <option key={opcao} value={opcao}>
+                      {t(`laboratorio.nao_serve.${opcao}`)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </Confirmar>
+          ) : (
+            <Botao
+              type="button"
+              variante="contorno"
+              tamanho="pequeno"
+              disabled={desfazer.enviando}
+              onClick={() =>
+                void desfazer.executar(async () => {
+                  await exigir(cliente.DELETE("/api/v1/admin/laboratorio/videos/{video_id}/nao-serve", caminho));
+                  await consultas.invalidateQueries({ queryKey: CHAVE_LAB });
+                })
+              }
+            >
+              {t("laboratorio.video.volta_a_servir")}
+            </Botao>
           )}
           <Confirmar
             rotulo={t("laboratorio.video.retirar")}
