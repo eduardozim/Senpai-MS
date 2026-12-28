@@ -7,7 +7,7 @@ import { Link } from "react-router";
 import { exigir } from "../../api/cliente";
 import { useSistema } from "../../api/contexto";
 import { Campo } from "../../componentes/campo";
-import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
+import { Carregando, FalhaAoCarregar, SemFuncao } from "../../componentes/estados";
 import { Celula, Etiqueta, Linha, Tabela } from "../../componentes/tabela";
 import { useDatas } from "../../datas";
 import { useNomeGraduacao } from "../../graduacao";
@@ -18,7 +18,7 @@ function Lista() {
   const { cliente } = useSistema();
   const datas = useDatas();
   const nomeGraduacao = useNomeGraduacao();
-  const { dojo } = useDojo();
+  const { dojo, gere } = useDojo();
   const [texto, setTexto] = useState("");
   const [busca, setBusca] = useState("");
   const contas = useQuery({
@@ -39,6 +39,7 @@ function Lista() {
           {t("contas.abrir_membros")}
         </Link>
       </p>
+      {!gere("ver_email") && <p className="text-sm text-texto-suave">{t("contas.sem_email")}</p>}
       <form
         role="search"
         className="flex flex-wrap items-end gap-3"
@@ -99,15 +100,17 @@ function Lista() {
   );
 }
 
-/** Contas do dojo (#281, etapa 2b; CT2, CT3 e CV3), só leitura, para o gestor e o administrador. */
+/** Contas do dojo (#281, etapa 2b; CT2, CT3 e CV3), só leitura, para o administrador e o gestor com a permissão "ver_membros". */
 export function ContasDojo() {
   const { t } = useTranslation();
-  const { gerencia } = useDojo();
+  const { gere, papeis } = useDojo();
   return (
     <section className="flex flex-col gap-4">
       <h2 className="text-lg font-bold">{t("contas.titulo")}</h2>
-      {gerencia ? (
+      {gere("ver_membros") ? (
         <Lista />
+      ) : papeis.includes("gestor") ? (
+        <SemFuncao desligada />
       ) : (
         <p role="alert" className="text-texto-suave">
           {t("contas.sem_acesso")}

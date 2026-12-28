@@ -9,7 +9,7 @@ import { useSistema } from "../../api/contexto";
 import type { components } from "../../api/esquema";
 import { Alerta, Campo } from "../../componentes/campo";
 import { Confirmar } from "../../componentes/confirmar";
-import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
+import { Carregando, FalhaAoCarregar, SemFuncao } from "../../componentes/estados";
 import { useDatas } from "../../datas";
 import { campo, useEnvio } from "../../formulario";
 import { useDojo } from "../dojo/layout";
@@ -144,14 +144,18 @@ function NovaMeta({ kendocaId }: { kendocaId: string }) {
 
 /**
  * Metas (decisão BB11): o kendoca vê as próprias; professor e gestor veem as do aluno que compartilhou com eles; só o
- * professor cria e, enquanto o compartilhamento valer, conclui ou cancela as que criou.
+ * professor cria e, enquanto o compartilhamento valer, conclui ou cancela as que criou. As duas
+ * coisas dependem das permissões do perfil (#281, etapa 4b); as próprias metas do kendoca, não.
  */
 export function MetasDojo() {
   const { t } = useTranslation();
-  const { dojo, papeis } = useDojo();
+  const { dojo, papeis, pode, desligada } = useDojo();
   const [aluno, setAluno] = useState("");
-  const professor = papeis.includes("professor");
-  const leAlunos = professor || papeis.includes("gestor");
+  const professor = pode("escrever_metas");
+  const leAlunos = pode("ver_analises");
+  if (!papeis.includes("kendoca") && desligada("ver_analises")) {
+    return <SemFuncao desligada />;
+  }
   return (
     <div className="flex flex-col gap-8">
       {papeis.includes("kendoca") && (

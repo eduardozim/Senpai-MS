@@ -13,14 +13,14 @@ import { useDatas } from "../../datas";
 import { campo, useEnvio } from "../../formulario";
 import { chaveDojo, useDojo } from "./layout";
 
-/** Visão geral do dojo (decisão BB10): dados, renomear (gestor e administrador) e sair do dojo. */
+/** Visão geral do dojo (decisão BB10): dados, renomear (administrador e gestor com a permissão) e sair do dojo. */
 export function GeralDojo() {
   const { t } = useTranslation();
   const { cliente } = useSistema();
   const consultas = useQueryClient();
   const navegar = useNavigate();
   const datas = useDatas();
-  const { dojo, gerencia } = useDojo();
+  const { dojo, gere } = useDojo();
   const { data: perfil } = usePerfil();
   const { erro, enviando, enviar } = useEnvio();
   const [salvo, setSalvo] = useState(false);
@@ -73,7 +73,7 @@ export function GeralDojo() {
           </ul>
         )}
       </section>
-      {gerencia && (
+      {gere("renomear_dojo") && (
         <form className="flex max-w-md flex-col gap-3" onSubmit={enviar(renomear)}>
           <h2 className="text-lg font-bold">{t("dojo.geral.renomear")}</h2>
           <Campo rotulo={t("dojo.geral.nome")} name="nome" required maxLength={120} defaultValue={dojo.nome} />

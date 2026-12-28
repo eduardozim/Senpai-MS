@@ -58,6 +58,11 @@ export async function exigir<T>(chamada: Promise<Resultado<T>>): Promise<T> {
   return resultado.data as T;
 }
 
+/** 403 por falta de permissão: o administrador pode ter desligado a função depois de a tela abrir (#281, PT7). */
+export function semPermissao(erro: unknown): boolean {
+  return erro instanceof ErroApi && erro.codigo === "sem-permissao";
+}
+
 /** 401 de sessão ausente ou vencida: a interface leva a pessoa de volta a /entrar. */
 export function semSessao(erro: unknown): boolean {
   return erro instanceof ErroApi && erro.status === 401 && erro.codigo !== "codigo-mfa-invalido";

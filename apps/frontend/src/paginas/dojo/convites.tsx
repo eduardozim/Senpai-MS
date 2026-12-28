@@ -7,7 +7,7 @@ import { exigir } from "../../api/cliente";
 import { useSistema } from "../../api/contexto";
 import { Alerta, Campo } from "../../componentes/campo";
 import { Confirmar } from "../../componentes/confirmar";
-import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
+import { Carregando, FalhaAoCarregar, SemFuncao } from "../../componentes/estados";
 import { useDatas } from "../../datas";
 import { PAPEIS } from "../../dojos";
 import { campo, useEnvio } from "../../formulario";
@@ -17,14 +17,16 @@ type Papel = (typeof PAPEIS)[number];
 
 /**
  * Convites (decisão BB10): gestor e administrador convidam para qualquer papel, listam e revogam; o professor só
- * convida kendocas e não vê a lista. A resposta não diz se o e-mail já tem conta.
+ * convida kendocas e não vê a lista. A resposta não diz se o e-mail já tem conta. Depende da permissão "convidar" de
+ * cada papel (#281, etapa 4b): o gestor sem ela que também é professor convida só kendocas.
  */
 export function ConvitesDojo() {
   const { t } = useTranslation();
   const { cliente } = useSistema();
   const consultas = useQueryClient();
   const datas = useDatas();
-  const { dojo, gerencia } = useDojo();
+  const { dojo, gere, pode, desligada } = useDojo();
+  const gerencia = gere("convidar");
   const idPapel = useId();
   const { erro, enviando, enviar } = useEnvio();
   const [enviadoPara, setEnviadoPara] = useState<string | null>(null);
@@ -51,6 +53,9 @@ export function ConvitesDojo() {
     await consultas.invalidateQueries({ queryKey: chave });
   };
 
+  if (!gerencia && !pode("convidar")) {
+    return <SemFuncao desligada={desligada("convidar")} />;
+  }
   return (
     <div className="flex flex-col gap-8">
       <form

@@ -1,6 +1,11 @@
 {
   "titulo": "SenpAI",
   "carregando": "Carregando",
+  "funcao": {
+    "desligada": "Esta função está desligada para o seu perfil.",
+    "desligada_texto": "O administrador da plataforma decide o que cada perfil pode fazer.",
+    "sem_acesso": "O seu perfil não tem acesso a esta função."
+  },
   "ambientes": {
     "dev": "Desenvolvimento",
     "test": "Teste",
@@ -1547,6 +1552,7 @@
     "texto_dojo": "As pessoas com vínculo ativo neste dojo. Cada consulta fica registrada na auditoria. Para mudar papéis e graduação,",
     "abrir_membros": "abra Membros",
     "sem_acesso": "Só o gestor do dojo vê as contas.",
+    "sem_email": "Os endereços de e-mail não aparecem porque a permissão de ver e-mail está desligada para o Gestor.",
     "busca": "Nome ou e-mail",
     "busca_nome": "Nome",
     "situacao": "Situação",
@@ -1606,6 +1612,7 @@
     "quando": "Quando",
     "quem": "Quem fez",
     "alvo": "Alvo",
+    "alvo_do_perfil": "{{alvo}} ({{perfil}})",
     "sem_autor": "Sistema ou conta não identificada",
     "sem_alvo": "Sem alvo",
     "conta_sem_nome": "Conta não identificada",
@@ -1773,9 +1780,73 @@
   },
   "perfis": {
     "titulo": "Perfis de usuários",
-    "texto": "O que cada perfil pode fazer no sistema. É um resumo, só para consulta: as permissões não são alteradas por esta tela.",
+    "texto": "O que cada perfil pode fazer no sistema. Os interruptores tiram e devolvem permissões do Sensei e do Gestor, em todos os dojos de uma vez.",
     "tabela": "Permissões: {{grupo}}",
     "acao": "Ação",
+    "abrir_auditoria": "Ver as mudanças na auditoria",
+    "interruptor": "{{perfil}}: {{acao}}",
+    "desligar": "Desligar",
+    "ligar": "Ligar",
+    "desligar_titulo": "{{perfil}}: desligar “{{acao}}”?",
+    "ligar_titulo": "{{perfil}}: ligar “{{acao}}”?",
+    "sem_efeito": "Sem efeito: exige “{{acao}}”.",
+    "so_com": "Só terá efeito quando “{{acao}}” também estiver valendo.",
+    "tambem": {
+      "desligar": "Também param de valer: {{lista}}.",
+      "ligar": "Também voltam a valer: {{lista}}."
+    },
+    "ninguem": {
+      "convidar": "Nem senseis nem gestores podem convidar: só o administrador convida pessoas para os dojos.",
+      "criar_atividades": "Nem senseis nem gestores podem criar atividades: nenhum dojo recebe atividades novas."
+    },
+    "resumo": {
+      "titulo": "Resumo das permissões",
+      "padrao": "Todos os perfis estão no padrão.",
+      "desligadas_one": "{{count}} permissão desligada, em todos os dojos:",
+      "desligadas_other": "{{count}} permissões desligadas, em todos os dojos:",
+      "item": "{{perfil}}: {{acao}}",
+      "item_desde": "{{perfil}}: {{acao}} (desde {{data}})"
+    },
+    "efeitos": {
+      "desligar": {
+        "professor": {
+          "convidar": "Os senseis de todos os dojos deixam de convidar kendocas. Os convites já enviados continuam valendo.",
+          "criar_atividades": "Os senseis de todos os dojos deixam de criar atividades. As que já existem continuam, e ainda podem ser canceladas.",
+          "escrever_metas": "Os senseis de todos os dojos deixam de criar e encerrar metas e de escrever pareceres. Os que já existem continuam.",
+          "revisar_golpes": "Os senseis de todos os dojos deixam de revisar golpes. As revisões já feitas continuam.",
+          "ver_analises": "Os senseis de todos os dojos deixam de ver as análises, o desempenho, as metas e os pareceres de quem compartilhou com eles, e os kendocas não conseguem novos compartilhamentos com eles. Os compartilhamentos já feitos não são apagados.",
+          "ver_membros": "Os senseis de todos os dojos deixam de ver a lista de membros."
+        },
+        "gestor": {
+          "convidar": "Os gestores de todos os dojos deixam de convidar pessoas e de ver a lista de convites. Os convites já enviados continuam valendo, e o administrador continua convidando.",
+          "criar_atividades": "Os gestores de todos os dojos deixam de criar atividades. As que já existem continuam, e ainda podem ser canceladas.",
+          "gerir_membros": "Os gestores de todos os dojos deixam de trocar papéis, encerrar vínculos de outras pessoas e atribuir graduação. O administrador continua podendo.",
+          "renomear_dojo": "Os gestores de todos os dojos deixam de renomear o dojo. O administrador continua podendo.",
+          "ver_analises": "Os gestores de todos os dojos deixam de ver as análises, o desempenho, as metas e os pareceres de quem compartilhou com eles, e os kendocas não conseguem novos compartilhamentos com eles. Os compartilhamentos já feitos não são apagados.",
+          "ver_email": "Os gestores de todos os dojos deixam de ver o e-mail dos adultos em “Contas”, e nos convites veem inteiro só o dos que eles mesmos enviaram.",
+          "ver_membros": "Os gestores de todos os dojos deixam de ver a lista de membros e as contas do dojo."
+        }
+      },
+      "ligar": {
+        "professor": {
+          "convidar": "Os senseis de todos os dojos voltam a convidar kendocas.",
+          "criar_atividades": "Os senseis de todos os dojos voltam a criar atividades.",
+          "escrever_metas": "Os senseis de todos os dojos voltam a criar e encerrar metas e a escrever pareceres, para quem compartilhou com eles.",
+          "revisar_golpes": "Os senseis de todos os dojos voltam a revisar golpes de quem compartilhou com eles.",
+          "ver_analises": "Os senseis de todos os dojos voltam a ver as análises, o desempenho, as metas e os pareceres de quem compartilhou com eles e não revogou.",
+          "ver_membros": "Os senseis de todos os dojos voltam a ver a lista de membros."
+        },
+        "gestor": {
+          "convidar": "Os gestores de todos os dojos voltam a convidar pessoas e a ver a lista de convites.",
+          "criar_atividades": "Os gestores de todos os dojos voltam a criar atividades.",
+          "gerir_membros": "Os gestores de todos os dojos voltam a trocar papéis, encerrar vínculos e atribuir graduação.",
+          "renomear_dojo": "Os gestores de todos os dojos voltam a renomear o dojo.",
+          "ver_analises": "Os gestores de todos os dojos voltam a ver as análises, o desempenho, as metas e os pareceres de quem compartilhou com eles e não revogou.",
+          "ver_email": "Os gestores de todos os dojos voltam a ver o e-mail dos adultos em “Contas” e nos convites.",
+          "ver_membros": "Os gestores de todos os dojos voltam a ver a lista de membros e as contas do dojo."
+        }
+      }
+    },
     "perfis": {
       "kendoca": "Kendoca",
       "professor": "Sensei",
@@ -1810,7 +1881,7 @@
       "convidar": "Convidar pessoas",
       "gerir_membros": "Trocar papéis, encerrar vínculos e atribuir graduação",
       "renomear_dojo": "Renomear o dojo",
-      "ver_contas": "Ver as contas do dojo, com o e-mail dos adultos",
+      "ver_contas": "Ver o e-mail dos adultos nas contas do dojo",
       "autorizar_videos": "Autorizar o uso dos vídeos",
       "dados_proprios": "Exportar os próprios dados e excluir a conta",
       "dados_do_menor": "Exportar os dados do menor e excluir a conta dele",
@@ -1822,6 +1893,7 @@
     "notas": {
       "titulo": "Como ler",
       "dojo": "Os perfis de kendoca, sensei e gestor valem só dentro do dojo do vínculo. Quem tem mais de um perfil soma as permissões.",
+      "fixas": "Só as permissões com interruptor podem mudar, e só no Sensei e no Gestor. Conteúdo não compartilhado, dados de menores, verificação em duas etapas e auditoria nunca são liberados por aqui.",
       "responsavel": "O responsável é a conta adulta que responde por um menor de idade.",
       "administrador": "O administrador da plataforma não vê lutas, vídeos nem análises das pessoas."
     },

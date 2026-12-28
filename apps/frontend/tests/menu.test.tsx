@@ -7,21 +7,22 @@ import { CHAVE_MENU } from "../src/componentes/estrutura";
 import { CHAVE_DOJO } from "../src/dojo-atual";
 import pt from "../src/locales/pt-BR/sistema.json";
 import { dojoDoMenu, grupoAtivo, gruposDoMenu } from "../src/menu";
-import { montarSistema, PERFIL } from "./apoio";
+import { montarSistema, PERFIL, permissoesPadrao } from "./apoio";
 
 const A = "10000000-0000-0000-0000-00000000000a";
 const B = "10000000-0000-0000-0000-00000000000b";
 type Perfil = components["schemas"]["Perfil"];
 
-const vinculo = (dojo: string, papel: string) => ({
+const vinculo = (dojo: string, papel: string, desligadas: string[] = []) => ({
   id: `v-${dojo}-${papel}`,
   dojo_id: dojo,
   dojo_nome: dojo === A ? "Dojo Alfa" : "Dojo Beta",
   papel,
   desde: "2026-12-01T10:00:00Z",
+  permissoes: permissoesPadrao(papel).filter((permissao) => !desligadas.includes(permissao)),
 });
-const pessoa = (papeis: string[], administrador = false) =>
-  ({ ...PERFIL, administrador, vinculos: papeis.map((p) => vinculo(A, p)) }) as unknown as Perfil;
+const pessoa = (papeis: string[], administrador = false, desligadas: string[] = []) =>
+  ({ ...PERFIL, administrador, vinculos: papeis.map((p) => vinculo(A, p, desligadas)) }) as unknown as Perfil;
 
 function texto(chave: string): string {
   const valor = chave.split(".").reduce<unknown>((o, k) => (o as Record<string, unknown>)[k], pt);
@@ -78,6 +79,38 @@ describe("menu por papel (#281)", () => {
     ],
   ])("%s", (_, perfil, esperado) => {
     expect(menu(perfil)).toEqual(esperado);
+  });
+
+  it.each<[string, string[], string, Record<string, string[]>]>([
+    ["convidar", ["professor"], "convidar", { Administração: ["Membros"] }],
+    ["convidar", ["gestor"], "convidar", { Administração: ["Contas", "Visão geral", "Membros"] }],
+    ["ver membros", ["professor"], "ver_membros", { Administração: ["Convites"] }],
+    ["ver membros", ["gestor"], "ver_membros", { Administração: ["Visão geral", "Convites"] }],
+    ["ver análises", ["professor"], "ver_analises", { Análise: [], "Desempenho do Dojo": ["Atividades"] }],
+    ["ver análises", ["gestor"], "ver_analises", { Análise: [], "Desempenho do Dojo": ["Atividades"] }],
+    // O próprio conteúdo do kendoca não depende do perfil de professor.
+    ["ver análises", ["professor", "kendoca"], "ver_analises", { Análise: [...NOVAS, ...LEITURA] }],
+  ])("sem %s, os itens somem (PT5): %s", (_, papeis, permissao, esperado) => {
+    const visto = menu(pessoa(papeis, false, [permissao]));
+    const normal = menu(pessoa(papeis));
+    for (const [grupo, itens] of Object.entries({ ...normal, ...esperado })) {
+      expect(visto[grupo] ?? [], grupo).toEqual(itens);
+    }
+  });
+
+  it("com dois papéis, basta um deles ter a permissão, no alcance dele; o administrador não depende (PC11)", () => {
+    const dois = (gestor: string[], professor: string[]) =>
+      ({
+        ...PERFIL,
+        vinculos: [vinculo(A, "gestor", gestor), vinculo(A, "professor", professor)],
+      }) as unknown as Perfil;
+    expect(menu(dois(["ver_membros", "convidar"], [])).Administração).toEqual(DOJO);
+    expect(menu(dois([], ["ver_membros", "convidar"])).Administração).toEqual(["Contas", ...DOJO]);
+    expect(menu(pessoa(["gestor"], true, permissoesPadrao("gestor"))).Administração).toEqual([
+      ...CONTAS_ADMIN,
+      ...DOJO,
+      ...PLATAFORMA,
+    ]);
   });
 
   it("sem vínculo, só a conta; Menores só para o responsável", () => {

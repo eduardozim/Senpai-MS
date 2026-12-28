@@ -5,13 +5,13 @@ import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link, useParams } from "react-router";
 
-import { exigir } from "../../api/cliente";
+import { exigir, semPermissao } from "../../api/cliente";
 import { useSistema } from "../../api/contexto";
 import { lerDocumento, lerFundido, marcadores, type Documento } from "../../analise/documento";
 import type { Analise } from "../../analise/envio";
 import { baixar, nomeArquivo, paraJson, paraMarkdown } from "../../analise/exportar";
 import { baixarKeypoints } from "../../analise/keypoints";
-import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
+import { Carregando, FalhaAoCarregar, SemFuncao } from "../../componentes/estados";
 import { useDatas } from "../../datas";
 import { mensagemErro } from "../../erros";
 import { useDojo } from "../dojo/layout";
@@ -302,7 +302,7 @@ function Tela({
 export function ResultadoAnalise() {
   const { t } = useTranslation();
   const { cliente } = useSistema();
-  const { dojo, papeis } = useDojo();
+  const { dojo, papeis, pode, desligada } = useDojo();
   const datas = useDatas();
   const { analiseId = "" } = useParams();
   const consulta = useQuery({
@@ -319,7 +319,11 @@ export function ResultadoAnalise() {
     return <Carregando />;
   }
   if (consulta.isError) {
-    return <FalhaAoCarregar erro={consulta.error} tentar={() => void consulta.refetch()} />;
+    return semPermissao(consulta.error) && desligada("ver_analises") ? (
+      <SemFuncao desligada />
+    ) : (
+      <FalhaAoCarregar erro={consulta.error} tentar={() => void consulta.refetch()} />
+    );
   }
   const analise = consulta.data;
   const documento = lerDocumento(analise.documento);
@@ -394,7 +398,7 @@ export function ResultadoAnalise() {
           sessaoId={analise.sessao_id}
           ladosInvertidos={analise.lados_invertidos}
           titular={papeis.includes("kendoca")}
-          professor={papeis.includes("professor")}
+          professor={pode("revisar_golpes")}
           videoId={analise.video_id}
           poseId={analise.pose_id}
           documento={documento}

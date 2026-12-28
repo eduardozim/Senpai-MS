@@ -7,7 +7,7 @@ import { Botao } from "@senpai/ui";
 import { exigir } from "../../api/cliente";
 import { useSistema } from "../../api/contexto";
 import { Confirmar } from "../../componentes/confirmar";
-import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
+import { Carregando, FalhaAoCarregar, SemFuncao } from "../../componentes/estados";
 import { useDatas } from "../../datas";
 import { useDojo } from "../dojo/layout";
 import { EscolherAluno } from "./aluno";
@@ -155,10 +155,13 @@ function NovoParecer({ kendocaId }: { kendocaId: string }) {
  */
 export function PareceresDojo() {
   const { t } = useTranslation();
-  const { dojo, papeis } = useDojo();
+  const { dojo, papeis, pode, desligada } = useDojo();
   const [aluno, setAluno] = useState("");
-  const professor = papeis.includes("professor");
-  const leAlunos = professor || papeis.includes("gestor");
+  const professor = pode("escrever_metas");
+  const leAlunos = pode("ver_analises");
+  if (!papeis.includes("kendoca") && desligada("ver_analises")) {
+    return <SemFuncao desligada />;
+  }
   return (
     <div className="flex flex-col gap-8">
       {papeis.includes("kendoca") && (

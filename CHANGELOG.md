@@ -104,6 +104,7 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Adicionado
 
+- **Permissões do Sensei e do Gestor, telas (#281, etapa 4b-2; PT1 a PT9):** "Perfis de usuários" ganha interruptores nas permissões configuráveis do Sensei e do Gestor, com confirmação, resumo do que está desligado e aviso das dependências. O menu e as telas passam a esconder o que a pessoa não pode fazer. A auditoria mostra de qual perfil é cada mudança. Sem migração nem rota nova.
 - **Permissões do Sensei e do Gestor, servidor (#281, etapa 4b-1; PC1 a PC12, adendo do ADR 0010):** o administrador pode desligar e religar, para todos os dojos, permissões que o Sensei e o Gestor já têm, por `GET /admin/perfis` e `PUT /admin/perfis/{id}/permissoes/{permissao}`. Tudo começa ligado, então nada muda até alguém desligar. Toda mudança vai para a auditoria. Migração `d3a9f6b27c14`. A tela vem na etapa 4b-2.
 - **Perfis de usuários, consulta (#281, etapa 4a; PU1 a PU6):** "Perfis de usuários" em "Administração", só para o administrador, com o que cada perfil pode fazer. Só leitura; nenhuma permissão muda.
 - **Auditoria da plataforma, telas (#281, etapa 3b; AU1 a AU9 e AV1 a AV7):** "Auditoria" em "Administração", só para o administrador, com os registros de todos os dojos, nomes, filtros por período, grupo, ação e dojo, e "Ver na auditoria" em cada conta.

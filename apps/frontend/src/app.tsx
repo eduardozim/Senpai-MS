@@ -4,7 +4,8 @@ import type { i18n } from "i18next";
 import { I18nextProvider } from "react-i18next";
 import { createBrowserRouter, createMemoryRouter, Outlet, RouterProvider, type RouteObject } from "react-router";
 
-import { semSessao, type Cliente } from "./api/cliente";
+import { semPermissao, semSessao, type Cliente } from "./api/cliente";
+import { CHAVE_PERFIL } from "./api/consultas";
 import { ProvedorSistema } from "./api/contexto";
 import { Faixa } from "./componentes/faixa";
 import { GuardarLink } from "./componentes/guardar-link";
@@ -180,6 +181,10 @@ export function criarSistema(historico?: string[]): { roteador: Roteador; consul
         const { pathname, search } = roteador.state.location;
         if (semSessao(erro) && pathname !== "/entrar") {
           void roteador.navigate(enderecoEntrar(`${pathname}${search}`), { replace: true });
+        }
+        if (semPermissao(erro)) {
+          // As permissões do perfil podem ter mudado: o menu e as telas se ajustam (PT7).
+          void consultas.invalidateQueries({ queryKey: CHAVE_PERFIL });
         }
       },
     }),

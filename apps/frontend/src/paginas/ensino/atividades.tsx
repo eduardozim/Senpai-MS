@@ -17,17 +17,18 @@ const TAMANHO = 50;
 
 /**
  * Atividades do dojo (decisão BB11): os membros veem todas, canceladas inclusive; gestor e professor criam; cancela
- * quem criou ou um gestor. Páginas de 50 pelo cursor `antes` da API.
+ * quem criou ou um gestor. Criar depende da permissão "criar_atividades" (#281, etapa 4b); cancelar as que já existem,
+ * não. Páginas de 50 pelo cursor `antes` da API.
  */
 export function AtividadesDojo() {
   const { t } = useTranslation();
   const { cliente } = useSistema();
   const consultas = useQueryClient();
   const datas = useDatas();
-  const { dojo, papeis } = useDojo();
+  const { dojo, papeis, pode } = useDojo();
   const { data: perfil } = usePerfil();
   const { erro, enviando, enviar } = useEnvio();
-  const criam = papeis.includes("gestor") || papeis.includes("professor");
+  const ensina = papeis.includes("gestor") || papeis.includes("professor");
   const chave = ["atividades", dojo.id];
   const lista = useInfiniteQuery({
     queryKey: chave,
@@ -61,7 +62,7 @@ export function AtividadesDojo() {
 
   return (
     <div className="flex flex-col gap-8">
-      {criam && (
+      {pode("criar_atividades") && (
         <form
           className="flex max-w-md flex-col gap-3"
           onSubmit={(evento) => {
@@ -94,7 +95,7 @@ export function AtividadesDojo() {
             {lista.data.pages.flat().map((atividade) => {
               const podeCancelar =
                 atividade.cancelada_em === null &&
-                (papeis.includes("gestor") || (criam && atividade.criada_por === perfil?.id));
+                (papeis.includes("gestor") || (ensina && atividade.criada_por === perfil?.id));
               return (
                 <li key={atividade.id} className="flex flex-col gap-1 rounded-md border border-borda p-3 text-sm">
                   <p className="font-medium">{atividade.titulo}</p>
