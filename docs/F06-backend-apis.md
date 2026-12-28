@@ -425,7 +425,7 @@ Prefixo `/api/v1`. Os nomes podem mudar na etapa que implementa, sempre com o Op
 | Privacidade | `GET /termos`, `POST /dojos/{id}/consentimentos`, `GET /dojos/{id}/consentimentos`, `DELETE /dojos/{id}/consentimentos/{consentimento_id}`, `POST /responsaveis/confirmar`, `GET /responsaveis/menores`, `GET /responsaveis/menores/{menor_id}`, `POST /responsaveis/menores/{menor_id}/dojos/{dojo_id}/consentimentos`, `DELETE /responsaveis/menores/{menor_id}/dojos/{dojo_id}/consentimentos/{consentimento_id}`; o compartilhamento ficou sob o dojo (F06-07a) | F06-07c1 |
 | Exportação e exclusão | `POST /me/exportacao`, `GET /me/exportacoes`, `GET /me/exportacoes/{exportacao_id}/url`, `POST /me/exclusao`, `POST /auth/exclusao/cancelar`; pelo menor, `POST /responsaveis/menores/{menor_id}/exportacao`, `GET .../exportacoes`, `GET .../exportacoes/{exportacao_id}/url` e `POST .../exclusao` | F06-07c2 |
 | Auditoria | `GET /admin/auditoria`, só do administrador (metadados com nomes; filtros por período, grupo, ação, dojo e pessoa; paginação `antes` e `antes_id`). A `GET /dojos/{id}/auditoria`, da F06-07a, saiu na #281 | #281 |
-| Perfis e permissões | `GET /admin/perfis` e `PUT /admin/perfis/{id}/permissoes/{permissao}`, só do administrador (PC1 a PC12, [ADR 0010](adr/0010-backend-e-apis.md)) | #281 |
+| Perfis e permissões | `GET` e `POST /admin/perfis`, `PATCH` e `DELETE /admin/perfis/{id}` e `PUT /admin/perfis/{id}/permissoes/{permissao}`, só do administrador; `GET /dojos/{id}/perfis`, os que a pessoa pode atribuir (PC1 a PC12 e PD1 a PD10, [ADR 0010](adr/0010-backend-e-apis.md)) | #281 |
 
 ## Matriz de permissões (proposta)
 

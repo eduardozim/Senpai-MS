@@ -5,7 +5,6 @@ import { describe, expect, it } from "vitest";
 import type { components } from "../src/api/esquema";
 import pt from "../src/locales/pt-BR/sistema.json";
 import PERFIS from "../src/perfis-de-usuario.json";
-import PERFIS_DO_SISTEMA from "../src/perfis-do-sistema.json";
 import { montarSistema, PERFIL, permissoesPadrao, problema } from "./apoio";
 
 const ok = (corpo: unknown) => ({ status: 200, corpo });
@@ -14,6 +13,10 @@ const PERFIS_API = "/api/v1/admin/perfis";
 
 type Perfil = components["schemas"]["PerfilAcessoSaida"];
 type Papel = "professor" | "gestor";
+const IDS: Record<Papel, string> = {
+  professor: "00000000-0000-4000-8000-000000000011",
+  gestor: "00000000-0000-4000-8000-000000000012",
+};
 const EXIGE: Partial<Record<string, string>> = {
   escrever_metas: "ver_analises",
   revisar_golpes: "ver_analises",
@@ -23,10 +26,12 @@ const EXIGE: Partial<Record<string, string>> = {
 /** O perfil como o servidor o devolve, com as permissões dadas desligadas. */
 const perfil = (papel: Papel, ...desligadas: string[]) =>
   ({
-    id: PERFIS_DO_SISTEMA[papel],
+    id: IDS[papel],
     nome: papel === "professor" ? "Sensei" : "Gestor",
     papel_base: papel,
     sistema: true,
+    pessoas: 1,
+    convites: 0,
     permissoes: permissoesPadrao(papel)
       .sort()
       .map((permissao) => {
@@ -69,10 +74,18 @@ const celulas = (tabela: string, acao: string) =>
       copia.querySelector("dialog")?.remove();
       return copia.textContent.replace(/^[^:]*:/, "");
     });
-const mudanca = (papel: Papel, permissao: string) =>
-  `PUT ${PERFIS_API}/${PERFIS_DO_SISTEMA[papel]}/permissoes/${permissao}`;
+const mudanca = (papel: Papel, permissao: string) => `PUT ${PERFIS_API}/${IDS[papel]}/permissoes/${permissao}`;
 
 describe("perfis de usuários (#281, etapas 4a e 4b)", () => {
+  it("um perfil criado não entra na tabela nem no resumo, mas conta em quem ainda tem a função (etapa 4c-1)", async () => {
+    const criado = { ...perfil("professor", "ver_membros"), id: "c", nome: "Auxiliar", sistema: false };
+    const convidar = [perfil("professor", "convidar"), perfil("gestor", "convidar"), criado];
+    await abrir([], [], { [`GET ${PERFIS_API}`]: ok(convidar) });
+    expect(resumo().getAllByRole("listitem")).toHaveLength(2);
+    expect(screen.queryByText(/Auxiliar/)).not.toBeInTheDocument();
+    expect(resumo().queryByText(pt.perfis.ninguem.convidar)).not.toBeInTheDocument();
+  });
+
   it("todo grupo, ação e resposta da tabela tem texto, sem sobras no dicionário", () => {
     const linhas = Object.values(PERFIS).flat();
     expect(Object.keys(pt.perfis.grupos).sort()).toEqual(Object.keys(PERFIS).sort());

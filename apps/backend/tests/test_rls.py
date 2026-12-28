@@ -490,9 +490,10 @@ def test_criar_dojo_so_com_o_id_declarado(base: Base) -> None:
         "UPDATE app.lab_licenca SET permite_treino = true",
         "UPDATE app.lab_video SET sha256 = 'x'",
         "SELECT count(*) FROM legado.video_internet",
-        # Etapa 4b da #281: a API só liga e desliga; não cria, não apaga nem renomeia perfis.
-        "INSERT INTO app.perfil_acesso (nome, papel_base) VALUES ('x', 'gestor')",
-        "UPDATE app.perfil_acesso SET nome = 'x'",
+        # Etapa 4 da #281: a API não apaga perfis, não troca o papel de origem nem arquiva sem a função do banco.
+        "INSERT INTO app.perfil_acesso (nome, papel_base, sistema) VALUES ('x', 'gestor', true)",
+        "UPDATE app.perfil_acesso SET papel_base = 'gestor'",
+        "UPDATE app.perfil_acesso SET arquivado_em = now()",
         "DELETE FROM app.perfil_acesso",
         "UPDATE app.perfil_permissao SET permissao = 'convidar'",
         "DELETE FROM app.perfil_permissao",
@@ -529,6 +530,26 @@ def test_permissoes_so_o_administrador_altera(base: Base) -> None:
         assert conn.execute(muda).rowcount == 0
     with base.como(usuario=base.u1) as conn:
         assert conn.execute(muda).rowcount == 2
+
+
+def test_perfis_so_o_administrador_cria_e_renomeia(base: Base) -> None:
+    """Etapa 4c da #281: e nem ele renomeia os originais."""
+    cria = text("INSERT INTO app.perfil_acesso (nome, papel_base) VALUES ('Auxiliar', 'professor') RETURNING id")
+    renomeia = text("UPDATE app.perfil_acesso SET nome = nome || ' 2'")
+    with base.dono.begin() as conn:
+        conn.execute(text("INSERT INTO app.administrador_plataforma (usuario_id) VALUES (:u)"), {"u": base.u1})
+    with base.como(usuario=base.u1) as conn:
+        perfil = conn.execute(cria).scalar_one()
+        assert conn.execute(renomeia).rowcount == 1
+        assert conn.execute(text("SELECT count(*) FROM app.uso_dos_perfis(now())")).scalar_one() == 3
+        assert conn.execute(text("SELECT app.arquivar_perfil(:p, now())"), {"p": perfil}).scalar_one() is None
+    with base.como(usuario=base.u2, dojo=base.a) as conn:
+        assert conn.execute(renomeia).rowcount == 0
+        with pytest.raises(DBAPIError, match="row-level security"):
+            conn.execute(cria)
+    for sql in ("SELECT * FROM app.uso_dos_perfis(now())", "SELECT app.arquivar_perfil(gen_random_uuid(), now())"):
+        with base.como(usuario=base.u2, dojo=base.a) as conn:
+            _recusa(conn, sql, "só o administrador")
 
 
 def test_senpai_app_le_o_que_precisa(base: Base) -> None:

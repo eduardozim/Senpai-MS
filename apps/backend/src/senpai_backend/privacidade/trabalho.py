@@ -40,6 +40,7 @@ from senpai_backend.armazenamento.local import (
     contexto_video,
 )
 from senpai_backend.dojos import contexto
+from senpai_backend.models.acesso import PerfilAcesso
 from senpai_backend.models.base import Base
 from senpai_backend.models.dominio import (
     IA_TASK_KINDS,
@@ -145,7 +146,11 @@ def coletar(db: Session, titular_id: uuid.UUID, incluir_midia: bool) -> Conteudo
         dojo = db.get_one(Dojo, dojo_id)
         t["dojos"].append({"id": dojo.id, "nome": dojo.nome})
         vinculos = select(VinculoDojo).where(VinculoDojo.dojo_id == dojo_id, VinculoDojo.usuario_id == titular_id)
-        t["vinculos"] += map(_linha, _todas(db, vinculos))
+        # O nome do perfil junto do ID, que sozinho não diria nada à pessoa (#281, etapa 4c).
+        t["vinculos"] += [
+            {**_linha(v), "perfil": None if v.perfil_id is None else db.get_one(PerfilAcesso, v.perfil_id).nome}
+            for v in _todas(db, vinculos)
+        ]
         consentimentos = select(Consentimento).where(
             Consentimento.dojo_id == dojo_id, Consentimento.titular_id == titular_id
         )

@@ -46,7 +46,7 @@ from test_api_privacidade import _menor_com_responsavel, _nova_janela
 from senpai_backend.api import contrato
 from senpai_backend.dojos.permissoes import DO_PAPEL
 from senpai_backend.identidade import tokens
-from senpai_backend.models.acesso import GESTOR_ID, PERMISSIONS, SENSEI_ID
+from senpai_backend.models.acesso import PERMISSIONS, SENSEI_ID
 from senpai_backend.privacidade.termos import VERSAO, VERSAO_PREPARACAO
 
 # As mesmas fixtures das análises.
@@ -334,6 +334,7 @@ def _criar_dojo(ctx: Ctx, _: Pessoa) -> Chamada:
 preparo(
     "GET /api/v1/dojos/{dojo_id}",
     "GET /api/v1/dojos/{dojo_id}/convites",
+    "GET /api/v1/dojos/{dojo_id}/perfis",
     "GET /api/v1/dojos/{dojo_id}/membros",
     "GET /api/v1/dojos/{dojo_id}/contas",
     "GET /api/v1/dojos/{dojo_id}/sessoes",
@@ -820,6 +821,22 @@ def _permissao(ctx: Ctx, _: Pessoa) -> Chamada:
     return Chamada({"perfil_id": str(SENSEI_ID), "permissao": "convidar"}, json={"ligada": True})
 
 
+def _perfil_criado(ctx: Ctx) -> dict[str, str]:
+    [(perfil,)] = ctx.m.sql(
+        "INSERT INTO app.perfil_acesso (nome, papel_base) VALUES (:n, 'professor') RETURNING id", n=f"P{ctx.novo()}"
+    )
+    return {"perfil_id": str(perfil)}
+
+
+preparo("POST /api/v1/admin/perfis")(
+    lambda ctx, _: Chamada(json={"nome": f"Novo {ctx.novo()}", "papel_base": "professor", "permissoes": []})
+)
+preparo("PATCH /api/v1/admin/perfis/{perfil_id}")(
+    lambda ctx, _: Chamada(_perfil_criado(ctx), json={"nome": f"Outro {ctx.novo()}"})
+)
+preparo("DELETE /api/v1/admin/perfis/{perfil_id}")(lambda ctx, _: Chamada(_perfil_criado(ctx)))
+
+
 # Laboratório de IA (F09-02, #278).
 _LAB = "/api/v1/admin/laboratorio"
 _LICENCA = {
@@ -947,8 +964,6 @@ def test_interruptores_da_tela_sao_as_permissoes_do_servidor() -> None:
         na_tela = {linha["permissao"] for linha in com_interruptor if linha["respostas"][papel] != "nao"}
         assert na_tela == DO_PAPEL[papel], papel
     assert {linha["segue"] for linha in linhas if "segue" in linha} <= set(PERMISSIONS)
-    ids = json.loads((fonte / "perfis-do-sistema.json").read_text(encoding="utf-8"))
-    assert ids == {"professor": str(SENSEI_ID), "gestor": str(GESTOR_ID)}
 
 
 def test_documento_da_matriz() -> None:

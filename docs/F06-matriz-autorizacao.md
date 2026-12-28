@@ -51,6 +51,7 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 | `PATCH /dojos/{dojo_id}` | 401 | 404 | 403 | 403 | 403 | sim | 404 | sim | 404 |
 | `POST /dojos/{dojo_id}/convites` | 401 | 404 | 403 | 403 | sim | sim | 404 | sim | 404 |
 | `GET /dojos/{dojo_id}/convites` | 401 | 404 | 403 | 403 | 403 | sim | 404 | sim | 404 |
+| `GET /dojos/{dojo_id}/perfis` | 401 | 404 | 403 | 403 | 403 | sim | 404 | sim | 404 |
 | `DELETE /dojos/{dojo_id}/convites/{convite_id}` | 401 | 404 | 403 | 403 | 403 | sim | 404 | sim | 404 |
 | `GET /dojos/{dojo_id}/membros` | 401 | 404 | 403 | 403 | sim | sim | 404 | sim | 404 |
 | `GET /dojos/{dojo_id}/contas` | 401 | 404 | 403 | 403 | 403 | sim | 404 | sim | 404 |
@@ -140,6 +141,9 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 | `GET /admin/contas` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `GET /admin/auditoria` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `GET /admin/perfis` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/perfis` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `PATCH /admin/perfis/{perfil_id}` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `DELETE /admin/perfis/{perfil_id}` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `PUT /admin/perfis/{perfil_id}/permissoes/{permissao}` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/usuarios/{usuario_id}/suspender` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/usuarios/{usuario_id}/reativar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
@@ -203,7 +207,7 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 - **Consentimentos (serviço e treino):** a matriz proposta diz “próprio” para todos os papéis. Na F06-07c1 os consentimentos ficaram por dojo e só do kendoca, porque só ele envia vídeo: professor e gestor recebem `sem-permissao`. Decisão registrada em F06-backend-apis.md.
 - **Responsável:** a matriz proposta diz “menor” para ver sessões, análises, eventos, metas e histórico e para compartilhar. Hoje o responsável só alcança o perfil, os vínculos, os consentimentos, a exportação e a exclusão do menor, pelas rotas `/responsaveis/menores/{menor_id}`; nas rotas do dojo recebe `nao-encontrado`. Ver os dados do menor pelas rotas de sempre ficou para outra etapa (respostas de 2026-12-16).
 - **Administrador:** a matriz proposta diz “S” para convidar e gerir vínculos e ver membros (metadados), e “N” para sessões, vídeos e análises; é o que a tabela confere. A lista de todos os dojos (`GET /admin/dojos`) e a suspensão vieram na F06-08b (V1 a V6). A auditoria é só dele, por `GET /admin/auditoria`: o gestor perdeu a do dojo na etapa 3b da #281 (AU2).
-- **Permissões do perfil:** a tabela vale com todas as permissões ligadas, que é o padrão, e é o teto. Desde a etapa 4b da #281, o administrador pode desligar algumas do professor e do gestor; quem fica sem a permissão recebe `sem-permissao`. `test_permissoes.py` confere cada uma.
+- **Permissões do perfil:** a tabela vale com todas as permissões ligadas, que é o padrão, e é o teto. Desde a etapa 4b da #281, o administrador pode desligar algumas do professor e do gestor; quem fica sem a permissão recebe `sem-permissao`. `test_permissoes.py` confere cada uma. Desde a etapa 4c, também há perfis criados pelo administrador, sempre com menos que o papel de origem (`test_perfis_criados.py`).
 
 ## Limites do teste
 

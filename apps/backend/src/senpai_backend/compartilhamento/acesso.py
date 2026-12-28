@@ -68,7 +68,7 @@ def conferir(
     if titular_id == eu:
         return
     compartilhamento = None
-    if titular_id is not None and dojos.papeis_com(acesso.papeis & LEEM, "ver_analises"):
+    if titular_id is not None and acesso.com("ver_analises") & LEEM:
         compartilhamento = vigente(db, acesso.dojo.id, titular_id, eu)
     if compartilhamento is None or (escopo == "videos" and not compartilhamento.videos):
         raise dojos.negar("sem-permissao", acesso.dojo.id, alvo_tipo, alvo_id)

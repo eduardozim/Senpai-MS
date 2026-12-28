@@ -12,6 +12,7 @@ STATUS: dict[str, int] = {
     "ja-vinculado": 409,
     "kendoca-ja-vinculado": 409,
     "ultimo-gestor": 409,
+    "perfil-invalido": 422,  # etapa 4c da #281
     "limite-convites": 429,  # F06-08a, #124; U4
 }
 

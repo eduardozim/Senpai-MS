@@ -28,7 +28,7 @@ DA_PLATAFORMA = {
     "administrador",
     "dojos",
 }
-DO_DOJO = {"usuario_id", "nome", "email", "menor", "graduacao", "papeis", "desde"}
+DO_DOJO = {"usuario_id", "nome", "email", "menor", "graduacao", "papeis", "perfis", "desde"}
 
 
 def _contas(quem: Pessoa, **params: Any) -> httpx.Response:
@@ -92,8 +92,8 @@ def test_administrador_ve_todas_as_contas(cen: Cenario) -> None:
         "mfa_ativo": True,
         "administrador": False,
         "dojos": [
-            {"id": a.id, "nome": "Dojo a", "papeis": ["gestor", "professor"]},
-            {"id": b.id, "nome": "Dojo b", "papeis": ["professor"]},
+            {"id": a.id, "nome": "Dojo a", "papeis": ["gestor", "professor"], "perfis": []},
+            {"id": b.id, "nome": "Dojo b", "papeis": ["professor"], "perfis": []},
         ],
     }
     assert contas[str(admin.id)]["administrador"] is True

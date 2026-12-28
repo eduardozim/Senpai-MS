@@ -89,6 +89,9 @@ MATRIZ: dict[str, dict[str, str]] = {
     "GET /api/v1/dojos/{dojo_id}/convites": _linha(
         OCULTO, anonimo=ANONIMO, kendoca=NEGADO, outro_kendoca=NEGADO, professor=NEGADO, gestor=SIM, admin=SIM
     ),
+    "GET /api/v1/dojos/{dojo_id}/perfis": _linha(
+        OCULTO, anonimo=ANONIMO, kendoca=NEGADO, outro_kendoca=NEGADO, professor=NEGADO, gestor=SIM, admin=SIM
+    ),
     "DELETE /api/v1/dojos/{dojo_id}/convites/{convite_id}": _linha(
         OCULTO, anonimo=ANONIMO, kendoca=NEGADO, outro_kendoca=NEGADO, professor=NEGADO, gestor=SIM, admin=SIM
     ),
@@ -287,6 +290,9 @@ MATRIZ: dict[str, dict[str, str]] = {
     "GET /api/v1/admin/contas": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "GET /api/v1/admin/auditoria": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "GET /api/v1/admin/perfis": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/perfis": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "PATCH /api/v1/admin/perfis/{perfil_id}": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "DELETE /api/v1/admin/perfis/{perfil_id}": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "PUT /api/v1/admin/perfis/{perfil_id}/permissoes/{permissao}": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/usuarios/{usuario_id}/suspender": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/usuarios/{usuario_id}/reativar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
@@ -367,7 +373,8 @@ DIVERGENCIAS = (
     (
         "**Permissões do perfil:** a tabela vale com todas as permissões ligadas, que é o padrão, e é o teto. Desde a "
         "etapa 4b da #281, o administrador pode desligar algumas do professor e do gestor; quem fica sem a permissão "
-        "recebe `sem-permissao`. `test_permissoes.py` confere cada uma."
+        "recebe `sem-permissao`. `test_permissoes.py` confere cada uma. Desde a etapa 4c, também há perfis criados pelo "
+        "administrador, sempre com menos que o papel de origem (`test_perfis_criados.py`)."
     ),
 )
 

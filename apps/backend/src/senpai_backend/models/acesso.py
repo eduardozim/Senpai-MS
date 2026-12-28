@@ -3,7 +3,8 @@
 - **Da plataforma, não de um dojo** (PC3): sem `dojo_id`. Todos leem, porque a regra é conferida em cada pedido; só o
   administrador altera (RLS).
 - **`perfil_acesso`:** um perfil parte de um papel do dojo (`papel_base`) e só restringe o que esse papel já pode
-  (PC2). Os dois do sistema, Sensei e Gestor, vêm na migração. Os criados pelo administrador chegam na etapa 4c.
+  (PC2). Os dois do sistema, Sensei e Gestor, vêm na migração; os outros, o administrador cria (etapa 4c). O vínculo e o
+  convite apontam o perfil criado, com o papel dele; sem perfil, vale o do sistema (PD1). Excluir só arquiva (PD4).
 - **`perfil_permissao`:** uma linha por permissão do perfil. Sem linha, a permissão está desligada.
 """
 
@@ -12,7 +13,7 @@ from __future__ import annotations
 import uuid
 from datetime import datetime
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, Text, Uuid, func, text
+from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, Text, UniqueConstraint, Uuid, func, text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from senpai_backend.models.base import SCHEMA_APP, Base, created_at, one_of, uuid_pk
@@ -42,6 +43,8 @@ class PerfilAcesso(Base):
     __table_args__ = (
         one_of("papel_base", PROFILE_ROLES, "papel_base"),
         CheckConstraint(f"length(nome) BETWEEN 1 AND {PROFILE_NAME_MAX}", name="nome"),
+        # Alvo da chave do vínculo e do convite, que leva o papel junto.
+        UniqueConstraint("id", "papel_base", name="uq_perfil_acesso_id_papel_base"),
         CheckConstraint("NOT (sistema AND arquivado_em IS NOT NULL)", name="sistema"),
         Index(
             "uq_perfil_acesso_nome",

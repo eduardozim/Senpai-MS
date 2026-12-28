@@ -18,7 +18,7 @@ from datetime import date, datetime
 from sqlalchemy import ColumnElement, and_, func, or_, select, text, tuple_
 from sqlalchemy.orm import Session
 
-from senpai_backend.dojos import contexto
+from senpai_backend.dojos import contexto, permissoes
 from senpai_backend.identidade.mascara import mascarar
 from senpai_backend.identidade.servico import nascidos_depois
 from senpai_backend.models.dominio import Usuario, VinculoDojo
@@ -41,6 +41,7 @@ class DojoDaConta:
     id: uuid.UUID
     nome: str
     papeis: list[str]
+    perfis: list[permissoes.PerfilLido]  # só os criados pelo administrador
 
 
 @dataclass(frozen=True)
@@ -62,6 +63,7 @@ def _vinculos(
 ) -> dict[uuid.UUID, list[DojoDaConta]]:
     """Os vínculos ativos por conta, um dojo declarado por vez."""
     mapa: dict[uuid.UUID, list[DojoDaConta]] = {}
+    lidos = permissoes.ler(db)
     condicao: list[ColumnElement[bool]] = [] if contas is None else [VinculoDojo.usuario_id.in_(list(contas))]
     try:
         for dojo, nome in db.execute(_DOJOS, {"agora": agora}).all():
@@ -69,12 +71,13 @@ def _vinculos(
                 continue
             contexto.declarar_dojo(db, dojo)
             linhas = db.execute(
-                select(VinculoDojo.usuario_id, func.array_agg(VinculoDojo.papel))
+                select(VinculoDojo.usuario_id, func.array_agg(VinculoDojo.papel), func.array_agg(VinculoDojo.perfil_id))
                 .where(VinculoDojo.dojo_id == dojo, VinculoDojo.situacao == "ativo", *condicao)
                 .group_by(VinculoDojo.usuario_id)
             )
-            for usuario_id, papeis in linhas:
-                mapa.setdefault(usuario_id, []).append(DojoDaConta(dojo, nome, sorted(papeis)))
+            for usuario_id, papeis, ids in linhas:
+                perfis = sorted((lidos[i] for i in ids if i is not None), key=lambda p: p.nome.casefold())
+                mapa.setdefault(usuario_id, []).append(DojoDaConta(dojo, nome, sorted(papeis), perfis))
     finally:
         contexto.declarar_dojo(db, None)
     return mapa

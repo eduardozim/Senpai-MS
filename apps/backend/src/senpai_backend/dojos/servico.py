@@ -15,6 +15,9 @@
   consulta fica na auditoria (`dojo.contas_consultadas`), sem o texto buscado.
 - **Permissões do perfil** (#281, etapa 4b; `permissoes.py`): depois do papel, cada caso de uso confere se a permissão está
   ligada para ele. Ninguém recupera, dando a si mesmo outro papel, uma permissão desligada no que já tem (PC9).
+- **Perfis criados** (#281, etapa 4c; PD1 a PD10): o vínculo e o convite podem ter um perfil derivado do papel, com menos
+  permissões. O gestor com perfil derivado não dá a ninguém uma permissão de gestor que ele não tem, nem muda ou encerra
+  o vínculo de quem a tem (PD5 e PD6). Só o Gestor original conta como gestor do dojo (PD8).
 - **Limite de convites** (F06-08a, #124; U4): por padrão, até 50 pendentes por dojo e 20 por hora por pessoa em cada dojo,
   contados nos próprios convites (o RLS mostra só os do dojo declarado). Acima disso, `limite-convites` (429).
 """
@@ -22,7 +25,7 @@
 from __future__ import annotations
 
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from dataclasses import dataclass
 from datetime import datetime, timedelta
 
@@ -33,6 +36,7 @@ from sqlalchemy.orm import Session
 from senpai_backend import auditoria
 from senpai_backend.dojos import contexto, permissoes
 from senpai_backend.dojos.erros import ErroDojo
+from senpai_backend.dojos.permissoes import PerfilLido, Permissao, Permissoes
 from senpai_backend.identidade import tokens
 from senpai_backend.identidade.config import IDADE_PADRAO
 from senpai_backend.identidade.email import EnviadorEmail, Mensagem
@@ -53,16 +57,28 @@ CONVIDAM = frozenset({"gestor", "professor"})
 _INDICES = {
     "uq_vinculo_dojo_kendoca_ativo": "kendoca-ja-vinculado",
     "uq_vinculo_dojo_papel_vigente": "ja-vinculado",
+    "perfil_ativo": "perfil-invalido",  # excluído entre a conferência e a gravação (PD4)
 }
 
 
 @dataclass(frozen=True)
 class Acesso:
     dojo: Dojo
-    papeis: frozenset[str]
+    # Papel -> permissões que valem para a pessoa nele, conforme o perfil do vínculo.
+    permissoes: Permissoes
+    # O gestor com o perfil original pode atribuir qualquer perfil (PD5).
+    gestor_original: bool
     administrador: bool
     # Os papéis que autorizaram a ação: aceitos nela e, quando ela pede uma permissão, com a permissão ligada.
     autorizam: frozenset[str]
+
+    @property
+    def papeis(self) -> frozenset[str]:
+        return frozenset(self.permissoes)
+
+    def com(self, permissao: Permissao) -> frozenset[str]:
+        """Os papéis da pessoa que têm a permissão valendo."""
+        return permissoes.com(self.permissoes, permissao)
 
     @property
     def gestao(self) -> bool:
@@ -73,6 +89,7 @@ class Acesso:
 class Membro:
     vinculo: VinculoDojo
     usuario: Usuario
+    perfil: PerfilLido | None  # nulo: o original do papel
 
 
 @dataclass(frozen=True)
@@ -83,6 +100,7 @@ class ContaDoDojo:
     menor: bool
     email: str | None  # nulo para o menor e para o gestor sem a permissão `ver_email`
     papeis: list[str]
+    perfis: list[PerfilLido]  # só os criados pelo administrador
     desde: datetime
 
 
@@ -91,6 +109,7 @@ class MeuVinculo:
     vinculo: VinculoDojo
     dojo_nome: str
     permissoes: frozenset[str]
+    perfil: PerfilLido | None  # nulo: o original do papel
 
 
 @dataclass(frozen=True)
@@ -99,6 +118,7 @@ class ConviteVisto:
 
     convite: Convite
     email: str
+    perfil: PerfilLido | None  # nulo: o original do papel
 
 
 def situacao_convite(convite: Convite, agora: datetime) -> str:
@@ -130,7 +150,7 @@ class Dojos:
         self._app_url = app_url
         self._agora = agora
         self.administrador = db.get(AdministradorPlataforma, auth.usuario.id) is not None
-        self._permissoes: dict[str, frozenset[str]] | None = None
+        self._lidos: dict[uuid.UUID, PerfilLido] | None = None
 
     # --- Auxiliares ------------------------------------------------------------------------------------------
 
@@ -142,32 +162,42 @@ class Dojos:
         self._db.commit()
         return ErroDojo(codigo)
 
-    def _papeis(self, dojo_id: uuid.UUID) -> frozenset[str]:
-        """Os papéis ativos da pessoa no dojo. O RLS mostra os próprios vínculos sem declarar o dojo."""
-        return frozenset(
-            self._db.scalars(
-                select(VinculoDojo.papel).where(
-                    VinculoDojo.usuario_id == self._eu.id,
-                    VinculoDojo.dojo_id == dojo_id,
-                    VinculoDojo.situacao == "ativo",
-                )
+    @property
+    def _perfis(self) -> dict[uuid.UUID, PerfilLido]:
+        """Os perfis e o que vale em cada um, lidos uma vez por pedido."""
+        if self._lidos is None:
+            self._lidos = permissoes.ler(self._db)
+        return self._lidos
+
+    def _derivado(self, perfil_id: uuid.UUID | None) -> PerfilLido | None:
+        return None if perfil_id is None else self._perfis[perfil_id]
+
+    def _do_perfil(self, papel: str, perfil_id: uuid.UUID | None) -> frozenset[str]:
+        """As permissões que valem para o papel com esse perfil; sem perfil, com o original."""
+        if papel not in permissoes.ORIGINAIS:
+            return permissoes.DO_PAPEL[papel]
+        return self._perfis[perfil_id or permissoes.ORIGINAIS[papel]].permissoes
+
+    def _vinculos(self, dojo_id: uuid.UUID, usuario_id: uuid.UUID) -> dict[str, uuid.UUID | None]:
+        """Papel -> perfil dos vínculos ativos. O RLS mostra os próprios sem declarar o dojo."""
+        linhas = self._db.execute(
+            select(VinculoDojo.papel, VinculoDojo.perfil_id).where(
+                VinculoDojo.usuario_id == usuario_id,
+                VinculoDojo.dojo_id == dojo_id,
+                VinculoDojo.situacao == "ativo",
             )
         )
+        return {papel: perfil_id for papel, perfil_id in linhas}
 
-    def _do_papel(self, papel: str) -> frozenset[str]:
-        """As permissões que valem para o papel, lidas uma vez por pedido."""
-        if self._permissoes is None:
-            self._permissoes = permissoes.dos_papeis(self._db)
-        return self._permissoes[papel]
-
-    def papeis_com(self, papeis: frozenset[str], permissao: permissoes.Permissao) -> frozenset[str]:
-        return frozenset(papel for papel in papeis if permissao in self._do_papel(papel))
+    def permissoes_de(self, dojo_id: uuid.UUID, usuario_id: uuid.UUID) -> Permissoes:
+        """As permissões de outra pessoa do dojo já declarado, por papel."""
+        return {papel: self._do_perfil(papel, perfil) for papel, perfil in self._vinculos(dojo_id, usuario_id).items()}
 
     def _abrir(
         self,
         dojo_id: uuid.UUID,
         permitidos: frozenset[str],
-        permissao: permissoes.Permissao | None = None,
+        permissao: Permissao | None = None,
         *,
         administrador: bool = True,
     ) -> Acesso:
@@ -178,20 +208,20 @@ class Dojos:
         dojo (vídeos e keypoints, F06-05, #112).
         """
         admin = self.administrador and administrador
-        papeis = self._papeis(dojo_id)
-        if not papeis and not admin:
+        vinculos = self._vinculos(dojo_id, self._eu.id)
+        if not vinculos and not admin:
             raise self._negar("nao-encontrado", None, "dojo", dojo_id)
         contexto.declarar_dojo(self._db, dojo_id)
         dojo = self._db.get(Dojo, dojo_id)
         if dojo is None:  # não existe, ou é o dojo técnico do legado
             contexto.declarar_dojo(self._db, None)
             raise self._negar("nao-encontrado", None, "dojo", dojo_id)
-        autorizam = papeis & permitidos
-        if permissao is not None:
-            autorizam = self.papeis_com(autorizam, permissao)
+        tem = {papel: self._do_perfil(papel, perfil) for papel, perfil in vinculos.items()}
+        autorizam = permitidos & (frozenset(tem) if permissao is None else permissoes.com(tem, permissao))
         if not admin and not autorizam:
             raise self._negar("sem-permissao", dojo_id, "dojo", dojo_id)
-        return Acesso(dojo, papeis, admin, autorizam)
+        gestor_original = "gestor" in vinculos and vinculos["gestor"] is None
+        return Acesso(dojo, tem, gestor_original, admin, autorizam)
 
     # Usados pelo serviço de vídeos e keypoints (F06-05, #112), com as mesmas regras de acesso e de auditoria.
 
@@ -203,7 +233,7 @@ class Dojos:
         self,
         dojo_id: uuid.UUID,
         permitidos: frozenset[str],
-        permissao: permissoes.Permissao | None = None,
+        permissao: Permissao | None = None,
         *,
         administrador: bool = True,
     ) -> Acesso:
@@ -233,8 +263,8 @@ class Dojos:
         return vinculo
 
     def _conferir_ultimo_gestor(self, vinculo: VinculoDojo) -> None:
-        """Gestor com exclusão agendada não conta: a conta dele vai sumir (F06-07c2, #118; P2)."""
-        if vinculo.papel != "gestor":
+        """Só o Gestor original conta (PD8), e sem exclusão agendada: a conta dele vai sumir (F06-07c2, #118; P2)."""
+        if vinculo.papel != "gestor" or vinculo.perfil_id is not None:
             return
         gestores = self._db.scalars(
             select(VinculoDojo.id)
@@ -242,6 +272,7 @@ class Dojos:
             .where(
                 VinculoDojo.dojo_id == vinculo.dojo_id,
                 VinculoDojo.papel == "gestor",
+                VinculoDojo.perfil_id.is_(None),
                 VinculoDojo.situacao == "ativo",
                 Usuario.situacao != "exclusao_pendente",
             )
@@ -250,14 +281,41 @@ class Dojos:
         if len(gestores) <= 1:
             raise ErroDojo("ultimo-gestor")
 
-    def _conferir_proprio_papel(self, acesso: Acesso, papel: str) -> None:
-        """Ninguém recupera, dando a si mesmo outro papel, uma permissão desligada nos que já tem (PC9)."""
+    def _escolhido(self, papel: str, perfil_id: uuid.UUID | None) -> uuid.UUID | None:
+        """O perfil derivado pedido, ativo e do mesmo papel. O original, pedido pelo ID, é o mesmo que nenhum."""
+        if perfil_id is None or perfil_id == permissoes.ORIGINAIS.get(papel):
+            return None
+        perfil = self._perfis.get(perfil_id)
+        if perfil is None or perfil.arquivado or perfil.papel_base != papel:
+            raise ErroDojo("perfil-invalido")
+        return perfil_id
+
+    def _faltam_ao_gestor(self, acesso: Acesso) -> frozenset[str]:
+        """As permissões de gestor que a pessoa não tem como gestora: ter como sensei não basta, o alcance é menor."""
+        return permissoes.DO_PAPEL["gestor"] - acesso.permissoes.get("gestor", frozenset())
+
+    def _pode_dar(self, acesso: Acesso, papel: str, perfil_id: uuid.UUID | None) -> bool:
+        """O gestor com perfil derivado não dá, nem tira de quem tem, o que falta a ele (PD5 e PD6)."""
+        if acesso.administrador or acesso.gestor_original:
+            return True
+        return not self._do_perfil(papel, perfil_id) & self._faltam_ao_gestor(acesso)
+
+    def _conferir_atribuicao(
+        self, acesso: Acesso, papel: str, perfil_id: uuid.UUID | None, alvo_tipo: str, *, proprio: bool
+    ) -> None:
+        """Quem pode dar o perfil. A si mesmo, ninguém dá mais do que já tem (PC9 e PD7)."""
         if acesso.administrador:
             return
-        tenho = frozenset[str]().union(*(self._do_papel(p) for p in acesso.papeis))
-        teto = frozenset[str]().union(*(permissoes.DO_PAPEL[p] for p in acesso.papeis))
-        if self._do_papel(papel) & (teto - tenho):
-            raise self._negar("sem-permissao", acesso.dojo.id, "vinculo", None)
+        novas = self._do_perfil(papel, perfil_id)
+        if proprio:
+            tenho = frozenset[str]().union(*acesso.permissoes.values())
+            teto = frozenset[str]().union(*(permissoes.DO_PAPEL[p] for p in acesso.permissoes))
+            pode = not novas & (teto - tenho) and (papel != "gestor" or not novas & self._faltam_ao_gestor(acesso))
+        else:
+            # Só o gestor atribui professor e gestor; o sensei convida kendocas, que não têm permissão configurável.
+            pode = papel == "kendoca" or self._pode_dar(acesso, papel, perfil_id)
+        if not pode:
+            raise self._negar("sem-permissao", acesso.dojo.id, alvo_tipo, None)
 
     def _encerrar(self, vinculo: VinculoDojo) -> None:
         vinculo.situacao = "encerrado"
@@ -275,7 +333,7 @@ class Dojos:
         self._db.add(dojo)
         self._db.flush()
         self._auditar("dojo.criado", dojo.id, "dojo", dojo.id)
-        self._convidar(dojo, email, "gestor")
+        self._convidar(dojo, email, "gestor", None)
         return dojo
 
     def ver_dojo(self, dojo_id: uuid.UUID) -> Acesso:
@@ -289,17 +347,17 @@ class Dojos:
 
     # --- Convites --------------------------------------------------------------------------------------------
 
-    def convidar(self, dojo_id: uuid.UUID, email: str, papel: str) -> Convite:
+    def convidar(self, dojo_id: uuid.UUID, email: str, papel: str, perfil_id: uuid.UUID | None = None) -> Convite:
         """O gestor convida qualquer papel; o professor, só kendocas (Q6). A resposta não diz se há conta."""
         acesso = self._abrir(dojo_id, CONVIDAM, "convidar")
         if not acesso.gestao and papel != "kendoca":
             raise self._negar("sem-permissao", dojo_id, "convite", None)
         endereco = normalizar_email(email)
-        if endereco == self._eu.email:
-            self._conferir_proprio_papel(acesso, papel)
-        return self._convidar(acesso.dojo, endereco, papel)
+        perfil_id = self._escolhido(papel, perfil_id)
+        self._conferir_atribuicao(acesso, papel, perfil_id, "convite", proprio=endereco == self._eu.email)
+        return self._convidar(acesso.dojo, endereco, papel, perfil_id)
 
-    def _convidar(self, dojo: Dojo, email: str, papel: str) -> Convite:
+    def _convidar(self, dojo: Dojo, email: str, papel: str, perfil_id: uuid.UUID | None) -> Convite:
         agora = self._agora()
         self._conferir_limite_convites(dojo.id, email, papel, agora)
         # Um convite novo substitui o pendente para o mesmo e-mail e papel.
@@ -319,20 +377,22 @@ class Dojos:
             dojo_id=dojo.id,
             email=email,
             papel=papel,
+            perfil_id=perfil_id,
             token_sha256=resumo,
             criado_por=self._eu.id,
             criado_em=agora,
             expira_em=agora + VALIDADE_CONVITE,
         )
-        self._db.add(convite)
-        self._db.flush()
+        self._inserir(convite)
+        perfil = self._derivado(perfil_id)
+        funcao = f"papel {papel}" if perfil is None else f"perfil {perfil.nome}"
         self._auditar("convite.criado", dojo.id, "convite", convite.id)
         self._email.enviar(
             Mensagem(
                 para=email,
                 assunto="SenpAI: convite para um dojo",
                 corpo=(
-                    f"Você recebeu um convite para o dojo {dojo.nome} no SenpAI, com o papel {papel}.\n\n"
+                    f"Você recebeu um convite para o dojo {dojo.nome} no SenpAI, com o {funcao}.\n\n"
                     "Para aceitar, entre no SenpAI com este e-mail e abra o link abaixo "
                     "(válido por 7 dias, uso único):\n\n"
                     f"{self._app_url}/convite?token={token}\n\n"
@@ -382,12 +442,16 @@ class Dojos:
         ve_email = self._ve_email(acesso)
         consulta = select(Convite).where(Convite.dojo_id == dojo_id).order_by(Convite.criado_em.desc())
         return [
-            ConviteVisto(c, c.email if ve_email or c.criado_por == self._eu.id else mascarar(c.email))
+            ConviteVisto(
+                c,
+                c.email if ve_email or c.criado_por == self._eu.id else mascarar(c.email),
+                self._derivado(c.perfil_id),
+            )
             for c in self._db.scalars(consulta)
         ]
 
     def _ve_email(self, acesso: Acesso) -> bool:
-        return acesso.administrador or bool(self.papeis_com(acesso.papeis, "ver_email"))
+        return acesso.administrador or bool(acesso.com("ver_email"))
 
     def revogar_convite(self, dojo_id: uuid.UUID, convite_id: uuid.UUID) -> None:
         """Quem convidou revoga o próprio convite mesmo sem a permissão de convidar; o gestor com ela, qualquer um."""
@@ -395,7 +459,7 @@ class Dojos:
         convite = self._db.get(Convite, convite_id)
         if convite is None or convite.dojo_id != dojo_id:
             raise self._negar("nao-encontrado", dojo_id, "convite", convite_id)
-        gestao = acesso.administrador or "gestor" in self.papeis_com(acesso.papeis, "convidar")
+        gestao = acesso.administrador or "gestor" in acesso.com("convidar")
         if not gestao and convite.criado_por != self._eu.id:
             raise self._negar("sem-permissao", dojo_id, "convite", convite_id)
         if situacao_convite(convite, self._agora()) != "pendente":
@@ -421,6 +485,7 @@ class Dojos:
             usuario_id=self._eu.id,
             dojo_id=dojo_id,
             papel=convite.papel,
+            perfil_id=convite.perfil_id,
             situacao="ativo",
             criado_em=agora,
         )
@@ -432,7 +497,29 @@ class Dojos:
         return self._meu_vinculo(vinculo, self._db.get_one(Dojo, dojo_id).nome)
 
     def _meu_vinculo(self, vinculo: VinculoDojo, dojo_nome: str) -> MeuVinculo:
-        return MeuVinculo(vinculo, dojo_nome, self._do_papel(vinculo.papel))
+        return MeuVinculo(
+            vinculo,
+            dojo_nome,
+            self._do_perfil(vinculo.papel, vinculo.perfil_id),
+            self._derivado(vinculo.perfil_id),
+        )
+
+    # --- Perfis ----------------------------------------------------------------------------------------------
+
+    def perfis(self, dojo_id: uuid.UUID) -> list[PerfilLido]:
+        """Os perfis que a pessoa pode atribuir a outras no dojo: para quem convida qualquer papel ou gere membros."""
+        acesso = self._abrir(dojo_id, GESTAO)
+        if not acesso.administrador and "gestor" not in acesso.com("convidar") | acesso.com("gerir_membros"):
+            raise self._negar("sem-permissao", dojo_id, "perfil_acesso", None)
+        ativos = [
+            p
+            for p in self._perfis.values()
+            if not p.arquivado and self._pode_dar(acesso, p.papel_base, None if p.sistema else p.id)
+        ]
+        return sorted(ativos, key=lambda p: (not p.sistema, p.papel_base != "professor", p.nome.casefold()))
+
+    def derivados(self, ids: Iterable[uuid.UUID | None]) -> list[PerfilLido]:
+        return sorted((self._perfis[i] for i in ids if i is not None), key=lambda p: p.nome.casefold())
 
     # --- Vínculos --------------------------------------------------------------------------------------------
 
@@ -444,13 +531,18 @@ class Dojos:
             .where(VinculoDojo.dojo_id == dojo_id, VinculoDojo.situacao == "ativo")
             .order_by(Usuario.nome, VinculoDojo.papel)
         )
-        return acesso, [Membro(vinculo, usuario) for vinculo, usuario in linhas]
+        return acesso, [Membro(vinculo, usuario, self._derivado(vinculo.perfil_id)) for vinculo, usuario in linhas]
 
     def contas(self, dojo_id: uuid.UUID, busca: str | None) -> list[ContaDoDojo]:
         """Só o gestor e o administrador. A busca é por nome."""
         ve_email = self._ve_email(self._abrir(dojo_id, GESTAO, "ver_membros"))
         consulta = (
-            select(Usuario, func.array_agg(VinculoDojo.papel), func.min(VinculoDojo.criado_em))
+            select(
+                Usuario,
+                func.array_agg(VinculoDojo.papel),
+                func.array_agg(VinculoDojo.perfil_id),
+                func.min(VinculoDojo.criado_em),
+            )
             .join(VinculoDojo, VinculoDojo.usuario_id == Usuario.id)
             .where(VinculoDojo.dojo_id == dojo_id, VinculoDojo.situacao == "ativo")
             .group_by(Usuario.id)
@@ -460,20 +552,26 @@ class Dojos:
             consulta = consulta.where(func.lower(Usuario.nome).contains(busca.lower(), autoescape=True))
         limite_menor = nascidos_depois(self._agora().date(), self._idade_minima)
         lista = []
-        for usuario, papeis, desde in self._db.execute(consulta):
+        for usuario, papeis, perfis, desde in self._db.execute(consulta):
             menor = usuario.data_nascimento > limite_menor
             email = usuario.email if ve_email and not menor else None
-            lista.append(ContaDoDojo(usuario, menor, email, sorted(papeis), desde))
+            lista.append(ContaDoDojo(usuario, menor, email, sorted(papeis), self.derivados(perfis), desde))
         self._auditar("dojo.contas_consultadas", dojo_id, "dojo", dojo_id)
         return lista
 
-    def alterar_vinculo(self, dojo_id: uuid.UUID, vinculo_id: uuid.UUID, papel: str) -> MeuVinculo:
+    def alterar_vinculo(
+        self, dojo_id: uuid.UUID, vinculo_id: uuid.UUID, papel: str, perfil_id: uuid.UUID | None = None
+    ) -> MeuVinculo:
+        """Troca o papel ou o perfil. Sem `perfil_id`, vale o original do papel."""
         acesso = self._abrir(dojo_id, GESTAO, "gerir_membros")
         vinculo = self._vinculo(acesso, vinculo_id)
-        if vinculo.papel == papel:
+        perfil_id = self._escolhido(papel, perfil_id)
+        if (vinculo.papel, vinculo.perfil_id) == (papel, perfil_id):
             return self._meu_vinculo(vinculo, acesso.dojo.nome)
-        if vinculo.usuario_id == self._eu.id:
-            self._conferir_proprio_papel(acesso, papel)
+        proprio = vinculo.usuario_id == self._eu.id
+        if not proprio and not self._pode_dar(acesso, vinculo.papel, vinculo.perfil_id):
+            raise self._negar("sem-permissao", dojo_id, "vinculo", vinculo_id)
+        self._conferir_atribuicao(acesso, papel, perfil_id, "vinculo", proprio=proprio)
         self._conferir_ultimo_gestor(vinculo)
         self._encerrar(vinculo)
         novo = VinculoDojo(
@@ -481,19 +579,23 @@ class Dojos:
             usuario_id=vinculo.usuario_id,
             dojo_id=dojo_id,
             papel=papel,
+            perfil_id=perfil_id,
             situacao="ativo",
             criado_em=self._agora(),
         )
         self._inserir(novo)
-        self._auditar("vinculo.papel_alterado", dojo_id, "vinculo", novo.id)
+        acao = "vinculo.papel_alterado" if papel != vinculo.papel else "vinculo.perfil_alterado"
+        self._auditar(acao, dojo_id, "vinculo", novo.id)
         return self._meu_vinculo(novo, acesso.dojo.nome)
 
     def encerrar_vinculo(self, dojo_id: uuid.UUID, vinculo_id: uuid.UUID) -> None:
         """O gestor e o administrador encerram qualquer vínculo; cada pessoa, os próprios."""
         acesso = self._abrir(dojo_id, TODOS)
         vinculo = self._vinculo(acesso, vinculo_id)
-        gestao = acesso.administrador or "gestor" in self.papeis_com(acesso.papeis, "gerir_membros")
-        if vinculo.usuario_id != self._eu.id and not gestao:
+        gestao = acesso.administrador or "gestor" in acesso.com("gerir_membros")
+        if vinculo.usuario_id != self._eu.id and not (
+            gestao and self._pode_dar(acesso, vinculo.papel, vinculo.perfil_id)
+        ):
             raise self._negar("sem-permissao", dojo_id, "vinculo", vinculo_id)
         self._conferir_ultimo_gestor(vinculo)
         self._encerrar(vinculo)

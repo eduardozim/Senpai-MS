@@ -137,7 +137,9 @@ function Resumo({ perfis }: { perfis: Perfil[] }) {
   const { t } = useTranslation();
   const datas = useDatas();
   const nomeAcao = useNomeAcao();
-  const desligadas = perfis.flatMap((perfil) =>
+  // Os perfis criados (etapa 4c) nascem com o que o administrador escolheu: não estão fora de padrão nenhum.
+  const originais = perfis.filter((perfil) => perfil.sistema);
+  const desligadas = originais.flatMap((perfil) =>
     perfil.permissoes.filter((item) => !item.ligada).map((item) => ({ perfil, item })),
   );
   const paradas = AVISAR.filter((permissao) => perfis.every((perfil) => achar(perfil, permissao)?.vale !== true));

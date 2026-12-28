@@ -57,7 +57,10 @@ describe("contas da plataforma (#281)", () => {
   it("mostra situação, dojos e papéis, graduação, menor e administrador, com as ações que cabem", async () => {
     await abrir(
       ok([
-        conta("Ana", { graduacao: "dan2", dojos: [{ id: A, nome: "Dojo Alfa", papeis: ["professor", "kendoca"] }] }),
+        conta("Ana", {
+          graduacao: "dan2",
+          dojos: [{ id: A, nome: "Dojo Alfa", papeis: ["professor", "kendoca"], perfis: [] }],
+        }),
         conta("Bia", { menor: true, email: "b***@exemplo.invalid", mfa_ativo: false }),
         conta("Caio", { situacao: "suspensa" }),
         conta("Davi", { situacao: "pendente_email" }),

@@ -6,6 +6,11 @@ STATUS: dict[str, int] = {
     "sem-permissao": 403,
     "nao-encontrado": 404,
     "situacao-incompativel": 409,
+    # Perfis criados pelo administrador (#281, etapa 4c).
+    "perfil-em-uso": 409,
+    "perfil-original": 409,
+    "nome-de-perfil-indisponivel": 409,
+    "permissao-de-outro-papel": 422,
 }
 
 
