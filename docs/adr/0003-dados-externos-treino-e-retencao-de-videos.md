@@ -1,6 +1,6 @@
 # ADR 0003: dados de origem externa, treinamento e retenção de vídeos
 
-- **Situação:** aceita; a tabela de pesos por Dan foi aprovada no adendo de 2026-12-26
+- **Situação:** aceita; a tabela de pesos por Dan foi aprovada no adendo de 2026-12-26, e a busca e o download de vídeos, no de 2026-12-28
 - **Data:** 2026-12-08
 - **Decisão de:** responsável pelo produto.
 - **Issues:** #7, #8 e #24.
@@ -78,3 +78,15 @@ Decisões LB3 e LB5, aprovadas pelo responsável em 2026-12-26. O plano completo
 - Mudar a tabela cria outra versão, com nova aprovação.
 
 **Descarte dos vídeos de treino** (ajusta a decisão 3): o vídeo fica na pasta do responsável até a revisão dos golpes terminar, e não só até a extração das poses, porque o revisor precisa assistir ao golpe. O descarte exige a confirmação do responsável, e o sistema não apaga o vídeo sozinho. O resto da decisão 3 não muda.
+
+## Adendo de 2026-12-28: busca e download de vídeos (F09, [#299](https://github.com/eduardozim/Senpai-MS/issues/299))
+
+Decisões do responsável, aprovadas em 2026-12-28. O plano completo está em [F09-laboratorio-ia.md](../F09-laboratorio-ia.md).
+
+- **Busca e download automáticos:** o sistema pode procurar vídeos no YouTube e baixar os dos canais que o responsável autorizar. Um canal encontrado sem autorização só gera um aviso: nada dele é baixado nem treina.
+- **Risco aceito:** os termos do YouTube proíbem o download automatizado sem autorização do próprio YouTube, mesmo com a licença do dono do canal. O responsável foi avisado e aceitou esse risco. O sistema não usa conta do Google nem contorna bloqueios: se o YouTube recusar, ele para e avisa.
+- **Autorização:** por canal, nos vídeos baixados, ou por pasta, nos vídeos que o responsável fornece. Sempre com quatro garantias: treino de IA, uso comercial, ausência de menores e autorização de todos os filmados. São declarações do responsável; o sistema não confere os documentos.
+- **Licença Creative Commons:** não dispensa a autorização, porque não diz nada sobre menores nem sobre a imagem dos filmados.
+- **Legado fora do treino:** os 774 vídeos da decisão 1 e o treinamento do legado não são usados na versão 1.0, porque a eficácia dele não foi comprovada na prática. Os registros continuam bloqueados; apagá-los exige proposta própria.
+
+A regra do item 4 da decisão 2 continua: só treina material licenciado para uso comercial ou próprio, com consentimento.

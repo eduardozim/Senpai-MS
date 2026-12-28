@@ -5,133 +5,92 @@ import { useTranslation } from "react-i18next";
 
 import { exigir } from "../../api/cliente";
 import { useSistema } from "../../api/contexto";
-import { Alerta, Campo } from "../../componentes/campo";
+import { Alerta } from "../../componentes/campo";
 import { Confirmar } from "../../componentes/confirmar";
 import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
 import { useDatas } from "../../datas";
-import { campo, useEnvio } from "../../formulario";
-import { sha256EmPartes } from "../../importacao/hash";
-import { CHAVE_LAB, idDoYoutube, NAO_SERVE, type Fonte, type LabVideo, type NaoServe } from "../../laboratorio";
+import { useEnvio } from "../../formulario";
+import { cancelarExtracao } from "../../importacao/extrair";
+import { CHAVE_LAB, NAO_SERVE, type LabVideo, type NaoServe } from "../../laboratorio";
 import { useNumeros } from "../../numeros";
-import { useLicencas } from "./consultas";
-import { LicencaEFinalidade, SELECT } from "./opcoes";
+import { useFontes } from "./consultas";
 
 const TAMANHO = 50;
+const SELECT = "h-10 rounded-md border border-borda bg-superficie px-3 text-texto";
 
-/** Registra um vídeo por vez (LD2): o hash é calculado aqui, e o arquivo não sai do computador. */
-function RegistrarVideo({ fonte }: { fonte: Fonte }) {
+/** A extração das poses, só com números (LF9): nada aqui é nota do vídeo. */
+function Poses({ video }: { video: LabVideo }) {
   const { t } = useTranslation();
   const { cliente } = useSistema();
   const consultas = useQueryClient();
-  const id = useId();
-  const licencas = useLicencas(fonte.id);
-  const [arquivo, setArquivo] = useState<File | null>(null);
-  const [falha, setFalha] = useState<string | null>(null);
-  const [registrado, setRegistrado] = useState(false);
-  const { erro, enviando, enviar } = useEnvio();
-
-  const registrar = async (dados: FormData, formulario: HTMLFormElement) => {
-    setFalha(null);
-    setRegistrado(false);
-    if (arquivo === null || arquivo.size === 0) {
-      setFalha(t("laboratorio.video.arquivo_vazio"));
-      return;
-    }
-    const youtubeId = fonte.tipo === "youtube" ? idDoYoutube(campo(dados, "youtube")) : null;
-    if (fonte.tipo === "youtube" && youtubeId === null) {
-      setFalha(t("laboratorio.video.link_invalido"));
-      return;
-    }
-    let sha256: string;
-    try {
-      sha256 = await sha256EmPartes(arquivo);
-    } catch {
-      setFalha(t("laboratorio.video.arquivo_ilegivel"));
-      return;
-    }
-    await exigir(
-      cliente.POST("/api/v1/admin/laboratorio/videos", {
-        body: {
-          fonte_id: fonte.id,
-          licenca_id: campo(dados, "licenca") || null,
-          sha256,
-          tamanho_bytes: arquivo.size,
-          youtube_id: youtubeId,
-          finalidade: campo(dados, "finalidade") as LabVideo["finalidade"],
-        },
-      }),
-    );
-    formulario.reset();
-    setArquivo(null);
-    setRegistrado(true);
-    await consultas.invalidateQueries({ queryKey: CHAVE_LAB });
-  };
-
+  const { decimal } = useNumeros();
+  const { extracao } = video;
+  if (extracao === null) {
+    return <p className="text-texto-suave">{t("laboratorio.poses.nenhuma")}</p>;
+  }
+  const { situacao, recusa, fps, maior_intervalo_ms: intervalo, fim_ms: fim, duracao_ms: duracao } = extracao;
+  const minutos = (ms: number) => decimal(ms / 60_000, 1);
   return (
-    <form
-      aria-labelledby={`${id}-titulo`}
-      className="flex max-w-md flex-col gap-3"
-      onSubmit={(evento) => {
-        const formulario = evento.currentTarget;
-        enviar((dados) => registrar(dados, formulario))(evento);
-      }}
-    >
-      <h3 id={`${id}-titulo`} className="font-bold">
-        {t("laboratorio.video.registrar_titulo")}
-      </h3>
-      <p className="text-sm text-texto-suave">{t("laboratorio.video.registrar_texto")}</p>
-      <div className="flex flex-col gap-1">
-        <label htmlFor={`${id}-arquivo`} className="text-sm font-medium">
-          {t("laboratorio.video.arquivo")}
-        </label>
-        <input
-          id={`${id}-arquivo`}
-          type="file"
-          accept="video/*,.mkv"
-          onChange={(evento) => {
-            setArquivo(evento.currentTarget.files?.[0] ?? null);
-          }}
-        />
-      </div>
-      {fonte.tipo === "youtube" && (
-        <Campo rotulo={t("laboratorio.video.youtube")} name="youtube" required maxLength={300} />
+    <div className="flex flex-col gap-1">
+      <p>{t(`laboratorio.poses.${situacao}`)}</p>
+      {recusa !== null && <p>{t(`laboratorio.recusas.${recusa}`)}</p>}
+      {(situacao === "concluida" || situacao === "aberta") && (
+        <ul className="list-disc pl-5 text-texto-suave">
+          {fps !== null && <li>{t("laboratorio.poses.fps", { fps: decimal(fps, 1) })}</li>}
+          {intervalo !== null && (
+            <li>{t("laboratorio.poses.intervalo", { segundos: decimal(intervalo / 1000, 2) })}</li>
+          )}
+          {extracao.quadros > 0 && (
+            <li>{t("laboratorio.poses.duas", { n: extracao.quadros_com_duas, total: extracao.quadros })}</li>
+          )}
+          {fim !== null && (
+            <li>
+              {duracao === null
+                ? t("laboratorio.fila.lido", { tempo: minutos(fim) })
+                : t("laboratorio.fila.lido_de", { tempo: minutos(fim), duracao: minutos(duracao) })}
+            </li>
+          )}
+        </ul>
       )}
-      <LicencaEFinalidade licencas={licencas.data ?? []} />
-      <Alerta>{falha ?? erro}</Alerta>
-      {enviando ? (
-        <p role="status" className="text-sm">
-          <Estado tipo="processamento">{t("laboratorio.video.calculando")}</Estado>
-        </p>
-      ) : (
-        registrado && (
-          <p role="status" className="text-sm">
-            {t("laboratorio.video.registrado")}
-          </p>
-        )
+      {situacao === "aberta" && (
+        <div>
+          <Confirmar
+            rotulo={t("laboratorio.poses.cancelar")}
+            titulo={t("laboratorio.poses.cancelar_titulo")}
+            texto={t("laboratorio.poses.cancelar_texto")}
+            acao={async () => {
+              await cancelarExtracao(cliente, extracao.id);
+              await consultas.invalidateQueries({ queryKey: CHAVE_LAB });
+            }}
+          />
+        </div>
       )}
-      <div>
-        <Botao type="submit" disabled={enviando}>
-          {t("laboratorio.video.registrar")}
-        </Botao>
-      </div>
-    </form>
+    </div>
   );
 }
 
-function ItemVideo({ video, licenca }: { video: LabVideo; licenca: string | undefined }) {
+function ItemVideo({
+  video,
+  pasta,
+  arquivo,
+}: {
+  video: LabVideo;
+  pasta: string | undefined;
+  arquivo: string | undefined;
+}) {
   const { t } = useTranslation();
   const { cliente } = useSistema();
   const consultas = useQueryClient();
   const datas = useDatas();
   const { decimal } = useNumeros();
   const caminho = { params: { path: { video_id: video.id } } };
-  const nome = video.youtube_id ?? video.sha256.slice(0, 12);
+  const nome = arquivo ?? video.youtube_id ?? video.sha256.slice(0, 12);
   const id = useId();
   const [motivo, setMotivo] = useState<NaoServe>(NAO_SERVE[0]);
   const desfazer = useEnvio();
   return (
     <li className="flex flex-col gap-2 rounded-md border border-borda p-3 text-sm">
-      <p className="font-medium">{nome}</p>
+      <p className="font-medium wrap-anywhere">{nome}</p>
       <p className="text-texto-suave">
         {t("laboratorio.video.item", {
           finalidade: t(`laboratorio.finalidades.${video.finalidade}`),
@@ -140,9 +99,10 @@ function ItemVideo({ video, licenca }: { video: LabVideo; licenca: string | unde
           hash: video.sha256.slice(0, 12),
         })}
       </p>
-      {licenca !== undefined && (
-        <p className="text-texto-suave">{t("laboratorio.video.usa_licenca", { referencia: licenca })}</p>
+      {pasta !== undefined && (
+        <p className="text-texto-suave wrap-anywhere">{t("laboratorio.video.da_pasta", { pasta })}</p>
       )}
+      <Poses video={video} />
       {video.pode_treinar ? (
         <p>
           <Estado tipo="sucesso">{t("laboratorio.video.pode")}</Estado>
@@ -240,20 +200,23 @@ function ItemVideo({ video, licenca }: { video: LabVideo; licenca: string | unde
   );
 }
 
-/** Vídeos da fonte, do mais novo para o mais antigo, com a situação calculada pelo servidor. */
-export function Videos({ fonte }: { fonte: Fonte }) {
+/**
+ * Todos os vídeos, do mais novo para o mais antigo, com a situação calculada pelo servidor. O nome do arquivo só aparece
+ * com a pasta aberta nesta visita: ele não vai para o servidor.
+ */
+export function Videos({ nomes }: { nomes: ReadonlyMap<string, string> }) {
   const { t } = useTranslation();
   const { cliente } = useSistema();
   const id = useId();
-  const licencas = useLicencas(fonte.id);
-  const referencias = new Map((licencas.data ?? []).map((l) => [l.id, l.referencia]));
+  const fontes = useFontes();
+  const pastas = new Map((fontes.data ?? []).map((f) => [f.id, f.nome]));
   const videos = useInfiniteQuery({
-    queryKey: [...CHAVE_LAB, "videos", fonte.id],
+    queryKey: [...CHAVE_LAB, "videos"],
     initialPageParam: null as { antes: string; antes_id: string } | null,
     queryFn: ({ pageParam, signal }) =>
       exigir(
         cliente.GET("/api/v1/admin/laboratorio/videos", {
-          params: { query: { fonte_id: fonte.id, limite: TAMANHO, ...(pageParam ?? {}) } },
+          params: { query: { limite: TAMANHO, ...(pageParam ?? {}) } },
           signal,
         }),
       ),
@@ -277,7 +240,12 @@ export function Videos({ fonte }: { fonte: Fonte }) {
         <>
           <ul className="flex flex-col gap-2">
             {videos.data.pages.flat().map((video) => (
-              <ItemVideo key={video.id} video={video} licenca={referencias.get(video.licenca_id ?? "")} />
+              <ItemVideo
+                key={video.id}
+                video={video}
+                pasta={pastas.get(video.fonte_id)}
+                arquivo={nomes.get(video.id)}
+              />
             ))}
           </ul>
           {videos.hasNextPage && (
@@ -294,7 +262,6 @@ export function Videos({ fonte }: { fonte: Fonte }) {
           )}
         </>
       )}
-      <RegistrarVideo fonte={fonte} />
     </section>
   );
 }

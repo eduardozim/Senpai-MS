@@ -1460,10 +1460,6 @@
       "titulo": "",
       "texto": ""
     },
-    "tipos": {
-      "youtube": "",
-      "propria": ""
-    },
     "finalidades": {
       "treino": "",
       "referencia": ""
@@ -1491,97 +1487,16 @@
       "baixar": "",
       "manifesto": ""
     },
-    "fontes": {
-      "titulo": "",
-      "vazio": ""
-    },
-    "corrigir": {
-      "abrir": "",
-      "titulo": "",
-      "tipo": "",
-      "salvar": "",
-      "cancelar": "",
-      "corrigida": ""
-    },
     "apagar": {
       "botao": "",
       "titulo": "",
       "texto": ""
     },
-    "criar": {
-      "titulo": "",
-      "texto": "",
-      "tipo": "",
-      "nome": "",
-      "endereco": "",
-      "botao": "",
-      "criada": ""
-    },
-    "fonte": {
-      "voltar": "",
-      "ausente": ""
-    },
-    "licenca": {
-      "titulo": "",
-      "vazio": "",
-      "registrar_titulo": "",
-      "registrar_texto": "",
-      "declaracoes": "",
-      "declarar": {
-        "permite_treino": "",
-        "permite_comercial": "",
-        "sem_menores": "",
-        "filmados_autorizaram": ""
-      },
-      "tem": {
-        "permite_treino": "",
-        "permite_comercial": "",
-        "sem_menores": "",
-        "filmados_autorizaram": ""
-      },
-      "falta": {
-        "permite_treino": "",
-        "permite_comercial": "",
-        "sem_menores": "",
-        "filmados_autorizaram": ""
-      },
-      "incompleta": "",
-      "vale_de": "",
-      "vale_ate": "",
-      "referencia": "",
-      "referencia_aviso": "",
-      "registrar": "",
-      "registrada": "",
-      "sem_prazo": "",
-      "validade": "",
-      "retirada_em": "",
-      "aplicar": "",
-      "aplicar_titulo": "",
-      "aplicar_texto": "",
-      "aplicada": "",
-      "retirar": "",
-      "retirar_titulo": "",
-      "retirar_texto": ""
-    },
     "video": {
       "titulo": "",
       "vazio": "",
       "mais": "",
-      "registrar_titulo": "",
-      "registrar_texto": "",
-      "arquivo": "",
-      "arquivo_vazio": "",
-      "arquivo_ilegivel": "",
-      "youtube": "",
-      "link_invalido": "",
-      "licenca": "",
-      "sem_licenca": "",
-      "finalidade": "",
-      "calculando": "",
-      "registrar": "",
-      "registrado": "",
       "item": "",
-      "usa_licenca": "",
       "pode": "",
       "nao_pode": "",
       "liberar": "",
@@ -1595,7 +1510,8 @@
       "nao_serve_texto": "",
       "nao_serve_porque": "",
       "nao_serve_motivo": "",
-      "volta_a_servir": ""
+      "volta_a_servir": "",
+      "da_pasta": ""
     },
     "nao_serve": {
       "cortes": "",
@@ -1605,39 +1521,107 @@
       "outro": ""
     },
     "importar": {
-      "abrir": "",
-      "titulo": "",
-      "voltar": "",
-      "texto": "",
-      "escolher": "",
       "pasta": "",
-      "aviso_navegador": "",
-      "lembrados": "",
-      "esquecer": "",
       "lendo": "",
       "parar": "",
       "continuar": "",
-      "parada": "",
       "ignorados": "",
-      "novos": "",
-      "nenhum_novo": "",
-      "lote": "",
-      "lote_texto": "",
-      "sem_id": "",
-      "registrar": "",
-      "registrar_titulo": "",
-      "registrar_texto": "",
       "registrando": "",
-      "registrado": "",
-      "tamanho": "",
-      "falta_id": "",
-      "mais": "",
-      "registrados": "",
-      "ja_retirado": "",
-      "outro_canal": "",
       "repetidos": "",
       "igual_a": "",
       "ilegiveis": ""
+    },
+    "garantias": {
+      "permite_treino": "",
+      "permite_comercial": "",
+      "sem_menores": "",
+      "filmados_autorizaram": ""
+    },
+    "pasta": {
+      "titulo": "",
+      "escolher": "",
+      "outra": "",
+      "procurar": "",
+      "esquecer": "",
+      "aviso": "",
+      "abrindo": "",
+      "vazia": "",
+      "inacessivel": "",
+      "confirmar_titulo": "",
+      "confirmar_texto": "",
+      "confirmo": "",
+      "confirmar_vale": "",
+      "confirmar": "",
+      "parada": "",
+      "encontrados": "",
+      "contagem": "",
+      "bloqueados": "",
+      "recusados": "",
+      "tentar": ""
+    },
+    "fila": {
+      "motor": "",
+      "extraindo": "",
+      "conferindo": "",
+      "progresso": "",
+      "lido": "",
+      "lido_de": "",
+      "restante": "",
+      "previa": "",
+      "sem_conexao": "",
+      "sem_modelo": "",
+      "troca_cpu": "",
+      "troca_webgpu": "",
+      "troca_texto": "",
+      "recomecar": "",
+      "pular": "",
+      "pausar": "",
+      "continuar": "",
+      "fim": "",
+      "concluidas": "",
+      "problemas": "",
+      "pausas": {
+        "pessoa": "",
+        "motor": "",
+        "navegador": "",
+        "outra-aba": ""
+      },
+      "falhas": {
+        "arquivo-mudou": "",
+        "video-parado": "",
+        "pulado": ""
+      },
+      "sair_titulo": "",
+      "sair_texto": "",
+      "ficar": "",
+      "sair": ""
+    },
+    "recusas": {
+      "arquivo-ilegivel": "",
+      "sem-quadros": "",
+      "sem-pessoas": ""
+    },
+    "poses": {
+      "nenhuma": "",
+      "aberta": "",
+      "concluida": "",
+      "recusada": "",
+      "cancelada": "",
+      "apagada": "",
+      "fps": "",
+      "intervalo": "",
+      "duas": "",
+      "cancelar": "",
+      "cancelar_titulo": "",
+      "cancelar_texto": ""
+    },
+    "autorizacoes": {
+      "titulo": "",
+      "confirmada": "",
+      "sem": "",
+      "retirar": "",
+      "retirar_titulo": "",
+      "retirar_texto": ""
     }
   },
   "contas": {

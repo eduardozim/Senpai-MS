@@ -10,7 +10,50 @@
 
 **Objetivo:** transformar vídeos licenciados em golpes revisados por kendocas, treinar com eles e só trocar o modelo em uso quando o novo provar que é melhor.
 
-**Caminho de cada vídeo:** pasta no computador → poses → golpes sugeridos → revisão → dataset → treino → comparação → aprovação do responsável.
+**Caminho de cada vídeo:** busca ou pasta no computador → poses → golpes sugeridos → curadoria → dataset → treino → comparação → aprovação do responsável.
+
+## Plano em vigor: treinamento quase autônomo (2026-12-28)
+
+O responsável pediu um fluxo como o do legado: o sistema procura e baixa os vídeos, analisa, separa as dúvidas para a curadoria e treina. Ele aprovou o plano desta seção em 2026-12-28. Onde ele difere das decisões LB a LF e CA, abaixo, vale este plano.
+
+**O ciclo:**
+
+1. **Busca** no YouTube, com os termos do legado, e nos regulamentos oficiais.
+2. **Canal novo:** o sistema avisa que ainda não há autorização, e o responsável autoriza ou rejeita.
+3. **Download** dos canais autorizados para uma pasta do computador.
+4. **Extração das poses,** no navegador. Os vídeos que o responsável coloca direto na pasta entram aqui.
+5. **Golpes sugeridos** e escolha das dúvidas.
+6. **Curadoria:** o responsável responde Ippon, Golpe inválido, Não tem golpe ou Descartar, e corrige a técnica.
+7. **Treino e comparação** com o modelo em uso. Cada rodada fica registrada.
+8. **Troca do modelo,** só com a aprovação do responsável.
+
+Uma etapa sem dados suficientes é pulada, com o motivo.
+
+| # | Decisão |
+| --- | --- |
+| LG2 | Para os vídeos que o responsável coloca na pasta, uma confirmação por pasta: podem treinar IA, podem ter uso comercial, não têm menores, e todos os filmados autorizaram |
+| LG3 | Um modelo novo só entra em uso com o clique do responsável |
+| LG4 | O ciclo nunca muda sozinho os limiares das regras de Kendo; no máximo, sugere ([ADR 0001](adr/0001-regras-kendo-medicao-explicita.md)) |
+| LG5 | A análise roda no navegador, com a página aberta e visível ([ADR 0006](adr/0006-inferencia-somente-no-navegador.md)) |
+| LG6 | "Ippon" e "Golpe inválido" ensinam que foi um golpe. A resposta completa fica guardada, mas o modelo não decide Ippon |
+| LG7 | A classificação da modalidade de treino fica para depois do piloto |
+| LH1 | O canal encontrado fica como aguardando, autorizado ou rejeitado. Para autorizar: as quatro confirmações, a validade, se houver, e onde está o documento, nunca o contrato. O rejeitado não é avisado de novo, e dá para voltar atrás. O responsável também pode colar o link de um canal |
+| LH2 | Só baixa sozinho de canal autorizado. Vídeo com licença Creative Commons passa pelo mesmo aviso |
+| LH3 | Limites do legado, ajustáveis: 3 vídeos por rodada, até 20 minutos cada e 10 GB no total. Para se faltar espaço no disco |
+| LH4 | A busca e o download rodam no computador do responsável, por um botão ou pelo Agendador de Tarefas do Windows |
+| LH5 | Sem conta do Google e sem contornar bloqueios. Se o YouTube recusar, o sistema para e avisa |
+
+A LG1 (não buscar na internet) foi retirada pelo responsável.
+
+**Curadoria e treino:**
+- até 100 dúvidas por vez, das que mais ensinam para as que menos ensinam, com uma amostra pequena do que o sistema dá como certo;
+- só resposta de pessoa treina. O peso é o número do Dan, e abaixo de 2º Dan não treina (LB5);
+- cerca de 20% das lutas servem só para testar (LB6);
+- o modelo anterior fica guardado, e as análises antigas não mudam (LB7).
+
+**Treino do zero na versão 1.0:** por decisão do responsável, nada do treinamento do legado é usado, nem os 774 vídeos, porque a eficácia dele não foi comprovada na prática. Apagar esses registros exige proposta própria.
+
+**Termos do YouTube:** eles proíbem o download automatizado sem autorização do próprio YouTube, mesmo com a licença do dono do canal. O responsável foi avisado e aceitou o risco ([ADR 0003](adr/0003-dados-externos-treino-e-retencao-de-videos.md), adendo de 2026-12-28).
 
 ## Ponto de partida (em 2026-12-26)
 
@@ -48,8 +91,7 @@ O filtro do legado aprende se o golpe **vira ponto**. Pela LB1, o novo aprende s
 
 ## Origem dos vídeos
 
-- **Obtenção:** o dono do canal exporta os próprios vídeos (Google Takeout ou YouTube Studio) e entrega os arquivos. O sistema não baixa vídeos do YouTube: os termos dele proíbem o download automatizado sem autorização do próprio YouTube, mesmo com a licença do dono.
-- **Títulos e descrições pela API oficial do YouTube:** proposta própria, porque exige uma chave do Google.
+- **Obtenção:** pelo download dos canais autorizados (LH1 a LH5) ou pelos arquivos que o responsável coloca na pasta, como os exportados pelo dono do canal (Google Takeout ou YouTube Studio).
 - **Licenças:** o registro guarda a referência e o alcance, nunca o contrato nem dados pessoais. A validação jurídica dos textos está pendente.
 
 ## Fontes, licenças e vídeos (F09-02, #278)
@@ -89,6 +131,8 @@ Escolhas da implementação, dentro das decisões acima:
 - Só há o bloqueio se o legado tiver sido importado naquele banco.
 
 ### F09-02b: tela
+
+> Substituída em 2026-12-28 pela página única da F09-03b-2. Fica como histórico.
 
 Em `/admin/laboratorio`, com item próprio no menu: "Treinamento de IA", no grupo "Treinamento do Modelo" (#281). Decisões aprovadas pelo responsável em 2026-12-27:
 
@@ -189,32 +233,56 @@ Decisões aprovadas pelo responsável em 2026-12-28:
 | LF9 | Medidas na lista, só como números: fps, maior intervalo, quadros com duas pessoas e até onde o vídeo foi lido |
 | LF10 | A confirmação de retirar um vídeo diz que as poses são apagadas, sem volta |
 
-**F09-03b-1,** em `/admin/laboratorio/{fonte}/importar`:
+**F09-03b-1.** A página saiu na 03b-2; o hash, a lembrança e os formatos continuam em uso:
 
 - **Hash:** `src/importacao/sha256.ts`, sem dependência, num worker por arquivo. Medido em 2026-12-28 no Edge desta máquina: um arquivo de 1,1 GB em cerca de 10 segundos, com o mesmo hash do Node.js. O limite de 1 GB saiu também do registro de um vídeo só, e a LD3 deixou de valer.
 - **Lembrança:** fica no `localStorage`. A chave é um hash do caminho, do tamanho e da data do arquivo; o nome não é guardado.
 - **Formatos aceitos na pasta:** MP4, M4V, MOV, WebM e MKV, ou o que o navegador disser que é vídeo. Aceitar no registro não garante que o navegador consiga abri-lo na extração.
-- **ID do YouTube:** só o que está entre colchetes no fim do nome, como em `Luta [ficticio001].mp4`. Ele aparece no campo, para conferir e corrigir.
 - **Falha no lote:** só o vídeo repetido não para os outros. Falta de conexão, de permissão ou de licença interrompe o lote, porque aconteceria com todos; dá para continuar dos que faltam.
 
-**Limite:** quem tem um canal exportado só com os títulos precisa colar o link de cada vídeo.
+**F09-03b-2 (entrega 1 do plano em vigor),** em `/admin/laboratorio`. As telas de canais, licenças e registro de um vídeo, e a página de importação da 03b-1, saíram; as rotas delas no servidor continuam, para a entrega 2.
+
+- **Uma página só:** escolher a pasta, confirmar uma vez (LG2), e o sistema separa os vídeos novos, registra e extrai as poses.
+- **Confirmação:** cria no servidor uma fonte do tipo "gravações próprias", com o nome da pasta, e uma licença com as quatro garantias. Dá para retirá-la na mesma página. O nome da pasta vai para o servidor; o nome dos arquivos, não.
+- **Pasta lembrada:** no Edge e no Chrome, fica guardada só naquele navegador e abre sozinha na volta, se ele ainda permitir. Nos outros, é escolhida a cada visita.
+- **Fila:** um vídeo por vez e uma aba por vez, com andamento, tempo restante e pausa. Pede ao navegador para manter a tela ligada. Sair da página pede confirmação.
+- **Pedaços:** 1 minuto de vídeo ou 16 MiB. Ao parar, perde-se só o que ainda não foi enviado.
+- **Falhas:**
+  - a falha de um vídeo não para os outros. Conta também o vídeo que fica 1 minuto sem entregar imagem com a página visível;
+  - sem resposta do servidor, a fila tenta de novo a cada 30 segundos;
+  - motor, sessão ou navegador sem suporte pausam a fila.
+- **Modelo ausente:** sem o modelo de análise no endereço, os vídeos são registrados, e a página avisa que as poses não podem ser extraídas.
+
+**Conferido em 2026-12-28,** no Edge desta máquina, com o modelo real, um vídeo sintético de 12 segundos e a API simulada:
+- em três rodadas seguidas, os 360 quadros foram lidos, em ordem e sem falta;
+- a retomada a partir do quadro 240 continuou no 241, sem repetir nem pular;
+- um arquivo que não era vídeo foi recusado, e a fila seguiu.
+
+O vídeo é um desenho, e o motor não achou pessoas nele: isso confere a leitura, não a qualidade das poses.
+
+**Limites:**
+- Outra pasta com o mesmo nome conta como a mesma, e a confirmação vale para ela. A tela avisa.
+- A extração só funciona no endereço de desenvolvimento, porque a versão em contêiner não leva o modelo (#5).
+- Se o navegador travar por um instante, alguns quadros se perdem: nas rodadas em que o teste capturou a tela no meio da leitura, faltaram de 3 a 6 dos 360. A medida "maior intervalo entre dois quadros" mostra essa falha.
+- "Pode treinar" fala só da confirmação e das marcas do vídeo. Um vídeo com as poses recusadas também aparece assim.
+- Ainda não foi testada com um vídeo real nem contra o servidor real.
 
 ## Etapas
 
 Cada etapa tem proposta, issue, PR e merge próprios. Os detalhes (arquivos, contratos e migrações) são decididos na proposta de cada uma.
 
-| Etapa | Conteúdo | Depende de |
+A F09-01 (plano), a F09-02 (fontes, licenças e vídeos), a F09-03a (servidor da extração) e a F09-03b-1 (leitura da pasta) já estão na `main`. O que falta segue as entregas do plano em vigor:
+
+| Entrega | Conteúdo | Observação |
 | --- | --- | --- |
-| F09-01 | Este plano | — |
-| F09-02 | **Fontes, licenças e vídeos:** registro, hash, bloqueio do que não tem licença e retirada de um vídeo | F09-01 |
-| F09-03 | **Importação da pasta e extração das poses,** com retomada, vídeos recusados e o motivo | F09-02 |
-| F09-04 | **Revisão dos golpes:** trecho do vídeo, golpe ou não, técnica, "não dá para saber" e golpes que o sistema não viu | F09-03 |
-| Piloto | Revisão de cerca de 30 vídeos pelo responsável e medição | F09-04 |
-| F09-05 | **Datasets versionados:** divisão dos conjuntos, importação e exportação em formato aberto | piloto |
-| F09-06 | **Treino e comparação:** registro de cada experimento, com dados, parâmetros e resultado | F09-05 |
-| F09-07 | **Aprovação, publicação e volta à versão anterior;** reprocessar uma análise cria outra, sem sobrescrever | F09-06 |
-| F09-08 | **Acesso dos colegas, treino agendado e aviso de quando treinar de novo,** sem publicar sozinho | F09-07 |
-| F09-09 | **Medições e relatório de aceite** | todas |
+| 1 | **Pasta e extração das poses** (F09-03b-2) | sem migração |
+| 2 | **Busca, aviso de canal novo e download** | provável migração, com proposta e backup antes |
+| 3 | **Golpes sugeridos e Fila de Curadoria** | |
+| 4 | **Piloto:** 3 a 5 vídeos e, depois, cerca de 30 | decide se segue |
+| 5 | **Treino, comparação e histórico,** com o botão "Rodar ciclo agora" | |
+| 6 | **Aprovação do modelo e volta à versão anterior** | |
+| 7 | **Acesso dos colegas e análise agendada** | |
+| 8 | **Medições e aceite da F09** | |
 
 ## Piloto
 
@@ -274,4 +342,4 @@ Com poucas lutas no teste, a melhora pode ser acaso. O resultado leva sempre o t
 | Classificador de modalidade de treino (#50) e fontes por modalidade (#46) | proposta própria, depois do piloto |
 | Perfil cinestésico por praticante (#45) | proposta própria, com autorização específica |
 | Treinar com vídeos das contas do sistema | proposta própria, com termo novo |
-| Busca automática pela API do YouTube | proposta própria |
+| Apagar os registros dos 774 vídeos do legado | proposta própria, com backup |

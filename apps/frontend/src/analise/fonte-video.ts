@@ -19,7 +19,12 @@ export class ErroFonte extends Error {
   }
 }
 
-export async function fonteDoVideo(video: HTMLVideoElement, endereco: string): Promise<FonteDeQuadros> {
+export interface FonteDoVideo extends FonteDeQuadros {
+  /** Vai para este instante, antes do primeiro quadro; os quadros até ele podem vir de novo (F09-03b, #299). */
+  retomar(ms: number): void;
+}
+
+export async function fonteDoVideo(video: HTMLVideoElement, endereco: string): Promise<FonteDoVideo> {
   video.muted = true;
   video.playsInline = true;
   await new Promise<void>((pronto, falha) => {
@@ -99,6 +104,10 @@ export async function fonteDoVideo(video: HTMLVideoElement, endereco: string): P
     largura,
     altura,
     duracaoMs: Number.isFinite(video.duration) ? video.duration * 1000 : null,
+    retomar: (ms) => {
+      ultimoS = ms / 1000;
+      video.currentTime = ultimoS;
+    },
     proximo: () =>
       new Promise<Quadro | null>((resolver) => {
         if (terminou || video.ended) {
