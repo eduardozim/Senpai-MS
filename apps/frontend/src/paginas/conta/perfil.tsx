@@ -3,20 +3,24 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
-import { exigir } from "../../api/cliente";
+import { ErroApi, exigir } from "../../api/cliente";
 import { CHAVE_PERFIL, usePerfil } from "../../api/consultas";
 import { useSistema } from "../../api/contexto";
 import { Alerta, Campo } from "../../componentes/campo";
+import { Confirmar } from "../../componentes/confirmar";
 import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
 import { useDatas } from "../../datas";
 import { campo, useEnvio } from "../../formulario";
 import { useNomeGraduacao } from "../../graduacao";
+import { CelularesConfiaveis } from "./celulares";
+import { CHAVE_SESSOES } from "./consultas";
 import { ReiniciarMfa } from "./mfa-reiniciar";
 
 /**
  * Perfil: só o nome é editável. A graduação vem da lista fechada e é atribuída pelo gestor do dojo ou pelo
  * administrador (#173, ADR 0014); aqui ela aparece só para leitura, com e-mail, nascimento e MFA. Com o MFA ativo, o
- * reinício dele (MFA-2, #164). As sessões ativas, com a atual marcada.
+ * reinício dele (MFA-2, #164). Os celulares confiáveis (#287) e as sessões ativas, com a atual marcada; as outras podem
+ * ser encerradas aqui, uma a uma (CL5).
  */
 export function PerfilConta() {
   const { t } = useTranslation();
@@ -27,8 +31,9 @@ export function PerfilConta() {
   const { data: perfil } = usePerfil();
   const { erro, enviando, enviar } = useEnvio();
   const [salvo, setSalvo] = useState(false);
+  const [avisoSessao, setAvisoSessao] = useState<string | null>(null);
   const sessoes = useQuery({
-    queryKey: ["sessoes"],
+    queryKey: CHAVE_SESSOES,
     queryFn: ({ signal }) => exigir(cliente.GET("/api/v1/auth/sessoes", { signal })),
   });
 
@@ -41,6 +46,21 @@ export function PerfilConta() {
     const novo = await exigir(cliente.PATCH("/api/v1/me", { body: { nome: campo(dados, "nome").trim() } }));
     consultas.setQueryData(CHAVE_PERFIL, novo);
     setSalvo(true);
+  };
+
+  const encerrar = async (sessaoId: string) => {
+    setAvisoSessao(null);
+    let texto = t("conta.sessoes.encerrada");
+    try {
+      await exigir(cliente.DELETE("/api/v1/auth/sessoes/{sessao_id}", { params: { path: { sessao_id: sessaoId } } }));
+    } catch (falha) {
+      if (!(falha instanceof ErroApi && falha.codigo === "sessao-nao-encontrada")) {
+        throw falha;
+      }
+      texto = t("conta.sessoes.ja_encerrada");
+    }
+    setAvisoSessao(texto);
+    void consultas.invalidateQueries({ queryKey: CHAVE_SESSOES });
   };
 
   return (
@@ -91,11 +111,18 @@ export function PerfilConta() {
 
       {perfil.mfa_ativo && <ReiniciarMfa />}
 
+      <CelularesConfiaveis />
+
       <section aria-labelledby="titulo-sessoes" className="flex flex-col gap-2">
         <h2 id="titulo-sessoes" className="text-lg font-bold">
           {t("conta.sessoes.titulo")}
         </h2>
-        <p className="text-sm text-texto-suave">{t("conta.sessoes.texto")}</p>
+        <p className="max-w-prose text-sm text-texto-suave">{t("conta.sessoes.texto")}</p>
+        {avisoSessao !== null && (
+          <p role="status" className="text-sm">
+            {avisoSessao}
+          </p>
+        )}
         {sessoes.isPending ? (
           <Carregando />
         ) : sessoes.isError ? (
@@ -116,6 +143,16 @@ export function PerfilConta() {
                     fim: datas.instante(sessao.expira_em),
                   })}
                 </p>
+                {!sessao.atual && (
+                  <div className="mt-1">
+                    <Confirmar
+                      rotulo={t("conta.sessoes.encerrar")}
+                      titulo={t("conta.sessoes.encerrar_titulo", { data: datas.instante(sessao.criada_em) })}
+                      texto={t("conta.sessoes.encerrar_texto")}
+                      acao={() => encerrar(sessao.id)}
+                    />
+                  </div>
+                )}
               </li>
             ))}
           </ul>

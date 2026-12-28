@@ -46,7 +46,8 @@ Pedido do responsável em 2026-12-27, antes da F09-03. Decisões ME1 a ME8 em [F
 Proposta A6 da trilha SenpAI Mobile, aprovada em 2026-12-27. Decisões no adendo do [ADR 0011](adr/0011-autenticacao-cliente-movel.md).
 
 - [x] Parte 1: servidor e migração (PR #289)
-- [ ] Parte 2: lista de celulares em "Conta"
+- [x] App: conferido num celular real pela trilha SenpAI Mobile
+- [ ] Parte 2: lista de celulares e encerramento de sessões em "Conta" (decisões CL1 a CL7 em [F07-frontend.md](F07-frontend.md); implementada, sem merge)
 
 ### F09 Laboratório de IA (#275)
 
