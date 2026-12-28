@@ -18,7 +18,7 @@ import {
 } from "../../analise/painel";
 import { exigir } from "../../api/cliente";
 import { useSistema } from "../../api/contexto";
-import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
+import { Carregando, FalhaAoCarregar, SemFuncao } from "../../componentes/estados";
 import { useDatas } from "../../datas";
 import { useDojo } from "../dojo/layout";
 import { caminhoResultado } from "./caminhos";
@@ -49,14 +49,16 @@ function useDiaCurto() {
 export function PainelDesempenho() {
   const { t } = useTranslation();
   const { cliente } = useSistema();
-  const { dojo, papeis } = useDojo();
+  const { dojo, papeis, pode, desligada } = useDojo();
   const [busca, setBusca] = useSearchParams();
   const mudar = useMudarFiltro();
   const filtros = { ...lerFiltros(busca), tipo: null };
   const kendoca = papeis.includes("kendoca");
-  const ensina = papeis.includes("professor") || papeis.includes("gestor");
+  const ensina = pode("ver_analises");
+  // Sem a permissão, o professor e o gestor ficam só com o próprio, se também forem kendocas (#281, etapa 4b).
+  const semFuncao = desligada("ver_analises") && (!kendoca || filtros.aluno !== null);
   const periodoInvalido = filtros.desde !== null && filtros.ate !== null && filtros.desde > filtros.ate;
-  const pronto = !periodoInvalido && (kendoca || filtros.aluno !== null);
+  const pronto = !periodoInvalido && (kendoca || filtros.aluno !== null) && !semFuncao;
 
   const consulta = useQuery({
     queryKey: ["painel", dojo.id, filtros],
@@ -80,6 +82,10 @@ export function PainelDesempenho() {
     enabled: pronto,
   });
   const dados = useMemo(() => (consulta.data === undefined ? null : montarPainel(consulta.data)), [consulta.data]);
+
+  if (semFuncao) {
+    return <SemFuncao desligada />;
+  }
 
   let conteudo = null;
   if (pronto && consulta.isPending) {

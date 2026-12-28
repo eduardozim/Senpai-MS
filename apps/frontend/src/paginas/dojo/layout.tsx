@@ -9,16 +9,18 @@ import { useSistema } from "../../api/contexto";
 import type { components } from "../../api/esquema";
 import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
 import { gravarDojoAtual, lerDojoAtual } from "../../dojo-atual";
-import { dojosDoPerfil } from "../../dojos";
+import { dojosDoPerfil, temPermissao, type Permissao } from "../../dojos";
 
 export interface ContextoDojo {
   dojo: components["schemas"]["DojoSaida"];
-  /** Gestor do dojo ou administrador da plataforma: gerencia membros e convites. */
-  gerencia: boolean;
-  /** Professor (ou quem gerencia): vê os membros e convida kendocas. */
-  ensina: boolean;
   /** Os papéis do próprio vínculo no dojo (vazio para o administrador sem vínculo). */
   papeis: string[];
+  /** Algum dos papéis tem a permissão ligada (#281, etapa 4b). O administrador sem papel não tem nenhuma. */
+  pode: (permissao: Permissao) => boolean;
+  /** Tem a permissão com o alcance do gestor, ou é administrador da plataforma, que não depende dela. */
+  gere: (permissao: Permissao) => boolean;
+  /** É professor ou gestor e está sem a permissão: a tela diz que a função está desligada (PT6). */
+  desligada: (permissao: Permissao) => boolean;
 }
 
 export const useDojo = () => useOutletContext<ContextoDojo>();
@@ -84,9 +86,14 @@ export function LayoutDojo() {
   }
 
   const papeis = dojo.data.meus_papeis;
-  const gerencia = papeis.includes("gestor") || perfil.administrador;
-  const ensina = gerencia || papeis.includes("professor");
-  const contexto: ContextoDojo = { dojo: dojo.data, gerencia, ensina, papeis };
+  const pode = (permissao: Permissao) => temPermissao(perfil, dojoId, permissao);
+  const contexto: ContextoDojo = {
+    dojo: dojo.data,
+    papeis,
+    pode,
+    gere: (permissao) => perfil.administrador || temPermissao(perfil, dojoId, permissao, "gestor"),
+    desligada: (permissao) => !pode(permissao) && papeis.some((papel) => papel !== "kendoca"),
+  };
 
   return (
     <div className="flex max-w-6xl flex-col gap-6">

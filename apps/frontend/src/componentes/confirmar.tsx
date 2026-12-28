@@ -1,4 +1,4 @@
-import { Botao } from "@senpai/ui";
+import { Botao, cn } from "@senpai/ui";
 import { useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -13,13 +13,23 @@ interface Props {
   acao: () => Promise<void>;
   variante?: "primaria" | "contorno";
   desabilitado?: boolean;
+  /** Abre por um interruptor no lugar do botão; ele só muda depois da confirmação, quando `ligado` mudar. */
+  interruptor?: { ligado: boolean; nome: string };
 }
 
 /**
  * Ação que pede confirmação num `<dialog>` nativo (decisão BB12): revogações, encerramentos e envios que não se
  * desfazem. O erro do servidor aparece dentro do diálogo; com sucesso, ele fecha.
  */
-export function Confirmar({ rotulo, titulo, texto, acao, variante = "contorno", desabilitado = false }: Props) {
+export function Confirmar({
+  rotulo,
+  titulo,
+  texto,
+  acao,
+  variante = "contorno",
+  desabilitado = false,
+  interruptor,
+}: Props) {
   const { t } = useTranslation();
   const dialogo = useRef<HTMLDialogElement>(null);
   const idTitulo = useId();
@@ -45,9 +55,32 @@ export function Confirmar({ rotulo, titulo, texto, acao, variante = "contorno", 
 
   return (
     <>
-      <Botao type="button" variante={variante} tamanho="pequeno" disabled={desabilitado} onClick={abrir}>
-        {rotulo}
-      </Botao>
+      {interruptor === undefined ? (
+        <Botao type="button" variante={variante} tamanho="pequeno" disabled={desabilitado} onClick={abrir}>
+          {rotulo}
+        </Botao>
+      ) : (
+        <button
+          type="button"
+          role="switch"
+          aria-checked={interruptor.ligado}
+          aria-label={interruptor.nome}
+          disabled={desabilitado}
+          onClick={abrir}
+          className={cn(
+            "inline-flex h-6 w-11 shrink-0 items-center rounded-full border px-0.5",
+            "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-secundaria",
+            interruptor.ligado
+              ? "justify-end border-primaria bg-primaria"
+              : "justify-start border-texto-suave bg-fundo",
+          )}
+        >
+          <span
+            aria-hidden="true"
+            className={cn("size-4 rounded-full", interruptor.ligado ? "bg-primaria-texto" : "bg-texto-suave")}
+          />
+        </button>
+      )}
       <dialog
         ref={dialogo}
         open={aberto || undefined}

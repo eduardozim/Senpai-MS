@@ -12,6 +12,17 @@ export function Carregando() {
   );
 }
 
+/** A pessoa abriu o endereço de uma função que o perfil dela não tem, ou que o administrador desligou (PT6). */
+export function SemFuncao({ desligada }: { desligada: boolean }) {
+  const { t } = useTranslation();
+  return (
+    <div role="alert" className="flex flex-col gap-1">
+      <p className="font-medium">{t(desligada ? "funcao.desligada" : "funcao.sem_acesso")}</p>
+      {desligada && <p className="text-sm text-texto-suave">{t("funcao.desligada_texto")}</p>}
+    </div>
+  );
+}
+
 /** Falha ao carregar uma tela, com a mensagem do código e o botão de tentar de novo. */
 export function FalhaAoCarregar({ erro, tentar }: { erro: unknown; tentar: () => void }) {
   const { t } = useTranslation();

@@ -1,6 +1,11 @@
 {
   "titulo": "",
   "carregando": "",
+  "funcao": {
+    "desligada": "",
+    "desligada_texto": "",
+    "sem_acesso": ""
+  },
   "ambientes": {
     "dev": "",
     "test": "",
@@ -1547,6 +1552,7 @@
     "texto_dojo": "",
     "abrir_membros": "",
     "sem_acesso": "",
+    "sem_email": "",
     "busca": "",
     "busca_nome": "",
     "situacao": "",
@@ -1606,6 +1612,7 @@
     "quando": "",
     "quem": "",
     "alvo": "",
+    "alvo_do_perfil": "",
     "sem_autor": "",
     "sem_alvo": "",
     "conta_sem_nome": "",
@@ -1776,6 +1783,70 @@
     "texto": "",
     "tabela": "",
     "acao": "",
+    "abrir_auditoria": "",
+    "interruptor": "",
+    "desligar": "",
+    "ligar": "",
+    "desligar_titulo": "",
+    "ligar_titulo": "",
+    "sem_efeito": "",
+    "so_com": "",
+    "tambem": {
+      "desligar": "",
+      "ligar": ""
+    },
+    "ninguem": {
+      "convidar": "",
+      "criar_atividades": ""
+    },
+    "resumo": {
+      "titulo": "",
+      "padrao": "",
+      "desligadas_one": "",
+      "desligadas_other": "",
+      "item": "",
+      "item_desde": ""
+    },
+    "efeitos": {
+      "desligar": {
+        "professor": {
+          "convidar": "",
+          "criar_atividades": "",
+          "escrever_metas": "",
+          "revisar_golpes": "",
+          "ver_analises": "",
+          "ver_membros": ""
+        },
+        "gestor": {
+          "convidar": "",
+          "criar_atividades": "",
+          "gerir_membros": "",
+          "renomear_dojo": "",
+          "ver_analises": "",
+          "ver_email": "",
+          "ver_membros": ""
+        }
+      },
+      "ligar": {
+        "professor": {
+          "convidar": "",
+          "criar_atividades": "",
+          "escrever_metas": "",
+          "revisar_golpes": "",
+          "ver_analises": "",
+          "ver_membros": ""
+        },
+        "gestor": {
+          "convidar": "",
+          "criar_atividades": "",
+          "gerir_membros": "",
+          "renomear_dojo": "",
+          "ver_analises": "",
+          "ver_email": "",
+          "ver_membros": ""
+        }
+      }
+    },
     "perfis": {
       "kendoca": "",
       "professor": "",
@@ -1822,6 +1893,7 @@
     "notas": {
       "titulo": "",
       "dojo": "",
+      "fixas": "",
       "responsavel": "",
       "administrador": ""
     },

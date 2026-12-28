@@ -1175,6 +1175,19 @@ const RECEBIDOS = [
 ];
 /** Dojo em que a pessoa tem os papéis dados. */
 const dojoCom = (papeis: string[]) => ({
+  "GET /api/v1/me": {
+    status: 200,
+    corpo: {
+      ...PERFIL,
+      vinculos: papeis.map((papel) => ({
+        id: `v-${papel}`,
+        dojo_id: A,
+        dojo_nome: "Dojo Alfa",
+        papel,
+        desde: "2026-12-01T10:00:00Z",
+      })),
+    },
+  },
   [`GET /api/v1/dojos/${A}`]: {
     status: 200,
     corpo: { id: A, nome: "Dojo Alfa", criado_em: "2026-11-01T10:00:00Z", meus_papeis: papeis },

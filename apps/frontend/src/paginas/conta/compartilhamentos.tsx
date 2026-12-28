@@ -9,9 +9,9 @@ import { useSistema } from "../../api/contexto";
 import type { components } from "../../api/esquema";
 import { Alerta, Campo } from "../../componentes/campo";
 import { Confirmar } from "../../componentes/confirmar";
-import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
+import { Carregando, FalhaAoCarregar, SemFuncao } from "../../componentes/estados";
 import { useDatas } from "../../datas";
-import { dojosDoPerfil, type DojoDoPerfil } from "../../dojos";
+import { dojosDoPerfil, temPermissao, type DojoDoPerfil } from "../../dojos";
 import { campo, useEnvio } from "../../formulario";
 import { useNomeGraduacao } from "../../graduacao";
 
@@ -166,7 +166,7 @@ function Recebidos({ dojo }: { dojo: DojoDoPerfil }) {
 
 /**
  * Compartilhamentos (decisão BB6): o kendoca concede a leitura pelo e-mail do professor ou gestor, com os vídeos
- * desligados por padrão, e revoga; professor e gestor veem os recebidos.
+ * desligados por padrão, e revoga; professor e gestor veem os recebidos, se puderem ver análises (#281, etapa 4b).
  */
 export function CompartilhamentosConta() {
   const { t } = useTranslation();
@@ -188,9 +188,20 @@ export function CompartilhamentosConta() {
       {comoProfessor.length > 0 && (
         <>
           <h2 className="text-lg font-bold">{t("conta.compartilhamentos.recebidos")}</h2>
-          {comoProfessor.map((dojo) => (
-            <Recebidos key={dojo.id} dojo={dojo} />
-          ))}
+          {comoProfessor.map((dojo) =>
+            temPermissao(perfil, dojo.id, "ver_analises") ? (
+              <Recebidos key={dojo.id} dojo={dojo} />
+            ) : (
+              <section
+                key={dojo.id}
+                aria-label={dojo.nome}
+                className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-4"
+              >
+                <h3 className="font-bold">{dojo.nome}</h3>
+                <SemFuncao desligada />
+              </section>
+            ),
+          )}
         </>
       )}
     </div>

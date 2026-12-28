@@ -150,18 +150,22 @@ export function Inicio() {
                         </Link>
                       </Botao>
                     )}
-                    <Botao asChild variante="contorno" tamanho="pequeno">
-                      <Link to={`${base}/analises`}>
-                        <History aria-hidden="true" className="size-4" />
-                        {t("dojo.abas.analises")}
-                      </Link>
-                    </Botao>
-                    <Botao asChild variante="contorno" tamanho="pequeno">
-                      <Link to={`${base}/desempenho`}>
-                        <ChartColumn aria-hidden="true" className="size-4" />
-                        {t("dojo.abas.desempenho")}
-                      </Link>
-                    </Botao>
+                    {(vinculo.papel === "kendoca" || vinculo.permissoes.includes("ver_analises")) && (
+                      <>
+                        <Botao asChild variante="contorno" tamanho="pequeno">
+                          <Link to={`${base}/analises`}>
+                            <History aria-hidden="true" className="size-4" />
+                            {t("dojo.abas.analises")}
+                          </Link>
+                        </Botao>
+                        <Botao asChild variante="contorno" tamanho="pequeno">
+                          <Link to={`${base}/desempenho`}>
+                            <ChartColumn aria-hidden="true" className="size-4" />
+                            {t("dojo.abas.desempenho")}
+                          </Link>
+                        </Botao>
+                      </>
+                    )}
                   </div>
                 </li>
               );

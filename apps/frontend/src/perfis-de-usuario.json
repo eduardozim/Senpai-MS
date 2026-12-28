@@ -17,6 +17,7 @@
     },
     {
       "id": "ver_analises",
+      "permissao": "ver_analises",
       "respostas": {
         "kendoca": "proprio",
         "professor": "compartilhado",
@@ -39,6 +40,7 @@
     },
     {
       "id": "revisar_golpes",
+      "permissao": "revisar_golpes",
       "respostas": {
         "kendoca": "nao",
         "professor": "compartilhado",
@@ -52,6 +54,7 @@
   "ensino": [
     {
       "id": "criar_atividades",
+      "permissao": "criar_atividades",
       "respostas": {
         "kendoca": "nao",
         "professor": "sim",
@@ -63,6 +66,7 @@
     },
     {
       "id": "escrever_metas",
+      "permissao": "escrever_metas",
       "respostas": {
         "kendoca": "nao",
         "professor": "compartilhado",
@@ -77,6 +81,7 @@
     },
     {
       "id": "ver_metas",
+      "segue": "ver_analises",
       "respostas": {
         "kendoca": "proprio",
         "professor": "compartilhado",
@@ -90,6 +95,7 @@
   "dojo": [
     {
       "id": "ver_membros",
+      "permissao": "ver_membros",
       "respostas": {
         "kendoca": "nao",
         "professor": "sim",
@@ -101,6 +107,7 @@
     },
     {
       "id": "convidar",
+      "permissao": "convidar",
       "respostas": {
         "kendoca": "nao",
         "professor": "kendocas",
@@ -112,6 +119,7 @@
     },
     {
       "id": "gerir_membros",
+      "permissao": "gerir_membros",
       "respostas": {
         "kendoca": "nao",
         "professor": "nao",
@@ -127,6 +135,7 @@
     },
     {
       "id": "renomear_dojo",
+      "permissao": "renomear_dojo",
       "respostas": {
         "kendoca": "nao",
         "professor": "nao",
@@ -138,6 +147,7 @@
     },
     {
       "id": "ver_contas",
+      "permissao": "ver_email",
       "respostas": {
         "kendoca": "nao",
         "professor": "nao",

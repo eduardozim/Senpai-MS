@@ -27,6 +27,9 @@ Manual de uso inicial do sistema SenpAI (F07-08c, #162; decisão HH8). Ele descr
 | "Administração" | "Visão geral" | gestor e administrador |
 | "Administração" | "Membros", "Convites" | professor, gestor e administrador |
 | "Administração" | "Auditoria", "Perfis de usuários" | administrador |
+
+O administrador pode desligar funções do professor e do gestor, em todos os dojos ("Perfis de usuários"). A função desligada some do menu, e a tela aberta pelo endereço avisa que ela está desligada para o seu perfil. Os próprios vídeos e análises do kendoca não dependem disso.
+
 - **Análise de vídeo:** a pose roda no seu navegador. **Nesta versão, a análise só está disponível no ambiente local de desenvolvimento**, até a decisão sobre a licença do modelo (#5). Nos outros ambientes, as telas de análise avisam que ela não está disponível.
 
 ## 7.2 Papéis

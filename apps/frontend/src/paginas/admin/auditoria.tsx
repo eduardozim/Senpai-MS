@@ -14,6 +14,7 @@ import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
 import { Selecao } from "../../componentes/selecao";
 import { Celula, Linha, Tabela } from "../../componentes/tabela";
 import { useDatas } from "../../datas";
+import PERFIS_DO_SISTEMA from "../../perfis-do-sistema.json";
 
 type Registro = components["schemas"]["AuditoriaPlataformaSaida"];
 type Grupo = keyof typeof ACOES;
@@ -162,10 +163,19 @@ function Busca({ iniciais, aplicar }: { iniciais: Filtros; aplicar: (filtros: Fi
   );
 }
 
+/** A permissão mudou em qual perfil: o registro leva só o identificador dele (PT9). */
+function perfilDaPermissao({ alvo_tipo: tipo, alvo_id: id }: Registro): string | null {
+  return tipo?.startsWith("permissao_") === true
+    ? (Object.entries(PERFIS_DO_SISTEMA).find(([, perfil]) => perfil === id)?.[0] ?? null)
+    : null;
+}
+
 function LinhaDoRegistro({ registro }: { registro: Registro }) {
   const { t } = useTranslation();
   const datas = useDatas();
   const { alvo_tipo: tipo } = registro;
+  const perfil = perfilDaPermissao(registro);
+  const alvo = tipo === null ? "" : t(`auditoria.alvos.${tipo}`, { defaultValue: tipo });
   return (
     <Linha>
       <Celula rotulo={t("auditoria.quando")}>{datas.instante(registro.em)}</Celula>
@@ -183,7 +193,9 @@ function LinhaDoRegistro({ registro }: { registro: Registro }) {
               ? t("auditoria.sem_alvo")
               : tipo === "usuario" && registro.alvo_id !== null
                 ? t("auditoria.conta_sem_nome")
-                : t(`auditoria.alvos.${tipo}`, { defaultValue: tipo })}
+                : perfil === null
+                  ? alvo
+                  : t("auditoria.alvo_do_perfil", { alvo, perfil: t(`perfis.perfis.${perfil}`) })}
           </span>
         )}
       </Celula>

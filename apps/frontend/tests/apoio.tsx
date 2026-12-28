@@ -8,6 +8,7 @@ import { criarCliente } from "../src/api/cliente";
 import { criarSistema, Sistema } from "../src/app";
 import type { Config } from "../src/config";
 import { iniciarI18nSistema } from "../src/i18n";
+import PERFIS from "../src/perfis-de-usuario.json";
 
 export interface Chamada {
   metodo: string;
@@ -42,6 +43,22 @@ function lerCorpo(texto: string): unknown {
   }
 }
 
+/** As permissões de cada papel com tudo ligado, como o servidor as devolve em `GET /me` (#281, etapa 4b). */
+export function permissoesPadrao(papel: string): string[] {
+  const linhas = Object.values(PERFIS).flat() as { permissao?: string; respostas: Record<string, string> }[];
+  return linhas.flatMap(({ permissao, respostas }) =>
+    papel !== "kendoca" && permissao !== undefined && respostas[papel] !== "nao" ? [permissao] : [],
+  );
+}
+
+/** Completa os vínculos de `GET /me` com o padrão; o teste que muda permissões as informa. */
+function comPermissoes(corpo: unknown): unknown {
+  const perfil = corpo as { vinculos?: { papel: string; permissoes?: string[] }[] } | undefined;
+  return perfil?.vinculos === undefined
+    ? corpo
+    : { ...perfil, vinculos: perfil.vinculos.map((v) => ({ permissoes: permissoesPadrao(v.papel), ...v })) };
+}
+
 export function apiFalsa(rotas: Record<string, Manipulador | Manipulador[]>) {
   const chamadas: Chamada[] = [];
   const filas = new Map(Object.entries(rotas).map(([rota, m]) => [rota, Array.isArray(m) ? [...m] : [m]]));
@@ -66,7 +83,8 @@ export function apiFalsa(rotas: Record<string, Manipulador | Manipulador[]>) {
     if (resposta === "rede") {
       throw new TypeError("Failed to fetch");
     }
-    return json(resposta.status, resposta.corpo);
+    const corpo = caminho === "/api/v1/me" ? comPermissoes(resposta.corpo) : resposta.corpo;
+    return json(resposta.status, corpo);
   };
   return { buscar, chamadas };
 }

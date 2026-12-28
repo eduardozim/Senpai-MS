@@ -44,8 +44,9 @@ from test_api_midia import Midia, _declarar, _enviar, _sessao
 from test_api_privacidade import _menor_com_responsavel, _nova_janela
 
 from senpai_backend.api import contrato
+from senpai_backend.dojos.permissoes import DO_PAPEL
 from senpai_backend.identidade import tokens
-from senpai_backend.models.acesso import SENSEI_ID
+from senpai_backend.models.acesso import GESTOR_ID, PERMISSIONS, SENSEI_ID
 from senpai_backend.privacidade.termos import VERSAO, VERSAO_PREPARACAO
 
 # As mesmas fixtures das análises.
@@ -933,6 +934,21 @@ def test_perfis_da_tela_seguem_a_matriz() -> None:
             for operacao, permitido in esperado:
                 real = MATRIZ[operacao][personas.get(perfil, perfil)] == PERMITIDO
                 assert real is permitido, (linha["id"], perfil, operacao)
+
+
+def test_interruptores_da_tela_sao_as_permissoes_do_servidor() -> None:
+    """A tela "Perfis de usuários" (#281, etapa 4b; PT1 e PT9) liga e desliga o que o servidor configura, e só isso."""
+    fonte = Path(__file__).resolve().parents[2] / "frontend" / "src"
+    grupos = json.loads((fonte / "perfis-de-usuario.json").read_text(encoding="utf-8"))
+    linhas: list[dict[str, Any]] = [linha for do_grupo in grupos.values() for linha in do_grupo]
+    com_interruptor = [linha for linha in linhas if "permissao" in linha]
+    assert len({linha["permissao"] for linha in com_interruptor}) == len(com_interruptor)
+    for papel in ("professor", "gestor"):
+        na_tela = {linha["permissao"] for linha in com_interruptor if linha["respostas"][papel] != "nao"}
+        assert na_tela == DO_PAPEL[papel], papel
+    assert {linha["segue"] for linha in linhas if "segue" in linha} <= set(PERMISSIONS)
+    ids = json.loads((fonte / "perfis-do-sistema.json").read_text(encoding="utf-8"))
+    assert ids == {"professor": str(SENSEI_ID), "gestor": str(GESTOR_ID)}
 
 
 def test_documento_da_matriz() -> None:

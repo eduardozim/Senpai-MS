@@ -655,17 +655,39 @@ Decisões aprovadas pelo responsável em 2026-12-27.
 
 | # | Decisão |
 | --- | --- |
-| PU1 | Só leitura, dito na tela. Nenhum botão de configurar antes de a configuração existir |
+| PU1 | Só leitura, dito na tela. Nenhum botão de configurar antes de a configuração existir (a 4b-2, abaixo, trouxe os interruptores) |
 | PU2 | Ações em linguagem comum, em grupos, sem as rotas da API |
 | PU3 | Colunas: Kendoca, Sensei, Gestor, Responsável e Administrador |
 | PU4 | Respostas sempre em texto: "Sim", "Não", "Só o próprio", "Só o que compartilharem", "Só kendocas" e "Só do menor" |
 | PU5 | A tabela fica no frontend, e um teste a compara com a matriz de autorização do backend |
 | PU6 | A tela explica como trocar o papel de alguém |
 
-- **Tela:** `/admin/perfis`, só para o administrador, sem chamada própria à API.
+- **Tela:** `/admin/perfis`, só para o administrador. Até a 4b-2, sem chamada própria à API.
 - **Tabela:** `src/perfis-de-usuario.json`, com as operações da API de cada ação. `test_perfis_da_tela_seguem_a_matriz` confere, para cada perfil, se o acesso é permitido ou negado.
 - **Limite do teste:** o complemento da resposta, como "Só o que compartilharem", não é conferido por ele; vem das regras do backend e foi escrito à mão.
-- **Etapa 4b (configurar permissões):** proposta própria. Direção apresentada: só restringir o que cada perfil já tem, numa lista fechada, nunca o acesso a conteúdo sem compartilhamento, os dados de menores, o MFA, a auditoria nem o papel de administrador.
+
+### Permissões dos perfis (etapa 4b-2)
+
+Decisões aprovadas pelo responsável em 2026-12-27. As das permissões em si (PC1 a PC12) estão no adendo do [ADR 0010](adr/0010-backend-e-apis.md).
+
+| # | Decisão |
+| --- | --- |
+| PT1 | A mesma tela e a mesma tabela, com interruptor só nas células configuráveis: 6 do Sensei e 7 do Gestor |
+| PT2 | Confirmação nos dois sentidos, com o efeito em linguagem comum |
+| PT3 | As dependências aparecem: a confirmação diz o que para ou volta junto, e a permissão ligada sem a que ela exige mostra "Sem efeito" |
+| PT4 | Um resumo antes da tabela diz quantas estão desligadas, quais e desde quando |
+| PT5 | O menu e as telas escondem o que a pessoa não pode fazer |
+| PT6 | Quem abre a tela pelo endereço vê "Esta função está desligada para o seu perfil" |
+| PT7 | A sessão aberta se ajusta ao recarregar. Antes disso, o servidor recusa, e o site lê de novo as permissões da pessoa |
+| PT8 | Aviso, sem impedir, quando nem o Sensei nem o Gestor podem convidar ou criar atividades |
+| PT9 | A auditoria mostra a permissão e o perfil, como "Permissão: convidar (Sensei)" |
+
+- **De onde vêm:** a tela usa `GET /admin/perfis` e `PUT /admin/perfis/{id}/permissoes/{permissao}`. O menu e as outras telas usam as `permissoes` de cada vínculo em `GET /me` (`temPermissao`, em `src/dojos.ts`). Quem autoriza é o servidor.
+- **Telas do dojo:** `useDojo()` traz `pode` (algum papel da pessoa tem a permissão), `gere` (com o alcance do gestor, ou administrador) e `desligada` (é professor ou gestor e está sem ela). O próprio conteúdo do kendoca nunca depende delas.
+- **O que continua sem a permissão:** cancelar atividades que já existem, os convites já enviados, os compartilhamentos já feitos e sair do dojo.
+- **Tabela:** em `src/perfis-de-usuario.json`, `permissao` marca a linha com interruptor, e `segue`, a linha que depende de outra. `test_interruptores_da_tela_sao_as_permissoes_do_servidor` compara os interruptores e os identificadores de `src/perfis-do-sistema.json` com o servidor.
+- **Testes:** `tests/perfis.test.tsx`, `tests/permissoes.test.tsx` e `tests/menu.test.tsx`. O E2E não muda permissões, porque elas valem para todos os dojos e atrapalhariam os outros testes.
+- **Voltar atrás:** as permissões desligadas continuam valendo no servidor mesmo sem a tela. Antes de reverter, ligue todas.
 
 ## Teste da homepage no E2E (#144, em observação)
 

@@ -9,7 +9,7 @@ import { useSistema } from "../../api/contexto";
 import type { components } from "../../api/esquema";
 import { AcoesDaConta } from "../../componentes/acoes-da-conta";
 import { Confirmar } from "../../componentes/confirmar";
-import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
+import { Carregando, FalhaAoCarregar, SemFuncao } from "../../componentes/estados";
 import { Alerta } from "../../componentes/campo";
 import { useDatas } from "../../datas";
 import { PAPEIS } from "../../dojos";
@@ -158,7 +158,8 @@ function AcoesDoMembro({
 
 /**
  * Membros ativos (decisão BB10). O professor vê nome e graduação; gestor e administrador veem também os metadados
- * e trocam o papel (o servidor encerra o vínculo e cria outro) ou encerram o vínculo, sempre com confirmação.
+ * e trocam o papel (o servidor encerra o vínculo e cria outro) ou encerram o vínculo, sempre com confirmação. Depende
+ * das permissões "ver_membros" e "gerir_membros" (#281, etapa 4b): sem a segunda, a lista é só leitura.
  */
 export function MembrosDojo() {
   const { t } = useTranslation();
@@ -166,19 +167,25 @@ export function MembrosDojo() {
   const consultas = useQueryClient();
   const datas = useDatas();
   const nomeGraduacao = useNomeGraduacao();
-  const { dojo, gerencia } = useDojo();
+  const { dojo, gere, pode, desligada } = useDojo();
+  const gerencia = gere("gerir_membros");
+  const ve = gere("ver_membros") || pode("ver_membros");
   const { data: perfil } = usePerfil();
   const chave = ["membros", dojo.id];
   const membros = useQuery({
     queryKey: chave,
     queryFn: ({ signal }) =>
       exigir(cliente.GET("/api/v1/dojos/{dojo_id}/membros", { params: { path: { dojo_id: dojo.id } }, signal })),
+    enabled: ve,
   });
   const recarregar = async () => {
     await consultas.invalidateQueries({ queryKey: chave });
     await consultas.invalidateQueries({ queryKey: CHAVE_PERFIL });
   };
 
+  if (!ve) {
+    return <SemFuncao desligada={desligada("ver_membros")} />;
+  }
   if (membros.isPending) {
     return <Carregando />;
   }

@@ -6,7 +6,7 @@ import { Link, useSearchParams } from "react-router";
 
 import { exigir } from "../../api/cliente";
 import { useSistema } from "../../api/contexto";
-import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
+import { Carregando, FalhaAoCarregar, SemFuncao } from "../../componentes/estados";
 import { useDatas } from "../../datas";
 import { useDojo } from "../dojo/layout";
 import { caminhoResultado } from "./caminhos";
@@ -74,15 +74,17 @@ interface Cursor {
 export function ListaAnalises() {
   const { t } = useTranslation();
   const { cliente } = useSistema();
-  const { dojo, papeis } = useDojo();
+  const { dojo, papeis, pode, desligada } = useDojo();
   const datas = useDatas();
   const [busca, setBusca] = useSearchParams();
   const filtros = lerFiltros(busca);
   const kendoca = papeis.includes("kendoca");
-  const ensina = papeis.includes("professor") || papeis.includes("gestor");
+  const ensina = pode("ver_analises");
+  // Sem a permissão, o professor e o gestor ficam só com o próprio, se também forem kendocas (#281, etapa 4b).
+  const semFuncao = desligada("ver_analises") && (!kendoca || filtros.aluno !== null);
   const periodoInvalido = filtros.desde !== null && filtros.ate !== null && filtros.desde > filtros.ate;
   // Sem o papel de kendoca, só existem as análises de quem compartilhou: espera a escolha do aluno.
-  const pronto = !periodoInvalido && (kendoca || filtros.aluno !== null);
+  const pronto = !periodoInvalido && (kendoca || filtros.aluno !== null) && !semFuncao;
 
   const lista = useInfiniteQuery({
     queryKey: ["historico", dojo.id, filtros],
@@ -116,6 +118,10 @@ export function ListaAnalises() {
 
   const mudar = useMudarFiltro();
   const semFiltro = filtros.tipo === null && filtros.desde === null && filtros.ate === null && filtros.aluno === null;
+
+  if (semFuncao) {
+    return <SemFuncao desligada />;
+  }
 
   let conteudo = null;
   if (pronto && lista.isPending) {

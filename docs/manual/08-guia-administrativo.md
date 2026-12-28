@@ -64,7 +64,12 @@ O job de E2E do CI faz os passos 1 a 3 e 5 num banco descartável a cada execuç
   - **Filtros:** período, grupo de ações, ação e dojo, inclusive "Fora de um dojo". A consulta só é feita com "Filtrar".
   - **Uma pessoa:** abra "Contas" e use "Ver na auditoria". Aparece o que a conta fez e o que foi feito nela.
   - **Registro:** cada consulta também fica na auditoria.
-- **Perfis de usuários** ("Administração" → "Perfis de usuários"): tabela com o que cada perfil pode fazer, só para consulta. As permissões não são alteradas por ela. O papel de alguém no dojo muda em "Membros"; o de administrador, só pela linha de comando.
+- **Perfis de usuários** ("Administração" → "Perfis de usuários"): tabela com o que cada perfil pode fazer. Os interruptores desligam e religam permissões do Sensei e do Gestor.
+  - **Alcance:** cada mudança vale para todos os dojos, já na ação seguinte de cada pessoa, e fica na auditoria.
+  - **Confirmação:** antes de mudar, a tela diz o efeito e o que para ou volta junto. "Sem efeito" indica uma permissão ligada que depende de outra, desligada.
+  - **Limite:** só se tira e devolve o que o perfil já tinha. Conteúdo não compartilhado, dados de menores, verificação em duas etapas, auditoria e quem é administrador não mudam por aqui.
+  - **Quem perde a função:** deixa de vê-la no menu e, se abrir o endereço, vê que ela está desligada para o perfil.
+- **Papel de alguém:** no dojo, muda em "Membros"; o de administrador, só pela linha de comando.
 - **Suspender e reativar uma conta:**
   - **Na interface:** em "Administração" → "Contas", ou em "Membros", com o dojo da pessoa aberto, o administrador vê a situação da conta, "Suspender a conta" (motivo: segurança, uso indevido ou pedido do titular) e "Reativar a conta". A conta suspensa perde as sessões na hora, e o login dela responde "Esta conta está suspensa". Dados, compartilhamentos e tarefas ficam. Ninguém suspende a própria conta nem outro administrador.
   - **Pela linha de comando:** `admin suspender --email ... --motivo ...` e `admin reativar --email ...`, para uso sem a interface e para o menor que ficou sem responsável (SETUP, seção 14, "Administração da plataforma").
