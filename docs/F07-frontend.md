@@ -604,14 +604,14 @@ Decisões aprovadas pelo responsável em 2026-12-27. Substituem as abas do topo 
 | ME3 | O kendoca chega à "Visão geral" (e a "Sair do dojo") pelo cartão do dojo em "Início" |
 | ME4 | "Menores" fica em "Conta", só para o responsável |
 | ME5 | O motor de análise fica só para o administrador, e o Guia deixa de levar os outros até ele |
-| ME6 | A auditoria do dojo continua com o gestor nesta etapa. A restrição ao administrador fica para a etapa 3, junto com o backend |
+| ME6 | A auditoria do dojo continua com o gestor nesta etapa. A restrição ao administrador fica para a etapa 3, junto com o backend (feita na 3b, abaixo) |
 | ME7 | Grupos que abrem e fecham. Em tela estreita, o menu começa recolhido |
 | ME8 | Os endereços das telas não mudam |
 
 - **Código:** as regras de quem vê o quê ficam em `src/menu.ts`, sem interface; `src/componentes/menu.tsx` só desenha.
 - **Permissões do servidor:** não mudam nesta etapa. A tela do motor não chama a API, então a restrição ME5 é só de interface.
 - **Dojo do menu:** o do endereço, senão o último escolhido, senão o primeiro vínculo. O seletor do cabeçalho mostra o mesmo.
-- **Próximas etapas, cada uma com proposta própria:** auditoria da plataforma e perfis de usuários.
+- **Próximas etapas, cada uma com proposta própria:** auditoria da plataforma (etapa 3) e perfis de usuários (etapa 4).
 
 ### Telas de contas (etapa 2b)
 
@@ -631,6 +631,23 @@ Decisões aprovadas pelo responsável em 2026-12-27. As do backend (CT1 a CT8) e
 - **Telas:** `/admin/contas` (administrador, carregada sob demanda) e `/dojo/:dojoId/contas` (gestor e administrador, só leitura). Quem não tem acesso vê o aviso, sem chamada à API.
 - **Código:** `src/componentes/acoes-da-conta.tsx` (ações, também em "Membros") e `src/componentes/tabela.tsx` (tabela que vira cartões abaixo de 1024 px).
 - **Testes:** `tests/contas.test.tsx` e o E2E em `e2e/dojo.spec.ts`, com as contas que ele já cria, por causa do limite de cadastros por IP.
+
+### Tela da auditoria (etapa 3b)
+
+Decisões aprovadas pelo responsável em 2026-12-27. As da auditoria em si (AU1 a AU9) estão no adendo do [ADR 0010](adr/0010-backend-e-apis.md).
+
+| # | Decisão |
+| --- | --- |
+| AV1 | A rota antiga, `GET /dojos/{dojo_id}/auditoria`, sai da API. A nova já filtra por dojo |
+| AV2 | Endereço `/admin/auditoria`, com os 50 registros mais recentes ao abrir e "Carregar mais" |
+| AV3 | Tabela com horário, ação, quem fez, dojo e alvo, com texto neutro quando não há nome |
+| AV4 | Os filtros só valem em "Filtrar". O grupo escolhido reduz a lista de ações às dele |
+| AV5 | "Ver na auditoria" em cada linha de "Contas". O endereço leva só o identificador da conta, e a tela permite retirar o filtro |
+| AV6 | Toda ação tem nome em português, conferido por teste. Uma ação desconhecida aparece pelo identificador |
+| AV7 | O endereço antigo leva o administrador à tela nova, já filtrada pelo dojo. Os demais veem "sem acesso" |
+
+- **Lista de ações:** `src/acoes-da-auditoria.json`, por grupo. Um teste do backend a compara com as ações gravadas pelo código; um do frontend, com o dicionário. Uma ação nova precisa entrar nos dois.
+- **Testes:** `tests/auditoria.test.tsx` e o E2E em `e2e/dojo.spec.ts`.
 
 ## Teste da homepage no E2E (#144, em observação)
 

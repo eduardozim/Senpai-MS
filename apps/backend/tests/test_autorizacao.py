@@ -331,7 +331,6 @@ preparo(
     "GET /api/v1/dojos/{dojo_id}/convites",
     "GET /api/v1/dojos/{dojo_id}/membros",
     "GET /api/v1/dojos/{dojo_id}/contas",
-    "GET /api/v1/dojos/{dojo_id}/auditoria",
     "GET /api/v1/dojos/{dojo_id}/sessoes",
     "GET /api/v1/dojos/{dojo_id}/historico",
     "GET /api/v1/dojos/{dojo_id}/compartilhamentos",

@@ -133,4 +133,5 @@ Aprovado pelo responsável em 2026-12-27, como etapa 3 do menu:
 - **Rota:** `GET /api/v1/admin/auditoria`. Auditoria da consulta: `plataforma.auditoria_consultada`.
 - **Com migração** (`a6d1f8c37e25`): a política de leitura mostra só as linhas do dojo declarado, e as linhas sem dojo não aparecem para ninguém. A função `app.auditoria_da_plataforma` (SECURITY DEFINER) lê todas e recusa, no próprio banco, quem não é administrador. A política e a imutabilidade da tabela não mudam.
 - **Grupos de ações:** ficam em `administracao/trilha.py`, pelo trecho antes do ponto. Um teste falha se uma ação nova ficar sem grupo.
+- **Etapa 3b:** a rota `GET /api/v1/dojos/{dojo_id}/auditoria` saiu da API (AV1), e com ela o acesso do gestor. As ações do dojo continuam sendo gravadas; `auditoria.consultada` fica só nos registros antigos. As decisões da tela (AV1 a AV7) estão em [F07-frontend.md](../F07-frontend.md).
 - **Pessoa:** uma ação sobre algo que é da pessoa, como um vídeo, só aparece no filtro dela se foi ela quem fez.

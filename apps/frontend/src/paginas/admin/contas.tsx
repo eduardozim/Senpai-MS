@@ -1,6 +1,6 @@
 import { Botao } from "@senpai/ui";
 import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useId, useState, type ComponentProps } from "react";
+import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
@@ -11,6 +11,7 @@ import type { components } from "../../api/esquema";
 import { AcoesDaConta } from "../../componentes/acoes-da-conta";
 import { Campo } from "../../componentes/campo";
 import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
+import { Selecao } from "../../componentes/selecao";
 import { Celula, Etiqueta, Linha, Tabela } from "../../componentes/tabela";
 import { useDatas } from "../../datas";
 import { useNomeGraduacao } from "../../graduacao";
@@ -46,22 +47,6 @@ function consulta({ busca, situacao, dojo }: Filtros) {
     ...(situacao === "" ? {} : { situacao }),
     ...(dojo === "" ? {} : dojo === SEM_DOJO ? { sem_dojo: true } : { dojo_id: dojo }),
   };
-}
-
-function Selecao({ rotulo, ...props }: ComponentProps<"select"> & { rotulo: string }) {
-  const id = useId();
-  return (
-    <div className="flex flex-col gap-1">
-      <label htmlFor={id} className="text-sm font-medium">
-        {rotulo}
-      </label>
-      <select
-        id={id}
-        className="h-10 rounded-md border border-borda bg-superficie px-2 text-sm text-texto"
-        {...props}
-      />
-    </div>
-  );
 }
 
 /**
@@ -189,6 +174,9 @@ function LinhaDaConta({ conta, recarregar }: { conta: Conta; recarregar: () => P
             recarregar={recarregar}
           />
         )}
+        <Link to={`/admin/auditoria?pessoa=${conta.id}`} className="mt-2 inline-block underline">
+          {t("contas.ver_auditoria")}
+        </Link>
       </Celula>
     </Linha>
   );

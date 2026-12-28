@@ -433,23 +433,6 @@ export interface paths {
         patch: operations["alterar_vinculo_api_v1_dojos__dojo_id__vinculos__vinculo_id__patch"];
         trace?: never;
     };
-    "/api/v1/dojos/{dojo_id}/auditoria": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Trilha de auditoria do dojo, da mais nova para a mais antiga (gestor e administrador) */
-        get: operations["auditoria_api_v1_dojos__dojo_id__auditoria_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/v1/convites/aceitar": {
         parameters: {
             query?: never;
@@ -2071,30 +2054,6 @@ export interface components {
              * @description Só quando o alvo é uma conta (`usuario`)
              */
             alvo_nome: string | null;
-        };
-        /**
-         * AuditoriaSaida
-         * @description Só metadados (T4): ação, quem fez, o alvo e quando. Nunca e-mail, nome, token nem conteúdo.
-         */
-        AuditoriaSaida: {
-            /**
-             * Id
-             * Format: uuid
-             */
-            id: string;
-            /** Acao */
-            acao: string;
-            /** Ator Id */
-            ator_id: string | null;
-            /** Alvo Tipo */
-            alvo_tipo: string | null;
-            /** Alvo Id */
-            alvo_id: string | null;
-            /**
-             * Em
-             * Format: date-time
-             */
-            em: string;
         };
         /** AvaliacaoSaida */
         AvaliacaoSaida: {
@@ -6149,85 +6108,6 @@ export interface operations {
             };
             /** @description A pessoa já tem esse papel no dojo (`ja-vinculado`); O kendoca já tem um dojo ativo (`kendoca-ja-vinculado`); O dojo precisa de ao menos um gestor (`ultimo-gestor`) */
             409: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problema"];
-                };
-            };
-            /** @description Entrada inválida (`entrada-invalida`) */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problema"];
-                };
-            };
-            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
-            503: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problema"];
-                };
-            };
-        };
-    };
-    auditoria_api_v1_dojos__dojo_id__auditoria_get: {
-        parameters: {
-            query?: {
-                /** @description Desde este instante, inclusive */
-                desde?: string | null;
-                /** @description Até este instante, exclusive */
-                ate?: string | null;
-                /** @description Só esta ação, como `compartilhamento.concedido` */
-                acao?: string | null;
-                limite?: number;
-                /** @description Pagina: o `em` do último item da página anterior */
-                antes?: string | null;
-                /** @description Pagina: o `id` do último item da página anterior */
-                antes_id?: string | null;
-            };
-            header?: never;
-            path: {
-                dojo_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AuditoriaSaida"][];
-                };
-            };
-            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
-            401: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problema"];
-                };
-            };
-            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
-            403: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/problem+json": components["schemas"]["Problema"];
-                };
-            };
-            /** @description Recurso não encontrado (`nao-encontrado`) */
-            404: {
                 headers: {
                     [name: string]: unknown;
                 };

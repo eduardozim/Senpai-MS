@@ -68,7 +68,7 @@ function ListaDePareceres({ kendocaId }: { kendocaId: string | null }) {
             disabled={lista.isFetchingNextPage}
             onClick={() => void lista.fetchNextPage()}
           >
-            {t("dojo.auditoria.mais")}
+            {t("acoes.carregar_mais")}
           </Botao>
         </div>
       )}

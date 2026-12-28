@@ -27,6 +27,7 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Removido
 
+- **Auditoria do dojo para o gestor (#281, etapa 3b; AU2 e AV1):** saem a tela e a rota `GET /api/v1/dojos/{dojo_id}/auditoria`. Só o administrador consulta, pela auditoria da plataforma. O endereço antigo da tela o leva a ela, já filtrada; os registros continuam sendo gravados.
 - **Inferência CUDA no motor (#83, ADR 0006):** o `services/ai-engine` não tem mais o carregador do YOLO26 (`pose.py`), a extra `cuda` (torch e ultralytics) nem a marca de teste `gpu`. A imagem Docker não tem mais torch nem CUDA e usa o lockfile do CI; saem `requirements/engine-py311-linux-cu126.txt` e `requirements/engine.in`. O Compose não reserva GPU nem monta os pesos; sai o volume do modelo do Kubernetes (`model-pvc.yaml`). As variáveis `SENPAI_MODEL_MANIFEST`, `YOLO_CONFIG_DIR` e `YOLO_OFFLINE` saem do `.env.example`.
 
 ### Alterado
@@ -103,6 +104,7 @@ Todas as mudanças relevantes do sistema SenpAI ficam registradas aqui.
 
 ### Adicionado
 
+- **Auditoria da plataforma, telas (#281, etapa 3b; AU1 a AU9 e AV1 a AV7):** "Auditoria" em "Administração", só para o administrador, com os registros de todos os dojos, nomes, filtros por período, grupo, ação e dojo, e "Ver na auditoria" em cada conta.
 - **Celular confiável, servidor (#287; proposta A6; C1 a C4 e CF1 a CF6, adendo do ADR 0011):** num celular registrado, o app entra com a senha e a digital por 30 dias, no lugar do código do autenticador. Rotas `/api/v1/me/celulares` e `/api/v1/auth/mfa/celular`, até 3 celulares por conta, com aviso por e-mail. Redefinir a senha, reiniciar o MFA, suspender a conta ou pedir a exclusão remove todos. Migração `c4e8b2d95f17`. A tela em "Conta" fica para a parte 2.
 - **Auditoria da plataforma, backend (#281, etapa 3a; AU1 a AU9, adendo do ADR 0010):** `GET /api/v1/admin/auditoria`, só para o administrador, com os registros de todos os dojos e os sem dojo, o nome de quem fez, filtros por período, grupo de ações, ação, dojo e pessoa, e páginas. Sem e-mail. Cada consulta fica registrada. Migração `a6d1f8c37e25`: função `app.auditoria_da_plataforma` e índice por data, sem alterar registros. Ainda sem tela.
 - **Lista de contas, telas (#281, etapa 2b; CV1 a CV8):** "Contas" em "Administração". O administrador vê todas as contas da plataforma, com busca, filtros e as ações de suspender, reativar e reiniciar a verificação em duas etapas. O gestor vê as do próprio dojo, só para consulta. Em tela estreita, cada conta vira um cartão.

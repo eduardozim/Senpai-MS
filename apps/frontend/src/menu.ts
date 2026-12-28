@@ -113,9 +113,9 @@ export function gruposDoMenu(perfil: Perfil, dojoId: string | null, temMenores: 
             { para: `${base}/membros`, chave: "dojo.abas.membros" },
             { para: `${base}/convites`, chave: "dojo.abas.convites" },
           ),
-          // Continua com o gestor até a etapa da auditoria (ME6).
-          ...se(dojoId !== null && gerencia, { para: `${base}/auditoria`, chave: "dojo.abas.auditoria" }),
         ),
+        // De toda a plataforma, só para o administrador (AU1 e AU2).
+        ...se(perfil.administrador, { para: "/admin/auditoria", chave: "menu.auditoria" }),
       ],
     },
   ];

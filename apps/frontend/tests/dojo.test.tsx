@@ -76,7 +76,7 @@ describe("navegação do dojo", () => {
     await waitFor(() => {
       expect(roteador.state.location.pathname).toBe(`/dojo/${A}`);
     });
-    expect(await screen.findByRole("link", { name: "Auditoria" })).toBeInTheDocument();
+    expect(await screen.findByRole("link", { name: "Convites" })).toBeInTheDocument();
   });
 
   it("dojo sem vínculo mostra sem acesso, sem chamar a API; o administrador entra", async () => {
@@ -382,67 +382,6 @@ describe("convites", () => {
         [`GET /api/v1/dojos/${A}/convites`]: problema(503, "banco-nao-configurado"),
       },
       { historico: [`/dojo/${A}/convites`] },
-    );
-    expect(await screen.findByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
-  });
-});
-
-describe("auditoria", () => {
-  const registro = (n: number, acao = "convite.criado") => ({
-    id: `00000000-0000-0000-0000-${String(n).padStart(12, "0")}`,
-    acao,
-    ator_id: null,
-    alvo_tipo: "convite",
-    alvo_id: null,
-    em: new Date(Date.UTC(2026, 11, 10, 12, 0, 0) - n * 60_000).toISOString(),
-  });
-
-  it("lista, pagina pelo cursor e filtra por período e ação", async () => {
-    const usuario = userEvent.setup();
-    const pagina1 = Array.from({ length: 50 }, (_, i) => registro(i + 1));
-    const { chamadas } = await montarSistema(
-      {
-        "GET /api/v1/me": ME(GESTOR),
-        [`GET /api/v1/dojos/${A}`]: dojo(A, "Dojo Alfa", ["gestor"]),
-        [`GET /api/v1/dojos/${A}/auditoria`]: [
-          { status: 200, corpo: pagina1 },
-          { status: 200, corpo: [registro(51, "acao.desconhecida")] },
-          { status: 200, corpo: [] },
-        ],
-      },
-      { historico: [`/dojo/${A}/auditoria`] },
-    );
-    await screen.findByRole("button", { name: "Carregar mais" });
-    expect(screen.getAllByText("Convite enviado", { selector: "span" })).toHaveLength(50);
-    await usuario.click(screen.getByRole("button", { name: "Carregar mais" }));
-    expect(await screen.findByText("acao.desconhecida")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Carregar mais" })).toBeNull();
-    const ultimo = pagina1[49];
-    const segunda = new URLSearchParams(chamadas.filter((c) => c.caminho.endsWith("/auditoria"))[1]?.consulta);
-    expect(segunda.get("antes")).toBe(ultimo.em);
-    expect(segunda.get("antes_id")).toBe(ultimo.id);
-    expect(segunda.get("limite")).toBe("50");
-
-    await usuario.type(screen.getByLabelText("Desde"), "2026-12-01");
-    await usuario.type(screen.getByLabelText("Até"), "2026-12-10");
-    await usuario.selectOptions(screen.getByLabelText("Ação"), "vinculo.criado");
-    await usuario.click(screen.getByRole("button", { name: "Filtrar" }));
-    expect(await screen.findByText("Nenhum registro no período.")).toBeInTheDocument();
-    const filtrada = new URLSearchParams(chamadas.filter((c) => c.caminho.endsWith("/auditoria")).at(-1)?.consulta);
-    expect(filtrada.get("acao")).toBe("vinculo.criado");
-    expect(filtrada.get("desde")).toBe(new Date("2026-12-01T00:00:00").toISOString());
-    expect(filtrada.get("ate")).toBe(new Date("2026-12-11T00:00:00").toISOString());
-    expect(filtrada.has("antes")).toBe(false);
-  });
-
-  it("falha ao carregar a auditoria", async () => {
-    await montarSistema(
-      {
-        "GET /api/v1/me": ME(GESTOR),
-        [`GET /api/v1/dojos/${A}`]: dojo(A, "Dojo Alfa", ["gestor"]),
-        [`GET /api/v1/dojos/${A}/auditoria`]: problema(403, "sem-permissao"),
-      },
-      { historico: [`/dojo/${A}/auditoria`] },
     );
     expect(await screen.findByRole("button", { name: "Tentar de novo" })).toBeInTheDocument();
   });
