@@ -301,6 +301,7 @@ erDiagram
 
 - **Sem segredo em claro:** o banco guarda hashes dos tokens e códigos, o hash argon2id da senha e o segredo do MFA cifrado. O IP só entra como HMAC.
 - **Celular confiável** (revisão `c4e8b2d95f17`, #287, [ADR 0011](adr/0011-autenticacao-cliente-movel.md)): só a chave pública. O `senpai_app` não apaga a linha; `app.excluir_titular` a apaga com a conta. O downgrade apaga os registros, e as pessoas voltam a usar o código.
+- **Perfis de acesso** (revisão `d3a9f6b27c14`, #281, [ADR 0010](adr/0010-backend-e-apis.md)): `perfil_acesso` (nome, papel de origem, se é do sistema, arquivamento) e `perfil_permissao` (perfil, permissão, ligada, data da mudança). São da plataforma, sem `dojo_id`. Todos leem; só o administrador altera, e só `ligada` e `alterada_em`.
 
 ## 1b. Dojos, convites e RLS (F06-04)
 

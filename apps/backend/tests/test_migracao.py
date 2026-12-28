@@ -6,8 +6,9 @@ import pytest
 from alembic import command
 from alembic.config import Config
 from sqlalchemy import Engine, inspect, text
-from sqlalchemy.exc import IntegrityError
+from sqlalchemy.exc import DBAPIError, IntegrityError
 
+from senpai_backend.dojos.permissoes import DO_PAPEL
 from senpai_backend.models import SCHEMAS
 
 pytestmark = pytest.mark.postgres
@@ -381,6 +382,42 @@ def test_celular_confiavel_ida_e_volta(temp_engine: Engine, alembic_config: Conf
     command.upgrade(alembic_config, "head")
     temp_engine.dispose()
     assert estado() == (True, 4, True, 1)
+
+
+def test_perfis_de_acesso_ida_e_volta(temp_engine: Engine, alembic_config: Config) -> None:
+    """Começa com tudo ligado, igual ao teto do código; com algo desligado, o downgrade recusa (#281, etapa 4b)."""
+
+    def ligadas() -> dict[str, set[str]]:
+        perfis: dict[str, set[str]] = {}
+        with temp_engine.connect() as conn:
+            for papel, permissao in conn.execute(
+                text(
+                    "SELECT p.papel_base, m.permissao FROM app.perfil_acesso p "
+                    "JOIN app.perfil_permissao m ON m.perfil_id = p.id WHERE p.sistema AND m.ligada"
+                )
+            ):
+                perfis.setdefault(papel, set()).add(permissao)
+        return perfis
+
+    def ligar(valor: bool) -> None:
+        with temp_engine.begin() as conn:
+            conn.execute(text("UPDATE app.perfil_permissao SET ligada = :v WHERE permissao = 'convidar'"), {"v": valor})
+
+    completo = {papel: set(p) for papel, p in DO_PAPEL.items() if p}
+    command.upgrade(alembic_config, "head")
+    assert ligadas() == completo
+    ligar(False)
+    with pytest.raises(DBAPIError, match="permissões desligadas"):
+        command.downgrade(alembic_config, "c4e8b2d95f17")
+    temp_engine.dispose()
+    ligar(True)
+    command.downgrade(alembic_config, "c4e8b2d95f17")
+    temp_engine.dispose()
+    with temp_engine.connect() as conn:
+        assert conn.execute(text("SELECT to_regclass('app.perfil_acesso')")).scalar_one() is None
+    command.upgrade(alembic_config, "head")
+    temp_engine.dispose()
+    assert ligadas() == completo
 
 
 def test_laboratorio_downgrade_guard(temp_engine: Engine, alembic_config: Config) -> None:

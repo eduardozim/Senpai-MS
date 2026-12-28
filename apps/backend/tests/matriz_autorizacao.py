@@ -286,6 +286,8 @@ MATRIZ: dict[str, dict[str, str]] = {
     "GET /api/v1/admin/dojos": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "GET /api/v1/admin/contas": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "GET /api/v1/admin/auditoria": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "GET /api/v1/admin/perfis": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "PUT /api/v1/admin/perfis/{perfil_id}/permissoes/{permissao}": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/usuarios/{usuario_id}/suspender": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/usuarios/{usuario_id}/reativar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/usuarios/{usuario_id}/mfa/reiniciar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
@@ -361,6 +363,11 @@ DIVERGENCIAS = (
         "**Administrador:** a matriz proposta diz “S” para convidar e gerir vínculos e ver membros (metadados), e “N” para sessões, vídeos e análises; é o que a tabela confere. A lista de todos os dojos "
         "(`GET /admin/dojos`) e a suspensão vieram na F06-08b (V1 a V6). A auditoria é só dele, por `GET /admin/auditoria`: "
         "o gestor perdeu a do dojo na etapa 3b da #281 (AU2)."
+    ),
+    (
+        "**Permissões do perfil:** a tabela vale com todas as permissões ligadas, que é o padrão, e é o teto. Desde a "
+        "etapa 4b da #281, o administrador pode desligar algumas do professor e do gestor; quem fica sem a permissão "
+        "recebe `sem-permissao`. `test_permissoes.py` confere cada uma."
     ),
 )
 

@@ -279,7 +279,9 @@ def test_dojos_da_plataforma(base: Base) -> None:
         seguinte = {"antes": pagina[0]["criado_em"], "antes_id": pagina[0]["id"], "limite": 1}
         assert conn.execute(text(sql), seguinte).scalars().all() == [base.a]
     with base.dono.begin() as conn:
-        conn.execute(text("UPDATE app.dojo SET criado_em = '2026-12-02' WHERE id IN (:a, :b)"), {"a": base.a, "b": base.b})
+        conn.execute(
+            text("UPDATE app.dojo SET criado_em = '2026-12-02' WHERE id IN (:a, :b)"), {"a": base.a, "b": base.b}
+        )
     primeiro, segundo = sorted((base.a, base.b), reverse=True)
     with base.como(usuario=base.u2) as conn:
         mesmo = {"antes": "2026-12-02", "antes_id": primeiro, "limite": 10}
@@ -488,6 +490,12 @@ def test_criar_dojo_so_com_o_id_declarado(base: Base) -> None:
         "UPDATE app.lab_licenca SET permite_treino = true",
         "UPDATE app.lab_video SET sha256 = 'x'",
         "SELECT count(*) FROM legado.video_internet",
+        # Etapa 4b da #281: a API só liga e desliga; não cria, não apaga nem renomeia perfis.
+        "INSERT INTO app.perfil_acesso (nome, papel_base) VALUES ('x', 'gestor')",
+        "UPDATE app.perfil_acesso SET nome = 'x'",
+        "DELETE FROM app.perfil_acesso",
+        "UPDATE app.perfil_permissao SET permissao = 'convidar'",
+        "DELETE FROM app.perfil_permissao",
     ],
 )
 def test_senpai_app_nao_tem_essas_permissoes(base: Base, sql: str) -> None:
@@ -509,6 +517,18 @@ def test_laboratorio_so_para_o_administrador(base: Base) -> None:
         assert conn.execute(text("SELECT count(*) FROM app.lab_fonte")).scalar_one() == 0
         with pytest.raises(DBAPIError, match="row-level security"):
             conn.execute(text(novo), {"u": base.u2})
+
+
+def test_permissoes_so_o_administrador_altera(base: Base) -> None:
+    """Etapa 4b da #281: todos leem; o `UPDATE` de quem não é administrador não alcança nenhuma linha."""
+    muda = text("UPDATE app.perfil_permissao SET ligada = false WHERE permissao = 'convidar'")
+    with base.dono.begin() as conn:
+        conn.execute(text("INSERT INTO app.administrador_plataforma (usuario_id) VALUES (:u)"), {"u": base.u1})
+    with base.como(usuario=base.u2, dojo=base.a) as conn:
+        assert conn.execute(text("SELECT count(*) FROM app.perfil_permissao WHERE ligada")).scalar_one() == 13
+        assert conn.execute(muda).rowcount == 0
+    with base.como(usuario=base.u1) as conn:
+        assert conn.execute(muda).rowcount == 2
 
 
 def test_senpai_app_le_o_que_precisa(base: Base) -> None:

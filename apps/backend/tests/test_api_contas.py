@@ -10,7 +10,7 @@ import pytest
 import test_api_dojos
 from test_api_dojos import V1, Cenario, Mundo, Pessoa, _codigo
 
-from senpai_backend.administracao.contas import mascarar
+from senpai_backend.identidade.mascara import mascarar
 from senpai_backend.identidade.servico import idade, nascidos_depois
 
 mundo = test_api_dojos.mundo

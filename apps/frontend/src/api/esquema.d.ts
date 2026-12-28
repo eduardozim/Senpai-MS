@@ -1463,6 +1463,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/perfis": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Perfis do dojo e as permissões de cada um (administrador) */
+        get: operations["perfis_api_v1_admin_perfis_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/perfis/{perfil_id}/permissoes/{permissao}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Liga ou desliga uma permissão de um perfil, em todos os dojos (administrador) */
+        put: operations["mudar_permissao_api_v1_admin_perfis__perfil_id__permissoes__permissao__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/usuarios/{usuario_id}/suspender": {
         parameters: {
             query?: never;
@@ -2304,7 +2338,7 @@ export interface components {
             nome: string;
             /**
              * Email
-             * @description Nulo para o menor
+             * @description Nulo para o menor e para o gestor sem a permissão `ver_email`
              */
             email: string | null;
             /** Menor */
@@ -2397,7 +2431,10 @@ export interface components {
              * Format: uuid
              */
             id: string;
-            /** Email */
+            /**
+             * Email
+             * @description Mascarado para o gestor sem a permissão `ver_email`, menos nos convites que ele fez
+             */
             email: string;
             /**
              * Papel
@@ -3103,6 +3140,11 @@ export interface components {
              */
             fps: number | null;
         };
+        /** MudancaPermissao */
+        MudancaPermissao: {
+            /** Ligada */
+            ligada: boolean;
+        };
         /** MudarDeslocamento */
         MudarDeslocamento: {
             /**
@@ -3484,6 +3526,32 @@ export interface components {
             vinculos: components["schemas"]["VinculoSaida"][];
         };
         /**
+         * PerfilAcessoSaida
+         * @description Um perfil do dojo e as permissões configuráveis dele (#281, etapa 4b).
+         */
+        PerfilAcessoSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Nome */
+            nome: string;
+            /**
+             * Papel Base
+             * @description O papel de que o perfil parte e que é o teto dele
+             * @enum {string}
+             */
+            papel_base: "gestor" | "professor";
+            /**
+             * Sistema
+             * @description Os perfis originais, que não se renomeiam nem se excluem
+             */
+            sistema: boolean;
+            /** Permissoes */
+            permissoes: components["schemas"]["PermissaoSaida"][];
+        };
+        /**
          * PerfilIa
          * @description Perfil de treino sem identificação (D-029 do app).
          */
@@ -3539,6 +3607,31 @@ export interface components {
              * Format: date
              */
             aprovado_em: string;
+        };
+        /** PermissaoSaida */
+        PermissaoSaida: {
+            /**
+             * Permissao
+             * @enum {string}
+             */
+            permissao: "convidar" | "criar_atividades" | "escrever_metas" | "gerir_membros" | "renomear_dojo" | "revisar_golpes" | "ver_analises" | "ver_email" | "ver_membros";
+            /** Ligada */
+            ligada: boolean;
+            /**
+             * Vale
+             * @description Falso também quando a permissão que ela exige está desligada
+             */
+            vale: boolean;
+            /**
+             * Exige
+             * @description A permissão sem a qual esta não vale
+             */
+            exige: ("convidar" | "criar_atividades" | "escrever_metas" | "gerir_membros" | "renomear_dojo" | "revisar_golpes" | "ver_analises" | "ver_email" | "ver_membros") | null;
+            /**
+             * Alterada Em
+             * @description Nulo enquanto ninguém mudou
+             */
+            alterada_em: string | null;
         };
         /** PessoaSaida */
         PessoaSaida: {
@@ -4155,6 +4248,11 @@ export interface components {
              * Format: date-time
              */
             desde: string;
+            /**
+             * Permissoes
+             * @description As permissões configuráveis que valem para este papel; vazia para o kendoca
+             */
+            permissoes: ("convidar" | "criar_atividades" | "escrever_metas" | "gerir_membros" | "renomear_dojo" | "revisar_golpes" | "ver_analises" | "ver_email" | "ver_membros")[];
         };
         /** ErroCampo */
         ErroCampo: {
@@ -11468,6 +11566,134 @@ export interface operations {
             };
             /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    perfis_api_v1_admin_perfis_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerfilAcessoSaida"][];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    mudar_permissao_api_v1_admin_perfis__perfil_id__permissoes__permissao__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                perfil_id: string;
+                permissao: "convidar" | "criar_atividades" | "escrever_metas" | "gerir_membros" | "renomear_dojo" | "revisar_golpes" | "ver_analises" | "ver_email" | "ver_membros";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MudancaPermissao"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PerfilAcessoSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

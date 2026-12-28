@@ -67,7 +67,9 @@ IDENTITY_TABLES = {
 }
 # Laboratório de IA (F09-02, #278): fora dos dojos, só para o administrador da plataforma (RLS).
 LAB_TABLES = {"lab_fonte", "lab_licenca", "lab_video"}
-APP_TABLES |= IDENTITY_TABLES | LAB_TABLES
+# Perfis de acesso (#281, etapa 4b): da plataforma, valem para todos os dojos.
+ACCESS_TABLES = {"perfil_acesso", "perfil_permissao"}
+APP_TABLES |= IDENTITY_TABLES | LAB_TABLES | ACCESS_TABLES
 LEGADO_TABLES = {
     "lote_importacao",
     "registro_legado",
@@ -236,9 +238,12 @@ def test_dates_always_with_time_zone(conn: Connection) -> None:
     assert counts["timestamp with time zone"] >= 30
 
 
+PLATAFORMA = IDENTITY_TABLES | LAB_TABLES | ACCESS_TABLES | {"dojo", "usuario", "perfil_regra_versao"}
+
+
 def test_tenant_column_is_required(engine: Engine) -> None:
     insp = inspect(engine)
-    for table in APP_TABLES - IDENTITY_TABLES - LAB_TABLES - {"dojo", "usuario", "perfil_regra_versao"}:
+    for table in sorted(APP_TABLES - PLATAFORMA):
         columns = {col["name"]: col for col in insp.get_columns(table, schema="app")}
         assert "dojo_id" in columns, table
         # Só a auditoria, a tarefa e o consentimento aceitam dojo nulo: operações administrativas fora de um dojo, as
@@ -380,9 +385,7 @@ def test_video_checks(conn: Connection) -> None:
     _rejects(conn, sql, "ck_video_descarte", **{**ok, "s": "descartado", "ref": None})
     _rejects(conn, sql, "ck_video_descarte", **{**ok, "s": "pendente", "ref": None, "desc": quando})
     # Arquivo e data de descarte juntos violam mais de um CHECK; qualquer um deles barra a linha.
-    _rejects(
-        conn, sql, "ck_video_(descartado_sem_arquivo|arquivo_disponivel|descarte)", **{**ok, "desc": quando}
-    )
+    _rejects(conn, sql, "ck_video_(descartado_sem_arquivo|arquivo_disponivel|descarte)", **{**ok, "desc": quando})
     conn.execute(text(sql), ok)
     conn.execute(text(sql), {**ok, "s": "pendente", "ref": None, "env": None})
     conn.execute(text(sql), {**ok, "o": "internet", "b": True, "s": "descartado", "ref": None, "desc": quando})
@@ -403,9 +406,7 @@ def test_analysis_event_and_evaluation_checks(conn: Connection) -> None:
         s=sessao,
         prev=first,
     )
-    _rejects(
-        conn, "UPDATE app.analise SET substitui_id = id WHERE id = :i", "ck_analise_nao_substitui_a_si", i=second
-    )
+    _rejects(conn, "UPDATE app.analise SET substitui_id = id WHERE id = :i", "ck_analise_nao_substitui_a_si", i=second)
     _rejects(
         conn,
         "INSERT INTO app.evento (dojo_id, analise_id, tipo, quadro) VALUES (:d, :a, 'golpe', -1)",
@@ -414,7 +415,10 @@ def test_analysis_event_and_evaluation_checks(conn: Connection) -> None:
         a=first,
     )
     evento = _one(
-        conn, "INSERT INTO app.evento (dojo_id, analise_id, tipo) VALUES (:d, :a, 'golpe') RETURNING id", d=dojo, a=first
+        conn,
+        "INSERT INTO app.evento (dojo_id, analise_id, tipo) VALUES (:d, :a, 'golpe') RETURNING id",
+        d=dojo,
+        a=first,
     )
     sql = (
         "INSERT INTO app.avaliacao (dojo_id, evento_id, perfil_id, esquema, veredito, pilares) "
@@ -499,9 +503,7 @@ def test_evaluation_is_immutable_and_review_is_new_row(conn: Connection) -> None
     )
     assert _one(conn, "SELECT veredito FROM app.avaliacao WHERE id = :i", i=avaliacao) == "INCONCLUSIVO"
     # A revisão também não aceita UPDATE (F06-07a, #116; T3): corrigir é revisar de novo.
-    _rejects(
-        conn, "UPDATE app.revisao SET notas = 'x' WHERE id = :i", "app.revisao não aceita UPDATE", i=revisao
-    )
+    _rejects(conn, "UPDATE app.revisao SET notas = 'x' WHERE id = :i", "app.revisao não aceita UPDATE", i=revisao)
 
 
 def test_review_checks(conn: Connection) -> None:
@@ -515,7 +517,7 @@ def test_review_checks(conn: Connection) -> None:
     _rejects(conn, sql, "ck_revisao_decisao", c="VALIDO", v=None, n=None, **params)
     _rejects(conn, sql, "ck_revisao_veredito_discorda", c="discorda", v=None, n=None, **params)
     _rejects(conn, sql, "ck_revisao_veredito_discorda", c="confirma", v="VALIDO", n=None, **params)
-    _rejects(conn, sql, "ck_revisao_veredito\"", c="discorda", v="IPPON", n=None, **params)
+    _rejects(conn, sql, 'ck_revisao_veredito"', c="discorda", v="IPPON", n=None, **params)
     _rejects(conn, sql, "ck_revisao_notas", c="confirma", v=None, n="", **params)
     _rejects(conn, sql, "ck_revisao_notas", c="confirma", v=None, n="x" * 2001, **params)
     conn.execute(text(sql), {**params, "c": "discorda", "v": "INVALIDO", "n": "x" * 2000})
@@ -635,8 +637,7 @@ def test_account_task_and_export_checks(conn: Connection) -> None:
     for situacao in ("exclusao_pendente", "excluida"):
         conn.execute(text(estados), {"s": situacao, "u": titular})
     token = (
-        "INSERT INTO app.token_uso_unico (usuario_id, finalidade, token_sha256, expira_em) "
-        "VALUES (:u, :f, :h, now())"
+        "INSERT INTO app.token_uso_unico (usuario_id, finalidade, token_sha256, expira_em) VALUES (:u, :f, :h, now())"
     )
     _rejects(conn, token, "ck_token_uso_unico_finalidade", u=titular, f="outra", h=H2)
     conn.execute(text(token), {"u": titular, "f": "cancelar_exclusao", "h": H2})
@@ -688,7 +689,9 @@ def test_audit_is_append_only(conn: Connection) -> None:
 
 
 def test_batch_checks(conn: Connection) -> None:
-    sql = "INSERT INTO legado.lote_importacao (modo, commit_legado, sha256_arquivos, situacao) VALUES (:m, 'a', '{}', :s)"
+    sql = (
+        "INSERT INTO legado.lote_importacao (modo, commit_legado, sha256_arquivos, situacao) VALUES (:m, 'a', '{}', :s)"
+    )
     _rejects(conn, sql, "ck_lote_importacao_modo", m="teste", s="concluido")
     _rejects(conn, sql, "ck_lote_importacao_situacao", m="real", s="pausado")
     _rejects(
@@ -840,7 +843,9 @@ def test_legacy_rows_are_immutable_and_deleted_only_by_batch_rollback(conn: Conn
 
 def test_current_configuration_view(conn: Connection) -> None:
     old, new, failed = _lote(conn), _lote(conn), _lote(conn, "falhou")
-    conn.execute(text("UPDATE legado.lote_importacao SET iniciado_em = now() - interval '1 day' WHERE id = :i"), {"i": old})
+    conn.execute(
+        text("UPDATE legado.lote_importacao SET iniciado_em = now() - interval '1 day' WHERE id = :i"), {"i": old}
+    )
     _registro(conn, old, arquivo="config/settings.json", posicao="$", sha=H1, original={"versao": 1})
     _registro(conn, new, arquivo="config/settings.json", posicao="$", sha=H2, original={"versao": 2})
     _registro(conn, failed, arquivo="config/exercise_catalog.json", posicao="$", sha=H1)

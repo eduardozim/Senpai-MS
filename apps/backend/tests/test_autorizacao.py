@@ -45,6 +45,7 @@ from test_api_privacidade import _menor_com_responsavel, _nova_janela
 
 from senpai_backend.api import contrato
 from senpai_backend.identidade import tokens
+from senpai_backend.models.acesso import SENSEI_ID
 from senpai_backend.privacidade.termos import VERSAO, VERSAO_PREPARACAO
 
 # As mesmas fixtures das análises.
@@ -290,7 +291,9 @@ for _chave in (
 
 preparo("GET /api/v1/health", "GET /api/v1/ready", "GET /api/v1/termos")(_simples())
 preparo("GET /api/v1/auth/sessoes", "GET /api/v1/me")(_simples())
-preparo("GET /api/v1/admin/dojos", "GET /api/v1/admin/contas", "GET /api/v1/admin/auditoria")(_simples())
+preparo(
+    "GET /api/v1/admin/dojos", "GET /api/v1/admin/contas", "GET /api/v1/admin/auditoria", "GET /api/v1/admin/perfis"
+)(_simples())
 preparo("GET /api/v1/me/exportacoes", "GET /api/v1/responsaveis/menores")(_simples())
 
 
@@ -808,6 +811,12 @@ def _suspender(ctx: Ctx, _: Pessoa) -> Chamada:
 @preparo("POST /api/v1/admin/usuarios/{usuario_id}/reativar")
 def _reativar(ctx: Ctx, _: Pessoa) -> Chamada:
     return Chamada({"usuario_id": str(ctx.conta_avulsa("suspensa"))})
+
+
+@preparo("PUT /api/v1/admin/perfis/{perfil_id}/permissoes/{permissao}")
+def _permissao(ctx: Ctx, _: Pessoa) -> Chamada:
+    # Já está ligada: a chamada passa e nada muda para as outras linhas da matriz.
+    return Chamada({"perfil_id": str(SENSEI_ID), "permissao": "convidar"}, json={"ligada": True})
 
 
 # Laboratório de IA (F09-02, #278).

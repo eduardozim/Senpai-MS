@@ -8,6 +8,8 @@
   (`plataforma.contas_consultadas`), só com quem consultou e quando, sem o texto buscado.
 - **Auditoria** (#281, etapa 3; AU1 a AU8): a trilha da plataforma toda fica em `trilha.py`. Cada consulta também fica
   registrada (`plataforma.auditoria_consultada`), sem os filtros usados.
+- **Perfis e permissões** (#281, etapa 4b; PC1 a PC12): as regras ficam em `dojos/permissoes.py`. Cada mudança fica na
+  auditoria, com a permissão no tipo do alvo (`permissao_convidar`) e o perfil no ID.
 - **Suspensão** (V2 a V5): pela API, ninguém suspende a si mesmo nem outro administrador (`sem-permissao`); isso só
   pela linha de comando (V6). As regras ficam em `suspensao.py`.
 - **Reinício do MFA** (MFA-2, #164; D2): só o administrador reinicia o MFA de outra conta, com as mesmas recusas da
@@ -27,6 +29,7 @@ from sqlalchemy.orm import Session
 from senpai_backend import auditoria
 from senpai_backend.administracao import contas, suspensao, trilha
 from senpai_backend.administracao.erros import ErroAdministracao
+from senpai_backend.dojos import permissoes
 from senpai_backend.identidade import mfa
 from senpai_backend.identidade.email import EnviadorEmail
 from senpai_backend.identidade.servico import Autenticacao
@@ -102,6 +105,27 @@ class Administracao:
             self._db, "plataforma.auditoria_consultada", ator_id=self._eu.id, alvo_tipo="auditoria", alvo_id=None
         )
         return registros
+
+    def perfis(self) -> list[permissoes.Perfil]:
+        self._exigir("perfil_acesso", None)
+        return permissoes.perfis(self._db)
+
+    def mudar_permissao(self, perfil_id: uuid.UUID, permissao: str, ligada: bool) -> permissoes.Perfil:
+        """Repetir o valor atual não muda nada nem vai para a auditoria."""
+        self._exigir("perfil_acesso", perfil_id)
+        mudanca = permissoes.mudar(self._db, perfil_id, permissao, ligada, self._agora)
+        if mudanca is None:
+            raise ErroAdministracao("nao-encontrado")
+        perfil, mudou = mudanca
+        if mudou:
+            auditoria.registrar(
+                self._db,
+                "plataforma.permissao_ligada" if ligada else "plataforma.permissao_desligada",
+                ator_id=self._eu.id,
+                alvo_tipo=f"permissao_{permissao}",
+                alvo_id=perfil_id,
+            )
+        return perfil
 
     def _alvo(self, usuario_id: uuid.UUID) -> Usuario:
         self._exigir("usuario", usuario_id)

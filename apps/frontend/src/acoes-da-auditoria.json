@@ -35,6 +35,8 @@
     "plataforma.administrador_revogado",
     "plataforma.contas_consultadas",
     "plataforma.auditoria_consultada",
+    "plataforma.permissao_desligada",
+    "plataforma.permissao_ligada",
     "responsavel.confirmado",
     "responsavel.menor_lido"
   ],

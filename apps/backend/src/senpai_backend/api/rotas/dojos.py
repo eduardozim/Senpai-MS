@@ -18,8 +18,8 @@ from pydantic import BaseModel, Field, StringConstraints
 from senpai_backend.api.config import PREFIXO
 from senpai_backend.api.dependencias import ServicoDojos, conferir_origem
 from senpai_backend.api.erros import documentar
-from senpai_backend.dojos.servico import Acesso, MeuVinculo, situacao_convite
-from senpai_backend.models.dominio import Convite
+from senpai_backend.dojos.permissoes import Permissao
+from senpai_backend.dojos.servico import Acesso, ConviteVisto, MeuVinculo, situacao_convite
 
 Acao = Annotated[str, StringConstraints(pattern=r"^[a-z_-]{1,40}(\.[a-z_]{1,40})?$")]
 NomeDojo = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
@@ -98,7 +98,9 @@ class ConviteEnviado(BaseModel):
 
 class ConviteSaida(BaseModel):
     id: uuid.UUID
-    email: str
+    email: str = Field(
+        description="Mascarado para o gestor sem a permissão `ver_email`, menos nos convites que ele fez"
+    )
     papel: Papel
     situacao: Literal["pendente", "aceito", "revogado", "expirado"]
     criado_em: datetime
@@ -127,7 +129,7 @@ class ContaDoDojoSaida(BaseModel):
 
     usuario_id: uuid.UUID
     nome: str
-    email: str | None = Field(description="Nulo para o menor")
+    email: str | None = Field(description="Nulo para o menor e para o gestor sem a permissão `ver_email`")
     menor: bool
     graduacao: Graduacao | None = Field(description="Código da graduação; nulo quando não informada")
     papeis: list[Papel]
@@ -153,6 +155,9 @@ class VinculoSaida(BaseModel):
     dojo_nome: str
     papel: Papel
     desde: datetime
+    permissoes: list[Permissao] = Field(
+        description="As permissões configuráveis que valem para este papel; vazia para o kendoca"
+    )
 
 
 def _dojo(acesso: Acesso) -> DojoSaida:
@@ -171,13 +176,15 @@ def meu_vinculo_saida(item: MeuVinculo) -> VinculoSaida:
         dojo_nome=item.dojo_nome,
         papel=item.vinculo.papel,  # type: ignore[arg-type]
         desde=item.vinculo.criado_em,
+        permissoes=sorted(item.permissoes),  # type: ignore[arg-type]
     )
 
 
-def _convite(convite: Convite, agora: datetime) -> ConviteSaida:
+def _convite(visto: ConviteVisto, agora: datetime) -> ConviteSaida:
+    convite = visto.convite
     return ConviteSaida(
         id=convite.id,
-        email=convite.email,
+        email=visto.email,
         papel=convite.papel,  # type: ignore[arg-type]
         situacao=situacao_convite(convite, agora),  # type: ignore[arg-type]
         criado_em=convite.criado_em,
@@ -273,7 +280,7 @@ def contas(
         ContaDoDojoSaida(
             usuario_id=c.usuario.id,
             nome=c.usuario.nome,
-            email=None if c.menor else c.usuario.email,
+            email=c.email,
             menor=c.menor,
             graduacao=c.usuario.graduacao,  # type: ignore[arg-type]
             papeis=c.papeis,  # type: ignore[arg-type]
