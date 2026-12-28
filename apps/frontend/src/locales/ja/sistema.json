@@ -349,6 +349,12 @@
     "video-repetido": "",
     "video-retirado": "",
     "video-sem-bloqueio": "",
+    "video-sem-marca": "",
+    "extracao-bloqueada": "",
+    "extracao-concluida": "",
+    "extracao-encerrada": "",
+    "pedaco-fora-de-ordem": "",
+    "pedaco-divergente": "",
     "id-youtube-incompativel": "",
     "generico": "",
     "sem-conexao": "",
@@ -1463,6 +1469,7 @@
     },
     "motivos": {
       "video-retirado": "",
+      "nao-serve": "",
       "finalidade-referencia": "",
       "bloqueado-no-legado": "",
       "sem-licenca": "",
@@ -1679,7 +1686,8 @@
       "auditoria": "",
       "lab_fonte": "",
       "lab_licenca": "",
-      "lab_video": ""
+      "lab_video": "",
+      "lab_extracao": ""
     },
     "acoes": {
       "identidade.login_aceito": "",
@@ -1804,6 +1812,13 @@
       "laboratorio.video_registrado": "",
       "laboratorio.video_retirado": "",
       "laboratorio.video_liberado": "",
+      "laboratorio.extracao_iniciada": "",
+      "laboratorio.extracao_concluida": "",
+      "laboratorio.extracao_recusada": "",
+      "laboratorio.extracao_cancelada": "",
+      "laboratorio.poses_apagadas": "",
+      "laboratorio.video_nao_serve": "",
+      "laboratorio.video_volta_a_servir": "",
       "importacao_legado": "",
       "reverter_lote_importacao": ""
     }

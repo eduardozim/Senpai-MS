@@ -1,4 +1,4 @@
-"""Um vídeo do laboratório pode treinar? (F09-02, #278; decisões LB4, LC4, LC5 e LC6)
+"""Um vídeo do laboratório pode treinar? (F09-02, #278; decisões LB4, LC4, LC5 e LC6; F09-03, #299: LE4 e LE8)
 
 A resposta é calculada a cada consulta e nunca fica guardada: uma licença que vence ou é retirada bloqueia os vídeos
 dela na hora. Sem nenhum motivo, o vídeo pode treinar. Quem montar um dataset tem de passar por aqui.
@@ -16,6 +16,7 @@ from senpai_backend.models.laboratorio import LabLicenca, LabVideo
 
 Motivo = Literal[
     "video-retirado",
+    "nao-serve",
     "finalidade-referencia",
     "bloqueado-no-legado",
     "sem-licenca",
@@ -40,6 +41,8 @@ def motivos(video: LabVideo, licenca: LabLicenca | None, no_legado: bool, hoje: 
     achados: list[Motivo] = []
     if video.retirado_em is not None:
         achados.append("video-retirado")
+    if video.nao_serve_em is not None:
+        achados.append("nao-serve")
     if video.finalidade != "treino":
         achados.append("finalidade-referencia")
     if no_legado and video.liberado_em is None:
@@ -62,3 +65,8 @@ def motivos(video: LabVideo, licenca: LabLicenca | None, no_legado: bool, hoje: 
     if not licenca.filmados_autorizaram:
         achados.append("sem-declaracao-dos-filmados")
     return achados
+
+
+def pode_extrair(achados: list[Motivo]) -> bool:
+    """Os mesmos motivos bloqueiam a extração das poses, menos a finalidade: a referência é extraída, só não treina."""
+    return set(achados) <= {"finalidade-referencia"}

@@ -15,6 +15,8 @@
 - Transmissão ao vivo aberta sem mensagem há mais de 10 minutos (F08-06a, #223; L8) passa a `abandonada`, e os
   pedaços dela são apagados.
 
+- Extração do laboratório de IA encerrada sem poses (F09-03, #299): os pedaços que sobraram de uma falha são apagados.
+
 Não há retenção automática dos vídeos disponíveis: ela depende da política por plano (PR-06 e F10).
 """
 
@@ -38,6 +40,7 @@ from senpai_backend.models.dominio import (
     Video,
 )
 from senpai_backend.models.identidade import Exportacao
+from senpai_backend.models.laboratorio import EXTRACTION_ACTIVE, LabExtracao
 
 
 @dataclass(frozen=True)
@@ -48,6 +51,7 @@ class Resultado:
     fotos_apagadas: int = 0
     tarefas_ia_limpas: int = 0
     transmissoes_abandonadas: int = 0
+    extracoes_limpas: int = 0
 
 
 def limpar(
@@ -124,6 +128,7 @@ def limpar(
             pedacos.append((transmissao.dojo_id, transmissao.id, transmissao.lotes))
             transmissao.situacao = "abandonada"
             transmissao.encerrada_em = agora
+        encerradas = db.scalars(select(LabExtracao.id).where(LabExtracao.situacao.not_in(EXTRACTION_ACTIVE))).all()
     # Depois do commit: no pior caso sobra um arquivo sem registro, nunca um registro apontando para o nada.
     for chave in exportacoes:
         armazenamento.remover(chave)
@@ -133,6 +138,7 @@ def limpar(
         armazenamento.remover(chave)
     for dojo_id, transmissao_id, lotes in pedacos:
         armazenamento.remover_pedacos(dojo_id, transmissao_id, lotes)
+    extracoes = sum(armazenamento.remover_extracao(extracao_id) for extracao_id in encerradas)
     apagar = [
         chave
         for chave in armazenamento.temporarios(agora - timedelta(hours=horas_temporarios))
@@ -140,4 +146,12 @@ def limpar(
     ]
     for chave in apagar:
         armazenamento.remover(chave)
-    return Resultado(len(expirados), len(apagar), len(exportacoes), len(arquivos_fotos), len(limpas), len(pedacos))
+    return Resultado(
+        videos_expirados=len(expirados),
+        temporarios_apagados=len(apagar),
+        exportacoes_apagadas=len(exportacoes),
+        fotos_apagadas=len(arquivos_fotos),
+        tarefas_ia_limpas=len(limpas),
+        transmissoes_abandonadas=len(pedacos),
+        extracoes_limpas=extracoes,
+    )

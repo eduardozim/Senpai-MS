@@ -464,3 +464,42 @@ def test_laboratorio_downgrade_guard(temp_engine: Engine, alembic_config: Config
     assert _version(temp_engine) == ["4c7a2e9d1b58"]
     command.upgrade(alembic_config, "head")
     command.downgrade(alembic_config, "base")
+
+
+def test_extracao_do_laboratorio_downgrade_guard(temp_engine: Engine, alembic_config: Config) -> None:
+    """Com extrações ou vídeos marcados, o downgrade da F09-03 recusa; sem eles, sai e volta com o vídeo (#299)."""
+
+    def executar(*comandos: str) -> None:
+        with temp_engine.begin() as conn:
+            for comando in comandos:
+                conn.execute(text(comando))
+
+    def recusa() -> None:
+        with pytest.raises(DBAPIError, match="há extrações ou vídeos marcados"):
+            command.downgrade(alembic_config, "f1c8a47d3e90")
+        temp_engine.dispose()
+
+    command.upgrade(alembic_config, "head")
+    executar(
+        "INSERT INTO app.usuario (email, nome, data_nascimento) VALUES ('x@example.invalid', 'x', '1990-01-01')",
+        "INSERT INTO app.lab_fonte (tipo, nome, criada_por) SELECT 'propria', 'x', id FROM app.usuario",
+        "INSERT INTO app.lab_video (fonte_id, sha256, tamanho_bytes, finalidade, criado_por) "
+        "SELECT id, repeat('a', 64), 1, 'treino', criada_por FROM app.lab_fonte",
+        "INSERT INTO app.lab_extracao (video_id, iniciada_por, atualizada_em) "
+        "SELECT id, criado_por, now() FROM app.lab_video",
+    )
+    recusa()
+    executar(
+        "DELETE FROM app.lab_extracao",
+        "UPDATE app.lab_video SET nao_serve_motivo = 'outro', nao_serve_em = now(), nao_serve_por = criado_por",
+    )
+    recusa()
+    executar("UPDATE app.lab_video SET nao_serve_motivo = NULL, nao_serve_em = NULL, nao_serve_por = NULL")
+    command.downgrade(alembic_config, "f1c8a47d3e90")
+    temp_engine.dispose()
+    with temp_engine.connect() as conn:
+        assert conn.execute(text("SELECT to_regclass('app.lab_extracao')")).scalar_one() is None
+        assert conn.execute(text("SELECT count(*) FROM app.lab_video")).scalar_one() == 1
+    command.upgrade(alembic_config, "head")
+    temp_engine.dispose()
+    assert _version(temp_engine) == ["a7d4e1c95b36"]

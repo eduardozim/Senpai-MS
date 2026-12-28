@@ -33,10 +33,12 @@ from typing import Any
 import httpx
 import pytest
 import test_api_analises
+from analises_sinteticas import PESOS_CENA
 from fastapi.testclient import TestClient
 from gateway_falso import ENDERECO
 from gateway_falso import ligar as ligar_gateway
 from matriz_autorizacao import MATRIZ, PERMITIDO, PERSONAS, documento
+from poses_sinteticas import ndjson, quadro
 from test_api_analises import LUTA, _pedir, _pose, _trabalhador
 from test_api_compartilhamento import VIDEO, Luta, _conceder, _luta
 from test_api_dojos import SENHA, V1, Mundo, Pessoa
@@ -871,27 +873,76 @@ preparo(f"POST {_LAB}/fontes/{{fonte_id}}/licencas")(
 preparo(f"POST {_LAB}/videos")(lambda ctx, _: Chamada(json=_video_lab(ctx)))
 
 
-@preparo(f"POST {_LAB}/licencas/{{licenca_id}}/aplicar", f"POST {_LAB}/licencas/{{licenca_id}}/retirar")
-def _licenca_lab(ctx: Ctx, _: Pessoa) -> Chamada:
+def _nova_licenca(ctx: Ctx, fonte: str) -> str:
     [(licenca,)] = ctx.m.sql(
         "INSERT INTO app.lab_licenca (fonte_id, permite_treino, permite_comercial, vale_de, sem_menores, "
         "filmados_autorizaram, referencia, criada_por) "
         "VALUES (:f, true, true, '2026-01-01', true, true, 'x', :u) RETURNING id",
-        f=_fonte_lab(ctx),
+        f=fonte,
         u=ctx.conta_avulsa(),
     )
-    return Chamada({"licenca_id": str(licenca)})
+    return str(licenca)
 
 
-@preparo(f"POST {_LAB}/videos/{{video_id}}/retirar", f"POST {_LAB}/videos/{{video_id}}/liberar")
-def _video_do_lab(ctx: Ctx, _: Pessoa) -> Chamada:
+@preparo(f"POST {_LAB}/licencas/{{licenca_id}}/aplicar", f"POST {_LAB}/licencas/{{licenca_id}}/retirar")
+def _licenca_lab(ctx: Ctx, _: Pessoa) -> Chamada:
+    return Chamada({"licenca_id": _nova_licenca(ctx, _fonte_lab(ctx))})
+
+
+def _novo_video(ctx: Ctx, *, licenciado: bool = False) -> str:
+    dados = _video_lab(ctx)
     [(video,)] = ctx.m.sql(
-        "INSERT INTO app.lab_video (fonte_id, sha256, tamanho_bytes, finalidade, criado_por) "
-        "VALUES (:fonte_id, :sha256, :tamanho_bytes, :finalidade, :u) RETURNING id",
+        "INSERT INTO app.lab_video (fonte_id, licenca_id, sha256, tamanho_bytes, finalidade, criado_por) "
+        "VALUES (:fonte_id, :l, :sha256, :tamanho_bytes, :finalidade, :u) RETURNING id",
+        l=_nova_licenca(ctx, dados["fonte_id"]) if licenciado else None,
         u=ctx.conta_avulsa(),
-        **_video_lab(ctx),
+        **dados,
     )
-    return Chamada({"video_id": str(video)})
+    return str(video)
+
+
+@preparo(
+    f"POST {_LAB}/videos/{{video_id}}/retirar",
+    f"POST {_LAB}/videos/{{video_id}}/liberar",
+    f"DELETE {_LAB}/videos/{{video_id}}/nao-serve",
+)
+def _video_do_lab(ctx: Ctx, _: Pessoa) -> Chamada:
+    return Chamada({"video_id": _novo_video(ctx)})
+
+
+# Extração das poses (F09-03, #299).
+preparo(f"POST {_LAB}/videos/procurar")(lambda ctx, _: Chamada(json={"sha256": ["0" * 64]}))
+preparo(f"PUT {_LAB}/videos/{{video_id}}/nao-serve")(
+    lambda ctx, _: Chamada({"video_id": _novo_video(ctx)}, json={"motivo": "outro"})
+)
+preparo(f"POST {_LAB}/videos/{{video_id}}/extracao")(lambda ctx, _: Chamada({"video_id": _novo_video(ctx)}, json={}))
+
+
+def _nova_extracao(ctx: Ctx, video: str) -> dict[str, str]:
+    [(extracao,)] = ctx.m.sql(
+        "INSERT INTO app.lab_extracao (video_id, iniciada_por, atualizada_em) VALUES (:v, :u, now()) RETURNING id",
+        v=video,
+        u=ctx.conta_avulsa(),
+    )
+    return {"extracao_id": str(extracao)}
+
+
+@preparo(f"PUT {_LAB}/extracoes/{{extracao_id}}/pedacos/{{numero}}")
+def _pedaco_lab(ctx: Ctx, _: Pessoa) -> Chamada:
+    video = _novo_video(ctx, licenciado=True)
+    return Chamada(
+        _nova_extracao(ctx, video) | {"numero": "0"},
+        content=ndjson([quadro(0, pesos=PESOS_CENA, source_id=video)]),
+        headers={"Content-Type": "application/x-ndjson"},
+    )
+
+
+preparo(f"POST {_LAB}/extracoes/{{extracao_id}}/concluir")(
+    lambda ctx, _: Chamada(_nova_extracao(ctx, _novo_video(ctx, licenciado=True)), json={"pedacos": 0})
+)
+preparo(f"POST {_LAB}/extracoes/{{extracao_id}}/arquivo-ilegivel", f"POST {_LAB}/extracoes/{{extracao_id}}/cancelar")(
+    lambda ctx, _: Chamada(_nova_extracao(ctx, _novo_video(ctx)))
+)
 
 
 # --- Execução ----------------------------------------------------------------------------------------------------

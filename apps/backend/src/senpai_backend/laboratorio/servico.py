@@ -1,4 +1,6 @@
 """Casos de uso do registro de fontes, licenças e vídeos do laboratório (F09-02, #278; decisões LC1 a LC7).
+A extração das poses (F09-03, #299) fica em `extracoes.py`; aqui estão a busca pelo hash, a marca "não serve" e o que a
+retirada do vídeo apaga.
 
 - **Quem** (LC2): só o administrador da plataforma. Qualquer outra conta recebe `sem-permissao`, com `acesso.negado` na
   auditoria; o RLS das três tabelas repete a regra no banco.
@@ -7,27 +9,32 @@
 - **Licença** (LC3): não se edita. Para corrigir ou renovar, registra-se outra e aplica-se aos vídeos da fonte. O
   contrato não entra no sistema: só a referência de onde ele está.
 - **Retirada** (LC5): sem volta, de propósito. O vídeo retirado não pode ser registrado de novo (o hash é único).
+  Ela apaga as poses do vídeo (LE10): a linha da extração fica, como `apagada`. Retirar a licença só bloqueia.
+- **"Não serve"** (LE8): marcado e desfeito pela pessoa. Bloqueia o treino e a extração, e não apaga nada.
 - **Manifesto** (LC7, ADR 0003): sem nome nem endereço do canal, sem ID do YouTube e sem a referência da licença.
 """
 
 from __future__ import annotations
 
 import uuid
-from collections.abc import Callable
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 from datetime import date, datetime
 from typing import Any
 
-from sqlalchemy import Row, Select, func, select, tuple_, update
+from sqlalchemy import Row, Select, case, func, select, tuple_, update
+from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from senpai_backend import auditoria
+from senpai_backend.armazenamento.local import ArmazenamentoLocal
 from senpai_backend.identidade.servico import Autenticacao
 from senpai_backend.laboratorio import regras
 from senpai_backend.laboratorio.erros import ErroLaboratorio
+from senpai_backend.midia.erros import ErroMidia
 from senpai_backend.models.identidade import AdministradorPlataforma
-from senpai_backend.models.laboratorio import LabFonte, LabLicenca, LabVideo
+from senpai_backend.models.laboratorio import EXTRACTION_ACTIVE, LabExtracao, LabFonte, LabLicenca, LabVideo
 
 VERSAO_MANIFESTO = "manifesto-laboratorio.v1"
 # ADR 0003, decisão 3 e adendo de 2026-12-26.
@@ -59,6 +66,8 @@ class NovoVideo:
 class VideoSituacao:
     video: LabVideo
     motivos: list[regras.Motivo]
+    # A extração com poses, se houver; senão, a última tentativa.
+    extracao: LabExtracao | None
 
 
 @dataclass(frozen=True)
@@ -95,10 +104,18 @@ def _consulta() -> Select[LabVideo, LabLicenca, str, Any]:
 
 
 class Laboratorio:
-    def __init__(self, db: Session, auth: Autenticacao, agora: Callable[[], datetime]) -> None:
+    def __init__(
+        self,
+        db: Session,
+        auth: Autenticacao,
+        agora: Callable[[], datetime],
+        armazenamento: ArmazenamentoLocal | None = None,
+    ) -> None:
+        """Sem `armazenamento`, só não dá para retirar um vídeo que tem poses."""
         self._db = db
         self._eu = auth.usuario.id
         self._agora = agora
+        self._armazenamento = armazenamento
 
     def _exigir(self, alvo_tipo: str, alvo_id: uuid.UUID | None = None) -> None:
         if self._db.get(AdministradorPlataforma, self._eu) is None:
@@ -182,13 +199,24 @@ class Laboratorio:
 
     # --- Vídeos ----------------------------------------------------------------------------------------------------
 
-    def _situacao(self, linha: Row[LabVideo, LabLicenca, str, Any]) -> VideoSituacao:
+    def _motivos(self, linha: Row[LabVideo, LabLicenca, str, Any]) -> list[regras.Motivo]:
         video, licenca, _, no_legado = linha
-        return VideoSituacao(video, regras.motivos(video, licenca, no_legado, regras.dia(self._agora())))
+        return regras.motivos(video, licenca, no_legado, regras.dia(self._agora()))
+
+    def _situacoes(self, linhas: Sequence[Row[LabVideo, LabLicenca, str, Any]]) -> list[VideoSituacao]:
+        ativa_antes = case((LabExtracao.situacao.in_(EXTRACTION_ACTIVE), 0), else_=1)
+        extracoes = self._db.scalars(
+            select(LabExtracao)
+            .ext(distinct_on(LabExtracao.video_id))
+            .where(LabExtracao.video_id.in_([linha[0].id for linha in linhas]))
+            .order_by(LabExtracao.video_id, ativa_antes, LabExtracao.iniciada_em.desc(), LabExtracao.id)
+        )
+        por_video = {extracao.video_id: extracao for extracao in extracoes}
+        return [VideoSituacao(linha[0], self._motivos(linha), por_video.get(linha[0].id)) for linha in linhas]
 
     def _ler(self, video_id: uuid.UUID) -> VideoSituacao:
         self._db.flush()
-        return self._situacao(self._db.execute(_consulta().where(LabVideo.id == video_id)).one())
+        return self._situacoes([self._db.execute(_consulta().where(LabVideo.id == video_id)).one()])[0]
 
     def videos(
         self, fonte_id: uuid.UUID | None, antes: datetime | None, antes_id: uuid.UUID | None, limite: int
@@ -201,7 +229,13 @@ class Laboratorio:
         if antes is not None and antes_id is not None:
             consulta = consulta.where(tuple_(LabVideo.criado_em, LabVideo.id) < tuple_(antes, antes_id))
         consulta = consulta.order_by(LabVideo.criado_em.desc(), LabVideo.id.desc()).limit(limite)
-        return [self._situacao(linha) for linha in self._db.execute(consulta)]
+        return self._situacoes(self._db.execute(consulta).all())
+
+    def procurar_videos(self, hashes: list[str]) -> list[VideoSituacao]:
+        """Os vídeos já registrados com esses SHA-256, para reconhecer os arquivos de uma pasta (LE1)."""
+        self._exigir("lab_video")
+        consulta = _consulta().where(LabVideo.sha256.in_(hashes)).order_by(LabVideo.criado_em, LabVideo.id)
+        return self._situacoes(self._db.execute(consulta).all())
 
     def registrar_video(self, dados: NovoVideo) -> VideoSituacao:
         self._exigir("lab_video")
@@ -231,9 +265,48 @@ class Laboratorio:
     def retirar_video(self, video_id: uuid.UUID) -> VideoSituacao:
         self._exigir("lab_video", video_id)
         video = self._video(video_id)
-        video.retirado_em = self._agora()
+        agora = self._agora()
+        video.retirado_em = agora
         video.retirado_por = self._eu
         self._auditar("video_retirado", "lab_video", video.id)
+        extracoes = self._db.scalars(
+            select(LabExtracao).where(LabExtracao.video_id == video.id).with_for_update()
+        ).all()
+        for extracao in extracoes:
+            if extracao.situacao in EXTRACTION_ACTIVE:
+                extracao.situacao = "apagada"
+                extracao.estado = None
+                extracao.atualizada_em = agora
+                extracao.encerrada_em = extracao.encerrada_em or agora
+                self._auditar("poses_apagadas", "lab_extracao", extracao.id)
+        if extracoes:
+            armazenamento = self._armazenamento
+            if armazenamento is None:
+                raise ErroMidia("armazenamento-nao-configurado")
+            # Depois do commit: no pior caso sobra um arquivo, que a limpeza apaga, nunca uma extração sem as poses.
+            ids = [extracao.id for extracao in extracoes]
+            self._db.commit()
+            for extracao_id in ids:
+                armazenamento.remover_extracao(extracao_id)
+        return self._ler(video_id)
+
+    def marcar_nao_serve(self, video_id: uuid.UUID, motivo: str) -> VideoSituacao:
+        """A pessoa diz que o vídeo não serve (LE8). Marcar de novo troca o motivo."""
+        self._exigir("lab_video", video_id)
+        video = self._video(video_id)
+        video.nao_serve_motivo = motivo
+        video.nao_serve_em = self._agora()
+        video.nao_serve_por = self._eu
+        self._auditar("video_nao_serve", "lab_video", video.id)
+        return self._ler(video.id)
+
+    def desfazer_nao_serve(self, video_id: uuid.UUID) -> VideoSituacao:
+        self._exigir("lab_video", video_id)
+        video = self._video(video_id)
+        if video.nao_serve_em is None:
+            raise ErroLaboratorio("video-sem-marca")
+        video.nao_serve_motivo = video.nao_serve_em = video.nao_serve_por = None
+        self._auditar("video_volta_a_servir", "lab_video", video.id)
         return self._ler(video.id)
 
     def liberar_video(self, video_id: uuid.UUID) -> VideoSituacao:
@@ -253,7 +326,7 @@ class Laboratorio:
         self._exigir("lab_video")
         itens = []
         for linha in self._db.execute(_consulta().order_by(LabVideo.criado_em, LabVideo.id)):
-            video, motivos = linha[0], self._situacao(linha).motivos
+            video, motivos = linha[0], self._motivos(linha)
             itens.append(
                 ItemManifesto(
                     codigo=video.id,

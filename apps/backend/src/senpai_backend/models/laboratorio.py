@@ -1,16 +1,19 @@
-"""Laboratório de IA, schema `app` (F09-02, #278; decisões LC1 a LC7).
+"""Laboratório de IA, schema `app` (F09-02, #278; decisões LC1 a LC7; F09-03, #299: LE4 a LE10).
 
 - **Fora dos dojos** (LC1): nenhuma das tabelas tem `dojo_id`. O RLS só mostra as linhas ao administrador da
   plataforma (LC2).
 - **`lab_licenca` não se edita:** o `senpai_app` só pode gravar a retirada. Corrigir ou renovar é registrar outra.
 - **`lab_video`:** só o registro; o arquivo fica na pasta do responsável (LB3). A licença tem de ser da mesma fonte,
   o que a chave estrangeira composta garante.
+- **`lab_extracao`:** uma linha por tentativa de extrair as poses de um vídeo. As poses ficam cifradas no armazenamento,
+  em pedaços; aqui ficam o SHA-256 de cada um e as medidas. Retirar o vídeo apaga os arquivos, e a linha fica.
 """
 
 from __future__ import annotations
 
 import uuid
 from datetime import date, datetime
+from typing import Any
 
 from sqlalchemy import (
     BigInteger,
@@ -18,12 +21,17 @@ from sqlalchemy import (
     CheckConstraint,
     Date,
     DateTime,
+    Double,
     ForeignKey,
     ForeignKeyConstraint,
+    Index,
+    Integer,
     Text,
     UniqueConstraint,
     Uuid,
+    text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from senpai_backend.models.base import SCHEMA_APP, Base, created_at, one_of, sha256_check, uuid_pk
@@ -34,6 +42,15 @@ SOURCE_NAME_MAX = 200
 SOURCE_ADDRESS_MAX = 300
 LICENSE_REF_MAX = 200
 YOUTUBE_ID_PATTERN = "^[A-Za-z0-9_-]{11}$"
+# Por que a pessoa marcou que o vídeo não serve (LE8).
+UNSUITABLE_REASONS = ("cortes", "camera-lenta", "camera-em-movimento", "fora-do-quadro", "outro")
+EXTRACTION_STATES = ("aberta", "concluida", "recusada", "cancelada", "apagada")
+# As que têm poses guardadas; no máximo uma por vídeo.
+EXTRACTION_ACTIVE = ("aberta", "concluida")
+# Recusa automática, só por fato (LE7).
+EXTRACTION_REFUSALS = ("arquivo-ilegivel", "sem-quadros", "sem-pessoas")
+# Onde o motor rodou, sempre no navegador (ADR 0006).
+EXTRACTION_RUNTIMES = ("webgpu", "cpu")
 
 _APP = {"schema": SCHEMA_APP}
 
@@ -104,6 +121,11 @@ class LabVideo(Base):
         one_of("finalidade", VIDEO_PURPOSES, "finalidade"),
         CheckConstraint("(retirado_em IS NULL) = (retirado_por IS NULL)", name="retirada"),
         CheckConstraint("(liberado_em IS NULL) = (liberado_por IS NULL)", name="liberacao"),
+        one_of("nao_serve_motivo", UNSUITABLE_REASONS, "nao_serve_motivo"),
+        CheckConstraint(
+            "(nao_serve_em IS NULL) = (nao_serve_por IS NULL) AND (nao_serve_em IS NULL) = (nao_serve_motivo IS NULL)",
+            name="nao_serve",
+        ),
         _APP,
     )
 
@@ -124,3 +146,64 @@ class LabVideo(Base):
     liberado_por: Mapped[uuid.UUID | None] = mapped_column(Uuid, _usuario())
     retirado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     retirado_por: Mapped[uuid.UUID | None] = mapped_column(Uuid, _usuario())
+    # Marca de que o vídeo não serve (LE8); desfazer volta as três a nulo.
+    nao_serve_motivo: Mapped[str | None] = mapped_column(Text)
+    nao_serve_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    nao_serve_por: Mapped[uuid.UUID | None] = mapped_column(Uuid, _usuario())
+
+
+class LabExtracao(Base):
+    __tablename__ = "lab_extracao"
+    __table_args__ = (
+        one_of("situacao", EXTRACTION_STATES, "situacao"),
+        one_of("recusa", EXTRACTION_REFUSALS, "recusa"),
+        CheckConstraint("(situacao = 'recusada') = (recusa IS NOT NULL)", name="recusa_com_motivo"),
+        CheckConstraint("(situacao = 'aberta') = (encerrada_em IS NULL)", name="encerramento"),
+        CheckConstraint("situacao <> 'concluida' OR quadros_com_pessoa > 0", name="conclusao"),
+        CheckConstraint("duracao_ms > 0", name="duracao"),
+        CheckConstraint("jsonb_typeof(pedacos_sha256) = 'array'", name="pedacos"),
+        CheckConstraint(
+            "bytes >= 0 AND quadros_com_duas >= 0 AND quadros_com_duas <= quadros_com_pessoa "
+            "AND quadros_com_pessoa <= quadros",
+            name="contadores",
+        ),
+        sha256_check("modelo_sha256"),
+        one_of("execucao", EXTRACTION_RUNTIMES, "execucao"),
+        CheckConstraint(
+            "(quadros = 0) = (modelo_sha256 IS NULL) AND (quadros = 0) = (execucao IS NULL)", name="modelo"
+        ),
+        Index(
+            "uq_lab_extracao_ativa",
+            "video_id",
+            unique=True,
+            postgresql_where=text("situacao IN ('aberta', 'concluida')"),
+        ),
+        _APP,
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    video_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey(f"{SCHEMA_APP}.lab_video.id"), nullable=False, index=True
+    )
+    situacao: Mapped[str] = mapped_column(Text, nullable=False, server_default=text("'aberta'"))
+    recusa: Mapped[str | None] = mapped_column(Text)
+    # Duração do vídeo, dita pelo navegador; nula quando o arquivo não a informa.
+    duracao_ms: Mapped[float | None] = mapped_column(Double)
+    # SHA-256 do NDJSON de cada pedaço, na ordem: diz quantos chegaram e reconhece o que vem repetido.
+    pedacos_sha256: Mapped[list[str]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    # Tamanho das poses comprimidas, antes da cifra.
+    bytes: Mapped[int] = mapped_column(BigInteger, nullable=False, server_default=text("0"))
+    # O que o validador lembra entre os pedaços: modelo, tamanho da imagem e posição do último quadro. Sem keypoints.
+    estado: Mapped[dict[str, Any] | None] = mapped_column(JSONB(none_as_null=True))
+    modelo_sha256: Mapped[str | None] = mapped_column(Text)
+    execucao: Mapped[str | None] = mapped_column(Text)
+    quadros: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    quadros_com_pessoa: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    quadros_com_duas: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("0"))
+    inicio_ms: Mapped[float | None] = mapped_column(Double)
+    fim_ms: Mapped[float | None] = mapped_column(Double)
+    maior_intervalo_ms: Mapped[float | None] = mapped_column(Double)
+    iniciada_por: Mapped[uuid.UUID] = mapped_column(Uuid, _usuario(), nullable=False)
+    iniciada_em: Mapped[datetime] = created_at()
+    atualizada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    encerrada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -76,7 +76,11 @@ def _acoes_do_codigo() -> set[str]:
     acoes = {a for t in textos.values() for a in re.findall(rf"""["']((?:{prefixos})\.[a-z_]+)["']""", t)}
     acoes |= {a for t in textos.values() for a in re.findall(r'AUDIT_ACTION = "([a-z_-]+)"', t)}
     # Os serviços que põem o prefixo: `_auditar("logout", ...)`; na identidade, a recusa também recebe a ação.
-    for prefixo, arquivo in (("identidade", "identidade/servico.py"), ("laboratorio", "laboratorio/servico.py")):
+    for prefixo, arquivo in (
+        ("identidade", "identidade/servico.py"),
+        ("laboratorio", "laboratorio/servico.py"),
+        ("laboratorio", "laboratorio/extracoes.py"),
+    ):
         achadas = re.findall(
             r'_auditar\("([a-z_]+)"|acao: str = "([a-z_]+)"|_falha_mfa\(auth, "[^"]+", "([a-z_]+)"', textos[arquivo]
         )

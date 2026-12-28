@@ -11427,7 +11427,7 @@
         "tags": [
           "laboratorio"
         ],
-        "summary": "Retira um vídeo do laboratório, sem volta (administrador)",
+        "summary": "Retira um vídeo do laboratório e apaga as poses dele, sem volta (administrador)",
         "operationId": "retirar_video_api_v1_admin_laboratorio_videos__video_id__retirar_post",
         "parameters": [
           {
@@ -11483,7 +11483,7 @@
             }
           },
           "503": {
-            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -11597,6 +11597,805 @@
           },
           "409": {
             "description": "O vídeo já foi retirado (`video-retirado`); O vídeo não está bloqueado pelo legado, ou já foi liberado (`video-sem-bloqueio`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/laboratorio/videos/procurar": {
+      "post": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Os vídeos já registrados com esses SHA-256, para reconhecer os arquivos de uma pasta (administrador)",
+        "operationId": "procurar_videos_api_v1_admin_laboratorio_videos_procurar_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BuscaVideos"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LabVideoSaida"
+                  },
+                  "type": "array",
+                  "title": "Response Procurar Videos Api V1 Admin Laboratorio Videos Procurar Post"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/laboratorio/videos/{video_id}/nao-serve": {
+      "put": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Marca que o vídeo não serve, com o motivo (administrador)",
+        "operationId": "marcar_nao_serve_api_v1_admin_laboratorio_videos__video_id__nao_serve_put",
+        "parameters": [
+          {
+            "name": "video_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Video Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NaoServeEntrada"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabVideoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O vídeo já foi retirado (`video-retirado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Desfaz a marca de que o vídeo não serve (administrador)",
+        "operationId": "desfazer_nao_serve_api_v1_admin_laboratorio_videos__video_id__nao_serve_delete",
+        "parameters": [
+          {
+            "name": "video_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Video Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabVideoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O vídeo já foi retirado (`video-retirado`); O vídeo não está marcado como \"não serve\" (`video-sem-marca`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/laboratorio/videos/{video_id}/extracao": {
+      "post": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Abre a extração das poses de um vídeo, ou devolve a que está aberta para continuar (administrador)",
+        "operationId": "iniciar_extracao_api_v1_admin_laboratorio_videos__video_id__extracao_post",
+        "parameters": [
+          {
+            "name": "video_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Video Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovaExtracao"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabExtracaoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`); Pesos aprovados do modelo de pose não configurados (`pose-nao-configurada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O vídeo já foi retirado (`video-retirado`); O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); As poses deste vídeo já foram extraídas (`extracao-concluida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/laboratorio/extracoes/{extracao_id}/pedacos/{numero}": {
+      "put": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Envia um pedaço das poses, validado quadro a quadro; o `source_id` é o ID do vídeo (administrador)",
+        "operationId": "enviar_pedaco_api_v1_admin_laboratorio_extracoes__extracao_id__pedacos__numero__put",
+        "parameters": [
+          {
+            "name": "extracao_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Extracao Id"
+            }
+          },
+          {
+            "name": "numero",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 99999999,
+              "minimum": 0,
+              "description": "A partir de 0, na ordem do vídeo",
+              "title": "Numero"
+            },
+            "description": "A partir de 0, na ordem do vídeo"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabExtracaoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Keypoints fora do contrato pose.v1 (`pose-invalida`); Keypoints de um modelo não aprovado (`pose-modelo-nao-aprovado`); Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`); Pesos aprovados do modelo de pose não configurados (`pose-nao-configurada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); A extração já foi encerrada (`extracao-encerrada`); O pedaço não é o próximo da extração, ou falta algum (`pedaco-fora-de-ordem`); O pedaço já foi recebido com outro conteúdo (`pedaco-divergente`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "413": {
+            "description": "Arquivo maior que o permitido (`objeto-grande`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "415": {
+            "description": "Tipo de arquivo não aceito (`tipo-midia-invalido`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "description": "Um quadro pose.v1 por linha (NDJSON); com `Content-Encoding: gzip`, comprimido.",
+          "content": {
+            "application/x-ndjson": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/laboratorio/extracoes/{extracao_id}/concluir": {
+      "post": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Conclui a extração; sem nenhum quadro ou sem nenhuma pessoa, ela é recusada (administrador)",
+        "operationId": "concluir_extracao_api_v1_admin_laboratorio_extracoes__extracao_id__concluir_post",
+        "parameters": [
+          {
+            "name": "extracao_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Extracao Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FimExtracao"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabExtracaoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); A extração já foi encerrada (`extracao-encerrada`); O pedaço não é o próximo da extração, ou falta algum (`pedaco-fora-de-ordem`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/laboratorio/extracoes/{extracao_id}/arquivo-ilegivel": {
+      "post": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Recusa a extração porque o navegador não conseguiu ler o arquivo (administrador)",
+        "operationId": "recusar_ilegivel_api_v1_admin_laboratorio_extracoes__extracao_id__arquivo_ilegivel_post",
+        "parameters": [
+          {
+            "name": "extracao_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Extracao Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabExtracaoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A extração já foi encerrada (`extracao-encerrada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/laboratorio/extracoes/{extracao_id}/cancelar": {
+      "post": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Cancela a extração e apaga os pedaços recebidos (administrador)",
+        "operationId": "cancelar_extracao_api_v1_admin_laboratorio_extracoes__extracao_id__cancelar_post",
+        "parameters": [
+          {
+            "name": "extracao_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Extracao Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabExtracaoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "A extração já foi encerrada (`extracao-encerrada`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -13368,6 +14167,25 @@
         ],
         "title": "BackupSaida"
       },
+      "BuscaVideos": {
+        "properties": {
+          "sha256": {
+            "items": {
+              "type": "string",
+              "pattern": "^[0-9a-f]{64}$"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Sha256"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sha256"
+        ],
+        "title": "BuscaVideos"
+      },
       "Cadastro": {
         "properties": {
           "email": {
@@ -14457,6 +15275,22 @@
         ],
         "title": "ExportacaoSaida"
       },
+      "FimExtracao": {
+        "properties": {
+          "pedacos": {
+            "type": "integer",
+            "maximum": 99999999.0,
+            "minimum": 0.0,
+            "title": "Pedacos",
+            "description": "Quantos pedaços foram enviados"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pedacos"
+        ],
+        "title": "FimExtracao"
+      },
       "FonteEntrada": {
         "properties": {
           "tipo": {
@@ -14949,6 +15783,7 @@
               "type": "string",
               "enum": [
                 "video-retirado",
+                "nao-serve",
                 "finalidade-referencia",
                 "bloqueado-no-legado",
                 "sem-licenca",
@@ -14981,6 +15816,216 @@
           "descarte"
         ],
         "title": "ItemManifestoSaida"
+      },
+      "LabExtracaoSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "video_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Video Id"
+          },
+          "situacao": {
+            "type": "string",
+            "enum": [
+              "aberta",
+              "concluida",
+              "recusada",
+              "cancelada",
+              "apagada"
+            ],
+            "title": "Situacao"
+          },
+          "recusa": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "arquivo-ilegivel",
+                  "sem-quadros",
+                  "sem-pessoas"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recusa",
+            "description": "Por que foi recusada; nulo nas outras situações"
+          },
+          "duracao_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duracao Ms",
+            "description": "Duração do vídeo, dita pelo navegador"
+          },
+          "pedacos": {
+            "type": "integer",
+            "title": "Pedacos",
+            "description": "Quantos pedaços chegaram; é também o número do próximo"
+          },
+          "bytes": {
+            "type": "integer",
+            "title": "Bytes",
+            "description": "Tamanho das poses comprimidas"
+          },
+          "quadros": {
+            "type": "integer",
+            "title": "Quadros"
+          },
+          "quadros_com_pessoa": {
+            "type": "integer",
+            "title": "Quadros Com Pessoa"
+          },
+          "quadros_com_duas": {
+            "type": "integer",
+            "title": "Quadros Com Duas",
+            "description": "Quadros com duas pessoas ou mais"
+          },
+          "ultimo_quadro": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ultimo Quadro",
+            "description": "`frame_index` do último quadro recebido, para continuar dele"
+          },
+          "inicio_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Inicio Ms",
+            "description": "Instante do primeiro quadro no vídeo"
+          },
+          "fim_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fim Ms",
+            "description": "Instante do último quadro recebido, para continuar dele"
+          },
+          "fps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fps",
+            "description": "Quadros extraídos por segundo de vídeo, medidos"
+          },
+          "maior_intervalo_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Maior Intervalo Ms",
+            "description": "Maior intervalo entre dois quadros seguidos"
+          },
+          "modelo_sha256": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modelo Sha256"
+          },
+          "execucao": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "webgpu",
+                  "cpu"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Execucao",
+            "description": "Onde o motor rodou no navegador"
+          },
+          "iniciada_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Iniciada Em"
+          },
+          "atualizada_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Atualizada Em"
+          },
+          "encerrada_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Encerrada Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "video_id",
+          "situacao",
+          "recusa",
+          "duracao_ms",
+          "pedacos",
+          "bytes",
+          "quadros",
+          "quadros_com_pessoa",
+          "quadros_com_duas",
+          "ultimo_quadro",
+          "inicio_ms",
+          "fim_ms",
+          "fps",
+          "maior_intervalo_ms",
+          "modelo_sha256",
+          "execucao",
+          "iniciada_em",
+          "atualizada_em",
+          "encerrada_em"
+        ],
+        "title": "LabExtracaoSaida"
       },
       "LabVideoSaida": {
         "properties": {
@@ -15071,6 +16116,7 @@
               "type": "string",
               "enum": [
                 "video-retirado",
+                "nao-serve",
                 "finalidade-referencia",
                 "bloqueado-no-legado",
                 "sem-licenca",
@@ -15086,6 +16132,53 @@
             "type": "array",
             "title": "Motivos",
             "description": "Por que não pode treinar; vazio quando pode"
+          },
+          "pode_extrair": {
+            "type": "boolean",
+            "title": "Pode Extrair",
+            "description": "Se as poses podem ser extraídas agora; a referência também é extraída"
+          },
+          "nao_serve": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "cortes",
+                  "camera-lenta",
+                  "camera-em-movimento",
+                  "fora-do-quadro",
+                  "outro"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nao Serve",
+            "description": "Motivo da marca de que o vídeo não serve, se houver"
+          },
+          "nao_serve_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nao Serve Em"
+          },
+          "extracao": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/LabExtracaoSaida"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "A extração com poses, ou a última tentativa"
           }
         },
         "type": "object",
@@ -15101,7 +16194,11 @@
           "liberado_em",
           "retirado_em",
           "pode_treinar",
-          "motivos"
+          "motivos",
+          "pode_extrair",
+          "nao_serve",
+          "nao_serve_em",
+          "extracao"
         ],
         "title": "LabVideoSaida"
       },
@@ -15745,6 +16842,26 @@
         ],
         "title": "MudarLado"
       },
+      "NaoServeEntrada": {
+        "properties": {
+          "motivo": {
+            "type": "string",
+            "enum": [
+              "cortes",
+              "camera-lenta",
+              "camera-em-movimento",
+              "fora-do-quadro",
+              "outro"
+            ],
+            "title": "Motivo"
+          }
+        },
+        "type": "object",
+        "required": [
+          "motivo"
+        ],
+        "title": "NaoServeEntrada"
+      },
       "NomeDoPerfil": {
         "properties": {
           "nome": {
@@ -15911,6 +17028,26 @@
           "tipo"
         ],
         "title": "NovaCorrecao"
+      },
+      "NovaExtracao": {
+        "properties": {
+          "duracao_ms": {
+            "anyOf": [
+              {
+                "type": "number",
+                "maximum": 86400000.0,
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duracao Ms",
+            "description": "Duração do vídeo, se o arquivo a informa"
+          }
+        },
+        "type": "object",
+        "title": "NovaExtracao"
       },
       "NovaFoto": {
         "properties": {

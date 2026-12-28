@@ -464,7 +464,7 @@ describe("laboratório: página do canal", () => {
 
   it("todo motivo do contrato tem texto e aparece no vídeo", async () => {
     const motivos = Object.keys(pt.laboratorio.motivos);
-    expect(motivos).toHaveLength(11);
+    expect(motivos).toHaveLength(12);
     await montarSistema(
       { ...rotas, [`GET ${LAB}/videos`]: ok([video({ pode_treinar: false, motivos })]) },
       { historico },

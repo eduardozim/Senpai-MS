@@ -308,6 +308,14 @@ MATRIZ: dict[str, dict[str, str]] = {
     "POST /api/v1/admin/laboratorio/videos/{video_id}/retirar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/laboratorio/videos/{video_id}/liberar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "GET /api/v1/admin/laboratorio/manifesto": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/laboratorio/videos/procurar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "PUT /api/v1/admin/laboratorio/videos/{video_id}/nao-serve": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "DELETE /api/v1/admin/laboratorio/videos/{video_id}/nao-serve": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/laboratorio/videos/{video_id}/extracao": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "PUT /api/v1/admin/laboratorio/extracoes/{extracao_id}/pedacos/{numero}": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/laboratorio/extracoes/{extracao_id}/concluir": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/laboratorio/extracoes/{extracao_id}/arquivo-ilegivel": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/laboratorio/extracoes/{extracao_id}/cancelar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
 }
 
 NOTAS = {
@@ -340,6 +348,18 @@ for _acao in ("licencas/{licenca_id}/aplicar", "licencas/{licenca_id}/retirar", 
     NOTAS[f"POST /api/v1/admin/laboratorio/{_acao}"] = "Um registro do laboratório, novo a cada chamada."
 NOTAS["POST /api/v1/admin/laboratorio/videos/{video_id}/liberar"] = (
     "Um vídeo novo, sem bloqueio do legado: o administrador recebe `video-sem-bloqueio` (409), que não é recusa de acesso."
+)
+for _acao in ("concluir", "arquivo-ilegivel", "cancelar"):
+    NOTAS[f"POST /api/v1/admin/laboratorio/extracoes/{{extracao_id}}/{_acao}"] = "Uma extração aberta, nova a cada chamada."
+NOTAS["PUT /api/v1/admin/laboratorio/extracoes/{extracao_id}/pedacos/{numero}"] = (
+    "Uma extração nova a cada chamada, com um quadro sintético."
+)
+NOTAS["PUT /api/v1/admin/laboratorio/videos/{video_id}/nao-serve"] = "Um vídeo novo a cada chamada."
+NOTAS["DELETE /api/v1/admin/laboratorio/videos/{video_id}/nao-serve"] = (
+    "Um vídeo novo, sem a marca: o administrador recebe `video-sem-marca` (409), que não é recusa de acesso."
+)
+NOTAS["POST /api/v1/admin/laboratorio/videos/{video_id}/extracao"] = (
+    "Um vídeo novo, sem licença: o administrador recebe `extracao-bloqueada` (409), que não é recusa de acesso."
 )
 NOTAS["POST /api/v1/auth/email/confirmar"] = NOTAS["POST /api/v1/auth/login"] = NOTAS["POST /api/v1/auth/cadastro"]
 NOTAS["POST /api/v1/auth/recuperacao"] = NOTAS["POST /api/v1/auth/recuperacao/concluir"] = NOTAS[

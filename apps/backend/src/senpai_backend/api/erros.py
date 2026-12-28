@@ -162,6 +162,12 @@ TITULOS: dict[str, str] = {
     "video-retirado": "O vídeo já foi retirado",
     "video-sem-bloqueio": "O vídeo não está bloqueado pelo legado, ou já foi liberado",
     "id-youtube-incompativel": "O ID do YouTube é obrigatório nos vídeos de canal e só vale neles",
+    "video-sem-marca": "O vídeo não está marcado como \"não serve\"",
+    "extracao-bloqueada": "O vídeo não pode ser extraído agora: veja os motivos dele",
+    "extracao-concluida": "As poses deste vídeo já foram extraídas",
+    "extracao-encerrada": "A extração já foi encerrada",
+    "pedaco-fora-de-ordem": "O pedaço não é o próximo da extração, ou falta algum",
+    "pedaco-divergente": "O pedaço já foi recebido com outro conteúdo",
 }
 
 _POR_STATUS = {404: "nao-encontrado", 405: "metodo-nao-permitido"}

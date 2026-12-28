@@ -11,6 +11,13 @@ STATUS: dict[str, int] = {
     "video-retirado": 409,
     "video-sem-bloqueio": 409,
     "id-youtube-incompativel": 422,
+    # Extração das poses (F09-03, #299).
+    "video-sem-marca": 409,
+    "extracao-bloqueada": 409,
+    "extracao-concluida": 409,
+    "extracao-encerrada": 409,
+    "pedaco-fora-de-ordem": 409,
+    "pedaco-divergente": 409,
 }
 
 
