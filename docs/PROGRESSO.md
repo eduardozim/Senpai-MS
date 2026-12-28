@@ -47,7 +47,10 @@ Proposta A6 da trilha SenpAI Mobile, aprovada em 2026-12-27. Decisões no adendo
 
 - [x] Parte 1: servidor e migração (PR #289)
 - [x] App: conferido num celular real pela trilha SenpAI Mobile
-- [ ] Parte 2: lista de celulares e encerramento de sessões em "Conta" (decisões CL1 a CL7 em [F07-frontend.md](F07-frontend.md); implementada, sem merge)
+- [x] Parte 2: lista de celulares e encerramento de sessões em "Conta" (decisões CL1 a CL7 em [F07-frontend.md](F07-frontend.md); PR #297)
+- [x] Teste com o celular real em 2026-12-28, conferido no registro do servidor: remover pelo site encerrou a sessão ligada ao celular; a digital do registro removido foi recusada; o código foi pedido; o celular foi registrado de novo; e a entrada com senha e digital foi aceita. O e-mail de aviso cita o site.
+
+Sem teste no sistema real: o botão "Encerrar" das sessões, coberto só pelos testes automáticos.
 
 ### F09 Laboratório de IA (#275)
 
