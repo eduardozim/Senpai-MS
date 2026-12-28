@@ -1,19 +1,14 @@
-/** Importação da pasta (F09-03b, #299; LE1, LE2 e LF5): quais arquivos são vídeos, o ID no nome e a separação. */
+/** Leitura da pasta (F09-03b, #299; LE1 e LF5): quais arquivos são vídeos, o hash de cada um e a separação. */
 import { exigir, type Cliente } from "../api/cliente";
 import type { LabVideo } from "../laboratorio";
 import { LeituraParada, sha256EmPartes } from "./hash";
 import { lembrado, lembrar } from "./lembrados";
 
 const EXTENSOES = /\.(mp4|m4v|mov|webm|mkv)$/i;
-/** O ID entre colchetes no fim do nome, como `Luta final [ficticio001].mp4`. */
-const ID_NO_NOME = /\[([A-Za-z0-9_-]{11})\]\.[^.]+$/;
 /** Hashes por busca, o limite da API. */
 const BUSCA = 200;
 
 export const ehVideo = (arquivo: File): boolean => EXTENSOES.test(arquivo.name) || arquivo.type.startsWith("video/");
-
-/** O ID do YouTube no nome do arquivo, ou `null`; nunca é adivinhado pelo título (LE2). */
-export const idNoNome = (nome: string): string | null => ID_NO_NOME.exec(nome)?.[1] ?? null;
 
 export const caminhoDo = (arquivo: File): string => arquivo.webkitRelativePath || arquivo.name;
 
@@ -77,7 +72,7 @@ export async function lerPasta(
   return leitura;
 }
 
-/** Os vídeos já registrados com esses hashes, em qualquer canal. */
+/** Os vídeos já registrados com esses hashes, em qualquer pasta. */
 export async function procurarRegistrados(cliente: Cliente, hashes: readonly string[]): Promise<Map<string, LabVideo>> {
   const achados = new Map<string, LabVideo>();
   for (let i = 0; i < hashes.length; i += BUSCA) {

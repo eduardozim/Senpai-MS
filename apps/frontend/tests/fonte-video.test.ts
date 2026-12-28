@@ -91,6 +91,19 @@ describe("leitura do vídeo enviado com a página escondida (#270; VE1)", () => 
     expect((await segundo)?.tempoMs).toBeCloseTo(533);
   });
 
+  it("retoma de um instante antes do primeiro quadro, também se a página for escondida (#299)", async () => {
+    const fonte = await abrir();
+    fonte.retomar(60_000);
+    expect(video.currentTime).toBe(60);
+    const quadro = fonte.proximo();
+    mudar(true);
+    video.currentTime = 0;
+    mudar(false);
+    expect(video.currentTime).toBe(60);
+    video.apresentar(60.04);
+    expect((await quadro)?.tempoMs).toBeCloseTo(60_040);
+  });
+
   it("não toca se o quadro é pedido com a página já escondida; o fim escondido não encerra", async () => {
     const fonte = await abrir();
     const primeiro = fonte.proximo();
