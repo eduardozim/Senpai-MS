@@ -125,6 +125,7 @@ class ConviteSaida(BaseModel):
     situacao: Literal["pendente", "aceito", "revogado", "expirado"]
     criado_em: datetime
     expira_em: datetime
+    pode_revogar: bool = Field(description="Se está pendente e a pessoa pode revogá-lo")
 
 
 class MembroSaida(BaseModel):
@@ -216,6 +217,7 @@ def _convite(visto: ConviteVisto, agora: datetime) -> ConviteSaida:
         email=visto.email,
         papel=convite.papel,  # type: ignore[arg-type]
         perfil=_resumo(visto.perfil),
+        pode_revogar=visto.pode_revogar,
         situacao=situacao_convite(convite, agora),  # type: ignore[arg-type]
         criado_em=convite.criado_em,
         expira_em=convite.expira_em,

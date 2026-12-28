@@ -78,7 +78,7 @@ test("o gestor renomeia o dojo e convida um kendoca", async () => {
 
   await paginaGestor.getByRole("link", { name: "Convites" }).click();
   await paginaGestor.getByLabel("E-mail").fill(aluno.email);
-  await paginaGestor.getByLabel("Papel").selectOption("kendoca");
+  await paginaGestor.getByLabel("Perfil", { exact: true }).selectOption("kendoca");
   await paginaGestor.getByRole("button", { name: "Enviar o convite" }).click();
   await expect(paginaGestor.getByText(`Convite enviado para ${aluno.email}.`)).toBeVisible();
   await expect(paginaGestor.getByText(aluno.email, { exact: true })).toBeVisible();
@@ -159,10 +159,10 @@ test("o gestor troca o papel do kendoca, encerra o vínculo e vê a auditoria", 
   await expect(item.getByRole("button", { name: "Suspender a conta" })).toBeVisible();
   await expect(item.getByText("Conta: suspensa pela administração")).toHaveCount(0);
 
-  await item.getByLabel(`Novo papel de ${aluno.nome}`).selectOption("professor");
-  await item.getByRole("button", { name: "Trocar o papel" }).click();
-  await paginaGestor.getByRole("dialog").getByRole("button", { name: "Trocar o papel" }).click();
-  await expect(item.getByText(/^Professor desde/)).toBeVisible();
+  await item.getByLabel(`Novo perfil de ${aluno.nome}`).selectOption("professor");
+  await item.getByRole("button", { name: "Trocar o perfil" }).click();
+  await paginaGestor.getByRole("dialog").getByRole("button", { name: "Trocar o perfil" }).click();
+  await expect(item.getByText(/^Sensei desde/)).toBeVisible();
 
   await item.getByRole("button", { name: "Encerrar o vínculo" }).click();
   await paginaGestor.getByRole("dialog").getByRole("button", { name: "Encerrar o vínculo" }).click();

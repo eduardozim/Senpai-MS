@@ -2504,6 +2504,11 @@ export interface components {
              * Format: date-time
              */
             expira_em: string;
+            /**
+             * Pode Revogar
+             * @description Se está pendente e a pessoa pode revogá-lo
+             */
+            pode_revogar: boolean;
         };
         /** Desafio */
         Desafio: {
@@ -8340,7 +8345,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problema"];
                 };
             };
-            /** @description A pessoa não é professor nem gestor ativo deste dojo (`destinatario-invalido`); E-mail inválido (`email-invalido`); Entrada inválida (`entrada-invalida`) */
+            /** @description A pessoa não é sensei nem gestor ativo deste dojo, ou não pode ver análises (`destinatario-invalido`); E-mail inválido (`email-invalido`); Entrada inválida (`entrada-invalida`) */
             422: {
                 headers: {
                     [name: string]: unknown;

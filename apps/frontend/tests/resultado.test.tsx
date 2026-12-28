@@ -1638,17 +1638,17 @@ describe("revisões dos golpes", () => {
     await screen.findByText("Golpe 1: Men");
     expect(chamadas.some((c) => c.caminho.includes("/revisoes"))).toBe(false);
 
-    await usuario.click(await within(golpeItem(1)).findByText("Revisões do professor"));
+    await usuario.click(await within(golpeItem(1)).findByText("Revisões do sensei"));
     // A graduação da época em texto livre aparece como está; o código, pelo nome (#173).
     expect(await within(golpeItem(1)).findByText(/Sensei Teste \(4º dan\)/)).toBeInTheDocument();
     expect(within(golpeItem(1)).getByText(/Sensei Teste \(6º Dan\)/)).toBeInTheDocument();
     expect(within(golpeItem(1)).getByText("Confirma a avaliação")).toBeInTheDocument();
     expect(within(golpeItem(1)).getByText("Bom zanshin.")).toBeInTheDocument();
     expect(within(golpeItem(1)).getByText(/sem graduação informada/)).toBeInTheDocument();
-    expect(within(golpeItem(1)).getByText("Discorda: para o professor, o golpe é Inválido.")).toBeInTheDocument();
+    expect(within(golpeItem(1)).getByText("Discorda: para o sensei, o golpe é Inválido.")).toBeInTheDocument();
     expect(screen.queryByRole("group", { name: "Sua revisão" })).toBeNull();
 
-    await usuario.click(await within(golpeItem(2)).findByText("Revisões do professor"));
+    await usuario.click(await within(golpeItem(2)).findByText("Revisões do sensei"));
     expect(await within(golpeItem(2)).findByText("Nenhuma revisão deste golpe ainda.")).toBeInTheDocument();
   });
 
@@ -1673,7 +1673,7 @@ describe("revisões dos golpes", () => {
     await screen.findByText("Golpe 1: Men");
     expect(screen.queryByRole("heading", { name: "Aka e Shiro trocados?" })).toBeNull();
     const golpe = golpeItem(1);
-    await usuario.click(await within(golpe).findByText("Revisões do professor"));
+    await usuario.click(await within(golpe).findByText("Revisões do sensei"));
     expect(await within(golpe).findByText("Nenhuma revisão deste golpe ainda.")).toBeInTheDocument();
     // A prévia aparece no formulário e no texto do diálogo (fechado).
     expect(within(golpe).getAllByText("Você confirma a avaliação: Válido. Sem notas.")).toHaveLength(2);
@@ -1699,7 +1699,7 @@ describe("revisões dos golpes", () => {
     expect(await within(dialogo).findByText(/Só a decisão "discorda" leva veredito/)).toBeInTheDocument();
     await usuario.click(within(dialogo).getByRole("button", { name: "Enviar a revisão" }));
     expect(await within(golpe).findByText("Revisão enviada.")).toBeInTheDocument();
-    expect(await within(golpe).findByText("Discorda: para o professor, o golpe é Inconclusivo.")).toBeInTheDocument();
+    expect(await within(golpe).findByText("Discorda: para o sensei, o golpe é Inconclusivo.")).toBeInTheDocument();
     expect(chamadas.filter((c) => c.metodo === "POST").map((c) => c.corpo)).toEqual([
       { decisao: "discorda", veredito: "INCONCLUSIVO", notas: "Sem fumikomi." },
       { decisao: "discorda", veredito: "INCONCLUSIVO", notas: "Sem fumikomi." },
@@ -1720,7 +1720,7 @@ describe("revisões dos golpes", () => {
     );
     await screen.findByText("Golpe 2: Men");
     const golpe = golpeItem(2);
-    await usuario.click(await within(golpe).findByText("Revisões do professor"));
+    await usuario.click(await within(golpe).findByText("Revisões do sensei"));
     expect(await within(golpe).findByText("Sem permissão para esta ação.")).toBeInTheDocument();
     await usuario.click(within(golpe).getByRole("button", { name: "Enviar a revisão" }));
     await usuario.click(within(within(golpe).getByRole("dialog")).getByRole("button", { name: "Enviar a revisão" }));
@@ -1738,7 +1738,7 @@ describe("revisões dos golpes", () => {
       { historico: [RESULTADO] },
     );
     expect(await screen.findByText(/As revisões não puderam ser carregadas/)).toBeInTheDocument();
-    expect(screen.queryByText("Revisões do professor")).toBeNull();
+    expect(screen.queryByText("Revisões do sensei")).toBeNull();
   });
 });
 

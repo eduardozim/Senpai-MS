@@ -5109,7 +5109,7 @@
             }
           },
           "422": {
-            "description": "A pessoa não é professor nem gestor ativo deste dojo (`destinatario-invalido`); E-mail inválido (`email-invalido`); Entrada inválida (`entrada-invalida`)",
+            "description": "A pessoa não é sensei nem gestor ativo deste dojo, ou não pode ver análises (`destinatario-invalido`); E-mail inválido (`email-invalido`); Entrada inválida (`entrada-invalida`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -14055,6 +14055,11 @@
             "type": "string",
             "format": "date-time",
             "title": "Expira Em"
+          },
+          "pode_revogar": {
+            "type": "boolean",
+            "title": "Pode Revogar",
+            "description": "Se está pendente e a pessoa pode revogá-lo"
           }
         },
         "type": "object",
@@ -14065,7 +14070,8 @@
           "perfil",
           "situacao",
           "criado_em",
-          "expira_em"
+          "expira_em",
+          "pode_revogar"
         ],
         "title": "ConviteSaida"
       },

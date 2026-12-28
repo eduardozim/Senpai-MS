@@ -68,7 +68,7 @@ describe("função desligada (#281, etapa 4b; PT5 a PT7)", () => {
       { ...base(["gestor", "professor"]), "GET /api/v1/me": perfil },
       em("/convites"),
     );
-    const papel = await screen.findByLabelText("Papel");
+    const papel = await screen.findByLabelText("Perfil");
     expect(
       within(papel)
         .getAllByRole("option")
@@ -94,6 +94,7 @@ describe("função desligada (#281, etapa 4b; PT5 a PT7)", () => {
       email: null,
       menor: false,
       papeis: ["kendoca"],
+      perfis: [],
       graduacao: null,
       desde: "2026-12-01T10:00:00Z",
     };

@@ -8,6 +8,7 @@ import { exigir } from "../../api/cliente";
 import { CHAVE_PERFIL, usePerfil } from "../../api/consultas";
 import { useSistema } from "../../api/contexto";
 import type { components } from "../../api/esquema";
+import { usePerfisDaConta } from "../../atribuicao";
 import { AcoesDaConta } from "../../componentes/acoes-da-conta";
 import { Campo } from "../../componentes/campo";
 import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
@@ -131,6 +132,7 @@ function Busca({ aplicar }: { aplicar: (filtros: Filtros) => void }) {
 
 function LinhaDaConta({ conta, recarregar }: { conta: Conta; recarregar: () => Promise<void> }) {
   const { t } = useTranslation();
+  const perfisDaConta = usePerfisDaConta();
   const datas = useDatas();
   const nomeGraduacao = useNomeGraduacao();
   return (
@@ -154,7 +156,7 @@ function LinhaDaConta({ conta, recarregar }: { conta: Conta; recarregar: () => P
                 <Link to={`/dojo/${dojo.id}`} className="underline">
                   {dojo.nome}
                 </Link>{" "}
-                <span className="text-texto-suave">{dojo.papeis.map((papel) => t(`papeis.${papel}`)).join(", ")}</span>
+                <span className="text-texto-suave">{perfisDaConta(dojo)}</span>
               </li>
             ))}
           </ul>

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 import { Link } from "react-router";
 
+import { useNomePerfil } from "../atribuicao";
 import { usePerfil } from "../api/consultas";
 
 export const CHAVE_BOAS_VINDAS = "senpai.inicio.guia_oculto";
@@ -27,6 +28,7 @@ function gravarOculto(): void {
 /** Início (decisão AA6): dados reais de `GET /api/v1/me`, atalhos para cada dojo vinculado e acesso ao guia de uso. */
 export function Inicio() {
   const { t, i18n } = useTranslation();
+  const nomePerfil = useNomePerfil();
   const { data: perfil } = usePerfil();
   const [guiaOculto, setGuiaOculto] = useState(lerOculto);
   if (perfil === undefined) {
@@ -129,7 +131,7 @@ export function Inicio() {
                       </div>
                       <p className="text-sm text-texto-suave">
                         {t("inicio.vinculos.item", {
-                          papel: t(`papeis.${vinculo.papel}`),
+                          papel: nomePerfil(vinculo.papel, vinculo.perfil),
                           data: data.format(new Date(vinculo.desde)),
                         })}
                       </p>

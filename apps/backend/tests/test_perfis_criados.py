@@ -305,6 +305,51 @@ def test_gestor_derivado_nao_passa_do_que_tem(cen: Midia) -> None:
 
 
 @pytest.mark.postgres
+def test_convite_pendente_protegido(cen: Midia) -> None:
+    """PN9: o gestor derivado não revoga nem substitui o convite que daria mais do que ele tem."""
+    g, base = cen.a.gestor, f"/dojos/{cen.a.id}"
+    secretaria = _criar(cen, "Secretaria", "gestor", "convidar")
+    pessoa, _ = _membro(cen, "secretaria", "gestor", secretaria)
+    completo = _convite(cen, g, "gestor", None).json()["id"]
+    igual = _convite(cen, g, "gestor", secretaria, "igual@example.org").json()["id"]
+    kendoca = _convite(cen, cen.a.professor, "kendoca", None, "aluno@example.org").json()["id"]
+
+    def revogaveis(quem: Pessoa) -> set[str]:
+        return {c["id"] for c in quem.get(f"{base}/convites").json() if c["pode_revogar"]}
+
+    assert revogaveis(g) == revogaveis(cen.admin) == {completo, igual, kendoca}
+    assert revogaveis(pessoa) == {igual, kendoca}
+    assert _codigo(pessoa.delete(f"{base}/convites/{completo}")) == SEM
+    assert _codigo(_convite(cen, pessoa, "gestor", secretaria)) == SEM
+    assert _codigo(cen.a.professor.delete(f"{base}/convites/{igual}")) == SEM
+    assert completo in revogaveis(g)  # continua pendente
+
+    assert pessoa.delete(f"{base}/convites/{kendoca}").status_code == 204
+    assert _convite(cen, pessoa, "gestor", secretaria, "igual@example.org").status_code == 202
+    assert igual not in revogaveis(g)  # substituído
+    # O próprio convite, sempre, mesmo que a pessoa tenha perdido permissões depois; e o vencido não prende ninguém.
+    meu = _convite(cen, pessoa, "professor", _criar(cen, "Aux", "professor"), "meu@example.org").json()["id"]
+    assert cen.admin.client.put(
+        f"{V1}/admin/perfis/{secretaria}/permissoes/convidar", json={"ligada": False}
+    ).is_success
+    assert pessoa.delete(f"{base}/convites/{meu}").status_code == 204
+    assert cen.admin.client.put(f"{V1}/admin/perfis/{secretaria}/permissoes/convidar", json={"ligada": True}).is_success
+    cen.mundo.sql(
+        "UPDATE app.convite SET criado_em = criado_em - interval '8 days', expira_em = expira_em - interval '8 days' "
+        "WHERE id = :c",
+        c=completo,
+    )
+    assert _convite(cen, pessoa, "gestor", secretaria).status_code == 202
+
+
+@pytest.mark.postgres
+def test_email_do_convite_diz_o_perfil_original(cen: Midia) -> None:
+    for papel, nome in (("professor", "Sensei"), ("gestor", "Gestor"), ("kendoca", "Kendoca")):
+        assert _convite(cen, cen.a.gestor, papel, None).status_code == 202
+        assert f"com o perfil {nome}." in cen.mundo.ultimo_email("novo@example.org").get_content().replace("\n", " ")
+
+
+@pytest.mark.postgres
 def test_sensei_e_gestor_derivado_nao_vira_gestor_maior(cen: Midia) -> None:
     """Ver análises como sensei não autoriza a ver como gestor: o alcance é outro (PD7)."""
     parcial = _criar(cen, "Secretaria", "gestor", "convidar", "ver_membros", "gerir_membros")

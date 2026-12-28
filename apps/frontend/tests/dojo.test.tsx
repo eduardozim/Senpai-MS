@@ -172,7 +172,7 @@ describe("membros", () => {
       { historico: [`/dojo/${A}/membros`] },
     );
     expect(await screen.findByText("Aluno (1º Kyu)")).toBeInTheDocument();
-    expect(screen.queryByRole("button", { name: "Trocar o papel" })).toBeNull();
+    expect(screen.queryByRole("button", { name: "Trocar o perfil" })).toBeNull();
     expect(screen.queryByLabelText("Graduação de Aluno")).toBeNull();
     expect(screen.queryByRole("link", { name: "Auditoria" })).toBeNull();
   });
@@ -192,14 +192,14 @@ describe("membros", () => {
       },
       { historico: [`/dojo/${A}/membros`] },
     );
-    const trocar = await screen.findByRole("button", { name: "Trocar o papel" });
+    const trocar = await screen.findByRole("button", { name: "Trocar o perfil" });
     expect(trocar).toBeDisabled();
-    await usuario.selectOptions(screen.getByLabelText("Novo papel de Ana"), "professor");
+    await usuario.selectOptions(screen.getByLabelText("Novo perfil de Ana"), "professor");
     await usuario.click(trocar);
-    let dialogo = screen.getByRole("dialog", { name: "Trocar o papel de Ana para Professor?" });
-    await usuario.click(within(dialogo).getByRole("button", { name: "Trocar o papel" }));
+    let dialogo = screen.getByRole("dialog", { name: "Trocar o perfil de Ana para Sensei?" });
+    await usuario.click(within(dialogo).getByRole("button", { name: "Trocar o perfil" }));
     expect(await within(dialogo).findByRole("alert")).toBeInTheDocument();
-    await usuario.click(within(dialogo).getByRole("button", { name: "Trocar o papel" }));
+    await usuario.click(within(dialogo).getByRole("button", { name: "Trocar o perfil" }));
     await waitFor(() => {
       expect(screen.queryByRole("dialog")).toBeNull();
     });
@@ -308,6 +308,7 @@ describe("convites", () => {
     situacao,
     criado_em: "2026-12-01T10:00:00Z",
     expira_em: "2026-12-08T10:00:00Z",
+    pode_revogar: situacao === "pendente",
   });
 
   it("o professor só convida kendocas e não vê a lista", async () => {
@@ -320,7 +321,7 @@ describe("convites", () => {
       },
       { historico: [`/dojo/${A}/convites`] },
     );
-    const papel = await screen.findByLabelText("Papel");
+    const papel = await screen.findByLabelText("Perfil");
     expect(
       within(papel)
         .getAllByRole("option")
@@ -358,7 +359,7 @@ describe("convites", () => {
     );
     expect(await screen.findByText("Nenhum convite.")).toBeInTheDocument();
     await usuario.type(screen.getByLabelText("E-mail"), "prof@exemplo.invalid");
-    await usuario.selectOptions(screen.getByLabelText("Papel"), "professor");
+    await usuario.selectOptions(screen.getByLabelText("Perfil"), "professor");
     await usuario.click(screen.getByRole("button", { name: "Enviar o convite" }));
     expect(await screen.findByRole("alert")).toBeInTheDocument();
     await usuario.click(screen.getByRole("button", { name: "Enviar o convite" }));
