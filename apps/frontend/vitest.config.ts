@@ -15,6 +15,8 @@ export default defineConfig({
         "src/main.tsx",
         "src/api/esquema.d.ts",
         "src/motor/worker.ts",
+        "src/importacao/worker.ts",
+        "src/importacao/hash.worker.ts",
         "src/analise/fonte-video.ts",
         "src/analise/camera.ts",
       ],

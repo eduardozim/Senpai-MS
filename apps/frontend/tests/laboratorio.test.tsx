@@ -1,10 +1,13 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 
-import { hojeEmSaoPaulo, idDoYoutube, LIMITE_ARQUIVO, resumir, type Manifesto } from "../src/laboratorio";
+import { hojeEmSaoPaulo, idDoYoutube, resumir, type Manifesto } from "../src/laboratorio";
 import pt from "../src/locales/pt-BR/sistema.json";
 import { montarSistema, PERFIL, problema, type Chamada } from "./apoio";
+import { hashFalso, WorkerDoHashFalso } from "./hash-falso";
+
+vi.mock("../src/importacao/worker", () => ({ criarWorkerDoHash: () => new WorkerDoHashFalso() }));
 
 const LAB = "/api/v1/admin/laboratorio";
 const ADMIN = { status: 200, corpo: { ...PERFIL, administrador: true } };
@@ -49,6 +52,10 @@ const video = (extra: Record<string, unknown> = {}) => ({
   retirado_em: null,
   pode_treinar: true,
   motivos: [],
+  pode_extrair: true,
+  nao_serve: null,
+  nao_serve_em: null,
+  extracao: null,
   ...extra,
 });
 const item = (motivos: string[]) => ({
@@ -363,12 +370,8 @@ describe("laboratório: página do canal", () => {
   });
 
   describe("registrar vídeo", () => {
-    let digest: MockInstance<SubtleCrypto["digest"]>;
     beforeEach(() => {
-      digest = vi.spyOn(crypto.subtle, "digest");
-      return () => {
-        digest.mockRestore();
-      };
+      hashFalso.reiniciar();
     });
 
     it("calcula o hash no navegador e envia só o registro", async () => {
@@ -391,7 +394,7 @@ describe("laboratório: página do canal", () => {
       await usuario.type(link, "https://outro.example/x");
       await usuario.click(registrar);
       expect(await within(form).findByText(/^Este não é o link de um vídeo/)).toBeInTheDocument();
-      expect(digest).not.toHaveBeenCalled();
+      expect(hashFalso.lidos).toEqual([]);
       await usuario.clear(link);
       await usuario.type(link, `https://youtu.be/${ID}`);
       await usuario.click(registrar);
@@ -438,19 +441,11 @@ describe("laboratório: página do canal", () => {
 
     it.each([
       ["vazio", () => new File([], "luta.mp4", { type: "video/mp4" }), /^Escolha um arquivo/],
-      [
-        "acima de 1 GB",
-        () =>
-          Object.defineProperty(new File(["x"], "luta.mp4", { type: "video/mp4" }), "size", {
-            value: LIMITE_ARQUIVO + 1,
-          }),
-        /^O arquivo passa de 1 GB/,
-      ],
       ["ilegível", () => arquivo, /^O navegador não conseguiu ler/],
     ])("recusa o arquivo %s sem chamar a API", async (caso, criar, mensagem) => {
       const usuario = userEvent.setup();
       if (caso === "ilegível") {
-        digest.mockRejectedValue(new DOMException("x", "NotReadableError"));
+        hashFalso.ilegiveis.add("luta.mp4");
       }
       const { chamadas } = await montarSistema(rotas, { historico });
       const form = await screen.findByRole("form", { name: "Registrar um vídeo" });
@@ -505,6 +500,7 @@ describe("laboratório: página do canal", () => {
     expect(screen.queryByRole("button", { name: "Confirmar a licença deste vídeo" })).toBeNull();
     await usuario.click(screen.getByRole("button", { name: "Retirar o vídeo" }));
     const dialogo = screen.getByRole("dialog", { name: `Retirar o vídeo ${ID}?` });
+    expect(within(dialogo).getByText(/as poses extraídas dele são apagadas/)).toBeInTheDocument();
     await usuario.click(within(dialogo).getByRole("button", { name: "Retirar o vídeo" }));
     expect(await screen.findByText("O vídeo foi retirado.")).toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Retirar o vídeo" })).toBeNull();
@@ -512,6 +508,44 @@ describe("laboratório: página do canal", () => {
       `${LAB}/videos/${V}/liberar`,
       `${LAB}/videos/${V}/retirar`,
     ]);
+  });
+
+  it("marca que o vídeo não serve, com o motivo, e desfaz", async () => {
+    const usuario = userEvent.setup();
+    const marcado = video({
+      pode_treinar: false,
+      motivos: ["nao-serve"],
+      pode_extrair: false,
+      nao_serve: "camera-lenta",
+      nao_serve_em: "2026-12-28T12:00:00Z",
+    });
+    const { chamadas } = await montarSistema(
+      {
+        ...rotas,
+        [`GET ${LAB}/videos`]: [ok([video()]), ok([marcado]), ok([video()])],
+        [`PUT ${LAB}/videos/${V}/nao-serve`]: ok(marcado),
+        [`DELETE ${LAB}/videos/${V}/nao-serve`]: [problema(503, "banco-nao-configurado"), ok(video())],
+      },
+      { historico },
+    );
+    await usuario.click(await screen.findByRole("button", { name: "Não serve" }));
+    const dialogo = screen.getByRole("dialog", { name: `Marcar que o vídeo ${ID} não serve?` });
+    const porque = within(dialogo).getByLabelText("Por quê");
+    expect(
+      within(porque)
+        .getAllByRole("option")
+        .map((o) => o.textContent),
+    ).toEqual(Object.values(pt.laboratorio.nao_serve));
+    await usuario.selectOptions(porque, "tem câmera lenta");
+    await usuario.click(within(dialogo).getByRole("button", { name: "Não serve" }));
+    expect(await screen.findByText("Não serve: tem câmera lenta.")).toBeInTheDocument();
+    expect(chamadas.find((c) => c.metodo === "PUT")?.corpo).toEqual({ motivo: "camera-lenta" });
+    const desfazer = screen.getByRole("button", { name: 'Desfazer o "não serve"' });
+    await usuario.click(desfazer);
+    expect(await screen.findByRole("alert")).toBeInTheDocument();
+    await usuario.click(desfazer);
+    expect(await screen.findByText("Pode treinar")).toBeInTheDocument();
+    expect(screen.queryByText("Não serve: tem câmera lenta.")).toBeNull();
   });
 
   it("pagina pelo cursor da API", async () => {

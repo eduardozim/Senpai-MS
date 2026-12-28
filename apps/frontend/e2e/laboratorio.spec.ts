@@ -1,9 +1,13 @@
 /**
  * E2E da F09-02b (#278): um administrador demo cadastra um canal fictício, registra uma licença e um vídeo pelo hash,
- * vê que ele pode treinar e retira a licença, que bloqueia o vídeo.
+ * vê que ele pode treinar e retira a licença, que bloqueia o vídeo. Antes disso, importa uma pasta (F09-03b, #299), com
+ * o worker real do hash, e marca um vídeo como "não serve". A extração das poses precisa do modelo, que o CI não tem.
  *
  * Só roda no CI: o laboratório não apaga nada, e os registros ficariam no banco local.
  */
+import { mkdirSync, writeFileSync } from "node:fs";
+import path from "node:path";
+
 import { expect, test } from "@playwright/test";
 
 import { semAdministrador, tornarAdministrador } from "./administrador.mjs";
@@ -13,7 +17,7 @@ test.setTimeout(120_000);
 test.skip(!process.env.CI, "só no CI: o laboratório não apaga registros");
 test.skip(semAdministrador() !== null, semAdministrador() ?? "");
 
-test("canal, licença, vídeo que pode treinar e retirada da licença", async ({ page }) => {
+test("canal, licença, pasta importada, vídeo que pode treinar e retirada da licença", async ({ page }, info) => {
   const admin = novaConta("lab", "Demo F09 Administrador");
   const canal = `Canal Demo F09 ${sufixo}`;
   await criarConta(admin);
@@ -36,6 +40,29 @@ test("canal, licença, vídeo que pode treinar e retirada da licença", async ({
   await licenca.getByRole("button", { name: "Registrar a licença" }).click();
   await expect(licenca.getByText(/^Licença registrada\./)).toBeVisible();
 
+  const pasta = info.outputPath("videos");
+  mkdirSync(path.join(pasta, "sub"), { recursive: true });
+  const conteudo = aleatorio(32);
+  const daPasta = `imp${aleatorio(4)}`;
+  writeFileSync(path.join(pasta, `Luta [${daPasta}].mp4`), conteudo);
+  writeFileSync(path.join(pasta, "sub", "copia.mp4"), conteudo);
+  writeFileSync(path.join(pasta, "notas.txt"), "fora");
+  await page.getByRole("link", { name: "Importar uma pasta" }).click();
+  await page.getByLabel("Pasta dos vídeos").setInputFiles(pasta);
+  await expect(page.getByRole("heading", { name: "Vídeos novos: 1" })).toBeVisible();
+  await expect(page.getByText("Repetidos na pasta: 1")).toBeVisible();
+  // Dos dois arquivos iguais, o navegador escolhe qual vem primeiro: o link vale para qualquer um.
+  await page.getByLabel("Link do vídeo no YouTube ou ID").fill(daPasta);
+  await page.getByRole("button", { name: "Registrar (1)" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Registrar (1)" }).click();
+  await expect(page.getByText("Registrado", { exact: true })).toBeVisible();
+  await page.getByLabel("Pasta dos vídeos").setInputFiles(pasta);
+  await expect(page.getByText("Já registrados: 1")).toBeVisible();
+  await page.getByRole("link", { name: `Voltar a ${canal}` }).click();
+  await page.getByRole("button", { name: "Não serve" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Não serve" }).click();
+  await expect(page.getByText("Não serve: tem cortes.")).toBeVisible();
+
   const video = page.getByRole("form", { name: "Registrar um vídeo" });
   await expect(video.getByLabel("Licença")).not.toHaveValue("");
   await video.getByLabel("Arquivo do vídeo").setInputFiles({
@@ -49,6 +76,6 @@ test("canal, licença, vídeo que pode treinar e retirada da licença", async ({
 
   await page.getByRole("button", { name: "Retirar a licença" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Retirar a licença" }).click();
-  await expect(page.getByText("Não pode treinar", { exact: true })).toBeVisible();
-  await expect(page.getByText("A licença foi retirada.", { exact: true })).toBeVisible();
+  await expect(page.getByText("Pode treinar", { exact: true })).toHaveCount(0);
+  await expect(page.getByText("A licença foi retirada.", { exact: true })).toHaveCount(2);
 });

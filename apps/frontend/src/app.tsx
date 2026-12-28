@@ -102,6 +102,12 @@ export const ROTAS: RouteObject[] = [
                 path: ":fonteId",
                 lazy: async () => ({ Component: (await import("./paginas/laboratorio/fonte")).FonteLaboratorio }),
               },
+              {
+                path: ":fonteId/importar",
+                lazy: async () => ({
+                  Component: (await import("./paginas/laboratorio/importar")).ImportarLaboratorio,
+                }),
+              },
             ],
           },
           {

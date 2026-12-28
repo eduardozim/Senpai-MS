@@ -157,6 +157,33 @@ Escolhas da implementação, dentro das decisões acima:
 - A retirada apaga os arquivos em uso. As cópias de segurança já feitas da pasta dos objetos não mudam.
 - A migração `a7d4e1c95b36` não volta enquanto houver extrações ou vídeos marcados.
 
+### F09-03b: tela
+
+Decisões aprovadas pelo responsável em 2026-12-28:
+
+| # | Decisão |
+| --- | --- |
+| LF1 | Duas entregas: 03b-1, com pasta, hash, registro em lote e "não serve"; 03b-2, com a fila de extração |
+| LF2 | Página "Importar pasta" dentro de cada fonte. Sair dela com a extração rodando pede confirmação; o que já foi enviado fica guardado |
+| LF3 | Seletor de pasta comum do navegador, com as subpastas. A tela avisa que os vídeos não saem do computador, porque o navegador pode falar em "enviar" |
+| LF4 | Hash em segundo plano e em partes, lembrado só neste navegador, com botão para esquecer. Antes de extrair, o arquivo é conferido de novo |
+| LF5 | A lista separa os novos, os já registrados, os repetidos na pasta e os sem ID. A pessoa confere e confirma; a falha de um vídeo não para os outros |
+| LF6 | Extrai todos os quadros, como a análise atual |
+| LF7 | Sem conexão ou com a sessão vencida, a fila pausa e continua do último pedaço. Arquivo ilegível é recusado, e a fila segue |
+| LF8 | Se a GPU cair para a CPU no meio, a fila pausa e pergunta se recomeça aquele vídeo |
+| LF9 | Medidas na lista, só como números: fps, maior intervalo, quadros com duas pessoas e até onde o vídeo foi lido |
+| LF10 | A confirmação de retirar um vídeo diz que as poses são apagadas, sem volta |
+
+**F09-03b-1,** em `/admin/laboratorio/{fonte}/importar`:
+
+- **Hash:** `src/importacao/sha256.ts`, sem dependência, num worker por arquivo. Medido em 2026-12-28 no Edge desta máquina: um arquivo de 1,1 GB em cerca de 10 segundos, com o mesmo hash do Node.js. O limite de 1 GB saiu também do registro de um vídeo só, e a LD3 deixou de valer.
+- **Lembrança:** fica no `localStorage`. A chave é um hash do caminho, do tamanho e da data do arquivo; o nome não é guardado.
+- **Formatos aceitos na pasta:** MP4, M4V, MOV, WebM e MKV, ou o que o navegador disser que é vídeo. Aceitar no registro não garante que o navegador consiga abri-lo na extração.
+- **ID do YouTube:** só o que está entre colchetes no fim do nome, como em `Luta [ficticio001].mp4`. Ele aparece no campo, para conferir e corrigir.
+- **Falha no lote:** só o vídeo repetido não para os outros. Falta de conexão, de permissão ou de licença interrompe o lote, porque aconteceria com todos; dá para continuar dos que faltam.
+
+**Limite:** quem tem um canal exportado só com os títulos precisa colar o link de cada vídeo.
+
 ## Etapas
 
 Cada etapa tem proposta, issue, PR e merge próprios. Os detalhes (arquivos, contratos e migrações) são decididos na proposta de cada uma.

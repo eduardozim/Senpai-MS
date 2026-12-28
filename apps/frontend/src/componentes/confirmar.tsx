@@ -1,5 +1,5 @@
 import { Botao, cn } from "@senpai/ui";
-import { useId, useRef, useState } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import { useTranslation } from "react-i18next";
 
 import { useEnvio } from "../formulario";
@@ -15,6 +15,8 @@ interface Props {
   desabilitado?: boolean;
   /** Abre por um interruptor no lugar do botão; ele só muda depois da confirmação, quando `ligado` mudar. */
   interruptor?: { ligado: boolean; nome: string };
+  /** Um campo a preencher antes de confirmar; só existe com o diálogo aberto. */
+  children?: ReactNode;
 }
 
 /**
@@ -29,6 +31,7 @@ export function Confirmar({
   variante = "contorno",
   desabilitado = false,
   interruptor,
+  children,
 }: Props) {
   const { t } = useTranslation();
   const dialogo = useRef<HTMLDialogElement>(null);
@@ -95,6 +98,7 @@ export function Confirmar({
             {titulo}
           </h2>
           <p className="text-texto-suave">{texto}</p>
+          {aberto && children}
           <Alerta>{erro}</Alerta>
           <div className="flex justify-end gap-2">
             <Botao type="button" variante="fantasma" onClick={fechar}>
