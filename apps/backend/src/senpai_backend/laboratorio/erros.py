@@ -5,6 +5,7 @@ from __future__ import annotations
 STATUS: dict[str, int] = {
     "sem-permissao": 403,
     "nao-encontrado": 404,
+    "fonte-com-videos": 409,
     "licenca-retirada": 409,
     "licenca-outra-fonte": 409,
     "video-repetido": 409,

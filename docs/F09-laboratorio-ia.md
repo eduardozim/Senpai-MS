@@ -69,7 +69,7 @@ Decisões aprovadas pelo responsável em 2026-12-27:
 ### F09-02a: backend
 
 - **Rotas:** `/api/v1/admin/laboratorio`, com fontes, licenças, vídeos e manifesto. Nenhuma recebe o arquivo do vídeo, só o hash e o tamanho.
-- **Tabelas:** `app.lab_fonte`, `app.lab_licenca` e `app.lab_video`, com RLS para o administrador da plataforma. A API não consegue apagar nada nem alterar os termos de uma licença já registrada.
+- **Tabelas:** `app.lab_fonte`, `app.lab_licenca` e `app.lab_video`, com RLS para o administrador da plataforma. A API não consegue apagar vídeos nem alterar os termos de uma licença já registrada. Fonte e licença só se apagam como na seção "Corrigir e apagar uma fonte".
 - **Regra:** `senpai_backend/laboratorio/regras.py`. O vídeo só pode treinar sem nenhum destes motivos:
   - vídeo retirado, com finalidade de referência ou bloqueado no legado sem confirmação;
   - sem licença, ou com licença retirada, vencida ou que ainda não começou;
@@ -103,8 +103,23 @@ Em `/admin/laboratorio`, com item próprio no menu: "Treinamento de IA", no grup
 | LD7 | O manifesto é baixado em JSON; nada vai para o Git sozinho |
 
 - **Resumo:** quantos vídeos podem treinar e quantos cada motivo bloqueia, contados a partir do manifesto.
-- **E2E:** `e2e/laboratorio.spec.ts` só roda no CI, porque o laboratório não apaga registros.
-- **Limite:** canal, licença e vídeo cadastrados com erro não se editam nem se apagam.
+- **E2E:** `e2e/laboratorio.spec.ts` só roda no CI, porque o laboratório não apaga vídeos.
+- **Limite:** licença e vídeo cadastrados com erro não se editam. Para a licença, registra-se outra; o vídeo é retirado.
+
+### Corrigir e apagar uma fonte (#299)
+
+Pedido do responsável em 2026-12-28, depois de cadastrar um canal errado. Decisões aprovadas no mesmo dia:
+
+| # | Decisão |
+| --- | --- |
+| CA1 | O nome e o endereço da fonte se corrigem a qualquer momento. O tipo não muda |
+| CA2 | Só se apaga a fonte que nunca teve vídeo registrado. As licenças dela são apagadas junto |
+| CA3 | A fonte com vídeos, mesmo retirados, não se apaga, para não perder o histórico da licença. A tela explica e sugere corrigir ou retirar a licença |
+| CA4 | A confirmação mostra o nome e avisa que não tem volta |
+| CA5 | Só o administrador da plataforma. As duas ações ficam na auditoria, sem o nome do canal |
+
+- **Rotas:** `PUT` e `DELETE /api/v1/admin/laboratorio/fontes/{fonte_id}`.
+- **Banco:** a migração `b2f6d8a41e73` só dá permissões ao `senpai_app`. A chave estrangeira do vídeo repete a trava da CA3.
 
 ## Importação da pasta e extração das poses (F09-03, #299)
 

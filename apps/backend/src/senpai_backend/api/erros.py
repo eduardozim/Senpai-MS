@@ -156,6 +156,7 @@ TITULOS: dict[str, str] = {
     "foto-indisponivel": "A foto não está pronta, já foi usada ou foi apagada",
     "ia-indisponivel": "A IA não está disponível neste servidor agora",
     # Laboratório de IA (F09-02, #278): os status estão em senpai_backend.laboratorio.erros.
+    "fonte-com-videos": "A fonte já teve vídeos registrados: ela pode ser corrigida, mas não apagada",
     "licenca-retirada": "A licença já foi retirada",
     "licenca-outra-fonte": "A licença é de outra fonte",
     "video-repetido": "O vídeo já está registrado, pelo hash ou pelo ID do YouTube",

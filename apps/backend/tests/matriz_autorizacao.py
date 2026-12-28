@@ -299,6 +299,8 @@ MATRIZ: dict[str, dict[str, str]] = {
     "POST /api/v1/admin/usuarios/{usuario_id}/mfa/reiniciar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "GET /api/v1/admin/laboratorio/fontes": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/laboratorio/fontes": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "PUT /api/v1/admin/laboratorio/fontes/{fonte_id}": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "DELETE /api/v1/admin/laboratorio/fontes/{fonte_id}": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "GET /api/v1/admin/laboratorio/fontes/{fonte_id}/licencas": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/laboratorio/fontes/{fonte_id}/licencas": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/laboratorio/licencas/{licenca_id}/aplicar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
@@ -346,6 +348,7 @@ NOTAS = {
 }
 for _acao in ("licencas/{licenca_id}/aplicar", "licencas/{licenca_id}/retirar", "videos/{video_id}/retirar"):
     NOTAS[f"POST /api/v1/admin/laboratorio/{_acao}"] = "Um registro do laboratório, novo a cada chamada."
+NOTAS["DELETE /api/v1/admin/laboratorio/fontes/{fonte_id}"] = "Uma fonte sem vídeos, nova a cada chamada."
 NOTAS["POST /api/v1/admin/laboratorio/videos/{video_id}/liberar"] = (
     "Um vídeo novo, sem bloqueio do legado: o administrador recebe `video-sem-bloqueio` (409), que não é recusa de acesso."
 )

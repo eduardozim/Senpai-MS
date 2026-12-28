@@ -29,6 +29,21 @@ test("canal, licença, pasta importada, vídeo que pode treinar e retirada da li
   await page.getByRole("link", { name: "Treinamento de IA" }).click();
   await page.getByLabel("Nome", { exact: true }).fill(canal);
   await page.getByRole("button", { name: "Cadastrar" }).click();
+  // Um canal cadastrado errado: corrige o nome e apaga (CA1 e CA2, #299).
+  await expect(page.getByRole("link", { name: canal })).toBeVisible();
+  const errado = `${canal} errado`;
+  await page.getByLabel("Nome", { exact: true }).fill(errado);
+  await page.getByRole("button", { name: "Cadastrar" }).click();
+  await page.getByRole("link", { name: errado }).click();
+  await page.getByRole("button", { name: "Corrigir" }).click();
+  await page.getByLabel("Nome", { exact: true }).fill(`${errado} 2`);
+  await page.getByRole("button", { name: "Salvar" }).click();
+  await expect(page.getByRole("heading", { name: `${errado} 2` })).toBeVisible();
+  await page.getByRole("button", { name: "Apagar" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Apagar" }).click();
+  await expect(page.getByRole("heading", { name: "Canais e gravações próprias" })).toBeVisible();
+  await expect(page.getByRole("link", { name: errado })).toHaveCount(0);
+
   await page.getByRole("link", { name: canal }).click();
   await expect(page.getByRole("heading", { name: canal })).toBeVisible();
 
