@@ -39,7 +39,7 @@ Pedido do responsável em 2026-12-27, antes da F09-03. Decisões ME1 a ME8 em [F
 - [x] Etapa 4b-1: permissões do Sensei e do Gestor, servidor e migração (decisões PC1 a PC12 no [ADR 0010](adr/0010-backend-e-apis.md); PR #292)
 - [x] Etapa 4b-2: permissões do Sensei e do Gestor, telas (decisões PT1 a PT9 em [F07-frontend.md](F07-frontend.md); PR #293)
 - [x] Etapa 4c-1: criar, alterar, excluir e atribuir perfis, servidor e migração (decisões PD1 a PD10 no [ADR 0010](adr/0010-backend-e-apis.md); PR #294)
-- [ ] Etapa 4c-2: criar, alterar, excluir e atribuir perfis, telas (decisões PN1 a PN10 em [F07-frontend.md](F07-frontend.md); implementada, sem merge)
+- [x] Etapa 4c-2: criar, alterar, excluir e atribuir perfis, telas (decisões PN1 a PN10 em [F07-frontend.md](F07-frontend.md); PR #295)
 
 ### Celular confiável (#287)
 
