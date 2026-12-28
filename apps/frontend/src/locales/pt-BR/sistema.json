@@ -451,12 +451,31 @@
       "mfa_inativo": "Inativa",
       "desde": "Conta criada em"
     },
+    "celulares": {
+      "titulo": "Celulares confiáveis",
+      "texto": "Celulares que entram na sua conta com a senha e a digital, sem o código do autenticador. Cada registro vale por 30 dias, e a conta pode ter até 3.",
+      "perda": "Se perder um celular ou se ele for roubado, remova-o aqui e encerre, em Sessões ativas, as que não reconhecer.",
+      "vazio": "Nenhum celular registrado. Para registrar, entre no app SenpAI Camera com o código do autenticador e aceite usar a digital.",
+      "registro": "Registrado em {{inicio}}. Vence em {{fim}}.",
+      "uso": "Último uso da digital: {{uso}}.",
+      "sem_uso": "A digital ainda não foi usada para entrar.",
+      "remover": "Remover",
+      "remover_titulo": "Remover {{nome}}?",
+      "remover_texto": "Este celular volta a pedir o código do autenticador para entrar, e as outras sessões ligadas a ele terminam.",
+      "removido": "{{nome}} foi removido.",
+      "ja_removido": "{{nome}} já tinha sido removido ou venceu. A lista foi atualizada."
+    },
     "sessoes": {
       "titulo": "Sessões ativas",
-      "texto": "Se não reconhecer uma sessão, redefina a senha por \"Esqueci a senha\": todas as sessões terminam.",
+      "texto": "Encerre as sessões que não reconhecer e redefina a senha por \"Esqueci a senha\": isso encerra todas as sessões e remove os celulares confiáveis.",
       "item": "Aberta em {{data}}",
       "atual": "esta sessão",
-      "uso": "Último uso: {{uso}}. Vence em {{fim}}."
+      "uso": "Último uso: {{uso}}. Vence em {{fim}}.",
+      "encerrar": "Encerrar",
+      "encerrar_titulo": "Encerrar a sessão aberta em {{data}}?",
+      "encerrar_texto": "O aparelho que usa esta sessão sai da conta e precisa entrar de novo.",
+      "encerrada": "Sessão encerrada.",
+      "ja_encerrada": "Essa sessão já tinha terminado. A lista foi atualizada."
     },
     "consentimentos": {
       "titulo": "Consentimentos",

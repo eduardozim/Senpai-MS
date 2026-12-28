@@ -95,10 +95,21 @@ describe("apoio da conta", () => {
   });
 });
 
+const CELULAR = "30000000-0000-4000-8000-000000000001";
+const celular = (extra: Record<string, unknown> = {}) => ({
+  id: CELULAR,
+  nome: "Motorola Edge",
+  criado_em: "2026-12-10T10:00:00Z",
+  ultimo_uso_em: "2026-12-11T10:00:00Z",
+  expira_em: "2027-01-09T10:00:00Z",
+  ...extra,
+});
+
 describe("perfil", () => {
   const rotas = (extra: Record<string, unknown> = {}) => ({
     "GET /api/v1/me": ME(),
     "GET /api/v1/responsaveis/menores": SEM_MENORES,
+    "GET /api/v1/me/celulares": { status: 200, corpo: [] },
     "GET /api/v1/auth/sessoes": {
       status: 200,
       corpo: [
@@ -221,6 +232,135 @@ describe("perfil", () => {
       historico: ["/conta"],
     });
     expect(await screen.findByRole("alert")).toHaveTextContent("Não foi possível carregar esta tela.");
+  });
+
+  const secaoCelulares = () => screen.findByRole("region", { name: "Celulares confiáveis" });
+
+  it("lista os celulares confiáveis, com e sem uso da digital (CL2)", async () => {
+    await montarSistema(
+      rotas({
+        "GET /api/v1/me/celulares": {
+          status: 200,
+          corpo: [celular(), celular({ id: "outro", nome: "Pixel", ultimo_uso_em: null })],
+        },
+      }),
+      { historico: ["/conta"] },
+    );
+    const secao = await secaoCelulares();
+    const [primeiro, segundo] = await within(secao).findAllByRole("listitem");
+    expect(primeiro).toHaveTextContent("Motorola Edge");
+    expect(primeiro).toHaveTextContent(/Registrado em 10 de dez. de 2026.*Vence em 9 de jan. de 2027/);
+    expect(primeiro).toHaveTextContent(/Último uso da digital: 11 de dez. de 2026/);
+    expect(segundo).toHaveTextContent("A digital ainda não foi usada para entrar.");
+    expect(secao).toHaveTextContent("Se perder um celular ou se ele for roubado");
+  });
+
+  it("sem celulares, explica como registrar no app (CL3)", async () => {
+    await montarSistema(rotas(), { historico: ["/conta"] });
+    const secao = await secaoCelulares();
+    expect(await within(secao).findByText(/Nenhum celular registrado/)).toBeInTheDocument();
+    expect(within(secao).queryByRole("button")).toBeNull();
+  });
+
+  it("falha ao listar os celulares mostra o motivo e tenta de novo", async () => {
+    const usuario = userEvent.setup();
+    await montarSistema(
+      rotas({
+        "GET /api/v1/me/celulares": [problema(503, "banco-nao-configurado"), { status: 200, corpo: [celular()] }],
+      }),
+      { historico: ["/conta"] },
+    );
+    const secao = await secaoCelulares();
+    expect(await within(secao).findByRole("alert")).toHaveTextContent("Não foi possível carregar esta tela.");
+    await usuario.click(within(secao).getByRole("button"));
+    expect(await within(secao).findByText("Motorola Edge")).toBeInTheDocument();
+  });
+
+  it("remove o celular só depois da confirmação e relê as sessões (CL4)", async () => {
+    const usuario = userEvent.setup();
+    const { chamadas } = await montarSistema(
+      rotas({
+        "GET /api/v1/me/celulares": [
+          { status: 200, corpo: [celular()] },
+          { status: 200, corpo: [] },
+        ],
+        [`DELETE /api/v1/me/celulares/${CELULAR}`]: [problema(500, "erro-interno"), { status: 204 }],
+      }),
+      { historico: ["/conta"] },
+    );
+    const remocoes = () => chamadas.filter((c) => c.metodo === "DELETE").length;
+    const leituras = () => chamadas.filter((c) => c.caminho === "/api/v1/auth/sessoes").length;
+    const secao = await secaoCelulares();
+    await usuario.click(await within(secao).findByRole("button", { name: "Remover" }));
+    let dialogo = await screen.findByRole("dialog", { name: "Remover Motorola Edge?" });
+    expect(dialogo).toHaveTextContent("volta a pedir o código do autenticador");
+    await usuario.click(within(dialogo).getByRole("button", { name: "Voltar" }));
+    expect(remocoes()).toBe(0);
+
+    await usuario.click(within(secao).getByRole("button", { name: "Remover" }));
+    dialogo = await screen.findByRole("dialog", { name: "Remover Motorola Edge?" });
+    await usuario.click(within(dialogo).getByRole("button", { name: "Remover" }));
+    expect(await within(dialogo).findByRole("alert")).toBeInTheDocument();
+    expect(within(secao).queryByRole("status")).toBeNull();
+
+    const antes = leituras();
+    await usuario.click(within(dialogo).getByRole("button", { name: "Remover" }));
+    expect(await within(secao).findByText("Motorola Edge foi removido.")).toBeInTheDocument();
+    expect(await within(secao).findByText(/Nenhum celular registrado/)).toBeInTheDocument();
+    await waitFor(() => {
+      expect(leituras()).toBe(antes + 1);
+    });
+  });
+
+  it("celular já removido pelo app: avisa e atualiza a lista", async () => {
+    const usuario = userEvent.setup();
+    await montarSistema(
+      rotas({
+        "GET /api/v1/me/celulares": [
+          { status: 200, corpo: [celular()] },
+          { status: 200, corpo: [] },
+        ],
+        [`DELETE /api/v1/me/celulares/${CELULAR}`]: problema(404, "celular-nao-encontrado"),
+      }),
+      { historico: ["/conta"] },
+    );
+    const secao = await secaoCelulares();
+    await usuario.click(await within(secao).findByRole("button", { name: "Remover" }));
+    await usuario.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Remover" }));
+    expect(await within(secao).findByText(/já tinha sido removido ou venceu/)).toBeInTheDocument();
+    expect(await within(secao).findByText(/Nenhum celular registrado/)).toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).toBeNull();
+  });
+
+  it.each([
+    [{ status: 204 }, "Sessão encerrada."],
+    [problema(404, "sessao-nao-encontrada"), "Essa sessão já tinha terminado. A lista foi atualizada."],
+  ])("encerra outra sessão, nunca a atual (CL5): %#", async (resposta, texto) => {
+    const usuario = userEvent.setup();
+    const { chamadas } = await montarSistema(rotas({ "DELETE /api/v1/auth/sessoes/s2": resposta }), {
+      historico: ["/conta"],
+    });
+    const secao = await screen.findByRole("region", { name: "Sessões ativas" });
+    const [atual, outra] = await within(secao).findAllByRole("listitem");
+    expect(within(atual).queryByRole("button")).toBeNull();
+    await usuario.click(within(outra).getByRole("button", { name: "Encerrar" }));
+    const dialogo = await screen.findByRole("dialog", { name: /Encerrar a sessão aberta em 9 de dez. de 2026/ });
+    await usuario.click(within(dialogo).getByRole("button", { name: "Encerrar" }));
+    expect(await within(secao).findByText(texto)).toBeInTheDocument();
+    expect(chamadas.filter((c) => c.metodo === "DELETE").map((c) => c.caminho)).toEqual(["/api/v1/auth/sessoes/s2"]);
+    await waitFor(() => {
+      expect(chamadas.filter((c) => c.metodo === "GET" && c.caminho === "/api/v1/auth/sessoes")).toHaveLength(2);
+    });
+  });
+
+  it("falha ao encerrar a sessão fica no diálogo", async () => {
+    const usuario = userEvent.setup();
+    await montarSistema(rotas({ "DELETE /api/v1/auth/sessoes/s2": "rede" }), { historico: ["/conta"] });
+    const secao = await screen.findByRole("region", { name: "Sessões ativas" });
+    await usuario.click(await within(secao).findByRole("button", { name: "Encerrar" }));
+    const dialogo = await screen.findByRole("dialog");
+    await usuario.click(within(dialogo).getByRole("button", { name: "Encerrar" }));
+    expect(await within(dialogo).findByRole("alert")).toBeInTheDocument();
   });
 });
 

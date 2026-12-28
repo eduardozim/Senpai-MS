@@ -91,7 +91,7 @@ export function Confirmar({
         className="m-auto max-w-md rounded-lg border border-borda bg-superficie p-6 text-texto backdrop:bg-black/50"
       >
         <div className="flex flex-col gap-4">
-          <h2 id={idTitulo} className="text-lg font-bold">
+          <h2 id={idTitulo} className="text-lg font-bold wrap-anywhere">
             {titulo}
           </h2>
           <p className="text-texto-suave">{texto}</p>

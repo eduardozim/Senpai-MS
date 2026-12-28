@@ -65,7 +65,7 @@ Num celular registrado, a digital vale no lugar do código do autenticador por 3
 - **Remoção.** A própria pessoa remove pelo site ou pelo app, e as outras sessões ligadas ao celular terminam. Todos são removidos ao redefinir a senha, reiniciar o MFA, suspender a conta (CF2) e pedir a exclusão, mesmo que ela seja cancelada depois (CF3). O administrador não vê nem remove celulares de outras pessoas (CF6).
 - **Dados.** Os celulares entram na exportação da conta, sem a chave (CF4). A auditoria registra registro, remoção, entrada aceita e recusada, sem o nome do aparelho (CF5).
 - **Rotas.** Registrar e entrar são só do app (`so-no-app`) e passam pela porta 8443. A lista é do site e fica fora dela.
-- **Risco aceito.** Quem tiver a senha, o celular desbloqueado e a digital entra sem o código. Uma sessão aberta pelo código e não ligada ao celular continua depois que ele é removido: num roubo, é preciso também encerrar as sessões em Conta.
+- **Risco aceito.** Quem tiver a senha, o celular desbloqueado e a digital entra sem o código. Uma sessão aberta pelo código e não ligada ao celular continua depois que ele é removido: num roubo, é preciso também encerrar as sessões em Conta > Perfil, onde fica a lista de celulares (parte 2, CL1 a CL7 em [F07-frontend.md](../F07-frontend.md)).
 - **Rollback.** Com `SENPAI_API_CLIENTE_MOBILE=0`, ninguém entra pela digital. O downgrade da migração apaga os registros, e as pessoas voltam a usar o código.
 
 ## Consequências

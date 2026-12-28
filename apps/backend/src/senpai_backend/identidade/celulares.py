@@ -132,7 +132,8 @@ def aviso(usuario: Usuario, celular: CelularConfiavel, app_url: str) -> Mensagem
         corpo=(
             f"O celular “{celular.nome}” foi registrado na sua conta no SenpAI. Por 30 dias, nele, a digital vale no "
             "lugar do código do autenticador. A senha continua sendo pedida.\n\n"
-            "Para remover o celular, desligue a digital nas configurações do app.\n\n"
+            "Para remover o celular, desligue a digital nas configurações do app ou, no site, abra Conta > Perfil e use "
+            "“Remover” em Celulares confiáveis.\n\n"
             f"Se não foi você, redefina a sua senha agora em {app_url}/entrar, pela opção “Esqueci a senha”: isso "
             "remove todos os celulares e encerra as sessões abertas.\n"
         ),

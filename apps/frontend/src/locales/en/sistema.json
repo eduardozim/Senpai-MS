@@ -451,12 +451,31 @@
       "mfa_inativo": "",
       "desde": ""
     },
+    "celulares": {
+      "titulo": "",
+      "texto": "",
+      "perda": "",
+      "vazio": "",
+      "registro": "",
+      "uso": "",
+      "sem_uso": "",
+      "remover": "",
+      "remover_titulo": "",
+      "remover_texto": "",
+      "removido": "",
+      "ja_removido": ""
+    },
     "sessoes": {
       "titulo": "",
       "texto": "",
       "item": "",
       "atual": "",
-      "uso": ""
+      "uso": "",
+      "encerrar": "",
+      "encerrar_titulo": "",
+      "encerrar_texto": "",
+      "encerrada": "",
+      "ja_encerrada": ""
     },
     "consentimentos": {
       "titulo": "",

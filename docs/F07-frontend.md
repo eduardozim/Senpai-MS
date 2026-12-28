@@ -227,7 +227,7 @@ Recomendações AA1 a AA12 aprovadas pelo responsável em 2026-12-17, com o paco
 | BB11 | **Ensino:** atividades, metas e pareceres, com prévia e confirmação antes de enviar um parecer; revisões de golpes na F07-06 |
 | BB12 | **Componentes e testes:** confirmação com o `<dialog>` nativo, sem dependência nova; datas com `Intl`; Vitest com mínimo de 80%; E2E com contas `demo-f07-*` (administrador demo na F07-04b) |
 
-**Lacunas da API fora do escopo** (cada uma com proposta própria, U10): encerrar outra sessão, trocar a senha estando logado, gerar novos códigos de recuperação ou redefinir o MFA.
+**Lacunas da API fora do escopo** (cada uma com proposta própria, U10; encerrar outra sessão entrou na #287): trocar a senha estando logado, gerar novos códigos de recuperação ou redefinir o MFA.
 
 **Feito na F07-04a (observado em 2026-12-18):**
 
@@ -710,6 +710,25 @@ Decisões aprovadas pelo responsável em 2026-12-27. As regras (PD1 a PD10) est�
 - **Lista velha:** quando o servidor recusa o perfil, a lista é relida, e em Convites a pessoa escolhe de novo.
 - **Convites:** cada um traz `pode_revogar`, calculado no servidor; o botão "Revogar" segue esse campo.
 - **Testes:** `tests/perfis-criados.test.tsx` e, no servidor, `test_perfis_criados.py`. O E2E não cria perfis, porque eles valem para todos os dojos.
+
+### Celulares confiáveis em Conta (#287, parte 2)
+
+Decisões aprovadas pelo responsável em 2026-12-28. O registro e a entrada pela digital estão no adendo do [ADR 0011](adr/0011-autenticacao-cliente-movel.md).
+
+| # | Decisão |
+| --- | --- |
+| CL1 | Seção "Celulares confiáveis" em Conta > Perfil, entre o reinício do MFA e as sessões. Sem item novo no menu |
+| CL2 | Cada celular mostra nome, registro, último uso da digital e vencimento. Só os válidos, até 3 |
+| CL3 | Sem celulares, a seção continua visível e explica que o registro é feito no app |
+| CL4 | Remover pede confirmação e avisa o efeito, sem pedir a senha de novo |
+| CL5 | "Encerrar" em cada sessão, menos na atual, com confirmação |
+| CL6 | Aviso para perda ou roubo: remover o celular e encerrar as sessões que não reconhecer |
+| CL7 | O e-mail de celular registrado cita também o site |
+
+- **Onde:** `src/paginas/conta/celulares.tsx` e `src/paginas/conta/perfil.tsx`. Sem rota nova nem migração.
+- **Lista velha:** o celular ou a sessão que já terminou em outro lugar gera um aviso, e a lista é relida.
+- **Limite:** a lista de sessões não diz qual é de qual aparelho; isso exigiria guardar mais um dado pessoal.
+- **Testes:** `tests/conta.test.tsx`. O E2E não registra um celular, porque a chave fica no Android.
 
 ## Teste da homepage no E2E (#144, em observação)
 

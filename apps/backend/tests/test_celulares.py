@@ -189,6 +189,7 @@ def test_fluxo_completo(app: App) -> None:
     pessoa = app.conta.pessoa
     aviso = app.m.ultimo_email(pessoa.email)
     assert aviso["Subject"] == celulares.ASSUNTO and "Motorola Edge" in aviso.get_content()
+    assert "configurações do app" in aviso.get_content() and "Conta > Perfil" in aviso.get_content()
 
     app.digital()
     assert app.chamar("GET", "/me").json()["email"] == pessoa.email
