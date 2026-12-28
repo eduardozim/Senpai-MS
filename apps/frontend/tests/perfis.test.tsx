@@ -82,7 +82,8 @@ describe("perfis de usuários (#281, etapas 4a e 4b)", () => {
     const convidar = [perfil("professor", "convidar"), perfil("gestor", "convidar"), criado];
     await abrir([], [], { [`GET ${PERFIS_API}`]: ok(convidar) });
     expect(resumo().getAllByRole("listitem")).toHaveLength(2);
-    expect(screen.queryByText(/Auxiliar/)).not.toBeInTheDocument();
+    expect(within(screen.getByRole("table", { name: "Permissões: Dojo" })).queryByText(/Auxiliar/)).toBeNull();
+    expect(resumo().queryByText(/Auxiliar/)).toBeNull();
     expect(resumo().queryByText(pt.perfis.ninguem.convidar)).not.toBeInTheDocument();
   });
 

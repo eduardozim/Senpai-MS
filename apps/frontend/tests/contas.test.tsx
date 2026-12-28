@@ -70,7 +70,7 @@ describe("contas da plataforma (#281)", () => {
     const linha = (nome: string) => within(screen.getByRole("row", { name: new RegExp(`^${nome}`) }));
     expect(await screen.findByText("Contas na lista: 5")).toBeInTheDocument();
     expect(linha("Ana").getByRole("link", { name: "Dojo Alfa" })).toHaveAttribute("href", `/dojo/${A}`);
-    expect(linha("Ana").getByText("Professor, Kendoca")).toBeInTheDocument();
+    expect(linha("Ana").getByText("Sensei, Kendoca")).toBeInTheDocument();
     expect(linha("Ana").getByText("2º Dan")).toBeInTheDocument();
     expect(linha("Ana").getByRole("link", { name: "Ver na auditoria" })).toHaveAttribute(
       "href",
@@ -202,6 +202,7 @@ describe("contas do dojo (#281)", () => {
     menor: false,
     graduacao: null,
     papeis: ["kendoca"],
+    perfis: [],
     desde: "2026-12-03T12:00:00Z",
     ...extra,
   });
@@ -224,7 +225,7 @@ describe("contas do dojo (#281)", () => {
     const tabela = within(await screen.findByRole("table", { name: "Contas" }));
     const ana = within(tabela.getByRole("row", { name: /^Ana/ }));
     expect(ana.getByText("ana@exemplo.invalid")).toBeInTheDocument();
-    expect(ana.getByText("Gestor, Professor")).toBeInTheDocument();
+    expect(ana.getByText("Gestor, Sensei")).toBeInTheDocument();
     expect(ana.getByText("3º Dan")).toBeInTheDocument();
     const bia = within(tabela.getByRole("row", { name: /^Bia/ }));
     expect(bia.getByText("Menor")).toBeInTheDocument();

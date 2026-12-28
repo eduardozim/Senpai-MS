@@ -84,7 +84,7 @@ describe("início", () => {
     });
     expect(await screen.findByRole("heading", { name: "Olá, Pessoa Teste" })).toBeInTheDocument();
     expect(within(screen.getByRole("main")).getByText("Dojo Exemplo")).toBeInTheDocument();
-    expect(screen.getByText(/^Professor desde 5 de março de 2026$/)).toBeInTheDocument();
+    expect(screen.getByText(/^Sensei desde 5 de março de 2026$/)).toBeInTheDocument();
   });
 
   it("sem vínculo, diz isso", async () => {

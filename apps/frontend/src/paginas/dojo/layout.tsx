@@ -7,6 +7,7 @@ import { exigir } from "../../api/cliente";
 import { usePerfil } from "../../api/consultas";
 import { useSistema } from "../../api/contexto";
 import type { components } from "../../api/esquema";
+import { useNomePerfil } from "../../atribuicao";
 import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
 import { gravarDojoAtual, lerDojoAtual } from "../../dojo-atual";
 import { dojosDoPerfil, temPermissao, type Permissao } from "../../dojos";
@@ -49,6 +50,7 @@ export function EscolherDojo() {
  */
 export function LayoutDojo() {
   const { t } = useTranslation();
+  const nomePerfil = useNomePerfil();
   const { dojoId = "" } = useParams();
   const { cliente } = useSistema();
   const { data: perfil } = usePerfil();
@@ -107,7 +109,7 @@ export function LayoutDojo() {
                   key={papel}
                   className="rounded-full border border-borda bg-superficie px-2.5 py-0.5 text-xs font-medium text-texto-suave"
                 >
-                  {t(`papeis.${papel}`)}
+                  {nomePerfil(papel, perfil.vinculos.find((v) => v.dojo_id === dojoId && v.papel === papel)?.perfil)}
                 </span>
               ))}
             </div>

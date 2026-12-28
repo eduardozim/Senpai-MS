@@ -59,6 +59,12 @@ function comPermissoes(corpo: unknown): unknown {
     : { ...perfil, vinculos: perfil.vinculos.map((v) => ({ permissoes: permissoesPadrao(v.papel), ...v })) };
 }
 
+/** Os perfis que a pessoa pode atribuir no dojo, quando o teste não os informa: os dois originais (#281, etapa 4c). */
+const ATRIBUIVEIS = [
+  { id: "00000000-0000-4000-8000-000000000011", nome: "Sensei", papel_base: "professor", sistema: true },
+  { id: "00000000-0000-4000-8000-000000000012", nome: "Gestor", papel_base: "gestor", sistema: true },
+];
+
 export function apiFalsa(rotas: Record<string, Manipulador | Manipulador[]>) {
   const chamadas: Chamada[] = [];
   const filas = new Map(Object.entries(rotas).map(([rota, m]) => [rota, Array.isArray(m) ? [...m] : [m]]));
@@ -75,6 +81,9 @@ export function apiFalsa(rotas: Record<string, Manipulador | Manipulador[]>) {
     };
     chamadas.push(chamada);
     const fila = filas.get(`${pedido.method} ${caminho}`);
+    if (fila === undefined && pedido.method === "GET" && /^\/api\/v1\/dojos\/[^/]+\/perfis$/.test(caminho)) {
+      return json(200, ATRIBUIVEIS);
+    }
     if (fila === undefined || fila.length === 0) {
       throw new Error(`rota não prevista no teste: ${pedido.method} ${caminho}`);
     }

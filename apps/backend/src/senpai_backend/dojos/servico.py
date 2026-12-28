@@ -17,7 +17,8 @@
   ligada para ele. Ninguém recupera, dando a si mesmo outro papel, uma permissão desligada no que já tem (PC9).
 - **Perfis criados** (#281, etapa 4c; PD1 a PD10): o vínculo e o convite podem ter um perfil derivado do papel, com menos
   permissões. O gestor com perfil derivado não dá a ninguém uma permissão de gestor que ele não tem, nem muda ou encerra
-  o vínculo de quem a tem (PD5 e PD6). Só o Gestor original conta como gestor do dojo (PD8).
+  o vínculo de quem a tem (PD5 e PD6); também não revoga nem substitui o convite pendente que a daria, se foi outra pessoa
+  quem convidou (PN9). Só o Gestor original conta como gestor do dojo (PD8).
 - **Limite de convites** (F06-08a, #124; U4): por padrão, até 50 pendentes por dojo e 20 por hora por pessoa em cada dojo,
   contados nos próprios convites (o RLS mostra só os do dojo declarado). Acima disso, `limite-convites` (429).
 """
@@ -119,6 +120,7 @@ class ConviteVisto:
     convite: Convite
     email: str
     perfil: PerfilLido | None  # nulo: o original do papel
+    pode_revogar: bool
 
 
 def situacao_convite(convite: Convite, agora: datetime) -> str:
@@ -355,22 +357,37 @@ class Dojos:
         endereco = normalizar_email(email)
         perfil_id = self._escolhido(papel, perfil_id)
         self._conferir_atribuicao(acesso, papel, perfil_id, "convite", proprio=endereco == self._eu.email)
+        for antigo in self._pendentes(dojo_id, endereco, papel):
+            vigente = situacao_convite(antigo, self._agora()) == "pendente"
+            if vigente and papel != "kendoca" and not self._pode_revogar(acesso, antigo):
+                raise self._negar("sem-permissao", dojo_id, "convite", antigo.id)
         return self._convidar(acesso.dojo, endereco, papel, perfil_id)
+
+    def _pendentes(self, dojo_id: uuid.UUID, email: str, papel: str) -> list[Convite]:
+        """Os convites sem aceite nem revogação para o e-mail e o papel, inclusive os vencidos."""
+        return list(
+            self._db.scalars(
+                select(Convite).where(
+                    Convite.dojo_id == dojo_id,
+                    Convite.email == email,
+                    Convite.papel == papel,
+                    Convite.aceito_em.is_(None),
+                    Convite.revogado_em.is_(None),
+                )
+            )
+        )
+
+    def _pode_revogar(self, acesso: Acesso, convite: Convite) -> bool:
+        """O próprio convite, sempre; o dos outros, o gestor que convida e que poderia dar esse perfil (PN9)."""
+        if acesso.administrador or convite.criado_por == self._eu.id:
+            return True
+        return "gestor" in acesso.com("convidar") and self._pode_dar(acesso, convite.papel, convite.perfil_id)
 
     def _convidar(self, dojo: Dojo, email: str, papel: str, perfil_id: uuid.UUID | None) -> Convite:
         agora = self._agora()
         self._conferir_limite_convites(dojo.id, email, papel, agora)
         # Um convite novo substitui o pendente para o mesmo e-mail e papel.
-        pendentes = self._db.scalars(
-            select(Convite).where(
-                Convite.dojo_id == dojo.id,
-                Convite.email == email,
-                Convite.papel == papel,
-                Convite.aceito_em.is_(None),
-                Convite.revogado_em.is_(None),
-            )
-        )
-        for antigo in pendentes:
+        for antigo in self._pendentes(dojo.id, email, papel):
             antigo.revogado_em = agora
         token, resumo = tokens.novo()
         convite = Convite(
@@ -384,15 +401,16 @@ class Dojos:
             expira_em=agora + VALIDADE_CONVITE,
         )
         self._inserir(convite)
-        perfil = self._derivado(perfil_id)
-        funcao = f"papel {papel}" if perfil is None else f"perfil {perfil.nome}"
+        original = permissoes.ORIGINAIS.get(papel)
+        perfil = self._derivado(perfil_id or original)
+        nome_do_perfil = "Kendoca" if perfil is None else perfil.nome
         self._auditar("convite.criado", dojo.id, "convite", convite.id)
         self._email.enviar(
             Mensagem(
                 para=email,
                 assunto="SenpAI: convite para um dojo",
                 corpo=(
-                    f"Você recebeu um convite para o dojo {dojo.nome} no SenpAI, com o {funcao}.\n\n"
+                    f"Você recebeu um convite para o dojo {dojo.nome} no SenpAI, com o perfil {nome_do_perfil}.\n\n"
                     "Para aceitar, entre no SenpAI com este e-mail e abra o link abaixo "
                     "(válido por 7 dias, uso único):\n\n"
                     f"{self._app_url}/convite?token={token}\n\n"
@@ -440,12 +458,14 @@ class Dojos:
     def convites(self, dojo_id: uuid.UUID) -> list[ConviteVisto]:
         acesso = self._abrir(dojo_id, GESTAO, "convidar")
         ve_email = self._ve_email(acesso)
+        agora = self._agora()
         consulta = select(Convite).where(Convite.dojo_id == dojo_id).order_by(Convite.criado_em.desc())
         return [
             ConviteVisto(
                 c,
                 c.email if ve_email or c.criado_por == self._eu.id else mascarar(c.email),
                 self._derivado(c.perfil_id),
+                situacao_convite(c, agora) == "pendente" and self._pode_revogar(acesso, c),
             )
             for c in self._db.scalars(consulta)
         ]
@@ -454,13 +474,12 @@ class Dojos:
         return acesso.administrador or bool(acesso.com("ver_email"))
 
     def revogar_convite(self, dojo_id: uuid.UUID, convite_id: uuid.UUID) -> None:
-        """Quem convidou revoga o próprio convite mesmo sem a permissão de convidar; o gestor com ela, qualquer um."""
+        """Quem convidou revoga o próprio convite mesmo sem a permissão de convidar; os outros, conforme a PN9."""
         acesso = self._abrir(dojo_id, CONVIDAM)
         convite = self._db.get(Convite, convite_id)
         if convite is None or convite.dojo_id != dojo_id:
             raise self._negar("nao-encontrado", dojo_id, "convite", convite_id)
-        gestao = acesso.administrador or "gestor" in acesso.com("convidar")
-        if not gestao and convite.criado_por != self._eu.id:
+        if not self._pode_revogar(acesso, convite):
             raise self._negar("sem-permissao", dojo_id, "convite", convite_id)
         if situacao_convite(convite, self._agora()) != "pendente":
             raise ErroDojo("convite-encerrado")

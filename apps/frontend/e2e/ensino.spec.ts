@@ -27,7 +27,7 @@ test.skip(semAdministrador() !== null, semAdministrador() ?? "");
 async function convidar(page: Page, email: string, papel: string) {
   await page.goto(`/dojo/${dojoId}/convites`);
   await page.getByLabel("E-mail").fill(email);
-  await page.getByLabel("Papel").selectOption(papel);
+  await page.getByLabel("Perfil", { exact: true }).selectOption(papel);
   await page.getByRole("button", { name: "Enviar o convite" }).click();
   await expect(page.getByText(`Convite enviado para ${email}.`)).toBeVisible();
 }
@@ -74,7 +74,7 @@ test("o kendoca entra, consente, compartilha com o professor e vê a atividade",
   await expect(painel.getByText(/Concedido em/)).toBeVisible();
 
   await paginaAluno.goto("/conta/compartilhamentos");
-  await paginaAluno.getByLabel("E-mail do professor ou gestor").fill(professor.email);
+  await paginaAluno.getByLabel("E-mail do sensei ou gestor").fill(professor.email);
   await paginaAluno.getByRole("button", { name: "Compartilhar" }).click();
   await expect(paginaAluno.getByText(/^Análises, sem os vídeos, desde/)).toBeVisible();
 

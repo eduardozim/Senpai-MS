@@ -339,10 +339,10 @@ describe("compartilhamentos", () => {
     );
     const alfa = await screen.findByRole("region", { name: "Dojo Alfa" });
     expect(await within(alfa).findByText("Nenhum compartilhamento neste dojo.")).toBeInTheDocument();
-    await usuario.type(within(alfa).getByLabelText("E-mail do professor ou gestor"), "sensei@exemplo.invalid");
+    await usuario.type(within(alfa).getByLabelText("E-mail do sensei ou gestor"), "sensei@exemplo.invalid");
     await usuario.click(within(alfa).getByRole("button", { name: "Compartilhar" }));
     expect(await within(alfa).findByRole("alert")).toHaveTextContent(
-      "A pessoa não é professor nem gestor ativo deste dojo.",
+      "A pessoa não é sensei nem gestor ativo deste dojo, ou o perfil dela não permite ver análises.",
     );
     await usuario.click(within(alfa).getByLabelText("Incluir os vídeos"));
     await usuario.click(within(alfa).getByRole("button", { name: "Compartilhar" }));
@@ -351,7 +351,7 @@ describe("compartilhamentos", () => {
       { destinatario_email: "sensei@exemplo.invalid", videos: false },
       { destinatario_email: "sensei@exemplo.invalid", videos: true },
     ]);
-    expect(within(alfa).getByLabelText("E-mail do professor ou gestor")).toHaveValue("");
+    expect(within(alfa).getByLabelText("E-mail do sensei ou gestor")).toHaveValue("");
 
     await usuario.click(within(alfa).getByRole("button", { name: "Revogar" }));
     await usuario.click(

@@ -49,9 +49,10 @@
   },
   "papeis": {
     "gestor": "Gestor",
-    "professor": "Professor",
+    "professor": "Sensei",
     "kendoca": "Kendoca"
   },
+  "papel_derivado": "{{nome}} (origem: {{origem}})",
   "graduacoes": {
     "nao_informada": "Não informada",
     "sem": "Sem graduação",
@@ -88,7 +89,7 @@
     "vinculos": {
       "titulo": "Seus dojos",
       "vazio": "Você ainda não tem vínculo com um dojo.",
-      "vazio_ajuda": "Peça um convite ao gestor ou professor do seu dojo para liberar análises, atividades e acompanhamento.",
+      "vazio_ajuda": "Peça um convite ao gestor ou sensei do seu dojo para liberar análises, atividades e acompanhamento.",
       "ver_passos": "Ver primeiros passos",
       "abrir": "Abrir dojo",
       "item": "{{papel}} desde {{data}}"
@@ -124,7 +125,7 @@
       "titulo": "Como começar no SenpAI",
       "p1": {
         "titulo": "Confirme seu vínculo no dojo",
-        "texto": "Todo treino e análise pertence a um dojo. Aceite o convite do professor ou gestor para liberar as telas do seu dojo no menu."
+        "texto": "Todo treino e análise pertence a um dojo. Aceite o convite do sensei ou gestor para liberar as telas do seu dojo no menu."
       },
       "p2": {
         "titulo": "Ative o consentimento de serviço",
@@ -136,7 +137,7 @@
       },
       "p4": {
         "titulo": "Compartilhe com seu sensei quando quiser",
-        "texto": "Suas análises são privadas por padrão. Em Conta → Compartilhamentos, você decide com qual professor compartilhar e pode revogar a qualquer momento."
+        "texto": "Suas análises são privadas por padrão. Em Conta → Compartilhamentos, você decide com qual sensei compartilhar e pode revogar a qualquer momento."
       },
       "ir_consentimentos": "Ir para consentimentos",
       "ir_motor": "Testar motor de análise",
@@ -264,7 +265,7 @@
     "credenciais-invalidas": "E-mail ou senha incorretos.",
     "credencial-ambigua": "Sessão enviada de duas formas. Entre de novo.",
     "data-nascimento-invalida": "Data de nascimento inválida.",
-    "destinatario-invalido": "A pessoa não é professor nem gestor ativo deste dojo.",
+    "destinatario-invalido": "A pessoa não é sensei nem gestor ativo deste dojo, ou o perfil dela não permite ver análises.",
     "documento-invalido": "O backup não está no formato do app SenpAI Mobile.",
     "email-invalido": "E-mail inválido.",
     "email-nao-confirmado": "Confirme seu e-mail pelo link que enviamos antes de entrar.",
@@ -321,7 +322,7 @@
     "tipo-midia-invalido": "Tipo de arquivo não aceito.",
     "token-invalido": "Link inválido, usado ou expirado.",
     "ultimo-gestor": "O dojo precisa de ao menos uma pessoa com o perfil Gestor.",
-    "perfil-invalido": "O perfil escolhido não existe mais ou não serve para este papel. Atualize a página e escolha outro.",
+    "perfil-invalido": "O perfil escolhido não existe mais ou não serve para este papel. Escolha outro.",
     "perfil-em-uso": "Há pessoas ou convites pendentes com este perfil. Troque o perfil delas e revogue os convites antes de excluir.",
     "perfil-original": "Sensei e Gestor são os perfis originais: não podem ser renomeados nem excluídos.",
     "nome-de-perfil-indisponivel": "Já existe um perfil com este nome, ou o nome é reservado. Escolha outro.",
@@ -478,9 +479,9 @@
       "revogado": "{{finalidade}}: de {{inicio}} a {{fim}}"
     },
     "compartilhamentos": {
-      "texto": "Como kendoca, você pode deixar um professor ou gestor do dojo ler as suas análises. A revogação vale na hora.",
+      "texto": "Como kendoca, você pode deixar um sensei ou gestor do dojo ler as suas análises. A revogação vale na hora.",
       "sem_dojo": "Você não tem vínculo com um dojo.",
-      "email": "E-mail do professor ou gestor",
+      "email": "E-mail do sensei ou gestor",
       "videos": "Incluir os vídeos",
       "conceder": "Compartilhar",
       "nenhum": "Nenhum compartilhamento neste dojo.",
@@ -593,10 +594,10 @@
       "graduacao": "Graduação de {{nome}}",
       "salvar_graduacao": "Salvar a graduação",
       "graduacao_salva": "Graduação de {{nome}} salva.",
-      "novo_papel": "Novo papel de {{nome}}",
-      "trocar": "Trocar o papel",
-      "trocar_titulo": "Trocar o papel de {{nome}} para {{papel}}?",
-      "trocar_texto": "O vínculo atual é encerrado e outro é criado com o novo papel. O histórico fica guardado.",
+      "novo_papel": "Novo perfil de {{nome}}",
+      "trocar": "Trocar o perfil",
+      "trocar_titulo": "Trocar o perfil de {{nome}} para {{perfil}}?",
+      "trocar_texto": "O vínculo atual é encerrado e outro é criado com o novo perfil. O histórico e os compartilhamentos ficam guardados.",
       "encerrar": "Encerrar o vínculo",
       "encerrar_titulo": "Encerrar o vínculo de {{nome}}?",
       "encerrar_texto": "A pessoa deixa o dojo na hora. O vínculo é encerrado, não apagado.",
@@ -630,8 +631,9 @@
     "convites": {
       "titulo": "Convidar",
       "texto": "O convite vai por e-mail e vale por tempo limitado. A resposta não diz se o e-mail já tem conta.",
-      "texto_professor": "Como professor, você convida kendocas. O convite vai por e-mail e vale por tempo limitado.",
-      "papel": "Papel",
+      "texto_professor": "Como sensei, você convida kendocas. O convite vai por e-mail e vale por tempo limitado.",
+      "perfil": "Perfil",
+      "escolher": "Escolha um perfil",
       "enviar": "Enviar o convite",
       "enviado": "Convite enviado para {{email}}.",
       "lista": "Convites do dojo",
@@ -1062,12 +1064,12 @@
       "minhas": "Minhas análises"
     },
     "revisoes": {
-      "titulo": "Revisões do professor",
+      "titulo": "Revisões do sensei",
       "nenhuma": "Nenhuma revisão deste golpe ainda.",
       "indisponiveis": "As revisões não puderam ser carregadas: {{motivo}}",
       "item": "{{nome}} ({{graduacao}}), {{data}}",
       "sem_graduacao": "sem graduação informada",
-      "discordou": "Discorda: para o professor, o golpe é {{veredito}}.",
+      "discordou": "Discorda: para o sensei, o golpe é {{veredito}}.",
       "decisoes": {
         "confirma": "Confirma a avaliação",
         "discorda": "Discorda do veredito",
@@ -1267,7 +1269,7 @@
       "nome": "Dojo",
       "criado_em": "Criado em",
       "gestores": "Gestores",
-      "professores": "Professores",
+      "professores": "Senseis",
       "kendocas": "Kendocas",
       "convites": "Convites pendentes",
       "mais": "Mais antigos"
@@ -1554,10 +1556,10 @@
   "contas": {
     "titulo": "Contas",
     "texto_plataforma": "Todas as contas da plataforma, da mais nova para a mais antiga, sem as excluídas. Cada consulta fica registrada na auditoria.",
-    "texto_dojo": "As pessoas com vínculo ativo neste dojo. Cada consulta fica registrada na auditoria. Para mudar papéis e graduação,",
+    "texto_dojo": "As pessoas com vínculo ativo neste dojo. Cada consulta fica registrada na auditoria. Para mudar perfis e graduação,",
     "abrir_membros": "abra Membros",
     "sem_acesso": "Só o gestor do dojo vê as contas.",
-    "sem_email": "Os endereços de e-mail não aparecem porque a permissão de ver e-mail está desligada para o Gestor.",
+    "sem_email": "Os endereços de e-mail não aparecem porque a permissão de ver e-mail está desligada para o seu perfil.",
     "busca": "Nome ou e-mail",
     "busca_nome": "Nome",
     "situacao": "Situação",
@@ -1573,8 +1575,8 @@
     "mostradas_ha_mais": "Contas na lista: {{total}}. Há mais.",
     "mais": "Carregar mais",
     "pessoa": "Pessoa",
-    "dojos": "Dojos e papéis",
-    "papeis": "Papéis",
+    "dojos": "Dojos e perfis",
+    "papeis": "Perfis",
     "graduacao": "Graduação",
     "criada_em": "Criada em",
     "desde": "No dojo desde",
@@ -1789,7 +1791,7 @@
   },
   "perfis": {
     "titulo": "Perfis de usuários",
-    "texto": "O que cada perfil pode fazer no sistema. Os interruptores tiram e devolvem permissões do Sensei e do Gestor, em todos os dojos de uma vez.",
+    "texto": "O que cada perfil pode fazer no sistema. Os interruptores tiram e devolvem permissões, em todos os dojos de uma vez. Abaixo da tabela, você cria perfis com menos permissões.",
     "tabela": "Permissões: {{grupo}}",
     "acao": "Ação",
     "abrir_auditoria": "Ver as mudanças na auditoria",
@@ -1829,7 +1831,7 @@
         "gestor": {
           "convidar": "Os gestores de todos os dojos deixam de convidar pessoas e de ver a lista de convites. Os convites já enviados continuam valendo, e o administrador continua convidando.",
           "criar_atividades": "Os gestores de todos os dojos deixam de criar atividades. As que já existem continuam, e ainda podem ser canceladas.",
-          "gerir_membros": "Os gestores de todos os dojos deixam de trocar papéis, encerrar vínculos de outras pessoas e atribuir graduação. O administrador continua podendo.",
+          "gerir_membros": "Os gestores de todos os dojos deixam de trocar perfis, encerrar vínculos de outras pessoas e atribuir graduação. O administrador continua podendo.",
           "renomear_dojo": "Os gestores de todos os dojos deixam de renomear o dojo. O administrador continua podendo.",
           "ver_analises": "Os gestores de todos os dojos deixam de ver as análises, o desempenho, as metas e os pareceres de quem compartilhou com eles, e os kendocas não conseguem novos compartilhamentos com eles. Os compartilhamentos já feitos não são apagados.",
           "ver_email": "Os gestores de todos os dojos deixam de ver o e-mail dos adultos em “Contas”, e nos convites veem inteiro só o dos que eles mesmos enviaram.",
@@ -1848,7 +1850,7 @@
         "gestor": {
           "convidar": "Os gestores de todos os dojos voltam a convidar pessoas e a ver a lista de convites.",
           "criar_atividades": "Os gestores de todos os dojos voltam a criar atividades.",
-          "gerir_membros": "Os gestores de todos os dojos voltam a trocar papéis, encerrar vínculos e atribuir graduação.",
+          "gerir_membros": "Os gestores de todos os dojos voltam a trocar perfis, encerrar vínculos e atribuir graduação.",
           "renomear_dojo": "Os gestores de todos os dojos voltam a renomear o dojo.",
           "ver_analises": "Os gestores de todos os dojos voltam a ver as análises, o desempenho, as metas e os pareceres de quem compartilhou com eles e não revogou.",
           "ver_email": "Os gestores de todos os dojos voltam a ver o e-mail dos adultos em “Contas” e nos convites.",
@@ -1888,7 +1890,7 @@
       "ver_metas": "Ver metas e pareceres",
       "ver_membros": "Ver a lista de membros",
       "convidar": "Convidar pessoas",
-      "gerir_membros": "Trocar papéis, encerrar vínculos e atribuir graduação",
+      "gerir_membros": "Trocar perfis, encerrar vínculos e atribuir graduação",
       "renomear_dojo": "Renomear o dojo",
       "ver_contas": "Ver o e-mail dos adultos nas contas do dojo",
       "autorizar_videos": "Autorizar o uso dos vídeos",
@@ -1899,16 +1901,50 @@
       "ver_auditoria": "Ver a auditoria",
       "treinar_modelo": "Usar o treinamento do modelo"
     },
+    "criados": {
+      "titulo": "Perfis criados",
+      "texto": "Cada perfil criado parte do Sensei ou do Gestor e nunca pode mais do que eles. Mudar o Sensei ou o Gestor não muda estes perfis.",
+      "vazio": "Nenhum perfil criado.",
+      "resumo": "Origem: {{origem}}; {{pessoas}}, {{convites}}.",
+      "pessoas_zero": "nenhuma pessoa",
+      "pessoas_one": "{{count}} pessoa",
+      "pessoas_other": "{{count}} pessoas",
+      "convites_zero": "nenhum convite pendente",
+      "convites_one": "{{count}} convite pendente",
+      "convites_other": "{{count}} convites pendentes",
+      "permissoes_de": "Permissões de {{nome}}",
+      "ligar": "Quem tem o perfil “{{nome}}” ganha esta permissão, em todos os dojos.",
+      "desligar": "Quem tem o perfil “{{nome}}” perde esta permissão, em todos os dojos. O que já foi feito continua guardado.",
+      "criar_titulo": "Criar um perfil",
+      "nome": "Nome do perfil",
+      "origem": "Origem",
+      "origem_texto": "A origem não muda depois. Trocar a origem aqui desmarca as permissões.",
+      "permissoes": "Permissões ligadas",
+      "criar": "Criar o perfil",
+      "criar_confirma": "Criar o perfil “{{nome}}”?",
+      "criar_nenhuma": "Ele começa sem nenhuma permissão.",
+      "criar_lista": "Permissões ligadas: {{lista}}.",
+      "criar_texto": "Ninguém recebe o perfil agora: ele passa a aparecer em “Convites” e “Membros” de todos os dojos.",
+      "criado": "Perfil “{{nome}}” criado.",
+      "novo_nome": "Novo nome de {{nome}}",
+      "renomear": "Renomear",
+      "renomear_titulo": "Renomear “{{antigo}}” para “{{novo}}”?",
+      "renomear_texto": "O nome muda para todos, inclusive nos registros antigos da auditoria. As permissões não mudam.",
+      "excluir": "Excluir o perfil",
+      "excluir_titulo": "Excluir o perfil “{{nome}}”?",
+      "excluir_texto": "Ele sai das listas e não pode ser recuperado por aqui. Os registros da auditoria continuam.",
+      "em_uso": "Para excluir, troque antes o perfil de quem o usa e revogue os convites pendentes."
+    },
     "notas": {
       "titulo": "Como ler",
       "dojo": "Os perfis de kendoca, sensei e gestor valem só dentro do dojo do vínculo. Quem tem mais de um perfil soma as permissões.",
-      "fixas": "Só as permissões com interruptor podem mudar, e só no Sensei e no Gestor. Conteúdo não compartilhado, dados de menores, verificação em duas etapas e auditoria nunca são liberados por aqui.",
+      "fixas": "Só as permissões com interruptor podem mudar, e só no Sensei, no Gestor e nos perfis criados a partir deles. Conteúdo não compartilhado, dados de menores, verificação em duas etapas e auditoria nunca são liberados por aqui.",
       "responsavel": "O responsável é a conta adulta que responde por um menor de idade.",
       "administrador": "O administrador da plataforma não vê lutas, vídeos nem análises das pessoas."
     },
     "trocar": {
       "titulo": "Como mudar o perfil de alguém",
-      "membros": "Kendoca, sensei e gestor: abra o dojo e use “Membros”, em “Administração”.",
+      "membros": "Kendoca, sensei, gestor e perfis criados: abra o dojo e use “Membros”, em “Administração”.",
       "abrir": "Abrir a lista de dojos",
       "administrador": "Administrador: só pela linha de comando do servidor, por segurança."
     }

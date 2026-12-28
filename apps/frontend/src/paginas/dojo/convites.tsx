@@ -5,18 +5,16 @@ import { useTranslation } from "react-i18next";
 
 import { exigir } from "../../api/cliente";
 import { useSistema } from "../../api/contexto";
+import { useAtribuiveis, useNomePerfil } from "../../atribuicao";
 import { Alerta, Campo } from "../../componentes/campo";
 import { Confirmar } from "../../componentes/confirmar";
 import { Carregando, FalhaAoCarregar, SemFuncao } from "../../componentes/estados";
 import { useDatas } from "../../datas";
-import { PAPEIS } from "../../dojos";
 import { campo, useEnvio } from "../../formulario";
 import { useDojo } from "./layout";
 
-type Papel = (typeof PAPEIS)[number];
-
 /**
- * Convites (decisão BB10): gestor e administrador convidam para qualquer papel, listam e revogam; o professor só
+ * Convites (decisão BB10): gestor e administrador convidam para os perfis que podem atribuir, listam e revogam; o professor só
  * convida kendocas e não vê a lista. A resposta não diz se o e-mail já tem conta. Depende da permissão "convidar" de
  * cada papel (#281, etapa 4b): o gestor sem ela que também é professor convida só kendocas.
  */
@@ -30,7 +28,10 @@ export function ConvitesDojo() {
   const idPapel = useId();
   const { erro, enviando, enviar } = useEnvio();
   const [enviadoPara, setEnviadoPara] = useState<string | null>(null);
-  const papeis: readonly Papel[] = gerencia ? PAPEIS : ["kendoca"];
+  const nomePerfil = useNomePerfil();
+  const { consulta: atribuiveis, opcoes, tentar } = useAtribuiveis(dojo.id, gerencia);
+  const [valor, setValor] = useState("kendoca");
+  const escolhida = opcoes.find((opcao) => opcao.valor === valor);
   const chave = ["convites", dojo.id];
   const caminho = { params: { path: { dojo_id: dojo.id } } };
   const lista = useQuery({
@@ -40,15 +41,16 @@ export function ConvitesDojo() {
   });
 
   const convidar = async (dados: FormData, formulario: HTMLFormElement) => {
+    if (escolhida === undefined) {
+      return;
+    }
     setEnviadoPara(null);
     const email = campo(dados, "email").trim();
-    await exigir(
-      cliente.POST("/api/v1/dojos/{dojo_id}/convites", {
-        ...caminho,
-        body: { email, papel: campo(dados, "papel") as Papel },
-      }),
+    await tentar(() =>
+      exigir(cliente.POST("/api/v1/dojos/{dojo_id}/convites", { ...caminho, body: { email, ...escolhida.corpo } })),
     );
     formulario.reset();
+    setValor("kendoca");
     setEnviadoPara(email);
     await consultas.invalidateQueries({ queryKey: chave });
   };
@@ -72,20 +74,32 @@ export function ConvitesDojo() {
         <Campo rotulo={t("entrar.email")} name="email" type="email" required maxLength={320} />
         <div className="flex flex-col gap-1">
           <label htmlFor={idPapel} className="text-sm font-medium">
-            {t("dojo.convites.papel")}
+            {t("dojo.convites.perfil")}
           </label>
           <select
             id={idPapel}
-            name="papel"
-            defaultValue="kendoca"
+            required
+            value={escolhida?.valor ?? ""}
+            onChange={(evento) => {
+              setValor(evento.target.value);
+            }}
             className="h-10 rounded-md border border-borda bg-superficie px-3 text-texto"
           >
-            {papeis.map((papel) => (
-              <option key={papel} value={papel}>
-                {t(`papeis.${papel}`)}
+            {/* O perfil escolhido saiu da lista com a tela aberta: a pessoa escolhe de novo, nada é trocado sozinho. */}
+            {escolhida === undefined && (
+              <option value="" disabled>
+                {t("dojo.convites.escolher")}
+              </option>
+            )}
+            {opcoes.map((opcao) => (
+              <option key={opcao.valor} value={opcao.valor}>
+                {opcao.nome}
               </option>
             ))}
           </select>
+          {gerencia && atribuiveis.isError && (
+            <FalhaAoCarregar erro={atribuiveis.error} tentar={() => void atribuiveis.refetch()} />
+          )}
         </div>
         <Alerta>{erro}</Alerta>
         {enviadoPara !== null && (
@@ -118,13 +132,13 @@ export function ConvitesDojo() {
                   <p className="font-medium">{convite.email}</p>
                   <p className="text-texto-suave">
                     {t("dojo.convites.item", {
-                      papel: t(`papeis.${convite.papel}`),
+                      papel: nomePerfil(convite.papel, convite.perfil),
                       situacao: t(`dojo.convites.situacoes.${convite.situacao}`),
                       criado: datas.instante(convite.criado_em),
                       expira: datas.instante(convite.expira_em),
                     })}
                   </p>
-                  {convite.situacao === "pendente" && (
+                  {convite.pode_revogar && (
                     <div>
                       <Confirmar
                         rotulo={t("dojo.convites.revogar")}

@@ -195,7 +195,7 @@ test.describe("análise de um vídeo", () => {
     const antes = await emailsAtuais(pasta);
     await pagina.goto(`/dojo/${dojoId}/convites`);
     await pagina.getByLabel("E-mail").fill(conta.email);
-    await pagina.getByLabel("Papel").selectOption("kendoca");
+    await pagina.getByLabel("Perfil", { exact: true }).selectOption("kendoca");
     await pagina.getByRole("button", { name: "Enviar o convite" }).click();
     await expect(pagina.getByText(`Convite enviado para ${conta.email}.`)).toBeVisible();
     const token = await tokenDoEmail(pasta, conta.email, antes, "/convite");

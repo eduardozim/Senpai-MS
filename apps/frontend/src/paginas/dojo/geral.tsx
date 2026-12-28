@@ -7,6 +7,7 @@ import { useNavigate } from "react-router";
 import { exigir } from "../../api/cliente";
 import { CHAVE_PERFIL, usePerfil } from "../../api/consultas";
 import { useSistema } from "../../api/contexto";
+import { useNomePerfil } from "../../atribuicao";
 import { Alerta, Campo } from "../../componentes/campo";
 import { Confirmar } from "../../componentes/confirmar";
 import { useDatas } from "../../datas";
@@ -20,6 +21,7 @@ export function GeralDojo() {
   const consultas = useQueryClient();
   const navegar = useNavigate();
   const datas = useDatas();
+  const nomePerfil = useNomePerfil();
   const { dojo, gere } = useDojo();
   const { data: perfil } = usePerfil();
   const { erro, enviando, enviar } = useEnvio();
@@ -52,11 +54,14 @@ export function GeralDojo() {
                 className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-borda p-3 text-sm"
               >
                 <span>
-                  {t("inicio.vinculos.item", { papel: t(`papeis.${vinculo.papel}`), data: datas.dia(vinculo.desde) })}
+                  {t("inicio.vinculos.item", {
+                    papel: nomePerfil(vinculo.papel, vinculo.perfil),
+                    data: datas.dia(vinculo.desde),
+                  })}
                 </span>
                 <Confirmar
                   rotulo={t("dojo.geral.sair")}
-                  titulo={t("dojo.geral.sair_titulo", { papel: t(`papeis.${vinculo.papel}`) })}
+                  titulo={t("dojo.geral.sair_titulo", { papel: nomePerfil(vinculo.papel, vinculo.perfil) })}
                   texto={t("dojo.geral.sair_texto")}
                   acao={async () => {
                     await exigir(

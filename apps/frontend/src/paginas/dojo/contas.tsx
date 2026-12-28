@@ -6,6 +6,7 @@ import { Link } from "react-router";
 
 import { exigir } from "../../api/cliente";
 import { useSistema } from "../../api/contexto";
+import { usePerfisDaConta } from "../../atribuicao";
 import { Campo } from "../../componentes/campo";
 import { Carregando, FalhaAoCarregar, SemFuncao } from "../../componentes/estados";
 import { Celula, Etiqueta, Linha, Tabela } from "../../componentes/tabela";
@@ -15,6 +16,7 @@ import { useDojo } from "./layout";
 
 function Lista() {
   const { t } = useTranslation();
+  const perfisDaConta = usePerfisDaConta();
   const { cliente } = useSistema();
   const datas = useDatas();
   const nomeGraduacao = useNomeGraduacao();
@@ -85,9 +87,7 @@ function Lista() {
                       {conta.email ?? t("contas.email_oculto")}
                     </span>
                   </Celula>
-                  <Celula rotulo={t("contas.papeis")}>
-                    {conta.papeis.map((papel) => t(`papeis.${papel}`)).join(", ")}
-                  </Celula>
+                  <Celula rotulo={t("contas.papeis")}>{perfisDaConta(conta)}</Celula>
                   <Celula rotulo={t("contas.graduacao")}>{nomeGraduacao(conta.graduacao)}</Celula>
                   <Celula rotulo={t("contas.desde")}>{datas.dia(conta.desde)}</Celula>
                 </Linha>

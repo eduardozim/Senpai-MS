@@ -685,9 +685,31 @@ Decisões aprovadas pelo responsável em 2026-12-27. As das permissões em si (P
 - **De onde vêm:** a tela usa `GET /admin/perfis` e `PUT /admin/perfis/{id}/permissoes/{permissao}`. O menu e as outras telas usam as `permissoes` de cada vínculo em `GET /me` (`temPermissao`, em `src/dojos.ts`). Quem autoriza é o servidor.
 - **Telas do dojo:** `useDojo()` traz `pode` (algum papel da pessoa tem a permissão), `gere` (com o alcance do gestor, ou administrador) e `desligada` (é professor ou gestor e está sem ela). O próprio conteúdo do kendoca nunca depende delas.
 - **O que continua sem a permissão:** cancelar atividades que já existem, os convites já enviados, os compartilhamentos já feitos e sair do dojo.
-- **Tabela:** em `src/perfis-de-usuario.json`, `permissao` marca a linha com interruptor, e `segue`, a linha que depende de outra. `test_interruptores_da_tela_sao_as_permissoes_do_servidor` compara os interruptores com o servidor. Desde a 4c-1, o nome do perfil na auditoria vem do servidor, e a tela mostra só o Sensei e o Gestor até a 4c-2 trazer os perfis criados.
+- **Tabela:** em `src/perfis-de-usuario.json`, `permissao` marca a linha com interruptor, e `segue`, a linha que depende de outra. `test_interruptores_da_tela_sao_as_permissoes_do_servidor` compara os interruptores com o servidor. Desde a 4c-1, o nome do perfil na auditoria vem do servidor.
 - **Testes:** `tests/perfis.test.tsx`, `tests/permissoes.test.tsx` e `tests/menu.test.tsx`. O E2E não muda permissões, porque elas valem para todos os dojos e atrapalhariam os outros testes.
 - **Voltar atrás:** as permissões desligadas continuam valendo no servidor mesmo sem a tela. Antes de reverter, ligue todas.
+
+### Perfis criados (etapa 4c-2)
+
+Decisões aprovadas pelo responsável em 2026-12-27. As regras (PD1 a PD10) estão no adendo do [ADR 0010](adr/0010-backend-e-apis.md).
+
+| # | Decisão |
+| --- | --- |
+| PN1 | Mesma tela. A tabela continua com os cinco perfis fixos; abaixo, "Perfis criados", com um cartão recolhido por perfil: nome, origem, uso e interruptores |
+| PN2 | Criar: nome, origem e permissões, todas desligadas no começo |
+| PN3 | A permissão que depende de outra desligada avisa que não terá efeito; nada liga sozinho |
+| PN4 | Renomear e excluir com confirmação. Em uso, "Excluir" fica desabilitado, com o motivo |
+| PN5 | Em Convites, o campo "Perfil" traz Kendoca e o que a pessoa pode atribuir; o sensei vê só Kendoca |
+| PN6 | Em Membros, a mesma lista. O gestor de perfil reduzido não vê ações no vínculo de quem tem mais permissões de gestor; o próprio, ainda pode encerrar |
+| PN7 | O perfil criado aparece como "Sensei auxiliar (origem: Sensei)" em Início, no dojo, em Membros, Convites e Contas |
+| PN8 | "Sensei" no lugar de "Professor" nos textos da tela e do convite. No código e no banco, o papel continua `professor` |
+| PN9 | O gestor de perfil reduzido não revoga nem substitui o convite pendente que não poderia fazer, salvo o próprio |
+| PN10 | Fora: duplicar perfil, perfil de um dojo só, derivado de Kendoca e traduções em inglês e japonês |
+
+- **Onde:** `src/atribuicao.ts` (nome do perfil e lista do que a pessoa pode atribuir, de `GET /dojos/{id}/perfis`), `src/paginas/admin/perfis-criados.tsx` e `src/paginas/admin/interruptor.tsx`, comum à tabela e aos cartões.
+- **Lista velha:** quando o servidor recusa o perfil, a lista é relida, e em Convites a pessoa escolhe de novo.
+- **Convites:** cada um traz `pode_revogar`, calculado no servidor; o botão "Revogar" segue esse campo.
+- **Testes:** `tests/perfis-criados.test.tsx` e, no servidor, `test_perfis_criados.py`. O E2E não cria perfis, porque eles valem para todos os dojos.
 
 ## Teste da homepage no E2E (#144, em observação)
 

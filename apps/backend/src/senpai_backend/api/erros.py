@@ -121,7 +121,7 @@ TITULOS: dict[str, str] = {
     "correcao-indisponivel": "Só análises de luta com keypoints podem ter Aka e Shiro corrigidos",
     "angulos-insuficientes": "A análise fundida exige 2 ou mais ângulos com análise",
     # Compartilhamento e revisões (F06-07a, #116): os status estão em senpai_backend.compartilhamento.erros.
-    "destinatario-invalido": "A pessoa não é professor nem gestor ativo deste dojo",
+    "destinatario-invalido": "A pessoa não é sensei nem gestor ativo deste dojo, ou não pode ver análises",
     "compartilhamento-encerrado": "O compartilhamento já foi revogado",
     "compartilhamento-conflito": "Outro pedido concedeu à mesma pessoa ao mesmo tempo; tente de novo",
     "evento-sem-avaliacao": "O golpe não tem avaliação para revisar",
