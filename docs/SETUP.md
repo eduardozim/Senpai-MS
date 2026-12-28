@@ -728,6 +728,7 @@ O gateway (MediaMTX 1.23.0, [ADR 0016](adr/0016-gateway-rtsp-webrtc.md)) puxa o 
    - **Certificado:** fica em `%LOCALAPPDATA%\SenpAI\celular` e é reaproveitado. Não copie nem envie o `chave.pem`. Para trocar o certificado, tire os dois arquivos da pasta; o app vai pedir o código novo.
    - **Se o celular não alcançar o computador:** confira se os dois estão no mesmo Wi-Fi, sem ser o de visitantes, e se o firewall libera a porta 8443 na rede privada.
    - **Pelo cabo,** com a depuração ligada: `adb reverse tcp:8080 tcp:8080`. No app, o servidor é `http://127.0.0.1:8080`. O vídeo continua pelo Wi-Fi.
+   - **Se o app abrir só com a senha, sem pedir o código ou a digital quando deveria:** ele pode estar sem servidor. Nesse caso, confere a senha no próprio celular e mostra só os dados locais. O túnel do `adb reverse` some quando o cabo ou a depuração reconecta: confira com `adb reverse --list`, refaça-o e, em Configurações > Conta SenpAI, toque em "Conectar", que exige o servidor.
    - Na luta ao vivo, os celulares aparecem em "Seus celulares" (F08-08g). O app precisa dos itens M7 a M9.
 8. **Medição com um celular real (F08-08d):** o celular com o app SenpAI Camera e o computador ficam no mesmo Wi-Fi, numa rede de confiança.
    ```bash
