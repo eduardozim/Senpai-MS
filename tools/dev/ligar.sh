@@ -17,6 +17,9 @@
 #                Pelo cabo, o adb continua servindo: o comando também aparece no fim. Ligar sem a opção fecha a porta.
 #   --log-gateway  com o gateway, grava também cada conexão no log dele (com IPs), para diagnosticar quedas (#266)
 #
+# Liga também o coletor de vídeos do laboratório (F09-2b-1, #299), se a chave dele já estiver guardada neste
+# computador (tools/coletor/README.md). Com --construir, ele é religado com o código novo.
+#
 # Não apaga volumes, não altera o .env e não imprime segredos. A primeira vez (.env, senha do usuário da API e
 # administrador) está no manual, seção 4.4.
 set -euo pipefail
@@ -168,5 +171,9 @@ if [ "$CELULAR" = 1 ]; then
   echo "           Esta porta fica aberta na rede até você ligar sem --celular ou desligar."
   echo "           Pelo cabo: adb reverse tcp:$API_PORTA tcp:$API_PORTA e, no app, http://127.0.0.1:$API_PORTA"
 fi
+if [ "$CONSTRUIR" = 1 ]; then
+  "$PYTHON" -X utf8 tools/coletor/coletor.py parar >/dev/null || true
+fi
+"$PYTHON" -X utf8 tools/coletor/coletor.py ligar || true
 echo "Para analisar vídeo, use o servidor de desenvolvimento: npm run dev -w apps/frontend (http://localhost:5173)."
 echo "Para desligar: tools/dev/desligar.sh"
