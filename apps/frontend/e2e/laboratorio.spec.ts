@@ -4,7 +4,8 @@
  * precisa do modelo, que o CI não tem: a página avisa e só registra.
  *
  * E2E da F09-2c (#299): a chave do coletor, uma busca pedida e cancelada, e um canal incluído pelo link e rejeitado. O CI
- * não tem coletor: nada sai para a internet.
+ * não tem coletor: nada sai para a internet. Fica no mesmo teste para não criar outra conta: a suíte já usa os 10
+ * cadastros ou recuperações por IP que a API aceita por hora.
  *
  * Só roda no CI: o laboratório não apaga nada, e os registros ficariam no banco local.
  */
@@ -20,7 +21,9 @@ test.setTimeout(120_000);
 test.skip(!process.env.CI, "só no CI: o laboratório não apaga registros");
 test.skip(semAdministrador() !== null, semAdministrador() ?? "");
 
-test("pasta confirmada, vídeos registrados, não serve e retirada da confirmação", async ({ page }, info) => {
+test("pasta confirmada, não serve e retirada; chave do coletor, busca cancelada e canal rejeitado", async ({
+  page,
+}, info) => {
   const admin = novaConta("lab", "Demo F09 Administrador");
   const nome = `Lutas Demo F09 ${sufixo}`;
   await criarConta(admin);
@@ -67,16 +70,8 @@ test("pasta confirmada, vídeos registrados, não serve e retirada da confirmaç
   await page.getByRole("dialog").getByRole("button", { name: "Retirar a confirmação" }).click();
   await expect(page.getByText("Pode treinar", { exact: true })).toHaveCount(0);
   await expect(page.getByText("A confirmação da pasta foi retirada.", { exact: true })).toBeVisible();
-});
 
-test("chave do coletor, busca pedida e cancelada, canal incluído e rejeitado", async ({ page }) => {
-  const admin = novaConta("busca", "Demo F09 Busca");
-  await criarConta(admin);
-  await tornarAdministrador(admin.email);
-  await page.goto("/entrar");
-  await primeiroAcesso(page, admin);
-  await page.goto("/admin/laboratorio");
-
+  // F09-2c: a busca na internet, com a mesma conta.
   const secao = page.getByRole("region", { name: "Buscar na internet" });
   await expect(secao.getByText("Falta a chave do coletor", { exact: true })).toBeVisible();
   const buscar = secao.getByRole("button", { name: "Buscar vídeos" });
