@@ -112,6 +112,28 @@ export const PERFIL = {
   vinculos: [] as unknown[],
 };
 
+/** O bloco da busca na internet sem nada: a página do laboratório sempre faz estas consultas (F09-2c, #299). */
+export const BUSCA_VAZIA = {
+  "GET /api/v1/admin/laboratorio/buscas": { status: 200, corpo: [] },
+  "GET /api/v1/admin/laboratorio/canais": { status: 200, corpo: [] },
+  "GET /api/v1/admin/laboratorio/coletor": {
+    status: 200,
+    corpo: { tem_chave: true, criada_em: "2026-12-28T12:00:00Z", usada_em: null },
+  },
+  "GET /api/v1/admin/laboratorio/ajustes": {
+    status: 200,
+    corpo: {
+      consultas: ["kendo shiai", "kendo ippon"],
+      resultados: 10,
+      videos_por_rodada: 3,
+      duracao_maxima_min: 20,
+      limite_gb: 10,
+      reserva_gb: 10,
+    },
+  },
+  "GET /api/v1/admin/laboratorio/regulamentos": { status: 200, corpo: [] },
+};
+
 export async function montarSistema(
   rotas: Parameters<typeof apiFalsa>[0],
   { historico = ["/"], config = CONFIG_DEV }: { historico?: string[]; config?: Config } = {},

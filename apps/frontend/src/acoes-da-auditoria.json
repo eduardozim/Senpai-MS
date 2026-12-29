@@ -141,6 +141,18 @@
     "laboratorio.poses_apagadas",
     "laboratorio.video_nao_serve",
     "laboratorio.video_volta_a_servir",
+    "laboratorio.busca_pedida",
+    "laboratorio.busca_cancelada",
+    "laboratorio.busca_encerrada",
+    "laboratorio.canal_colado",
+    "laboratorio.canal_autorizado",
+    "laboratorio.canal_rejeitado",
+    "laboratorio.ajustes_mudados",
+    "laboratorio.chave_criada",
+    "laboratorio.chave_cancelada",
+    "laboratorio.conta_guardada",
+    "laboratorio.conta_apagada",
+    "laboratorio.conta_entregue",
     "importacao_legado",
     "reverter_lote_importacao"
   ]
