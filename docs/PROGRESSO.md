@@ -62,8 +62,9 @@ Sem teste no sistema real: o botão "Encerrar" das sessões, coberto só pelos t
 - [x] Corrigir e apagar uma fonte do laboratório (#299, PR #302)
 - [x] Entrega 1 (F09-03b-2) Pasta e extração das poses (#299, PR #303)
 - [ ] Entrega 2 Busca, aviso de canal novo e download (#299)
-  - [ ] 2a Servidor (implementada, sem merge)
-  - [ ] 2b Coletor
+  - [x] 2a Servidor (PR #304)
+  - [ ] 2b-1 Coletor: busca (implementada, sem merge)
+  - [ ] 2b-2 Coletor: download (depende do teste com cookies válidos)
   - [ ] 2c Tela
 - [ ] Entrega 3 Golpes sugeridos e Fila de Curadoria
 - [ ] Entrega 4 Piloto: 3 a 5 vídeos e, depois, cerca de 30

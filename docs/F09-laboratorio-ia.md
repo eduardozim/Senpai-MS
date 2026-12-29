@@ -290,6 +290,14 @@ Decisões aprovadas pelo responsável em 2026-12-28:
 | LJ5 | A conta é separada, não a pessoal |
 | LJ6 | Só no sistema local. A F13 revê antes de publicar |
 | LJ7 | Novo texto da LH5 |
+| LK1 | A 2b em duas: a busca (2b-1) agora, e o download (2b-2) só se o teste com cookies válidos funcionar |
+| LK2 | A chave do coletor é digitada uma vez, sem aparecer, e fica protegida pelo Windows, só para o usuário do responsável |
+| LK3 | O coletor liga com o `ligar.sh` e para com o `desligar.sh`, uma cópia por vez. Sem chave, não liga e avisa |
+| LK4 | De canal autorizado, lista todos os vídeos |
+| LK5 | Os cookies ficam só na memória do coletor, nunca em arquivo |
+| LK6 | Por vídeo, uma tentativa com a conta, se houver; sem conta, uma como Vision Pro e uma como Android. Se recusar, encerra a rodada |
+| LK7 | O log do coletor tem só horários, contagens e tipo de erro |
+| LK8 | Usa o `yt-dlp` já instalado. O `yt-dlp-ejs`, se fizer falta, precisa de aprovação própria |
 
 ### Teste de 2026-12-28
 
@@ -303,8 +311,9 @@ A verificação de certificado fica sempre ligada; o legado a desligava.
 
 | Parte | Conteúdo | Situação |
 | --- | --- | --- |
-| 2a | Servidor: canais, buscas, chave do coletor, conta de download, ajustes e regulamentos | implementada |
-| 2b | Coletor, em `tools/coletor/` | a fazer |
+| 2a | Servidor: canais, buscas, chave do coletor, conta de download, ajustes e regulamentos | na `main` (PR #304) |
+| 2b-1 | Coletor, em `tools/coletor/`: busca, canais e regulamentos | implementada |
+| 2b-2 | Coletor: download | depende do teste com cookies válidos |
 | 2c | Tela: botão de busca, avisos de canal, progresso e ajustes. A caixa "Conta para download" só entra se o teste com cookies válidos funcionar | a fazer |
 
 ### Parte 2a: servidor
@@ -324,8 +333,27 @@ O servidor nunca fala com o YouTube.
 
 **Limites:**
 - Se o coletor parar de repente, a busca continua "em andamento" até ele voltar ou o administrador a cancelar.
-- O limite da pasta e o espaço livre no disco são conferidos pelo coletor (2b), porque o servidor não vê a pasta.
+- O limite da pasta e o espaço livre no disco são conferidos pelo coletor (2b-2), porque o servidor não vê a pasta.
 - Trocar a `SENPAI_CHAVE_SEGREDOS` torna os cookies ilegíveis: é preciso enviá-los de novo.
+
+### Parte 2b-1: coletor, só com a busca
+
+Programa em [tools/coletor](../tools/coletor/README.md), sem dependência nova. A cada 10 segundos pergunta se há busca pedida. Numa rodada:
+
+1. descobre o ID dos canais colados pelo @apelido;
+2. faz as consultas, com 2 segundos de pausa entre elas, e lista os vídeos dos canais autorizados;
+3. confere os 3 regulamentos, no máximo uma vez por dia, e guarda uma cópia de cada versão;
+4. encerra a busca, com o aviso se parou antes do fim.
+
+- **Recusa do YouTube ou falta de internet:** encerra na primeira, sem insistir. Outra falha numa consulta só pula aquela consulta.
+- **Desligado no meio:** a busca fica aberta, e ele a recomeça ao voltar. O servidor ignora o que já recebeu.
+- **Chave:** só vai para o próprio computador; um endereço de fora é recusado.
+
+**Rodada real de 2026-12-28,** com servidor e banco temporários e sem baixar vídeo: 1 consulta, 5 vídeos e os canais deles enviados, 1 canal identificado pelo @apelido e os 3 regulamentos baixados, em 25 segundos. Listar um canal autorizado inteiro foi testado só com o YouTube simulado.
+
+**Limites:**
+- Uma rodada com as 15 consultas ainda não foi feita. O YouTube pode limitar buscas mais longas.
+- "Mudou" é qualquer diferença no arquivo do regulamento, mesmo sem mudança no texto.
 
 ## Etapas
 
