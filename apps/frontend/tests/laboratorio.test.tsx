@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 
 import { confirmacaoValida, hojeEmSaoPaulo, resumir, type Licenca, type Manifesto } from "../src/laboratorio";
 import pt from "../src/locales/pt-BR/sistema.json";
-import { montarSistema, PERFIL, problema } from "./apoio";
+import { BUSCA_VAZIA, montarSistema, PERFIL, problema } from "./apoio";
 
 const LAB = "/api/v1/admin/laboratorio";
 const ADMIN = { status: 200, corpo: { ...PERFIL, administrador: true } };
@@ -106,6 +106,7 @@ describe("laboratório: regras da tela", () => {
 
 describe("laboratório: acesso e página inicial", () => {
   const rotas = {
+    ...BUSCA_VAZIA,
     "GET /api/v1/me": ADMIN,
     [`GET ${LAB}/fontes`]: ok([]),
     [`GET ${LAB}/manifesto`]: ok(manifesto()),
@@ -181,6 +182,7 @@ describe("laboratório: acesso e página inicial", () => {
 
 describe("laboratório: pastas confirmadas e vídeos", () => {
   const rotas = {
+    ...BUSCA_VAZIA,
     "GET /api/v1/me": ADMIN,
     [`GET ${LAB}/fontes`]: ok([fonte()]),
     [`GET ${LAB}/fontes/${F}/licencas`]: ok([licenca()]),

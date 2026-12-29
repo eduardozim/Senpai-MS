@@ -63,9 +63,9 @@ Sem teste no sistema real: o botão "Encerrar" das sessões, coberto só pelos t
 - [x] Entrega 1 (F09-03b-2) Pasta e extração das poses (#299, PR #303)
 - [ ] Entrega 2 Busca, aviso de canal novo e download (#299)
   - [x] 2a Servidor (PR #304)
-  - [ ] 2b-1 Coletor: busca (implementada, sem merge)
+  - [x] 2b-1 Coletor: busca (PR #305)
   - [ ] 2b-2 Coletor: download (depende do teste com cookies válidos)
-  - [ ] 2c Tela
+  - [ ] 2c Tela da busca (implementada, sem merge)
 - [ ] Entrega 3 Golpes sugeridos e Fila de Curadoria
 - [ ] Entrega 4 Piloto: 3 a 5 vídeos e, depois, cerca de 30
 - [ ] Entrega 5 Treino, comparação e histórico

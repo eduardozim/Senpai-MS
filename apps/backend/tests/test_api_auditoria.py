@@ -80,6 +80,7 @@ def _acoes_do_codigo() -> set[str]:
         ("identidade", "identidade/servico.py"),
         ("laboratorio", "laboratorio/servico.py"),
         ("laboratorio", "laboratorio/extracoes.py"),
+        ("laboratorio", "laboratorio/busca.py"),
     ):
         achadas = re.findall(
             r'_auditar\("([a-z_]+)"|acao: str = "([a-z_]+)"|_falha_mfa\(auth, "[^"]+", "([a-z_]+)"', textos[arquivo]

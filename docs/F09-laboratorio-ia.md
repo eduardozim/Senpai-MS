@@ -298,6 +298,14 @@ Decisões aprovadas pelo responsável em 2026-12-28:
 | LK6 | Por vídeo, uma tentativa com a conta, se houver; sem conta, uma como Vision Pro e uma como Android. Se recusar, encerra a rodada |
 | LK7 | O log do coletor tem só horários, contagens e tipo de erro |
 | LK8 | Usa o `yt-dlp` já instalado. O `yt-dlp-ejs`, se fizer falta, precisa de aprovação própria |
+| LM1 | Tudo na mesma página "Treinamento de IA". Os ajustes e os canais já decididos ficam recolhidos |
+| LM2 | Para autorizar um canal: as quatro confirmações, uma a uma, onde está o documento e, se houver, até quando vale |
+| LM3 | Rejeitar pede confirmação, porque bloqueia também os vídeos já baixados do canal |
+| LM4 | A chave do coletor aparece uma vez só, com botão de copiar. O `guardar-chave.cmd`, aberto com dois cliques, evita digitar comandos |
+| LM5 | O coletor aparece como ligado se falou com o sistema no último minuto |
+| LM6 | A tela se atualiza a cada 5 segundos durante uma busca e a cada 30 fora dela |
+| LM7 | Os canais autorizados não se repetem na lista de pastas confirmadas |
+| LM8 | A caixa "Conta para download" e o que depende do download ficam fora até o teste com cookies válidos. A tela avisa que baixar ainda não está disponível |
 
 ### Teste de 2026-12-28
 
@@ -312,9 +320,9 @@ A verificação de certificado fica sempre ligada; o legado a desligava.
 | Parte | Conteúdo | Situação |
 | --- | --- | --- |
 | 2a | Servidor: canais, buscas, chave do coletor, conta de download, ajustes e regulamentos | na `main` (PR #304) |
-| 2b-1 | Coletor, em `tools/coletor/`: busca, canais e regulamentos | implementada |
+| 2b-1 | Coletor, em `tools/coletor/`: busca, canais e regulamentos | na `main` (PR #305) |
 | 2b-2 | Coletor: download | depende do teste com cookies válidos |
-| 2c | Tela: botão de busca, avisos de canal, progresso e ajustes. A caixa "Conta para download" só entra se o teste com cookies válidos funcionar | a fazer |
+| 2c | Tela: botão de busca, avisos de canal, progresso e ajustes. A caixa "Conta para download" só entra se o teste com cookies válidos funcionar | implementada, sem a caixa |
 
 ### Parte 2a: servidor
 
@@ -354,6 +362,21 @@ Programa em [tools/coletor](../tools/coletor/README.md), sem dependência nova. 
 **Limites:**
 - Uma rodada com as 15 consultas ainda não foi feita. O YouTube pode limitar buscas mais longas.
 - "Mudou" é qualquer diferença no arquivo do regulamento, mesmo sem mudança no texto.
+
+### Parte 2c: tela da busca
+
+O bloco "Buscar na internet" fica logo abaixo da pasta dos vídeos. Ele não muda o servidor, o banco nem as dependências.
+
+- **Coletor:** ligado, desligado ou sem chave, com o que fazer em cada caso.
+- **Busca:** pedir, acompanhar e cancelar. Se parou antes do fim, a tela diz o motivo. Com o coletor desligado, o pedido espera por ele.
+- **Canais esperando a decisão:** link, até 5 vídeos de exemplo, autorizar ou rejeitar, 10 por vez. Os novos entram no fim da lista, para não deslocar um formulário aberto.
+- **Canais já decididos:** renovar, rejeitar ou voltar atrás numa rejeição.
+- **Canal incluído pelo link:** só pode ser autorizado depois que uma busca o identificar.
+- **Ajustes da busca:** o que procurar, vídeos por busca, chave do coletor e a conferência dos regulamentos. Os limites do download continuam no servidor, mas não aparecem.
+- **Chave:** fica só na memória da página, até "Já guardei a chave".
+- **Página sem uso:** depois de 10 minutos sem clique nem tecla, ela para de se atualizar. Sem isso, a sessão esquecida aberta nunca venceria.
+
+As ações da busca, dos canais, da chave e da conta também ganharam nome na tela de auditoria, o que faltava desde a parte 2a.
 
 ## Etapas
 

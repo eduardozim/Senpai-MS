@@ -2,16 +2,20 @@
 
 Programa que busca vídeos no YouTube a pedido do sistema (F09, [#299](https://github.com/eduardozim/Senpai-MS/issues/299)). Roda no Windows do responsável, fora do Docker, com o `.venv-baseline`. As decisões e os limites estão em [F09-laboratorio-ia.md](../../docs/F09-laboratorio-ia.md).
 
-**Nesta parte (2b-1), nenhum vídeo é baixado.** Ele procura vídeos, avisa o sistema dos canais novos e confere os 3 regulamentos oficiais.
+**Por enquanto, nenhum vídeo é baixado.** Ele procura vídeos, avisa o sistema dos canais novos e confere os 3 regulamentos oficiais.
 
 ## Primeira vez
 
-1. Crie a chave do coletor na tela de treinamento. A tela chega na parte 2c; até lá, o coletor fica desligado.
-2. Na raiz do repositório, guarde a chave. Ela não aparece na tela e fica protegida pelo Windows, só para o seu usuário:
-   ```
-   .venv-baseline\Scripts\python.exe tools\coletor\coletor.py chave
-   ```
-3. Ligue o sistema com `tools/dev/ligar.sh`. O coletor liga junto e espera o botão de busca.
+1. Em "Treinamento de IA", abra "Ajustes da busca", crie a chave do coletor e copie-a. Ela só aparece uma vez.
+2. Abra o arquivo `tools/coletor/guardar-chave.cmd` com dois cliques, cole a chave com o botão direito do mouse e tecle Enter. A chave não aparece enquanto você cola e fica protegida pelo Windows, só para o seu usuário.
+3. O coletor já fica ligado. Nas próximas vezes, ele liga junto com o sistema, pelo `tools/dev/ligar.sh`.
+
+Quem prefere o terminal pode rodar, na raiz do repositório:
+
+```
+.venv-baseline\Scripts\python.exe tools\coletor\coletor.py chave
+.venv-baseline\Scripts\python.exe tools\coletor\coletor.py ligar
+```
 
 ## Comandos
 
@@ -32,7 +36,7 @@ Programa que busca vídeos no YouTube a pedido do sistema (F09, [#299](https://g
 
 | O log diz | O que fazer |
 | --- | --- |
-| a chave não vale mais | Crie outra na tela e rode `chave`. Não precisa religar |
+| a chave não vale mais | Crie outra na tela e guarde-a com o `guardar-chave.cmd` |
 | o sistema não respondeu | Ligue o sistema. O coletor tenta de novo a cada minuto |
 | aviso `youtube-recusou` | O YouTube limitou o acesso. Espere algumas horas antes de buscar de novo |
 | aviso `sem-conexao` | Confira a internet |

@@ -3,6 +3,9 @@
  * worker real do hash. Depois marca um vídeo como "não serve" e retira a confirmação da pasta. A extração das poses
  * precisa do modelo, que o CI não tem: a página avisa e só registra.
  *
+ * E2E da F09-2c (#299): a chave do coletor, uma busca pedida e cancelada, e um canal incluído pelo link e rejeitado. O CI
+ * não tem coletor: nada sai para a internet.
+ *
  * Só roda no CI: o laboratório não apaga nada, e os registros ficariam no banco local.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
@@ -64,4 +67,44 @@ test("pasta confirmada, vídeos registrados, não serve e retirada da confirmaç
   await page.getByRole("dialog").getByRole("button", { name: "Retirar a confirmação" }).click();
   await expect(page.getByText("Pode treinar", { exact: true })).toHaveCount(0);
   await expect(page.getByText("A confirmação da pasta foi retirada.", { exact: true })).toBeVisible();
+});
+
+test("chave do coletor, busca pedida e cancelada, canal incluído e rejeitado", async ({ page }) => {
+  const admin = novaConta("busca", "Demo F09 Busca");
+  await criarConta(admin);
+  await tornarAdministrador(admin.email);
+  await page.goto("/entrar");
+  await primeiroAcesso(page, admin);
+  await page.goto("/admin/laboratorio");
+
+  const secao = page.getByRole("region", { name: "Buscar na internet" });
+  await expect(secao.getByText("Falta a chave do coletor", { exact: true })).toBeVisible();
+  const buscar = secao.getByRole("button", { name: "Buscar vídeos" });
+  await expect(buscar).toBeDisabled();
+  await secao.getByRole("button", { name: "Criar a chave" }).click();
+  await expect(secao.getByText("Copie agora: esta chave não aparece de novo.")).toBeVisible();
+  await expect(secao.getByText("Coletor desligado", { exact: true })).toBeVisible();
+  await secao.getByRole("button", { name: "Já guardei a chave" }).click();
+  await expect(secao.getByText("Copie agora: esta chave não aparece de novo.")).toHaveCount(0);
+
+  await buscar.click();
+  await expect(secao.getByText(/^Busca pedida/)).toBeVisible();
+  await secao.getByRole("button", { name: "Cancelar a busca" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Cancelar a busca" }).click();
+  await expect(secao.getByText(/^Busca cancelada em/)).toBeVisible();
+
+  const apelido = `@demo-${sufixo}`;
+  await secao.getByLabel("Incluir um canal pelo link").fill(`https://www.youtube.com/${apelido}`);
+  await secao.getByRole("button", { name: "Incluir o canal" }).click();
+  await expect(secao.getByRole("heading", { name: apelido })).toBeVisible();
+  await expect(secao.getByText(/^Canal ainda não identificado/)).toBeVisible();
+  await secao.getByRole("button", { name: "Rejeitar" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Rejeitar" }).click();
+  await secao.getByText("Canais já decididos: 1").click();
+  await expect(secao.getByText(/^Rejeitado em/)).toBeVisible();
+
+  await secao.getByText("Ajustes da busca", { exact: true }).click();
+  await secao.getByRole("button", { name: "Cancelar a chave" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Cancelar a chave" }).click();
+  await expect(secao.getByText("Falta a chave do coletor", { exact: true })).toBeVisible();
 });

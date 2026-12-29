@@ -29,7 +29,7 @@ import {
 } from "../../importacao/pasta";
 import { confirmacaoDe, confirmarPasta, registrarVideos, type Confirmacao } from "../../importacao/registro";
 import { useExtracao, type ItemDaFila } from "../../importacao/use-extracao";
-import { CHAVE_LAB } from "../../laboratorio";
+import { CHAVE_LAB, GARANTIAS } from "../../laboratorio";
 import { andando, Fila, PROGRESSO } from "./fila";
 
 /** A pasta aberta nesta visita. */
@@ -56,8 +56,6 @@ type Etapa =
   | { fase: "parada"; aberta: Aberta }
   | { fase: "falha"; mensagem: string; aberta: Aberta | null }
   | { fase: "lista"; aberta: Aberta; lista: Lista };
-
-const GARANTIAS = ["permite_treino", "permite_comercial", "sem_menores", "filmados_autorizaram"] as const;
 
 /** As quatro garantias numa confirmação só, uma vez por pasta (LG2). Sem ela, nada é lido nem registrado. */
 function ConfirmarPasta({ aberta, aoConfirmar }: { aberta: Aberta; aoConfirmar: () => Promise<void> }) {

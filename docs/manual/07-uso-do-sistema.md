@@ -160,6 +160,16 @@ Só no ambiente local de desenvolvimento, nesta versão (seção 7.1). É precis
 
 Em "Administração", o administrador tem "Contas", com todas as contas da plataforma, busca, filtros e as ações de suspender, reativar e reiniciar a verificação em duas etapas, e "Lista de dojos". O administrador também tem o grupo "Treinamento do Modelo", com o registro de fontes, licenças e vídeos e o motor de análise. Os procedimentos estão no [guia administrativo](08-guia-administrativo.md).
 
+### Buscar vídeos na internet
+
+Em "Treinamento de IA", o bloco "Buscar na internet" procura vídeos de Kendo no YouTube. Baixar os vídeos ainda não está disponível.
+
+1. **Na primeira vez,** crie a chave em "Ajustes da busca" e guarde-a com o arquivo `tools/coletor/guardar-chave.cmd`, aberto com dois cliques. A tela passa a mostrar "Coletor ligado".
+2. Clique em "Buscar vídeos". Os canais novos aparecem em "Canais esperando a sua decisão".
+3. Em cada canal, clique em "Autorizar" só se você tem a permissão do dono: confirme os quatro itens e escreva onde está o documento. Senão, clique em "Rejeitar".
+
+Dá para mudar a decisão depois, em "Canais já decididos". Para um canal que a busca não achou, use "Incluir um canal pelo link" e faça uma busca antes de autorizar.
+
 ## 7.11 Mensagens frequentes
 
 | Mensagem | O que significa |

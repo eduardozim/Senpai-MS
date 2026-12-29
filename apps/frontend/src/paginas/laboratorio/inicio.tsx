@@ -2,11 +2,12 @@ import { useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { Autorizacoes } from "./autorizacoes";
+import { BuscarNaInternet } from "./busca";
 import { PastaDeTreino } from "./pasta";
 import { Resumo } from "./resumo";
 import { Videos } from "./videos";
 
-/** Treinamento de IA: a pasta e a extração das poses, o resumo, os vídeos e as confirmações. */
+/** Treinamento de IA: a pasta e a extração das poses, a busca na internet, o resumo, os vídeos e as confirmações. */
 export function InicioLaboratorio() {
   const { t } = useTranslation();
   const [nomes, setNomes] = useState<ReadonlyMap<string, string>>(new Map());
@@ -17,6 +18,7 @@ export function InicioLaboratorio() {
         <p className="max-w-prose text-texto-suave">{t("laboratorio.texto")}</p>
       </div>
       <PastaDeTreino aoNomear={setNomes} />
+      <BuscarNaInternet />
       <Resumo />
       <Videos nomes={nomes} />
       <Autorizacoes />

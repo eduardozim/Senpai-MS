@@ -6,6 +6,10 @@ export type Licenca = components["schemas"]["LicencaSaida"];
 export type LabVideo = components["schemas"]["LabVideoSaida"];
 export type LabExtracao = components["schemas"]["LabExtracaoSaida"];
 export type Manifesto = components["schemas"]["ManifestoSaida"];
+export type Canal = components["schemas"]["CanalSaida"];
+export type Busca = components["schemas"]["BuscaSaida"];
+export type Ajustes = components["schemas"]["AjustesDados"];
+export type Coletor = components["schemas"]["ColetorSaida"];
 export type Motivo = LabVideo["motivos"][number];
 
 /** Prefixo das consultas: invalidá-lo atualiza o resumo, as fontes, as licenças e os vídeos. */
@@ -38,6 +42,23 @@ export function resumir(manifesto: Manifesto): { total: number; podem: number; m
     podem: manifesto.videos.filter((v) => v.pode_treinar).length,
     motivos: [...contagem].sort((a, b) => b[1] - a[1]),
   };
+}
+
+/** O que a pessoa garante sobre os vídeos de uma pasta ou de um canal. */
+export const GARANTIAS = ["permite_treino", "permite_comercial", "sem_menores", "filmados_autorizaram"] as const;
+
+/** O coletor se apresenta a cada 10 segundos; um minuto sem notícia quer dizer desligado (LM5). */
+export function coletorLigado({ usada_em }: Coletor, consultadoEm: number): boolean {
+  return usada_em !== null && consultadoEm - Date.parse(usada_em) <= 60_000;
+}
+
+/** O endereço do canal no YouTube: pelo ID ou, enquanto ele não for identificado, pelo apelido. */
+export function enderecoDoCanal({ youtube_id, apelido }: Pick<Canal, "youtube_id" | "apelido">): string {
+  const caminho =
+    youtube_id === null
+      ? `@${encodeURIComponent((apelido ?? "").replace(/^@/, ""))}`
+      : `channel/${encodeURIComponent(youtube_id)}`;
+  return `https://www.youtube.com/${caminho}`;
 }
 
 /** Onde está a prova da permissão, no registro que a confirmação da pasta cria. */

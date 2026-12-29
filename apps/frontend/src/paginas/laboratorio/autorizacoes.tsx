@@ -9,7 +9,7 @@ import { Confirmar } from "../../componentes/confirmar";
 import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
 import { useDatas } from "../../datas";
 import { CHAVE_LAB, confirmacaoValida, type Fonte } from "../../laboratorio";
-import { useFontes, useLicencas } from "./consultas";
+import { useCanais, useFontes, useLicencas } from "./consultas";
 
 function Autorizacao({ fonte }: { fonte: Fonte }) {
   const { t } = useTranslation();
@@ -68,12 +68,15 @@ function Autorizacao({ fonte }: { fonte: Fonte }) {
   );
 }
 
-/** As pastas já confirmadas, com a retirada da confirmação. */
+/** As pastas já confirmadas, com a retirada da confirmação. As dos canais ficam no bloco da busca (LM7). */
 export function Autorizacoes() {
   const { t } = useTranslation();
   const id = useId();
   const fontes = useFontes();
-  if (fontes.data?.length === 0) {
+  const canais = useCanais();
+  const doCanal = new Set(canais.data?.map((canal) => canal.fonte_id));
+  const pastas = fontes.data?.filter((fonte) => !doCanal.has(fonte.id));
+  if (pastas?.length === 0) {
     return null;
   }
   return (
@@ -81,13 +84,13 @@ export function Autorizacoes() {
       <h2 id={id} className="text-lg font-bold">
         {t("laboratorio.autorizacoes.titulo")}
       </h2>
-      {fontes.isPending ? (
+      {fontes.isPending || canais.isPending ? (
         <Carregando />
       ) : fontes.isError ? (
         <FalhaAoCarregar erro={fontes.error} tentar={() => void fontes.refetch()} />
       ) : (
         <ul className="flex flex-col gap-2">
-          {fontes.data.map((fonte) => (
+          {pastas?.map((fonte) => (
             <Autorizacao key={fonte.id} fonte={fonte} />
           ))}
         </ul>

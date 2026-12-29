@@ -19,7 +19,7 @@ import {
 import { Sha256 } from "../src/importacao/sha256";
 import { abrirVideo, SemLeituraDeQuadros, VideoParado } from "../src/importacao/video";
 import { hex } from "../src/motor/modelo";
-import { CONFIG_DEV, montarSistema, PERFIL, problema, type Chamada } from "./apoio";
+import { BUSCA_VAZIA, CONFIG_DEV, montarSistema, PERFIL, problema, type Chamada } from "./apoio";
 import { hashFalso, WorkerDoHashFalso } from "./hash-falso";
 
 const LAB = "/api/v1/admin/laboratorio";
@@ -181,6 +181,7 @@ const licenca = {
   retirada_em: null,
 };
 const base = {
+  ...BUSCA_VAZIA,
   "GET /api/v1/me": ok({ ...PERFIL, administrador: true }),
   [`GET ${LAB}/fontes`]: ok([fonte]),
   [`GET ${LAB}/fontes/${F}/licencas`]: ok([licenca]),
