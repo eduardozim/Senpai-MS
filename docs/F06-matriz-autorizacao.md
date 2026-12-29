@@ -169,6 +169,32 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 | `POST /admin/laboratorio/extracoes/{extracao_id}/concluir` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/laboratorio/extracoes/{extracao_id}/arquivo-ilegivel` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/laboratorio/extracoes/{extracao_id}/cancelar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `GET /admin/laboratorio/canais` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/laboratorio/canais` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/laboratorio/canais/{canal_id}/autorizar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/laboratorio/canais/{canal_id}/rejeitar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `GET /admin/laboratorio/buscas` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/laboratorio/buscas` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/laboratorio/buscas/{busca_id}/cancelar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `GET /admin/laboratorio/ajustes` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `PUT /admin/laboratorio/ajustes` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `GET /admin/laboratorio/coletor` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/laboratorio/coletor/chave` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `DELETE /admin/laboratorio/coletor/chave` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `GET /admin/laboratorio/conta` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `PUT /admin/laboratorio/conta` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `DELETE /admin/laboratorio/conta` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `GET /admin/laboratorio/regulamentos` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /coletor/buscas/proxima` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` |
+| `POST /coletor/buscas/{busca_id}/achados` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` |
+| `POST /coletor/buscas/{busca_id}/canais/{canal_id}/identificar` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` |
+| `GET /coletor/buscas/{busca_id}/downloads` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` |
+| `POST /coletor/buscas/{busca_id}/downloads` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` |
+| `POST /coletor/buscas/{busca_id}/falhas` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` |
+| `GET /coletor/buscas/{busca_id}/conta` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` |
+| `POST /coletor/buscas/{busca_id}/conta/resultado` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` |
+| `POST /coletor/buscas/{busca_id}/encerrar` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` |
+| `PUT /coletor/regulamentos/{codigo}` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` | `chave-invalida` |
 
 ## Notas por operação
 
@@ -219,6 +245,19 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 - `POST /admin/laboratorio/extracoes/{extracao_id}/concluir`: Uma extração aberta, nova a cada chamada.
 - `POST /admin/laboratorio/extracoes/{extracao_id}/arquivo-ilegivel`: Uma extração aberta, nova a cada chamada.
 - `POST /admin/laboratorio/extracoes/{extracao_id}/cancelar`: Uma extração aberta, nova a cada chamada.
+- `DELETE /admin/laboratorio/coletor/chave`: A chave é criada antes de cada chamada.
+- `PUT /admin/laboratorio/conta`: Com um arquivo sem cookies: o administrador recebe `cookies-invalidos` (422), que não é recusa de acesso.
+- `DELETE /admin/laboratorio/conta`: A conta de download é gravada antes de cada chamada, com um conteúdo fictício.
+- `POST /coletor/buscas/proxima`: Só com a chave do coletor (F09, #299); nenhuma sessão entra, nem a do administrador.
+- `POST /coletor/buscas/{busca_id}/achados`: Só com a chave do coletor (F09, #299); nenhuma sessão entra, nem a do administrador.
+- `POST /coletor/buscas/{busca_id}/canais/{canal_id}/identificar`: Só com a chave do coletor (F09, #299); nenhuma sessão entra, nem a do administrador.
+- `GET /coletor/buscas/{busca_id}/downloads`: Só com a chave do coletor (F09, #299); nenhuma sessão entra, nem a do administrador.
+- `POST /coletor/buscas/{busca_id}/downloads`: Só com a chave do coletor (F09, #299); nenhuma sessão entra, nem a do administrador.
+- `POST /coletor/buscas/{busca_id}/falhas`: Só com a chave do coletor (F09, #299); nenhuma sessão entra, nem a do administrador.
+- `GET /coletor/buscas/{busca_id}/conta`: Só com a chave do coletor (F09, #299); nenhuma sessão entra, nem a do administrador.
+- `POST /coletor/buscas/{busca_id}/conta/resultado`: Só com a chave do coletor (F09, #299); nenhuma sessão entra, nem a do administrador.
+- `POST /coletor/buscas/{busca_id}/encerrar`: Só com a chave do coletor (F09, #299); nenhuma sessão entra, nem a do administrador.
+- `PUT /coletor/regulamentos/{codigo}`: Só com a chave do coletor (F09, #299); nenhuma sessão entra, nem a do administrador.
 
 ## Divergências conhecidas da matriz proposta
 

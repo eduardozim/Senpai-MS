@@ -318,6 +318,32 @@ MATRIZ: dict[str, dict[str, str]] = {
     "POST /api/v1/admin/laboratorio/extracoes/{extracao_id}/concluir": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/laboratorio/extracoes/{extracao_id}/arquivo-ilegivel": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/laboratorio/extracoes/{extracao_id}/cancelar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "GET /api/v1/admin/laboratorio/canais": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/laboratorio/canais": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/laboratorio/canais/{canal_id}/autorizar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/laboratorio/canais/{canal_id}/rejeitar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "GET /api/v1/admin/laboratorio/buscas": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/laboratorio/buscas": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/laboratorio/buscas/{busca_id}/cancelar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "GET /api/v1/admin/laboratorio/ajustes": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "PUT /api/v1/admin/laboratorio/ajustes": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "GET /api/v1/admin/laboratorio/coletor": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/laboratorio/coletor/chave": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "DELETE /api/v1/admin/laboratorio/coletor/chave": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "GET /api/v1/admin/laboratorio/conta": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "PUT /api/v1/admin/laboratorio/conta": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "DELETE /api/v1/admin/laboratorio/conta": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "GET /api/v1/admin/laboratorio/regulamentos": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/coletor/buscas/proxima": _linha("chave-invalida"),
+    "POST /api/v1/coletor/buscas/{busca_id}/achados": _linha("chave-invalida"),
+    "POST /api/v1/coletor/buscas/{busca_id}/canais/{canal_id}/identificar": _linha("chave-invalida"),
+    "GET /api/v1/coletor/buscas/{busca_id}/downloads": _linha("chave-invalida"),
+    "POST /api/v1/coletor/buscas/{busca_id}/downloads": _linha("chave-invalida"),
+    "POST /api/v1/coletor/buscas/{busca_id}/falhas": _linha("chave-invalida"),
+    "GET /api/v1/coletor/buscas/{busca_id}/conta": _linha("chave-invalida"),
+    "POST /api/v1/coletor/buscas/{busca_id}/conta/resultado": _linha("chave-invalida"),
+    "POST /api/v1/coletor/buscas/{busca_id}/encerrar": _linha("chave-invalida"),
+    "PUT /api/v1/coletor/regulamentos/{codigo}": _linha("chave-invalida"),
 }
 
 NOTAS = {
@@ -364,6 +390,14 @@ NOTAS["DELETE /api/v1/admin/laboratorio/videos/{video_id}/nao-serve"] = (
 NOTAS["POST /api/v1/admin/laboratorio/videos/{video_id}/extracao"] = (
     "Um vídeo novo, sem licença: o administrador recebe `extracao-bloqueada` (409), que não é recusa de acesso."
 )
+NOTAS["DELETE /api/v1/admin/laboratorio/coletor/chave"] = "A chave é criada antes de cada chamada."
+NOTAS["DELETE /api/v1/admin/laboratorio/conta"] = "A conta de download é gravada antes de cada chamada, com um conteúdo fictício."
+NOTAS["PUT /api/v1/admin/laboratorio/conta"] = (
+    "Com um arquivo sem cookies: o administrador recebe `cookies-invalidos` (422), que não é recusa de acesso."
+)
+for _operacao in MATRIZ:
+    if "/api/v1/coletor/" in _operacao:
+        NOTAS[_operacao] = "Só com a chave do coletor (F09, #299); nenhuma sessão entra, nem a do administrador."
 NOTAS["POST /api/v1/auth/email/confirmar"] = NOTAS["POST /api/v1/auth/login"] = NOTAS["POST /api/v1/auth/cadastro"]
 NOTAS["POST /api/v1/auth/recuperacao"] = NOTAS["POST /api/v1/auth/recuperacao/concluir"] = NOTAS[
     "POST /api/v1/auth/cadastro"

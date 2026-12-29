@@ -949,6 +949,83 @@ preparo(f"POST {_LAB}/extracoes/{{extracao_id}}/arquivo-ilegivel", f"POST {_LAB}
 )
 
 
+# Busca de vídeos (F09 entrega 2, #299).
+preparo(*(f"GET {_LAB}/{rota}" for rota in ("canais", "buscas", "ajustes", "coletor", "conta", "regulamentos")))(
+    _simples()
+)
+preparo(f"POST {_LAB}/coletor/chave")(_simples())
+preparo(f"POST {_LAB}/canais")(
+    lambda ctx, _: Chamada(json={"endereco": f"https://www.youtube.com/channel/UC{ctx.novo():022d}"})
+)
+
+
+@preparo(f"POST {_LAB}/canais/{{canal_id}}/autorizar", f"POST {_LAB}/canais/{{canal_id}}/rejeitar")
+def _canal_lab(ctx: Ctx, _: Pessoa) -> Chamada:
+    [(canal,)] = ctx.m.sql(
+        "INSERT INTO app.lab_canal (youtube_id, nome) VALUES (:y, 'Canal') RETURNING id", y=f"UC{ctx.novo():022d}"
+    )
+    garantias = ("permite_treino", "permite_comercial", "sem_menores", "filmados_autorizaram")
+    return Chamada({"canal_id": str(canal)}, json=dict.fromkeys(garantias, True) | {"referencia": "pasta fictícia"})
+
+
+def _chave_lab(ctx: Ctx) -> None:
+    ctx.m.sql("UPDATE app.lab_coletor SET cancelada_em = now() WHERE cancelada_em IS NULL")
+    resumo = hashlib.sha256(f"chave{ctx.novo()}".encode()).hexdigest()
+    ctx.m.sql("INSERT INTO app.lab_coletor (chave_sha256, criada_por) VALUES (:h, :u)", h=resumo, u=ctx.conta_avulsa())
+
+
+@preparo(f"DELETE {_LAB}/coletor/chave", f"POST {_LAB}/buscas")
+def _com_chave_lab(ctx: Ctx, _: Pessoa) -> Chamada:
+    _chave_lab(ctx)
+    return Chamada()
+
+
+@preparo(f"POST {_LAB}/buscas/{{busca_id}}/cancelar")
+def _busca_lab(ctx: Ctx, _: Pessoa) -> Chamada:
+    ctx.m.sql("UPDATE app.lab_busca SET situacao = 'cancelada', encerrada_em = now() WHERE encerrada_em IS NULL")
+    [(busca,)] = ctx.m.sql("INSERT INTO app.lab_busca (pedida_por) VALUES (:u) RETURNING id", u=ctx.conta_avulsa())
+    return Chamada({"busca_id": str(busca)})
+
+
+preparo(f"PUT {_LAB}/ajustes")(
+    lambda ctx, _: Chamada(
+        json={
+            "consultas": ["kendo"],
+            "resultados": 5,
+            "videos_por_rodada": 3,
+            "duracao_maxima_min": 20,
+            "limite_gb": 10,
+            "reserva_gb": 10,
+        }
+    )
+)
+preparo(f"PUT {_LAB}/conta")(lambda ctx, _: Chamada(json={"cookies": "nada", "conta_separada": True}))
+
+
+@preparo(f"DELETE {_LAB}/conta")
+def _conta_lab(ctx: Ctx, _: Pessoa) -> Chamada:
+    ctx.m.sql(
+        "INSERT INTO app.lab_conta (id, cookies, enviada_por) VALUES (1, 'x', :u) ON CONFLICT DO NOTHING",
+        u=ctx.conta_avulsa(),
+    )
+    return Chamada()
+
+
+# O coletor só entra com a chave dele: a sessão de qualquer persona é recusada antes de o corpo ser lido.
+_COLETOR = "/api/v1/coletor"
+_NINGUEM = {"busca_id": str(uuid.UUID(int=0)), "canal_id": str(uuid.UUID(int=0)), "codigo": "fik-regras-2021"}
+preparo(
+    f"POST {_COLETOR}/buscas/proxima",
+    f"PUT {_COLETOR}/regulamentos/{{codigo}}",
+    f"GET {_COLETOR}/buscas/{{busca_id}}/downloads",
+    f"GET {_COLETOR}/buscas/{{busca_id}}/conta",
+    *(
+        f"POST {_COLETOR}/buscas/{{busca_id}}/{acao}"
+        for acao in ("achados", "canais/{canal_id}/identificar", "downloads", "falhas", "conta/resultado", "encerrar")
+    ),
+)(lambda ctx, _: Chamada(_NINGUEM, json={}))
+
+
 # --- Execução ----------------------------------------------------------------------------------------------------
 
 

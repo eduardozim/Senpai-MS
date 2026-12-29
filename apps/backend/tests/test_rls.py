@@ -491,6 +491,12 @@ def test_criar_dojo_so_com_o_id_declarado(base: Base) -> None:
         "DELETE FROM app.lab_extracao",
         "UPDATE app.lab_extracao SET video_id = gen_random_uuid()",
         "SELECT count(*) FROM legado.video_internet",
+        # F09 entrega 2 (#299): a chave do coletor não se troca nem se apaga; o histórico das buscas fica.
+        "UPDATE app.lab_coletor SET chave_sha256 = repeat('a', 64)",
+        "UPDATE app.lab_coletor SET criada_por = gen_random_uuid()",
+        "DELETE FROM app.lab_coletor",
+        "DELETE FROM app.lab_busca",
+        "UPDATE app.lab_candidato SET canal_id = gen_random_uuid()",
         # Etapa 4 da #281: a API não apaga perfis, não troca o papel de origem nem arquiva sem a função do banco.
         "INSERT INTO app.perfil_acesso (nome, papel_base, sistema) VALUES ('x', 'gestor', true)",
         "UPDATE app.perfil_acesso SET papel_base = 'gestor'",
@@ -552,6 +558,31 @@ def test_extracao_so_para_o_administrador(base: Base) -> None:
         assert conn.execute(text("UPDATE app.lab_extracao SET bytes = 1")).rowcount == 0
         with pytest.raises(DBAPIError, match="row-level security"):
             conn.execute(text(nova), {"v": video, "u": base.u2})
+
+
+def test_busca_so_para_o_administrador(base: Base) -> None:
+    """F09 entrega 2 (#299): canais, chave e conta de download não aparecem nem entram para outra conta."""
+    with base.dono.begin() as conn:
+        conn.execute(text("INSERT INTO app.administrador_plataforma (usuario_id) VALUES (:u)"), {"u": base.u1})
+        conn.execute(text("INSERT INTO app.lab_canal (apelido, nome) VALUES ('@x', 'x')"))
+        conn.execute(text("INSERT INTO app.lab_conta (id, cookies, enviada_por) VALUES (1, 'x', :u)"), {"u": base.u1})
+        conn.execute(
+            text("INSERT INTO app.lab_coletor (chave_sha256, criada_por) VALUES (repeat('a', 64), :u)"), {"u": base.u1}
+        )
+    tabelas = ("lab_canal", "lab_conta", "lab_coletor")
+    with base.como(usuario=base.u1) as conn:
+        for tabela in tabelas:
+            assert conn.execute(text(f"SELECT count(*) FROM app.{tabela}")).scalar_one() == 1
+    with base.como(usuario=base.u2, dojo=base.a) as conn:
+        for tabela in tabelas:
+            assert conn.execute(text(f"SELECT count(*) FROM app.{tabela}")).scalar_one() == 0
+        assert conn.execute(text("DELETE FROM app.lab_conta")).rowcount == 0
+        # A função responde a quem já tem a chave, e só enquanto ela vale.
+        achado = text("SELECT usuario_id FROM app.coletor_da_chave(repeat(:c, 64))")
+        assert conn.execute(achado, {"c": "a"}).scalar_one() == base.u1
+        assert conn.execute(achado, {"c": "b"}).one_or_none() is None
+        with pytest.raises(DBAPIError, match="row-level security"):
+            conn.execute(text("INSERT INTO app.lab_canal (apelido, nome) VALUES ('@y', 'y')"))
 
 
 def test_permissoes_so_o_administrador_altera(base: Base) -> None:

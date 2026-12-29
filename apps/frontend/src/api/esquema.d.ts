@@ -1861,6 +1861,336 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/laboratorio/canais": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Canais encontrados ou colados (administrador) */
+        get: operations["canais_api_v1_admin_laboratorio_canais_get"];
+        put?: never;
+        /** Inclui um canal pelo link, à espera de autorização (administrador) */
+        post: operations["colar_canal_api_v1_admin_laboratorio_canais_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/laboratorio/canais/{canal_id}/autorizar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Autoriza o canal ou renova a autorização, criando a licença (administrador) */
+        post: operations["autorizar_canal_api_v1_admin_laboratorio_canais__canal_id__autorizar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/laboratorio/canais/{canal_id}/rejeitar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Rejeita o canal e retira as licenças dele, se houver (administrador) */
+        post: operations["rejeitar_canal_api_v1_admin_laboratorio_canais__canal_id__rejeitar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/laboratorio/buscas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** As últimas buscas (administrador) */
+        get: operations["buscas_api_v1_admin_laboratorio_buscas_get"];
+        put?: never;
+        /** Pede uma busca ao coletor (administrador) */
+        post: operations["pedir_busca_api_v1_admin_laboratorio_buscas_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/laboratorio/buscas/{busca_id}/cancelar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cancela a busca; o coletor para no próximo pedido (administrador) */
+        post: operations["cancelar_busca_api_v1_admin_laboratorio_buscas__busca_id__cancelar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/laboratorio/ajustes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Consultas e limites da busca (administrador) */
+        get: operations["ajustes_api_v1_admin_laboratorio_ajustes_get"];
+        /** Muda as consultas e os limites da busca (administrador) */
+        put: operations["ajustar_api_v1_admin_laboratorio_ajustes_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/laboratorio/coletor": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Se o coletor tem chave e quando foi usada (administrador) */
+        get: operations["situacao_coletor_api_v1_admin_laboratorio_coletor_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/laboratorio/coletor/chave": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cria a chave do coletor, mostrada só agora; a anterior deixa de valer (administrador) */
+        post: operations["criar_chave_api_v1_admin_laboratorio_coletor_chave_post"];
+        /** Cancela a chave do coletor (administrador) */
+        delete: operations["cancelar_chave_api_v1_admin_laboratorio_coletor_chave_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/laboratorio/conta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Situação da conta de download, sem os cookies (administrador) */
+        get: operations["conta_api_v1_admin_laboratorio_conta_get"];
+        /** Guarda os cookies da conta de download, cifrados; ninguém os vê depois (administrador) */
+        put: operations["guardar_conta_api_v1_admin_laboratorio_conta_put"];
+        post?: never;
+        /** Apaga os cookies da conta de download (administrador) */
+        delete: operations["apagar_conta_api_v1_admin_laboratorio_conta_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/laboratorio/regulamentos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Regulamentos oficiais conferidos pelo coletor (administrador) */
+        get: operations["regulamentos_api_v1_admin_laboratorio_regulamentos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coletor/buscas/proxima": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Começa ou continua a busca pedida (coletor) */
+        post: operations["proxima_api_v1_coletor_buscas_proxima_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coletor/buscas/{busca_id}/achados": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Envia os vídeos encontrados e os canais deles (coletor) */
+        post: operations["achados_api_v1_coletor_buscas__busca_id__achados_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coletor/buscas/{busca_id}/canais/{canal_id}/identificar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Informa o ID do canal colado pelo apelido (coletor) */
+        post: operations["identificar_api_v1_coletor_buscas__busca_id__canais__canal_id__identificar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coletor/buscas/{busca_id}/downloads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** O que falta baixar nesta rodada, só de canais autorizados hoje (coletor) */
+        get: operations["downloads_api_v1_coletor_buscas__busca_id__downloads_get"];
+        put?: never;
+        /** Registra um vídeo baixado, com a licença do canal; repetir não muda nada (coletor) */
+        post: operations["registrar_download_api_v1_coletor_buscas__busca_id__downloads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coletor/buscas/{busca_id}/falhas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Informa que um vídeo não pôde ser baixado (coletor) */
+        post: operations["registrar_falha_api_v1_coletor_buscas__busca_id__falhas_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coletor/buscas/{busca_id}/conta": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Os cookies da conta de download, só durante uma busca com canal autorizado (coletor) */
+        get: operations["cookies_da_conta_api_v1_coletor_buscas__busca_id__conta_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coletor/buscas/{busca_id}/conta/resultado": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Informa se o YouTube aceitou a conta (coletor) */
+        post: operations["resultado_da_conta_api_v1_coletor_buscas__busca_id__conta_resultado_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coletor/buscas/{busca_id}/encerrar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Encerra a busca, com o aviso se parou antes do fim (coletor) */
+        post: operations["encerrar_api_v1_coletor_buscas__busca_id__encerrar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/coletor/regulamentos/{codigo}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Registra o hash de um regulamento oficial e se ele mudou (coletor) */
+        put: operations["conferir_regulamento_api_v1_coletor_regulamentos__codigo__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/me/cameras/{camera_id}": {
         parameters: {
             query?: never;
@@ -2028,6 +2358,48 @@ export interface components {
              * @constant
              */
             status: "verifique-o-email";
+        };
+        /** AchadoEntrada */
+        AchadoEntrada: {
+            /** Youtube Id */
+            youtube_id: string;
+            /** Titulo */
+            titulo: string;
+            /** Duracao S */
+            duracao_s?: number | null;
+            /** Canal Youtube Id */
+            canal_youtube_id: string;
+            /** Canal Nome */
+            canal_nome: string;
+        };
+        /** AchadosEntrada */
+        AchadosEntrada: {
+            /** Achados */
+            achados: components["schemas"]["AchadoEntrada"][];
+        };
+        /** AjustesDados */
+        AjustesDados: {
+            /** Consultas */
+            consultas: string[];
+            /**
+             * Resultados
+             * @description Resultados por consulta
+             */
+            resultados: number;
+            /** Videos Por Rodada */
+            videos_por_rodada: number;
+            /** Duracao Maxima Min */
+            duracao_maxima_min: number;
+            /**
+             * Limite Gb
+             * @description Quanto os vídeos baixados podem ocupar
+             */
+            limite_gb: number;
+            /**
+             * Reserva Gb
+             * @description Quanto tem de sobrar livre no disco
+             */
+            reserva_gb: number;
         };
         /** AlteracaoDojo */
         AlteracaoDojo: {
@@ -2268,6 +2640,46 @@ export interface components {
              */
             alvo_nome: string | null;
         };
+        /**
+         * AutorizacaoEntrada
+         * @description As quatro garantias precisam ser confirmadas, todas (LH1).
+         */
+        AutorizacaoEntrada: {
+            /**
+             * Permite Treino
+             * @description O dono permite treinar modelos de IA
+             * @constant
+             */
+            permite_treino: true;
+            /**
+             * Permite Comercial
+             * @description O dono permite uso comercial
+             * @constant
+             */
+            permite_comercial: true;
+            /**
+             * Sem Menores
+             * @description Declaração: não há menores nos vídeos
+             * @constant
+             */
+            sem_menores: true;
+            /**
+             * Filmados Autorizaram
+             * @description Declaração: todos os filmados autorizaram
+             * @constant
+             */
+            filmados_autorizaram: true;
+            /**
+             * Vale Ate
+             * @description Último dia de validade; nulo quer dizer sem prazo
+             */
+            vale_ate?: string | null;
+            /**
+             * Referencia
+             * @description Onde está o documento; nunca o contrato nem dados pessoais
+             */
+            referencia: string;
+        };
         /** AvaliacaoSaida */
         AvaliacaoSaida: {
             /**
@@ -2315,6 +2727,39 @@ export interface components {
                 [key: string]: unknown;
             };
         };
+        /** BuscaSaida */
+        BuscaSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Situacao
+             * @enum {string}
+             */
+            situacao: "pedida" | "andando" | "concluida" | "interrompida" | "cancelada";
+            /**
+             * Aviso
+             * @description Por que foi interrompida
+             */
+            aviso: ("youtube-recusou" | "sem-espaco" | "limite-da-pasta" | "sem-conexao" | "outro") | null;
+            /** Canais Novos */
+            canais_novos: number;
+            /** Videos Novos */
+            videos_novos: number;
+            /** Baixados */
+            baixados: number;
+            /**
+             * Pedida Em
+             * Format: date-time
+             */
+            pedida_em: string;
+            /** Iniciada Em */
+            iniciada_em: string | null;
+            /** Encerrada Em */
+            encerrada_em: string | null;
+        };
         /** BuscaVideos */
         BuscaVideos: {
             /** Sha256 */
@@ -2355,6 +2800,84 @@ export interface components {
             estado: "pronta" | "pausada";
             /** Em Uso */
             em_uso: boolean;
+        };
+        /** CanalAIdentificar */
+        CanalAIdentificar: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Apelido */
+            apelido: string;
+        };
+        /** CanalAutorizado */
+        CanalAutorizado: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Youtube Id */
+            youtube_id: string;
+        };
+        /** CanalEntrada */
+        CanalEntrada: {
+            /**
+             * Endereco
+             * @description Link do canal: youtube.com/channel/… ou youtube.com/@…
+             */
+            endereco: string;
+        };
+        /** CanalSaida */
+        CanalSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Youtube Id
+             * @description Nulo enquanto o coletor não identificar o canal colado pelo apelido
+             */
+            youtube_id: string | null;
+            /** Apelido */
+            apelido: string | null;
+            /** Nome */
+            nome: string;
+            /**
+             * Situacao
+             * @enum {string}
+             */
+            situacao: "aguardando" | "autorizado" | "rejeitado";
+            /** Fonte Id */
+            fonte_id: string | null;
+            /**
+             * Encontrado Em
+             * Format: date-time
+             */
+            encontrado_em: string;
+            /** Decidido Em */
+            decidido_em: string | null;
+            /**
+             * Pode Baixar
+             * @description Se há uma autorização que vale hoje
+             */
+            pode_baixar: boolean;
+            /**
+             * Vale Ate
+             * @description Último dia da autorização de hoje, se tiver prazo
+             */
+            vale_ate: string | null;
+            /** Exemplos */
+            exemplos: components["schemas"]["ExemploSaida"][];
+            /**
+             * Novos
+             * @description Vídeos encontrados que ainda não foram baixados
+             */
+            novos: number;
+            /** Baixados */
+            baixados: number;
         };
         /** CelularRegistrado */
         CelularRegistrado: {
@@ -2398,6 +2921,19 @@ export interface components {
             /** Ultimo Uso Em */
             ultimo_uso_em: string | null;
         };
+        /** ChaveSaida */
+        ChaveSaida: {
+            /**
+             * Chave
+             * @description Mostrada só agora
+             */
+            chave: string;
+            /**
+             * Criada Em
+             * Format: date-time
+             */
+            criada_em: string;
+        };
         /** CodigoMfa */
         CodigoMfa: {
             /** Codigo */
@@ -2412,6 +2948,18 @@ export interface components {
              * @description Só para o app SenpAI Mobile (ADR 0011): o token da sessão vai aqui em vez do cookie
              */
             token?: string | null;
+        };
+        /** ColetorSaida */
+        ColetorSaida: {
+            /** Tem Chave */
+            tem_chave: boolean;
+            /** Criada Em */
+            criada_em: string | null;
+            /**
+             * Usada Em
+             * @description Última vez em que o coletor se apresentou
+             */
+            usada_em: string | null;
         };
         /** CompartilhamentoSaida */
         CompartilhamentoSaida: {
@@ -2546,6 +3094,32 @@ export interface components {
              */
             desde: string;
         };
+        /** ContaDownloadEntrada */
+        ContaDownloadEntrada: {
+            /**
+             * Cookies
+             * Format: password
+             * @description O arquivo cookies.txt
+             */
+            cookies: string;
+            /**
+             * Conta Separada
+             * @description Confirmação: é uma conta separada, não a pessoal (LJ5)
+             * @constant
+             */
+            conta_separada: true;
+        };
+        /** ContaDownloadSaida */
+        ContaDownloadSaida: {
+            /** Guardada */
+            guardada: boolean;
+            /** Enviada Em */
+            enviada_em: string | null;
+            /** Situacao */
+            situacao: ("nao-testada" | "funcionando" | "recusada") | null;
+            /** Situacao Em */
+            situacao_em: string | null;
+        };
         /**
          * ContaPlataformaSaida
          * @description Uma conta da plataforma, para o administrador (#281; CT1, CT3 e CT4). Nunca a data de nascimento.
@@ -2600,6 +3174,13 @@ export interface components {
             /** Situacao */
             situacao: string;
         };
+        /** ContagensSaida */
+        ContagensSaida: {
+            /** Canais Novos */
+            canais_novos: number;
+            /** Videos Novos */
+            videos_novos: number;
+        };
         /** ConviteEnviado */
         ConviteEnviado: {
             /**
@@ -2652,6 +3233,14 @@ export interface components {
              * @description Se está pendente e a pessoa pode revogá-lo
              */
             pode_revogar: boolean;
+        };
+        /** CookiesSaida */
+        CookiesSaida: {
+            /**
+             * Cookies
+             * @description O arquivo cookies.txt, só com as linhas do YouTube
+             */
+            cookies: string;
         };
         /** Desafio */
         Desafio: {
@@ -2726,6 +3315,36 @@ export interface components {
             /** Meus Papeis */
             meus_papeis: ("gestor" | "professor" | "kendoca")[];
         };
+        /** DownloadEntrada */
+        DownloadEntrada: {
+            /**
+             * Candidato Id
+             * Format: uuid
+             */
+            candidato_id: string;
+            /** Sha256 */
+            sha256: string;
+            /** Tamanho Bytes */
+            tamanho_bytes: number;
+        };
+        /** DownloadRegistrado */
+        DownloadRegistrado: {
+            /**
+             * Video Id
+             * Format: uuid
+             */
+            video_id: string;
+        };
+        /** DownloadSaida */
+        DownloadSaida: {
+            /**
+             * Candidato Id
+             * Format: uuid
+             */
+            candidato_id: string;
+            /** Youtube Id */
+            youtube_id: string;
+        };
         /** EtapaLogin */
         EtapaLogin: {
             /**
@@ -2786,6 +3405,15 @@ export interface components {
              */
             status: "exclusao-cancelada";
         };
+        /** ExemploSaida */
+        ExemploSaida: {
+            /** Youtube Id */
+            youtube_id: string;
+            /** Titulo */
+            titulo: string;
+            /** Duracao S */
+            duracao_s: number | null;
+        };
         /** ExportacaoSaida */
         ExportacaoSaida: {
             /**
@@ -2826,6 +3454,27 @@ export interface components {
              * @description Pronta e dentro do prazo: GET .../url entrega o link
              */
             disponivel: boolean;
+        };
+        /** FalhaEntrada */
+        FalhaEntrada: {
+            /**
+             * Candidato Id
+             * Format: uuid
+             */
+            candidato_id: string;
+            /**
+             * Falha
+             * @enum {string}
+             */
+            falha: "longo" | "indisponivel" | "sem-formato" | "outro";
+        };
+        /** FimBusca */
+        FimBusca: {
+            /**
+             * Aviso
+             * @description Por que parou antes do fim; nulo quando terminou
+             */
+            aviso?: ("youtube-recusou" | "sem-espaco" | "limite-da-pasta" | "sem-conexao" | "outro") | null;
         };
         /** FimExtracao */
         FimExtracao: {
@@ -3014,6 +3663,13 @@ export interface components {
              * @description Quantos ângulos a análise fundida juntou (só fundida; F08-05b)
              */
             angulos?: number | null;
+        };
+        /** IdentificacaoEntrada */
+        IdentificacaoEntrada: {
+            /** Youtube Id */
+            youtube_id: string;
+            /** Nome */
+            nome: string;
         };
         /** ItemCatalogo */
         ItemCatalogo: {
@@ -4097,6 +4753,20 @@ export interface components {
              */
             status: "pronto";
         };
+        /** ProximaEntrada */
+        ProximaEntrada: {
+            /**
+             * Agendada
+             * @description Abre uma busca, se não houver, numa rodada agendada
+             * @default false
+             */
+            agendada: boolean;
+        };
+        /** ProximaSaida */
+        ProximaSaida: {
+            /** @description Nulo quando não há busca pedida */
+            trabalho: components["schemas"]["TrabalhoSaida"] | null;
+        };
         /** Reautenticacao */
         Reautenticacao: {
             /** Senha */
@@ -4111,6 +4781,40 @@ export interface components {
         Recuperacao: {
             /** Email */
             email: string;
+        };
+        /** RegulamentoEntrada */
+        RegulamentoEntrada: {
+            /** Sha256 */
+            sha256: string;
+            /** Tamanho Bytes */
+            tamanho_bytes: number;
+        };
+        /** RegulamentoSaida */
+        RegulamentoSaida: {
+            /**
+             * Codigo
+             * @enum {string}
+             */
+            codigo: "fik-regras-2021" | "fik-revisao-2023" | "fik-manual-2025";
+            /** Sha256 */
+            sha256: string;
+            /** Tamanho Bytes */
+            tamanho_bytes: number;
+            /**
+             * Conferido Em
+             * Format: date-time
+             */
+            conferido_em: string;
+            /**
+             * Mudou Em
+             * @description Quando o arquivo ficou diferente do anterior; nulo se nunca mudou
+             */
+            mudou_em: string | null;
+        };
+        /** ResultadoConta */
+        ResultadoConta: {
+            /** Funcionou */
+            funcionou: boolean;
         };
         /** RevisaoSaida */
         RevisaoSaida: {
@@ -4414,6 +5118,30 @@ export interface components {
         TokenResponsavel: {
             /** Token */
             token: string;
+        };
+        /** TrabalhoSaida */
+        TrabalhoSaida: {
+            /**
+             * Busca Id
+             * Format: uuid
+             */
+            busca_id: string;
+            ajustes: components["schemas"]["AjustesDados"];
+            /**
+             * Autorizados
+             * @description Canais com autorização válida hoje
+             */
+            autorizados: components["schemas"]["CanalAutorizado"][];
+            /**
+             * A Identificar
+             * @description Canais colados pelo apelido, ainda sem ID
+             */
+            a_identificar: components["schemas"]["CanalAIdentificar"][];
+            /**
+             * Tem Conta
+             * @description Se há cookies guardados para baixar
+             */
+            tem_conta: boolean;
         };
         /** TransmissaoSaida */
         TransmissaoSaida: {
@@ -14160,6 +14888,1750 @@ export interface operations {
             };
             /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    canais_api_v1_admin_laboratorio_canais_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CanalSaida"][];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    colar_canal_api_v1_admin_laboratorio_canais_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CanalEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CanalSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description O canal já está na lista (`canal-repetido`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`); O endereço não é de um canal do YouTube (`canal-invalido`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    autorizar_canal_api_v1_admin_laboratorio_canais__canal_id__autorizar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                canal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AutorizacaoEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CanalSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description O coletor ainda não identificou o canal: faça uma busca antes (`canal-nao-identificado`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`); O último dia da autorização já passou (`licenca-ja-vencida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    rejeitar_canal_api_v1_admin_laboratorio_canais__canal_id__rejeitar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                canal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CanalSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    buscas_api_v1_admin_laboratorio_buscas_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuscaSaida"][];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    pedir_busca_api_v1_admin_laboratorio_buscas_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuscaSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Já existe uma busca pedida ou em andamento (`busca-aberta`); O coletor ainda não tem chave: crie uma antes de buscar (`coletor-sem-chave`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    cancelar_busca_api_v1_admin_laboratorio_buscas__busca_id__cancelar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                busca_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuscaSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description A busca já terminou ou foi cancelada (`busca-encerrada`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    ajustes_api_v1_admin_laboratorio_ajustes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AjustesDados"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    ajustar_api_v1_admin_laboratorio_ajustes_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AjustesDados"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AjustesDados"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    situacao_coletor_api_v1_admin_laboratorio_coletor_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ColetorSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    criar_chave_api_v1_admin_laboratorio_coletor_chave_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChaveSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    cancelar_chave_api_v1_admin_laboratorio_coletor_chave_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    conta_api_v1_admin_laboratorio_conta_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContaDownloadSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    guardar_conta_api_v1_admin_laboratorio_conta_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ContaDownloadEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContaDownloadSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`); O arquivo não tem cookies do YouTube no formato esperado (`cookies-invalidos`); Os cookies não são de uma conta conectada ao YouTube (`cookies-sem-conta`); Os cookies já venceram (`cookies-vencidos`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    apagar_conta_api_v1_admin_laboratorio_conta_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    regulamentos_api_v1_admin_laboratorio_regulamentos_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegulamentoSaida"][];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    proxima_api_v1_coletor_buscas_proxima_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProximaEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProximaSaida"];
+                };
+            };
+            /** @description Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Chave do coletor inválida ou cancelada (`chave-invalida`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    achados_api_v1_coletor_buscas__busca_id__achados_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                busca_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AchadosEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ContagensSaida"];
+                };
+            };
+            /** @description Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Chave do coletor inválida ou cancelada (`chave-invalida`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description A busca já terminou ou foi cancelada (`busca-encerrada`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    identificar_api_v1_coletor_buscas__busca_id__canais__canal_id__identificar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                busca_id: string;
+                canal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["IdentificacaoEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Chave do coletor inválida ou cancelada (`chave-invalida`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description A busca já terminou ou foi cancelada (`busca-encerrada`); O canal já foi identificado (`canal-ja-identificado`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    downloads_api_v1_coletor_buscas__busca_id__downloads_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                busca_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DownloadSaida"][];
+                };
+            };
+            /** @description Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Chave do coletor inválida ou cancelada (`chave-invalida`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description A busca já terminou ou foi cancelada (`busca-encerrada`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    registrar_download_api_v1_coletor_buscas__busca_id__downloads_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                busca_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DownloadEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DownloadRegistrado"];
+                };
+            };
+            /** @description Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Chave do coletor inválida ou cancelada (`chave-invalida`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description A busca já terminou ou foi cancelada (`busca-encerrada`); O canal não tem autorização válida para baixar (`canal-nao-autorizado`); O vídeo já está registrado, pelo hash ou pelo ID do YouTube (`video-repetido`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    registrar_falha_api_v1_coletor_buscas__busca_id__falhas_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                busca_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FalhaEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Chave do coletor inválida ou cancelada (`chave-invalida`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description A busca já terminou ou foi cancelada (`busca-encerrada`); O vídeo já está registrado, pelo hash ou pelo ID do YouTube (`video-repetido`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    cookies_da_conta_api_v1_coletor_buscas__busca_id__conta_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                busca_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CookiesSaida"];
+                };
+            };
+            /** @description Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Chave do coletor inválida ou cancelada (`chave-invalida`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description A busca já terminou ou foi cancelada (`busca-encerrada`); O canal não tem autorização válida para baixar (`canal-nao-autorizado`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    resultado_da_conta_api_v1_coletor_buscas__busca_id__conta_resultado_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                busca_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResultadoConta"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Chave do coletor inválida ou cancelada (`chave-invalida`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description A busca já terminou ou foi cancelada (`busca-encerrada`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    encerrar_api_v1_coletor_buscas__busca_id__encerrar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                busca_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FimBusca"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BuscaSaida"];
+                };
+            };
+            /** @description Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Chave do coletor inválida ou cancelada (`chave-invalida`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description A busca já terminou ou foi cancelada (`busca-encerrada`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    conferir_regulamento_api_v1_coletor_regulamentos__codigo__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                codigo: "fik-regras-2021" | "fik-revisao-2023" | "fik-manual-2025";
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RegulamentoEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RegulamentoSaida"];
+                };
+            };
+            /** @description Envie a sessão pelo cookie ou pelo Authorization, não pelos dois (`credencial-ambigua`) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Chave do coletor inválida ou cancelada (`chave-invalida`) */
+            401: {
                 headers: {
                     [name: string]: unknown;
                 };
