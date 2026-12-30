@@ -30,6 +30,7 @@ function lerSecao(valor: string | null): SecaoId {
 }
 
 const PASSOS_INICIAIS = ["p1", "p2", "p3", "p4"] as const;
+const PASSOS_GPU = ["a1", "a2", "a3", "a4"] as const;
 const DICAS_GRAVACAO = ["enquadramento", "luz", "angulo", "multicamera"] as const;
 const MODOS_ANALISE = ["luta", "ao_vivo", "treino"] as const;
 const VEREDITOS_GUIA = [
@@ -109,6 +110,21 @@ export function Guia() {
               </li>
             ))}
           </ol>
+          <section
+            aria-labelledby="guia-gpu"
+            className="flex flex-col gap-3 rounded-lg border border-borda bg-superficie p-5"
+          >
+            <h3 id="guia-gpu" className="text-base font-bold">
+              {t("guia.primeiros.gpu.titulo")}
+            </h3>
+            <p className="text-sm text-texto-suave">{t("guia.primeiros.gpu.texto")}</p>
+            <ol className="flex list-decimal flex-col gap-1.5 pl-5 text-sm">
+              {PASSOS_GPU.map((passo) => (
+                <li key={passo}>{t(`guia.primeiros.gpu.${passo}`)}</li>
+              ))}
+            </ol>
+            <p className="text-sm text-texto-suave">{t("guia.primeiros.gpu.nota")}</p>
+          </section>
           <div className="flex flex-wrap gap-3 rounded-lg border border-borda bg-superficie p-5">
             <Botao asChild tamanho="pequeno">
               <Link to="/conta/consentimentos">

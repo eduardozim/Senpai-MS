@@ -40,6 +40,16 @@ describe("guia de uso (/guia)", () => {
     ).toBeInTheDocument();
   });
 
+  it("explica, em passos, como escolher a placa de vídeo no Windows", async () => {
+    await montarSistema({ "GET /api/v1/me": perfil() }, { historico: ["/guia"] });
+    const secao = await screen.findByRole("region", { name: "Escolha a placa de vídeo no Windows" });
+    const passos = within(secao).getAllByRole("listitem");
+    expect(passos).toHaveLength(4);
+    expect(passos[0]).toHaveTextContent("Tela → Elementos gráficos");
+    expect(passos[2]).toHaveTextContent("Alto desempenho");
+    expect(passos[3]).toHaveTextContent("Feche todas as janelas do navegador");
+  });
+
   it("cartão de boas-vindas no início pode ser ocultado e lembra a escolha", async () => {
     await montarSistema({ "GET /api/v1/me": perfil() });
     expect(

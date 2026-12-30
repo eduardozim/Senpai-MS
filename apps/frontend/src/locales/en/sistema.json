@@ -139,6 +139,15 @@
         "titulo": "Share with your sensei when ready",
         "texto": "Your analyses stay private by default. Under Account → Sharing, choose which instructor may view them and revoke anytime."
       },
+      "gpu": {
+        "titulo": "Choose the graphics card on Windows",
+        "texto": "If your computer has two graphics cards, SenpAI asks for the high-performance one, but your Windows settings may assign the power-saving card to the browser. The page cannot change that. During an analysis, the card in use is shown under “Placa de vídeo”.",
+        "a1": "On Windows, open Settings → System → Display → Graphics.",
+        "a2": "Select your browser from the list. If it is not there, add it.",
+        "a3": "Under “GPU preference”, choose “High performance”.",
+        "a4": "Close every browser window and open it again.",
+        "nota": "Each browser has its own setting. “High performance” uses more battery: on laptops, plug in the charger."
+      },
       "ir_consentimentos": "Go to consents",
       "ir_motor": "Test analysis engine",
       "ir_dojo": "Open my dojo"

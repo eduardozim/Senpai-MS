@@ -7,7 +7,7 @@ import { Abertura, Pagina } from "../componentes/pagina";
 const GRUPOS = [
   {
     chave: "sistema",
-    itens: ["instalacao", "gpu", "celular", "multicamera"],
+    itens: ["instalacao", "gpu", "escolher_gpu", "celular", "multicamera"],
   },
   {
     chave: "kendo",
