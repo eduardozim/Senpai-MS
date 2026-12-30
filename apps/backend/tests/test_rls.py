@@ -490,6 +490,11 @@ def test_criar_dojo_so_com_o_id_declarado(base: Base) -> None:
         # F09-03 (#299): a extração não se apaga nem muda de vídeo.
         "DELETE FROM app.lab_extracao",
         "UPDATE app.lab_extracao SET video_id = gen_random_uuid()",
+        # F09 entrega 3 (#310): marcas, trilha e sugestões não se apagam; da sugestão só muda a substituição.
+        "DELETE FROM app.lab_acompanhamento",
+        "DELETE FROM app.lab_trilha",
+        "DELETE FROM app.lab_sugestao",
+        "UPDATE app.lab_sugestao SET tecnica = 'MEN'",
         "SELECT count(*) FROM legado.video_internet",
         # F09 entrega 2 (#299): a chave do coletor não se troca nem se apaga; o histórico das buscas fica.
         "UPDATE app.lab_coletor SET chave_sha256 = repeat('a', 64)",

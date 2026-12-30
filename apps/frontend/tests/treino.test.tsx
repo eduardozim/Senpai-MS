@@ -187,6 +187,7 @@ const base = {
   [`GET ${LAB}/fontes/${F}/licencas`]: ok([licenca]),
   [`GET ${LAB}/manifesto`]: ok({ versao: "x", gerado_em: "2026-12-28T12:00:00Z", videos: [] }),
   [`GET ${LAB}/videos`]: ok([]),
+  [`GET ${LAB}/acompanhamentos`]: ok([]),
 };
 /** As rotas da extração do vídeo `n`, com o servidor contando os pedaços. */
 function rotasDaExtracao(n: number, inicial: Partial<Extracao> = {}, final: Partial<Extracao> = {}) {

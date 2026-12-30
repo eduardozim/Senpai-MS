@@ -66,8 +66,11 @@ Sem teste no sistema real: o botão "Encerrar" das sessões, coberto só pelos t
   - [x] 2b-1 Coletor: busca (PR #305)
   - [ ] 2b-2 Coletor: download (depende do teste com cookies válidos)
   - [x] 2c Tela da busca (PR #306)
-  - [ ] Tela em passos, com os dois caminhos separados (LN1 a LN9; implementada, sem merge)
-- [ ] Entrega 3 Golpes sugeridos e Fila de Curadoria
+  - [x] Tela em passos, com os dois caminhos separados (LN1 a LN9, PR #307)
+  - [x] Como escolher a placa de vídeo: FAQ, guia e manual (#308, PR #309)
+- [ ] Entrega 3 Golpes sugeridos e Fila de Curadoria (#310)
+  - [ ] 3a Marcar os lutadores, acompanhar e sugerir os golpes (implementada, sem merge)
+  - [ ] 3b Fila de Curadoria (depende da medição da 3a)
 - [ ] Entrega 4 Piloto: 3 a 5 vídeos e, depois, cerca de 30
 - [ ] Entrega 5 Treino, comparação e histórico
 - [ ] Entrega 6 Aprovação do modelo e volta à versão anterior

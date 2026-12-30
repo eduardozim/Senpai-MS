@@ -39,6 +39,7 @@ from senpai_backend.ensino.servico import Ensino
 from senpai_backend.identidade.servico import Autenticacao, Identidade, SessaoEmitida
 from senpai_backend.laboratorio.busca import Busca, Coleta, abrir_coleta
 from senpai_backend.laboratorio.extracoes import Extracoes
+from senpai_backend.laboratorio.lutadores import Lutadores
 from senpai_backend.laboratorio.servico import Laboratorio
 from senpai_backend.midia.servico import Midia
 from senpai_backend.midia.transmissoes import Transmissoes
@@ -239,6 +240,18 @@ def extracoes(request: Request, auth: Autenticado, db: SessaoDb) -> Extracoes:
 
 
 ServicoExtracoes = Annotated[Extracoes, Depends(extracoes)]
+
+
+def lutadores(request: Request, auth: Autenticado, db: SessaoDb) -> Lutadores:
+    """Lutadores marcados e golpes sugeridos (F09 entrega 3, #310): lê as poses do armazenamento."""
+    armazenamento = request.app.state.armazenamento
+    config = request.app.state.config.midia
+    if armazenamento is None or config is None:
+        raise ProblemaHTTP(503, "armazenamento-nao-configurado")
+    return Lutadores(db, auth, request.app.state.relogio, armazenamento, config.pesos)
+
+
+ServicoLutadores = Annotated[Lutadores, Depends(lutadores)]
 
 
 def busca(request: Request, auth: Autenticado, db: SessaoDb) -> Busca:

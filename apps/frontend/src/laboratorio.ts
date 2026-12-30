@@ -9,6 +9,16 @@ export type Manifesto = components["schemas"]["ManifestoSaida"];
 export type Canal = components["schemas"]["CanalSaida"];
 export type Busca = components["schemas"]["BuscaSaida"];
 export type Ajustes = components["schemas"]["AjustesDados"];
+type AcompanhamentoSaida = components["schemas"]["AcompanhamentoSaida"];
+type QuadrosSaida = components["schemas"]["QuadrosSaida"];
+// O cliente da API devolve os pares e as caixas como listas simples.
+export type Acompanhamento = Omit<AcompanhamentoSaida, "perdidos" | "trechos"> & {
+  perdidos: boolean[];
+  trechos: { ms: number; ate_ms: number; lutadores: (number | null)[]; perdidos: boolean[] }[];
+};
+export type QuadrosDoVideo = Omit<QuadrosSaida, "quadros"> & {
+  quadros: { ms: number; pessoas: number[][]; lutadores: (number | null)[]; duvida: boolean[] }[];
+};
 export type Coletor = components["schemas"]["ColetorSaida"];
 export type Motivo = LabVideo["motivos"][number];
 
@@ -42,6 +52,12 @@ export function resumir(manifesto: Manifesto): { total: number; podem: number; m
     podem: manifesto.videos.filter((v) => v.pode_treinar).length,
     motivos: [...contagem].sort((a, b) => b[1] - a[1]),
   };
+}
+
+/** Instante do vídeo em minutos e segundos (1:05). */
+export function relogio(ms: number): string {
+  const segundos = Math.floor(ms / 1000);
+  return `${String(Math.floor(segundos / 60))}:${String(segundos % 60).padStart(2, "0")}`;
 }
 
 /** Só no computador do desenvolvimento: o servidor que tem o modelo de análise (LN9). */

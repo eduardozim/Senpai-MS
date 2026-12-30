@@ -502,7 +502,7 @@ def test_extracao_do_laboratorio_downgrade_guard(temp_engine: Engine, alembic_co
         assert conn.execute(text("SELECT count(*) FROM app.lab_video")).scalar_one() == 1
     command.upgrade(alembic_config, "head")
     temp_engine.dispose()
-    assert _version(temp_engine) == ["c5a9e2f47b16"]
+    assert _version(temp_engine) == ["d8b3f6a05c27"]
 
 
 def test_corrigir_fonte_sai_e_volta_sem_mudar_dados(temp_engine: Engine, alembic_config: Config) -> None:
@@ -547,4 +547,35 @@ def test_busca_do_laboratorio_downgrade_guard(temp_engine: Engine, alembic_confi
     with temp_engine.connect() as conn:
         assert conn.execute(text("SELECT to_regclass('app.lab_busca')")).scalar_one() is None
         assert conn.execute(text("SELECT to_regprocedure('app.coletor_da_chave(text)')")).scalar_one() is None
+    command.upgrade(alembic_config, "head")
+
+
+def test_lutadores_downgrade_guard(temp_engine: Engine, alembic_config: Config) -> None:
+    """Com lutadores marcados, o downgrade recusa; sem eles, sai e volta, e a extração fica (F09 entrega 3, #310)."""
+    command.upgrade(alembic_config, "head")
+    with temp_engine.begin() as conn:
+        extracoes = conn.execute(text("SELECT count(*) FROM app.lab_extracao")).scalar_one()
+        conn.execute(
+            text(
+                "WITH u AS (INSERT INTO app.usuario (email, nome, data_nascimento) "
+                "VALUES ('lutadores@example.invalid', 'x', '1990-01-01') RETURNING id), "
+                "f AS (INSERT INTO app.lab_fonte (tipo, nome, criada_por) SELECT 'propria', 'x', id FROM u "
+                "RETURNING id, criada_por), "
+                "v AS (INSERT INTO app.lab_video (fonte_id, sha256, tamanho_bytes, finalidade, criado_por) "
+                "SELECT id, repeat('c', 64), 1, 'treino', criada_por FROM f RETURNING id, criado_por), "
+                "e AS (INSERT INTO app.lab_extracao (video_id, iniciada_por, atualizada_em) "
+                "SELECT id, criado_por, now() FROM v RETURNING id) "
+                "INSERT INTO app.lab_acompanhamento (extracao_id, trechos, atualizado_em) SELECT id, '[]', now() FROM e"
+            )
+        )
+    with pytest.raises(DBAPIError, match="há lutadores marcados"):
+        command.downgrade(alembic_config, "c5a9e2f47b16")
+    temp_engine.dispose()
+    with temp_engine.begin() as conn:
+        conn.execute(text("DELETE FROM app.lab_acompanhamento"))
+    command.downgrade(alembic_config, "c5a9e2f47b16")
+    temp_engine.dispose()
+    with temp_engine.connect() as conn:
+        assert conn.execute(text("SELECT to_regclass('app.lab_sugestao')")).scalar_one() is None
+        assert conn.execute(text("SELECT count(*) FROM app.lab_extracao")).scalar_one() == extracoes + 1
     command.upgrade(alembic_config, "head")

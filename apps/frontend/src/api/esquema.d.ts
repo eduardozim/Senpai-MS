@@ -1861,6 +1861,92 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/laboratorio/acompanhamentos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Acompanhamento dos lutadores de cada vídeo já marcado (administrador) */
+        get: operations["acompanhamentos_api_v1_admin_laboratorio_acompanhamentos_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/laboratorio/extracoes/{extracao_id}/quadros": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** As pessoas e os lutadores nos quadros em volta de um instante (administrador) */
+        get: operations["quadros_api_v1_admin_laboratorio_extracoes__extracao_id__quadros_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/laboratorio/extracoes/{extracao_id}/lutadores": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Marca quem são os dois lutadores num quadro; refaz só o trecho até a marca seguinte (administrador) */
+        put: operations["marcar_lutadores_api_v1_admin_laboratorio_extracoes__extracao_id__lutadores_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/laboratorio/extracoes/{extracao_id}/acompanhar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Segue os lutadores por mais alguns minutos de vídeo; pare quando não vier `andando` (administrador) */
+        post: operations["acompanhar_api_v1_admin_laboratorio_extracoes__extracao_id__acompanhar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/laboratorio/extracoes/{extracao_id}/sugestoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Os golpes sugeridos que estão valendo (administrador) */
+        get: operations["sugestoes_api_v1_admin_laboratorio_extracoes__extracao_id__sugestoes_get"];
+        put?: never;
+        /** Procura golpes com as regras atuais, só nos dois lutadores (administrador) */
+        post: operations["sugerir_api_v1_admin_laboratorio_extracoes__extracao_id__sugestoes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/laboratorio/canais": {
         parameters: {
             query?: never;
@@ -2376,6 +2462,34 @@ export interface components {
         AchadosEntrada: {
             /** Achados */
             achados: components["schemas"]["AchadoEntrada"][];
+        };
+        /** AcompanhamentoSaida */
+        AcompanhamentoSaida: {
+            /**
+             * Extracao Id
+             * Format: uuid
+             */
+            extracao_id: string;
+            /**
+             * Situacao
+             * @description `andando`: chame de novo; `perdido`: a pessoa precisa marcar de novo; `concluido`: chegou ao fim
+             * @enum {string}
+             */
+            situacao: "andando" | "perdido" | "concluido";
+            /** Ate Ms */
+            ate_ms: number;
+            /** Perdidos */
+            perdidos: [
+                boolean,
+                boolean
+            ];
+            /** Trechos */
+            trechos: components["schemas"]["TrechoSaida"][];
+            /**
+             * Sugestoes Em
+             * @description Quando os golpes foram sugeridos; nulo se a trilha mudou depois
+             */
+            sugestoes_em: string | null;
         };
         /** AjustesDados */
         AjustesDados: {
@@ -3969,6 +4083,24 @@ export interface components {
             /** Videos */
             videos: components["schemas"]["ItemManifestoSaida"][];
         };
+        /** MarcaEntrada */
+        MarcaEntrada: {
+            /** Pedaco */
+            pedaco: number;
+            /**
+             * Posicao
+             * @description Posição do quadro em `quadros`, a partir de 0
+             */
+            posicao: number;
+            /**
+             * Lutadores
+             * @description Posição de cada lutador em `pessoas`; nulo se não aparece. Os dois nulos: ninguém daqui em diante
+             */
+            lutadores: [
+                number | null,
+                number | null
+            ];
+        };
         /**
          * MembroSaida
          * @description O professor vê só nome, graduação e papel; o gestor e o administrador, também o vínculo (Q7).
@@ -4767,6 +4899,49 @@ export interface components {
             /** @description Nulo quando não há busca pedida */
             trabalho: components["schemas"]["TrabalhoSaida"] | null;
         };
+        /** QuadroSaida */
+        QuadroSaida: {
+            /** Ms */
+            ms: number;
+            /**
+             * Pessoas
+             * @description Esquerda, topo, direita e base de cada pessoa, em frações da imagem
+             */
+            pessoas: [
+                number,
+                number,
+                number,
+                number
+            ][];
+            /**
+             * Lutadores
+             * @description A posição de cada lutador em `pessoas`; nulo quando não foi visto
+             */
+            lutadores: [
+                number | null,
+                number | null
+            ];
+            /**
+             * Duvida
+             * @description Se pode ter havido troca de pessoa neste quadro
+             */
+            duvida: [
+                boolean,
+                boolean
+            ];
+        };
+        /** QuadrosSaida */
+        QuadrosSaida: {
+            /** Pedaco */
+            pedaco: number;
+            /**
+             * Proximo Ms
+             * @description Onde começa o pedaço seguinte; nulo no último
+             */
+            proximo_ms: number | null;
+            /** Quadros */
+            quadros: components["schemas"]["QuadroSaida"][];
+        };
         /** Reautenticacao */
         Reautenticacao: {
             /** Senha */
@@ -4977,6 +5152,35 @@ export interface components {
              * Format: date-time
              */
             criado_em: string;
+        };
+        /** SugestaoSaida */
+        SugestaoSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Lutador
+             * @enum {integer}
+             */
+            lutador: 1 | 2;
+            /** Inicio Ms */
+            inicio_ms: number;
+            /** Impacto Ms */
+            impacto_ms: number;
+            /** Fim Ms */
+            fim_ms: number;
+            /**
+             * Tecnica
+             * @description Só uma sugestão, pela altura da mão; nulo quando não dá para dizer
+             */
+            tecnica: ("MEN" | "KOTE" | "DO" | "TSUKI") | null;
+            /**
+             * Motivos
+             * @description Por que merece dúvida; vazio quando nada foi notado
+             */
+            motivos: ("golpes-simultaneos" | "troca-possivel" | "lutador-perdido" | "tecnica-indefinida")[];
         };
         /** TarefaIaSaida */
         TarefaIaSaida: {
@@ -5207,6 +5411,35 @@ export interface components {
             fim_ms: number;
             /** Modalidade */
             modalidade: string;
+        };
+        /** TrechoSaida */
+        TrechoSaida: {
+            /**
+             * Ms
+             * @description Instante da marca
+             */
+            ms: number;
+            /**
+             * Ate Ms
+             * @description Até onde os lutadores foram seguidos a partir dela
+             */
+            ate_ms: number;
+            /**
+             * Lutadores
+             * @description As pessoas marcadas no quadro; nulo é o lutador que não aparece
+             */
+            lutadores: [
+                number | null,
+                number | null
+            ];
+            /**
+             * Perdidos
+             * @description Quem se perdeu no fim do trecho
+             */
+            perdidos: [
+                boolean,
+                boolean
+            ];
         };
         /**
          * UrlSaida
@@ -14905,6 +15138,439 @@ export interface operations {
                 };
             };
             /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    acompanhamentos_api_v1_admin_laboratorio_acompanhamentos_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcompanhamentoSaida"][];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    quadros_api_v1_admin_laboratorio_extracoes__extracao_id__quadros_get: {
+        parameters: {
+            query?: {
+                ms?: number;
+            };
+            header?: never;
+            path: {
+                extracao_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["QuadrosSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description As poses deste vídeo não estão prontas, ou já foram apagadas (`extracao-nao-concluida`); O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); Não foi possível ler as poses guardadas deste vídeo (`poses-ilegiveis`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    marcar_lutadores_api_v1_admin_laboratorio_extracoes__extracao_id__lutadores_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extracao_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarcaEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcompanhamentoSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description As poses deste vídeo não estão prontas, ou já foram apagadas (`extracao-nao-concluida`); O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); Não foi possível ler as poses guardadas deste vídeo (`poses-ilegiveis`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`); O quadro não existe, a pessoa não está nele, ou a mesma pessoa foi marcada duas vezes (`marca-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    acompanhar_api_v1_admin_laboratorio_extracoes__extracao_id__acompanhar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extracao_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcompanhamentoSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description As poses deste vídeo não estão prontas, ou já foram apagadas (`extracao-nao-concluida`); O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); Não foi possível ler as poses guardadas deste vídeo (`poses-ilegiveis`); Ninguém marcou os lutadores deste vídeo ainda (`sem-lutadores`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    sugestoes_api_v1_admin_laboratorio_extracoes__extracao_id__sugestoes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extracao_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SugestaoSaida"][];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    sugerir_api_v1_admin_laboratorio_extracoes__extracao_id__sugestoes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extracao_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SugestaoSaida"][];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description As poses deste vídeo não estão prontas, ou já foram apagadas (`extracao-nao-concluida`); O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); Não foi possível ler as poses guardadas deste vídeo (`poses-ilegiveis`); Ninguém marcou os lutadores deste vídeo ainda (`sem-lutadores`); O acompanhamento dos lutadores ainda não chegou ao fim do vídeo (`acompanhamento-aberto`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`) */
             503: {
                 headers: {
                     [name: string]: unknown;

@@ -69,6 +69,8 @@ IDENTITY_TABLES = {
 LAB_TABLES = {"lab_fonte", "lab_licenca", "lab_video", "lab_extracao"}
 # Busca de vídeos (F09 entrega 2, #299).
 LAB_TABLES |= {"lab_canal", "lab_busca", "lab_candidato", "lab_coletor", "lab_conta", "lab_ajuste", "lab_regulamento"}
+# Lutadores marcados e golpes sugeridos (F09 entrega 3, #310).
+LAB_TABLES |= {"lab_acompanhamento", "lab_trilha", "lab_sugestao"}
 # Perfis de acesso (#281, etapa 4b): da plataforma, valem para todos os dojos.
 ACCESS_TABLES = {"perfil_acesso", "perfil_permissao"}
 APP_TABLES |= IDENTITY_TABLES | LAB_TABLES | ACCESS_TABLES

@@ -7,6 +7,9 @@
   o que a chave estrangeira composta garante.
 - **`lab_extracao`:** uma linha por tentativa de extrair as poses de um vídeo. As poses ficam cifradas no armazenamento,
   em pedaços; aqui ficam o SHA-256 de cada um e as medidas. Retirar o vídeo apaga os arquivos, e a linha fica.
+- **`lab_acompanhamento`, `lab_trilha` e `lab_sugestao`** (entrega 3, #310): os dois lutadores que a pessoa marcou, onde
+  eles estão em cada quadro (só o número da pessoa, sem pontos do corpo) e os golpes que as regras sugerem. Refazer as
+  sugestões marca as antigas como substituídas; nenhuma é apagada.
 """
 
 from __future__ import annotations
@@ -49,6 +52,10 @@ EXTRACTION_STATES = ("aberta", "concluida", "recusada", "cancelada", "apagada")
 EXTRACTION_ACTIVE = ("aberta", "concluida")
 # Recusa automática, só por fato (LE7).
 EXTRACTION_REFUSALS = ("arquivo-ilegivel", "sem-quadros", "sem-pessoas")
+# Golpes sugeridos na trilha dos lutadores marcados (entrega 3, #310).
+SUGGESTION_TECHNIQUES = ("MEN", "KOTE", "DO", "TSUKI")
+# Por que a sugestão merece dúvida (LO4).
+SUGGESTION_REASONS = ("golpes-simultaneos", "troca-possivel", "lutador-perdido", "tecnica-indefinida")
 # Onde o motor rodou, sempre no navegador (ADR 0006).
 EXTRACTION_RUNTIMES = ("webgpu", "cpu")
 
@@ -207,3 +214,63 @@ class LabExtracao(Base):
     iniciada_em: Mapped[datetime] = created_at()
     atualizada_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
     encerrada_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class LabAcompanhamento(Base):
+    """Um por extração. Cada marca da pessoa abre um trecho, que vai até a marca seguinte ou o fim do vídeo."""
+
+    __tablename__ = "lab_acompanhamento"
+    __table_args__ = (CheckConstraint("jsonb_typeof(trechos) = 'array'", name="trechos"), _APP)
+
+    extracao_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey(f"{SCHEMA_APP}.lab_extracao.id"), primary_key=True
+    )
+    # Em ordem: onde foi marcado, quem marcou, até onde foi seguido e quem se perdeu (`lutadores.Trecho`).
+    trechos: Mapped[list[dict[str, Any]]] = mapped_column(JSONB, nullable=False)
+    # Quando os golpes foram sugeridos; nulo se a trilha mudou depois.
+    sugestoes_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    atualizado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+
+
+class LabTrilha(Base):
+    """Quem é cada lutador nos quadros de um pedaço: `[pessoa 1, pessoa 2, dúvida]` por quadro (dúvida: 1, 2 ou 3).
+
+    Quadro sem item, no fim ou num pedaço sem linha, é quadro sem nenhum dos dois.
+    """
+
+    __tablename__ = "lab_trilha"
+    __table_args__ = (CheckConstraint("jsonb_typeof(quadros) = 'array'", name="quadros"), _APP)
+
+    extracao_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey(f"{SCHEMA_APP}.lab_extracao.id"), primary_key=True
+    )
+    pedaco: Mapped[int] = mapped_column(Integer, primary_key=True)
+    quadros: Mapped[list[list[int | None]]] = mapped_column(JSONB, nullable=False)
+
+
+class LabSugestao(Base):
+    """Um golpe que as regras acharam na trilha de um lutador. A técnica é só uma sugestão (LO7)."""
+
+    __tablename__ = "lab_sugestao"
+    __table_args__ = (
+        CheckConstraint("lutador IN (1, 2)", name="lutador"),
+        one_of("tecnica", SUGGESTION_TECHNIQUES, "tecnica"),
+        CheckConstraint("inicio_ms <= impacto_ms AND impacto_ms <= fim_ms", name="instantes"),
+        CheckConstraint("jsonb_typeof(motivos) = 'array'", name="motivos"),
+        _APP,
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    extracao_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey(f"{SCHEMA_APP}.lab_extracao.id"), nullable=False, index=True
+    )
+    lutador: Mapped[int] = mapped_column(Integer, nullable=False)
+    inicio_ms: Mapped[float] = mapped_column(Double, nullable=False)
+    impacto_ms: Mapped[float] = mapped_column(Double, nullable=False)
+    fim_ms: Mapped[float] = mapped_column(Double, nullable=False)
+    tecnica: Mapped[str | None] = mapped_column(Text)
+    motivos: Mapped[list[str]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    # Versão das regras de Kendo que sugeriram.
+    regras: Mapped[str] = mapped_column(Text, nullable=False)
+    criada_em: Mapped[datetime] = created_at()
+    substituida_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

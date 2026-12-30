@@ -332,7 +332,7 @@ A verificação de certificado fica sempre ligada; o legado a desligava.
 | 2b-1 | Coletor, em `tools/coletor/`: busca, canais e regulamentos | na `main` (PR #305) |
 | 2b-2 | Coletor: download | depende do teste com cookies válidos |
 | 2c | Tela: botão de busca, avisos de canal, progresso e ajustes. A caixa "Conta para download" só entra se o teste com cookies válidos funcionar | na `main` (PR #306), sem a caixa |
-| Passos | Tela: os dois caminhos separados, cada um em passos (LN1 a LN9) | implementada |
+| Passos | Tela: os dois caminhos separados, cada um em passos (LN1 a LN9) | na `main` (PR #307) |
 
 ### Parte 2a: servidor
 
@@ -389,6 +389,54 @@ A busca é o caminho "Da internet" (LN1 a LN9). Ela não muda o servidor, o banc
 
 As ações da busca, dos canais, da chave e da conta também ganharam nome na tela de auditoria, o que faltava desde a parte 2a.
 
+## Golpes sugeridos e Fila de Curadoria (entrega 3, #310)
+
+Decisões aprovadas pelo responsável em 2026-12-29:
+
+| # | Decisão |
+| --- | --- |
+| LO1 | A pessoa marca os dois lutadores em cada vídeo. O acompanhamento novo vale só no laboratório: a análise de lutas não muda |
+| LO2 | As regras e os limiares de Kendo não mudam ([ADR 0001](adr/0001-regras-kendo-medicao-explicita.md)) |
+| LO3 | As sugestões cobrem o vídeo inteiro, e não só o trecho entre os Sonkyō |
+| LO4 | Sem porcentagem de certeza: a tela mostra o motivo da dúvida |
+| LO5 | Até 100 por vez, misturando os vídeos. Nada é descartado sozinho |
+| LO6 | Respostas: Ippon, Golpe inválido, Não tem golpe ou Descartar, mais a técnica e quem golpeou |
+| LO7 | A técnica sugerida não vem marcada |
+| LO8 | Botão "Faltou um golpe aqui" |
+| LO9 | Cada resposta guarda quem revisou e o Dan do momento. Corrigir cria outra, sem apagar |
+| LO10 | O vídeo toca direto da pasta e não é enviado. Só o administrador acessa |
+
+| Parte | Conteúdo | Situação |
+| --- | --- | --- |
+| 3a | Marcar os lutadores, acompanhar e sugerir os golpes (LO1 a LO4, LO7 e LO10) | implementada, sem merge |
+| 3b | Fila de Curadoria (LO5 a LO9) | aguarda a medição da 3a e proposta própria |
+
+**Por que marcar.** Os vídeos reais têm de 5 a 10 pessoas por quadro. A medida "quadros com duas pessoas ou mais" não diz se os lutadores foram achados. Na leitura dos dois primeiros vídeos, em 2026-12-29, o rastreador da análise de lutas, que escolhe os lutadores sozinho, só viu os dois ao mesmo tempo em 47% dos quadros de um e 8% do outro.
+
+### Parte 3a
+
+- **Marca:** a pessoa clica no lutador 1 e no lutador 2, no mesmo quadro. Um deles pode não aparecer. Cada marca abre um trecho, que vai até a marca seguinte ou o fim do vídeo. Marcar no meio refaz só aquele trecho.
+- **Acompanhamento:** `senpai_ai_engine.tracking.MarkedTracker` segue os dois pelos pontos do corpo e desconta o movimento da câmera. Quem já estava em cena não pode ficar no lugar do lutador que sumiu. Depois de 500 ms sem ver um lutador, ele é dado como perdido, e a pessoa marca de novo. Nenhum ponto é inventado.
+- **Sugestões:** as regras de golpe da análise, sem mudança, sobre os dois marcados. O quadro anterior a uma marca entra sem pose, para o salto de um corpo para o outro não parecer um golpe.
+- **Motivos de dúvida:** golpes quase juntos, possível troca de pessoa, lutador que sumiu por um instante e técnica indefinida.
+- **Tabelas** (migração `d8b3f6a05c27`): `lab_acompanhamento`, `lab_trilha` e `lab_sugestao`. Nenhuma tabela que já existia muda, e o RLS só as mostra ao administrador. A trilha guarda o número da pessoa em cada quadro, sem pontos do corpo. O downgrade para se houver lutadores marcados.
+- **Sem apagar:** uma marca nova substitui as sugestões anteriores, que ficam no histórico. Retirar o vídeo esvazia a trilha e as substitui também.
+- **Licença:** conferida em cada marca, acompanhamento e sugestão.
+- **Sem o modelo:** marcar funciona também no endereço que não tem o modelo de análise, porque usa as poses já guardadas.
+
+**Medido em 2026-12-29,** só com leitura, nas poses de dois vídeos reais e com lutadores escolhidos pelo desenvolvimento, a partir dos esqueletos:
+
+| Vídeo | Marca em | Seguiu por | Golpes sugeridos | Sem motivo de dúvida |
+| --- | --- | --- | --- | --- |
+| 1 | 1:21 e 2:02 | 32 s e 14 s | 33 | 5 |
+| 2, com um só lutador | 0:25 | 30 s | 9 | 3 |
+
+**Limites:**
+- São só dois vídeos, e as constantes do acompanhamento foram ajustadas neles. Em outros, o resultado pode ser pior.
+- Pelo que foi medido, conte com uma marca nova a cada 15 a 30 segundos de luta. Quando os lutadores se cruzam muito ou a câmera corta, mais. No vídeo 2, com os dois marcados, ele se perdeu em 1,4 segundo.
+- As sugestões são muitas, e ninguém conferiu ainda quantas estão certas. É o que a Fila de Curadoria vai mostrar.
+- Se o sistema trocar de pessoa sem perceber, só a conferência no vídeo mostra: por isso a tela pede para tocar e conferir os números 1 e 2.
+
 ## Etapas
 
 Cada etapa tem proposta, issue, PR e merge próprios. Os detalhes (arquivos, contratos e migrações) são decididos na proposta de cada uma.
@@ -399,7 +447,7 @@ A F09-01 (plano), a F09-02 (fontes, licenças e vídeos), a F09-03a (servidor da
 | --- | --- | --- |
 | 1 | **Pasta e extração das poses** (F09-03b-2) | na `main` (PR #303) |
 | 2 | **Busca, aviso de canal novo e download** | em três partes; a 2a tem migração |
-| 3 | **Golpes sugeridos e Fila de Curadoria** | |
+| 3 | **Golpes sugeridos e Fila de Curadoria** (#310) | em duas partes; a 3a tem migração |
 | 4 | **Piloto:** 3 a 5 vídeos e, depois, cerca de 30 | decide se segue |
 | 5 | **Treino, comparação e histórico,** com o botão "Rodar ciclo agora" | |
 | 6 | **Aprovação do modelo e volta à versão anterior** | |

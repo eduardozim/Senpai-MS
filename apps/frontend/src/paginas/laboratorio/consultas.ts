@@ -20,6 +20,16 @@ export function useManifesto() {
   });
 }
 
+export const chaveAcompanhamentos = [...CHAVE_LAB, "acompanhamentos"] as const;
+
+export function useAcompanhamentos() {
+  const { cliente } = useSistema();
+  return useQuery({
+    queryKey: chaveAcompanhamentos,
+    queryFn: ({ signal }) => exigir(cliente.GET("/api/v1/admin/laboratorio/acompanhamentos", { signal })),
+  });
+}
+
 export function useLicencas(fonteId: string) {
   const { cliente } = useSistema();
   return useQuery({
