@@ -64,9 +64,9 @@ async function abrir(rotas: Parameters<typeof montarSistema>[0] = {}) {
       [`GET ${LAB}/coletor`]: ok(coletor()),
       ...rotas,
     },
-    { historico: ["/admin/laboratorio"] },
+    { historico: ["/admin/laboratorio?origem=internet"] },
   );
-  await screen.findByRole("heading", { name: "Buscar na internet" });
+  await screen.findByRole("heading", { name: "Da internet" });
   return sistema;
 }
 const pedidos = (chamadas: { metodo: string; caminho: string; corpo: unknown }[]) =>
@@ -108,6 +108,71 @@ describe("contas da busca", () => {
   });
 });
 
+describe("a ordem dos passos", () => {
+  const TITULOS = [
+    "Passo 1: Ligar o coletor",
+    "Passo 2: Buscar vídeos",
+    "Passo 3: Decidir sobre os canais",
+    "Passo 4: Baixar os vídeos",
+  ];
+  const semChave = coletor({ tem_chave: false, criada_em: null, usada_em: null });
+  it.each([
+    ["sem chave", { [`GET ${LAB}/coletor`]: ok(semChave) }, 1],
+    ["desligado", { [`GET ${LAB}/coletor`]: ok(coletor({ usada_em: null })) }, 1],
+    ["ligado, sem canais", {}, 2],
+    ["buscando", { [`GET ${LAB}/buscas`]: ok([busca()]), [`GET ${LAB}/canais`]: ok([canal()]) }, 2],
+    ["com canais esperando", { [`GET ${LAB}/canais`]: ok([canal()]) }, 3],
+  ])("os passos ficam em sequência, com o próximo em destaque: %s", async (_caso, rotas, atual) => {
+    await abrir(rotas);
+    await waitFor(() => {
+      expect(screen.getByRole("region", { name: TITULOS[atual - 1] })).toHaveAttribute("aria-current", "step");
+    });
+    const passos = screen.getAllByRole("region", { name: /^Passo/ });
+    expect(passos.map((p) => p.querySelector("h3")?.textContent.slice(1))).toEqual(TITULOS);
+    expect(passos.filter((p) => p.hasAttribute("aria-current"))).toHaveLength(1);
+  });
+
+  it("a chave é criada no passo 1; sem ela, o passo 2 diz o que falta", async () => {
+    await abrir({ [`GET ${LAB}/coletor`]: ok(semChave) });
+    const primeiro = within(screen.getByRole("region", { name: TITULOS[0] }));
+    expect(await primeiro.findByRole("button", { name: "Criar a chave" })).toBeVisible();
+    const segundo = within(screen.getByRole("region", { name: TITULOS[1] }));
+    expect(segundo.getByText("Primeiro, ligue o coletor no passo 1.")).toBeVisible();
+    expect(screen.queryByText("Trocar ou cancelar a chave do coletor")).toBeNull();
+  });
+
+  it("a recusa ao criar a chave aparece no passo 1", async () => {
+    await abrir({
+      [`GET ${LAB}/coletor`]: ok(semChave),
+      [`POST ${LAB}/coletor/chave`]: problema(503, "banco-nao-configurado"),
+    });
+    await userEvent.click(await screen.findByRole("button", { name: "Criar a chave" }));
+    const primeiro = within(screen.getByRole("region", { name: TITULOS[0] }));
+    expect(await primeiro.findByRole("alert")).toBeVisible();
+  });
+
+  it("trocar de caminho não perde a chave que está na tela", async () => {
+    let tem = false;
+    const { roteador } = await abrir({
+      [`GET ${LAB}/coletor`]: () => ok(coletor({ tem_chave: tem, usada_em: null })),
+      [`POST ${LAB}/coletor/chave`]: () => {
+        tem = true;
+        return ok({ chave: "chave-ficticia", criada_em: "2026-12-28T12:00:00Z" }, 201);
+      },
+    });
+    const usuario = userEvent.setup();
+    await usuario.click(await screen.findByRole("button", { name: "Criar a chave" }));
+    expect(await screen.findByText("chave-ficticia")).toBeVisible();
+    await usuario.click(screen.getByRole("link", { name: /^Do meu computador/ }));
+    expect(screen.getByRole("heading", { name: "Do meu computador" })).toBeVisible();
+    expect(screen.queryByRole("heading", { name: "Da internet" })).toBeNull();
+    expect(screen.getByText("chave-ficticia")).not.toBeVisible();
+    await act(() => roteador.navigate(-1));
+    expect(roteador.state.location.search).toBe("?origem=internet");
+    expect(screen.getByText("chave-ficticia")).toBeVisible();
+  });
+});
+
 describe("coletor e busca", () => {
   it.each([
     [coletor(), "Coletor ligado", true],
@@ -118,7 +183,7 @@ describe("coletor e busca", () => {
     expect(await screen.findByText(texto)).toBeVisible();
     const botao = await screen.findByRole("button", { name: "Buscar vídeos" });
     expect(botao.hasAttribute("disabled")).toBe(!podeBuscar);
-    expect(screen.getByText(/Baixar os vídeos ainda não está disponível/)).toBeVisible();
+    expect(screen.getByText(/^Baixar os vídeos dos canais autorizados ainda não está disponível/)).toBeVisible();
   });
 
   it("pede a busca, mostra o andamento e cancela", async () => {
@@ -214,7 +279,8 @@ describe("canais", () => {
       },
     });
     const usuario = userEvent.setup();
-    expect(await screen.findByRole("heading", { name: "Canais esperando a sua decisão: 1" })).toBeVisible();
+    const passo = await screen.findByRole("region", { name: "Passo 3: Decidir sobre os canais" });
+    expect(await within(passo).findByText("Esperando a sua decisão: 1")).toBeVisible();
     expect(screen.getByRole("link", { name: "Luta um" })).toHaveAttribute(
       "href",
       "https://www.youtube.com/watch?v=ficticio001",
@@ -347,7 +413,7 @@ describe("canais", () => {
     await abrir({ [`GET ${LAB}/canais`]: ok([autorizado()]), [`GET ${LAB}/fontes`]: ok([fonte]) });
     expect(await screen.findByText("Canais já decididos: 1")).toBeVisible();
     await waitFor(() => {
-      expect(screen.queryByRole("heading", { name: "Pastas confirmadas" })).toBeNull();
+      expect(screen.queryByText(/^Pastas já confirmadas/)).toBeNull();
     });
   });
 });
@@ -366,7 +432,6 @@ describe("ajustes da busca", () => {
     });
     const usuario = userEvent.setup();
     const copiar = vi.spyOn(navigator.clipboard, "writeText");
-    // Sem chave, os ajustes já vêm abertos.
     await usuario.click(await screen.findByRole("button", { name: "Criar a chave" }));
     expect(await screen.findByText(CHAVE)).toBeVisible();
     expect(await screen.findByText("Coletor desligado")).toBeVisible();
@@ -379,7 +444,7 @@ describe("ajustes da busca", () => {
     expect(await screen.findByText(/^O navegador não deixou copiar/)).toBeVisible();
     await usuario.click(screen.getByRole("button", { name: "Já guardei a chave" }));
     expect(screen.queryByText(CHAVE)).toBeNull();
-    await usuario.click(screen.getByText("Ajustes da busca"));
+    await usuario.click(screen.getByText("Trocar ou cancelar a chave do coletor"));
     expect(screen.queryByText(CHAVE)).toBeNull();
     expect(screen.getByRole("button", { name: "Trocar a chave" })).toBeVisible();
   });
@@ -395,7 +460,7 @@ describe("ajustes da busca", () => {
       },
     });
     const usuario = userEvent.setup();
-    await usuario.click(await screen.findByText("Ajustes da busca"));
+    await usuario.click(await screen.findByText("Trocar ou cancelar a chave do coletor"));
     await usuario.click(screen.getByRole("button", { name: "Trocar a chave" }));
     expect(pedidos(chamadas)).toEqual([]);
     await usuario.click(within(screen.getByRole("dialog")).getByRole("button", { name: "Trocar a chave" }));
@@ -411,7 +476,7 @@ describe("ajustes da busca", () => {
       [`PUT ${LAB}/ajustes`]: [problema(422, "dados-invalidos"), ({ corpo }) => ok(corpo)],
     });
     const usuario = userEvent.setup();
-    await usuario.click(await screen.findByText("Ajustes da busca"));
+    await usuario.click(await screen.findByText("Mudar o que procurar"));
     const texto = await screen.findByLabelText("Buscas a fazer, uma por linha");
     expect(texto).toHaveValue("kendo shiai\nkendo ippon");
     fireEvent.change(texto, { target: { value: " kendo men \n\nkendo men\nkendo do\n" } });
@@ -446,7 +511,7 @@ describe("ajustes da busca", () => {
         regulamento("fik-manual-2025", "2026-12-27T12:00:00Z"),
       ]),
     });
-    await userEvent.click(await screen.findByText("Ajustes da busca"));
+    await userEvent.click(await screen.findByText("Regulamentos oficiais"));
     expect(await screen.findByText("Regras e regulamentos (2021)")).toBeVisible();
     expect(screen.getByText(/^Sem mudança. Conferido em/)).toBeVisible();
     expect(screen.getByText(/^O arquivo mudou em/)).toBeVisible();

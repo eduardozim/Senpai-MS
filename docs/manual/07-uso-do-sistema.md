@@ -160,12 +160,20 @@ Só no ambiente local de desenvolvimento, nesta versão (seção 7.1). É precis
 
 Em "Administração", o administrador tem "Contas", com todas as contas da plataforma, busca, filtros e as ações de suspender, reativar e reiniciar a verificação em duas etapas, e "Lista de dojos". O administrador também tem o grupo "Treinamento do Modelo", com o registro de fontes, licenças e vídeos e o motor de análise. Os procedimentos estão no [guia administrativo](08-guia-administrativo.md).
 
-### Buscar vídeos na internet
+### Trazer vídeos para o treinamento
 
-Em "Treinamento de IA", o bloco "Buscar na internet" procura vídeos de Kendo no YouTube. Baixar os vídeos ainda não está disponível.
+Em "Treinamento de IA", escolha de onde vêm os vídeos: "Do meu computador" ou "Da internet". Cada caminho tem passos numerados, e o próximo fica em destaque.
 
-1. **Na primeira vez,** crie a chave em "Ajustes da busca" e guarde-a com o arquivo `tools/coletor/guardar-chave.cmd`, aberto com dois cliques. A tela passa a mostrar "Coletor ligado".
-2. Clique em "Buscar vídeos". Os canais novos aparecem em "Canais esperando a sua decisão".
+**Do meu computador:**
+
+1. Clique em "Escolher a pasta".
+2. Na primeira vez, confirme a origem dos vídeos da pasta.
+3. A análise começa sozinha e segue a fila da pasta inteira. Deixe a aba aberta e visível. Se o endereço não tiver o modelo de análise, um aviso no alto diz que ali os vídeos são só registrados.
+
+**Da internet:** o sistema procura vídeos de Kendo no YouTube. Baixar os vídeos ainda não está disponível.
+
+1. **Na primeira vez,** crie a chave no passo 1 e guarde-a com o arquivo `tools/coletor/guardar-chave.cmd`, aberto com dois cliques. A tela passa a mostrar "Coletor ligado".
+2. Clique em "Buscar vídeos". Os canais novos aparecem no passo 3.
 3. Em cada canal, clique em "Autorizar" só se você tem a permissão do dono: confirme os quatro itens e escreva onde está o documento. Senão, clique em "Rejeitar".
 
 Dá para mudar a decisão depois, em "Canais já decididos". Para um canal que a busca não achou, use "Incluir um canal pelo link" e faça uma busca antes de autorizar.

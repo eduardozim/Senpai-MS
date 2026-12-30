@@ -53,7 +53,7 @@ test("pasta confirmada, não serve e retirada; chave do coletor, busca cancelada
   await expect(page.getByText(/^Novos nesta visita: 1\./)).toBeVisible();
   await expect(page.getByText("Repetidos na pasta: 1")).toBeVisible();
   await expect(page.getByText("Arquivos que não são vídeo e ficaram de fora: 1.")).toBeVisible();
-  await expect(page.getByText(/ele não tem o modelo de análise/)).toBeVisible();
+  await expect(page.getByText(/este endereço não tem o modelo de análise/)).toBeVisible();
   await expect(page.getByText("Pode treinar", { exact: true })).toBeVisible();
 
   // A mesma pasta de novo: não pede outra confirmação nem registra outra vez.
@@ -66,13 +66,17 @@ test("pasta confirmada, não serve e retirada; chave do coletor, busca cancelada
   await page.getByRole("button", { name: 'Desfazer o "não serve"' }).click();
   await expect(page.getByText("Pode treinar", { exact: true })).toBeVisible();
 
+  await page.getByText(/^Pastas já confirmadas/).click();
   await page.getByRole("button", { name: "Retirar a confirmação" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Retirar a confirmação" }).click();
   await expect(page.getByText("Pode treinar", { exact: true })).toHaveCount(0);
   await expect(page.getByText("A confirmação da pasta foi retirada.", { exact: true })).toBeVisible();
 
   // F09-2c: a busca na internet, com a mesma conta.
-  const secao = page.getByRole("region", { name: "Buscar na internet" });
+  await page.getByRole("link", { name: /^Da internet/ }).click();
+  await expect(page).toHaveURL(/\?origem=internet$/);
+  await expect(page.getByRole("button", { name: "Escolher a pasta" })).toBeHidden();
+  const secao = page.getByRole("region", { name: "Da internet", exact: true });
   await expect(secao.getByText("Falta a chave do coletor", { exact: true })).toBeVisible();
   const buscar = secao.getByRole("button", { name: "Buscar vídeos" });
   await expect(buscar).toBeDisabled();
@@ -98,7 +102,7 @@ test("pasta confirmada, não serve e retirada; chave do coletor, busca cancelada
   await secao.getByText("Canais já decididos: 1").click();
   await expect(secao.getByText(/^Rejeitado em/)).toBeVisible();
 
-  await secao.getByText("Ajustes da busca", { exact: true }).click();
+  await secao.getByText("Trocar ou cancelar a chave do coletor", { exact: true }).click();
   await secao.getByRole("button", { name: "Cancelar a chave" }).click();
   await page.getByRole("dialog").getByRole("button", { name: "Cancelar a chave" }).click();
   await expect(secao.getByText("Falta a chave do coletor", { exact: true })).toBeVisible();

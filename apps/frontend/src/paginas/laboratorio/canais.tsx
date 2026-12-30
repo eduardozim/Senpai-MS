@@ -13,6 +13,7 @@ import { campo, useEnvio } from "../../formulario";
 import { CHAVE_LAB, enderecoDoCanal, GARANTIAS, hojeEmSaoPaulo, type Canal } from "../../laboratorio";
 import { useNumeros } from "../../numeros";
 import { useCanais } from "./consultas";
+import { Passo } from "./passo";
 
 const POR_VEZ = 10;
 
@@ -273,23 +274,36 @@ function IncluirCanal() {
   );
 }
 
-/** Os canais que esperam decisão, os já decididos e a inclusão pelo link (LH1). */
-export function Canais({ emUso, buscando }: { emUso: boolean; buscando: boolean }) {
+/** Passo 3: os canais que esperam decisão, a inclusão pelo link (LH1) e os já decididos. */
+export function Canais({ emUso, buscando, atual }: { emUso: boolean; buscando: boolean; atual: boolean }) {
   const { t } = useTranslation();
   const canais = useCanais(emUso, buscando);
   const [quantos, setQuantos] = useState(POR_VEZ);
-  if (canais.isPending) {
-    return <Carregando />;
-  }
-  if (canais.isError) {
-    return <FalhaAoCarregar erro={canais.error} tentar={() => void canais.refetch()} />;
+  const titulo = t("laboratorio.canais.titulo");
+  if (canais.data === undefined) {
+    return (
+      <Passo n={3} titulo={titulo}>
+        {canais.isError ? <FalhaAoCarregar erro={canais.error} tentar={() => void canais.refetch()} /> : <Carregando />}
+      </Passo>
+    );
   }
   // Do mais antigo para o mais novo: um canal que chega durante a busca entra no fim, sem deslocar um formulário aberto.
   const esperando = canais.data.filter((c) => c.situacao === "aguardando").reverse();
   const decididos = canais.data.filter((c) => c.situacao !== "aguardando");
   return (
-    <div className="flex flex-col gap-4">
-      <h3 className="font-bold">{t("laboratorio.canais.esperando", { n: esperando.length })}</h3>
+    <Passo
+      n={3}
+      titulo={titulo}
+      atual={atual}
+      motivo={canais.data.length === 0 ? t("laboratorio.canais.nenhum") : undefined}
+      situacao={
+        canais.data.length > 0 && (
+          <Estado tipo={esperando.length > 0 ? "atencao" : "sucesso"}>
+            {t("laboratorio.canais.esperando", { n: esperando.length })}
+          </Estado>
+        )
+      }
+    >
       {esperando.length > 0 && (
         <ul className="flex flex-col gap-2">
           {esperando.slice(0, quantos).map((canal) => (
@@ -313,7 +327,7 @@ export function Canais({ emUso, buscando }: { emUso: boolean; buscando: boolean 
       )}
       <IncluirCanal />
       {decididos.length > 0 && (
-        <details>
+        <details className="text-sm">
           <summary className="cursor-pointer font-medium">
             {t("laboratorio.canais.decididos", { n: decididos.length })}
           </summary>
@@ -324,6 +338,6 @@ export function Canais({ emUso, buscando }: { emUso: boolean; buscando: boolean 
           </ul>
         </details>
       )}
-    </div>
+    </Passo>
   );
 }

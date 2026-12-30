@@ -44,6 +44,9 @@ export function resumir(manifesto: Manifesto): { total: number; podem: number; m
   };
 }
 
+/** Só no computador do desenvolvimento: o servidor que tem o modelo de análise (LN9). */
+export const ENDERECO_COM_MODELO = "http://localhost:5173/admin/laboratorio";
+
 /** O que a pessoa garante sobre os vídeos de uma pasta ou de um canal. */
 export const GARANTIAS = ["permite_treino", "permite_comercial", "sem_menores", "filmados_autorizaram"] as const;
 

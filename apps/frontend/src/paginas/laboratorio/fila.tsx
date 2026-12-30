@@ -246,16 +246,11 @@ function Resultados({ resultados, nomes }: { resultados: Extracao["resultados"];
 /** A fila da extração das poses (LE9): o vídeo atual, o andamento, a pausa e o que não deu certo. */
 export function Fila({ extracao, nomes }: { extracao: Extracao; nomes: ReadonlyMap<string, string> }) {
   const { t } = useTranslation();
-  const { estado, motor, elemento, temModelo } = extracao;
+  const { estado, motor, elemento } = extracao;
   const trabalhando = andando(estado);
   return (
     <div className="flex flex-col gap-3">
       <AoSair ativo={trabalhando} />
-      {!temModelo && (
-        <p role="note" className="max-w-prose text-sm">
-          <Estado tipo="atencao">{t("laboratorio.fila.sem_modelo")}</Estado>
-        </p>
-      )}
       <Situacao extracao={extracao} />
       {(motor.fase === "falha" || motor.fase === "baixando" || (motor.fase === "pronto" && trabalhando)) && (
         <SituacaoMotor estado={motor} />

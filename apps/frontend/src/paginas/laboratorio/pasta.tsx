@@ -29,8 +29,10 @@ import {
 } from "../../importacao/pasta";
 import { confirmacaoDe, confirmarPasta, registrarVideos, type Confirmacao } from "../../importacao/registro";
 import { useExtracao, type ItemDaFila } from "../../importacao/use-extracao";
-import { CHAVE_LAB, GARANTIAS } from "../../laboratorio";
+import { CHAVE_LAB, ENDERECO_COM_MODELO, GARANTIAS } from "../../laboratorio";
+import { Autorizacoes } from "./autorizacoes";
 import { andando, Fila, PROGRESSO } from "./fila";
+import { Passo } from "./passo";
 
 /** A pasta aberta nesta visita. */
 interface Aberta {
@@ -64,13 +66,10 @@ function ConfirmarPasta({ aberta, aoConfirmar }: { aberta: Aberta; aoConfirmar: 
   const [marcado, setMarcado] = useState(false);
   const { erro, enviando, executar } = useEnvio();
   return (
-    <section
-      aria-labelledby={id}
-      className="flex max-w-prose flex-col gap-3 rounded-lg border border-borda bg-superficie p-5 text-sm"
-    >
-      <h3 id={id} className="text-base font-bold wrap-anywhere">
+    <section aria-labelledby={id} className="flex flex-col gap-3 text-sm">
+      <h4 id={id} className="text-base font-bold wrap-anywhere">
         {t("laboratorio.pasta.confirmar_titulo", { nome: aberta.nome })}
-      </h3>
+      </h4>
       <p>{t("laboratorio.pasta.confirmar_texto", { n: aberta.videos.length })}</p>
       <ul className="list-disc pl-5">
         {GARANTIAS.map((garantia) => (
@@ -90,7 +89,7 @@ function ConfirmarPasta({ aberta, aoConfirmar }: { aberta: Aberta; aoConfirmar: 
       </label>
       <p className="text-texto-suave">{t("laboratorio.pasta.confirmar_vale")}</p>
       <Alerta>{erro}</Alerta>
-      <div>
+      <div className="flex sm:justify-end">
         <Botao type="button" disabled={!marcado || enviando} onClick={() => void executar(aoConfirmar)}>
           {t("laboratorio.pasta.confirmar")}
         </Botao>
@@ -159,11 +158,55 @@ function Encontrados({ aberta, lista }: { aberta: Aberta; lista: Lista }) {
   );
 }
 
+/** O endereço sem o modelo só registra (LN9): o aviso vem antes do primeiro passo. */
+function SemModelo() {
+  const { t } = useTranslation();
+  const { config } = useSistema();
+  return (
+    <div
+      role="note"
+      className="flex flex-col gap-2 rounded-lg border-2 border-atencao bg-superficie p-4 text-sm sm:p-5"
+    >
+      <p className="font-bold">
+        <Estado tipo="atencao">{t("laboratorio.sem_modelo.titulo")}</Estado>
+      </p>
+      <p>{t("laboratorio.sem_modelo.texto")}</p>
+      {config.ambiente === "dev" && (
+        <p>
+          {t("laboratorio.sem_modelo.onde")}{" "}
+          <a href={ENDERECO_COM_MODELO} className="font-medium underline">
+            {ENDERECO_COM_MODELO}
+          </a>
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** Em que passo a pessoa está (LN4). */
+function passoDe(etapa: Etapa): 1 | 2 | 3 {
+  if (etapa.fase === "confirmar") {
+    return 2;
+  }
+  return abertaEm(etapa) === null && etapa.fase !== "lendo" && etapa.fase !== "registrando" ? 1 : 3;
+}
+
+const abertaEm = (etapa: Etapa): Aberta | null => ("aberta" in etapa ? etapa.aberta : null);
+
 /**
  * A pasta dos vídeos (F09, plano de 2026-12-28): escolher uma vez, confirmar uma vez, e o resto anda sozinho — separa
  * os vídeos novos, registra e põe na fila da extração. `aoNomear` diz à página o arquivo de cada vídeo.
+ *
+ * Sem `visivel`, só o andamento da análise aparece (LN7). O passo 3 é sempre o mesmo elemento: ele tem o vídeo de onde
+ * saem os quadros, e trocá-lo pararia a análise.
  */
-export function PastaDeTreino({ aoNomear }: { aoNomear: (nomes: ReadonlyMap<string, string>) => void }) {
+export function PastaDeTreino({
+  aoNomear,
+  visivel,
+}: {
+  aoNomear: (nomes: ReadonlyMap<string, string>) => void;
+  visivel: boolean;
+}) {
   const { t } = useTranslation();
   const { cliente } = useSistema();
   const consultas = useQueryClient();
@@ -330,150 +373,202 @@ export function PastaDeTreino({ aoNomear }: { aoNomear: (nomes: ReadonlyMap<stri
   const nomes = useMemo(() => new Map(itens.map((i) => [i.video.id, caminhoDo(i.arquivo)])), [itens]);
   const recusados = itens.filter(deNovo);
 
+  const passo = passoDe(etapa);
+  const aberta = abertaEm(etapa);
+  const analisando = etapa.fase === "lendo" || etapa.fase === "registrando" || extracao.estado.fase !== "parada";
+
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-4">
-      <h2 id={id} className="text-lg font-bold">
-        {t("laboratorio.pasta.titulo")}
-      </h2>
-      {!ocupada && (
-        <div className="flex flex-col gap-2">
-          <div className="flex flex-wrap gap-2">
-            {guardada !== null && (
-              <Botao type="button" onClick={() => void procurarDeNovo(guardada)}>
-                {t("laboratorio.pasta.procurar", { nome: guardada.name })}
-              </Botao>
-            )}
-            <Botao type="button" variante={guardada === null ? "primaria" : "contorno"} onClick={() => void escolher()}>
-              {t(guardada === null ? "laboratorio.pasta.escolher" : "laboratorio.pasta.outra")}
-            </Botao>
-            {(guardada !== null || lembrados) && (
-              <Botao
-                type="button"
-                variante="fantasma"
-                onClick={() => {
-                  esquecer();
-                  setLembrados(false);
-                  setGuardada(null);
-                  void esquecerPasta();
-                }}
-              >
-                {t("laboratorio.pasta.esquecer")}
-              </Botao>
-            )}
-          </div>
+    <div hidden={!visivel && !analisando} className="flex flex-col gap-4">
+      <section aria-labelledby={id} hidden={!visivel} className="flex flex-col gap-4">
+        <div className="flex flex-col gap-1">
+          <h2 id={id} className="text-lg font-bold">
+            {t("laboratorio.caminhos.pasta")}
+          </h2>
           <p className="max-w-prose text-sm text-texto-suave">{t("laboratorio.pasta.aviso")}</p>
         </div>
-      )}
-      {/* O seletor comum, para o navegador que não lembra pastas. */}
-      <input
-        ref={entrada}
-        aria-label={t("laboratorio.importar.pasta")}
-        hidden
-        type="file"
-        multiple
-        webkitdirectory=""
-        onChange={(evento) => {
-          const arquivos = [...(evento.currentTarget.files ?? [])];
-          // Limpo, o campo aceita a mesma pasta de novo.
-          evento.currentTarget.value = "";
-          const primeiro = arquivos.at(0);
-          if (primeiro !== undefined) {
-            setGuardada(null);
-            void esquecerPasta();
-            void abrir(arquivos, caminhoDo(primeiro).split("/")[0] ?? primeiro.name);
+        {!extracao.temModelo && <SemModelo />}
+        <Passo
+          n={1}
+          titulo={t("laboratorio.pasta.passo_escolher")}
+          atual={passo === 1}
+          situacao={
+            aberta !== null && (
+              <Estado tipo="sucesso" className="wrap-anywhere">
+                {t("laboratorio.pasta.aberta", { nome: aberta.nome, n: aberta.videos.length })}
+              </Estado>
+            )
           }
-        }}
-      />
-      {etapa.fase === "abrindo" && (
-        <p role="status" className="text-sm">
-          <Estado tipo="processamento">{t("laboratorio.pasta.abrindo")}</Estado>
-        </p>
-      )}
-      {etapa.fase === "vazia" && (
-        <p role="status" className="text-sm">
-          <Estado tipo="atencao">{t("laboratorio.pasta.vazia")}</Estado>
-        </p>
-      )}
-      {etapa.fase === "confirmar" && (
-        <ConfirmarPasta
-          key={etapa.aberta.nome}
-          aberta={etapa.aberta}
-          aoConfirmar={async () => {
-            const { aberta } = etapa;
-            const confirmacao = await confirmarPasta(cliente, aberta.nome);
-            // A confirmação termina aqui; a leitura tem o próprio andamento.
-            void ler(aberta, confirmacao);
-          }}
-        />
-      )}
-      {etapa.fase === "lendo" && (
-        <div className="flex max-w-md flex-col gap-2">
-          <p role="status" className="text-sm">
-            <Estado tipo="processamento">
-              {t("laboratorio.importar.lendo", {
-                n: Math.min(etapa.andamento.prontos + 1, etapa.andamento.total),
-                total: etapa.andamento.total,
-              })}
-            </Estado>
-          </p>
-          <progress
-            aria-label={t("laboratorio.pasta.titulo")}
-            className={PROGRESSO}
-            max={100}
-            value={Math.floor(etapa.andamento.fracao * 100)}
-          />
-          <div>
-            <Botao type="button" variante="contorno" onClick={() => controle.current?.abort()}>
-              {t("laboratorio.importar.parar")}
-            </Botao>
-          </div>
-        </div>
-      )}
-      {etapa.fase === "registrando" && (
-        <p role="status" className="text-sm">
-          <Estado tipo="processamento">
-            {t("laboratorio.importar.registrando", { n: etapa.n, total: etapa.total })}
-          </Estado>
-        </p>
-      )}
-      {etapa.fase === "falha" && <Alerta>{etapa.mensagem}</Alerta>}
-      {etapa.fase === "parada" && (
-        <p className="text-sm">
-          <Estado tipo="atencao">{t("laboratorio.pasta.parada")}</Estado>
-        </p>
-      )}
-      {(etapa.fase === "parada" || etapa.fase === "falha") && etapa.aberta !== null && (
-        <div>
-          <Botao
-            type="button"
-            variante="contorno"
-            onClick={() => {
-              if (etapa.aberta !== null) {
-                void conferir(etapa.aberta);
+          acao={
+            !ocupada && (
+              <>
+                {(guardada !== null || lembrados) && (
+                  <Botao
+                    type="button"
+                    variante="fantasma"
+                    onClick={() => {
+                      esquecer();
+                      setLembrados(false);
+                      setGuardada(null);
+                      void esquecerPasta();
+                    }}
+                  >
+                    {t("laboratorio.pasta.esquecer")}
+                  </Botao>
+                )}
+                <Botao
+                  type="button"
+                  variante={guardada === null ? "primaria" : "contorno"}
+                  onClick={() => void escolher()}
+                >
+                  {t(guardada === null ? "laboratorio.pasta.escolher" : "laboratorio.pasta.outra")}
+                </Botao>
+                {guardada !== null && (
+                  <Botao type="button" onClick={() => void procurarDeNovo(guardada)}>
+                    {t("laboratorio.pasta.procurar", { nome: guardada.name })}
+                  </Botao>
+                )}
+              </>
+            )
+          }
+        >
+          {passo === 1 && <p className="text-sm">{t("laboratorio.pasta.escolher_texto")}</p>}
+          {/* O seletor comum, para o navegador que não lembra pastas. */}
+          <input
+            ref={entrada}
+            aria-label={t("laboratorio.importar.pasta")}
+            hidden
+            type="file"
+            multiple
+            webkitdirectory=""
+            onChange={(evento) => {
+              const arquivos = [...(evento.currentTarget.files ?? [])];
+              // Limpo, o campo aceita a mesma pasta de novo.
+              evento.currentTarget.value = "";
+              const primeiro = arquivos.at(0);
+              if (primeiro !== undefined) {
+                setGuardada(null);
+                void esquecerPasta();
+                void abrir(arquivos, caminhoDo(primeiro).split("/")[0] ?? primeiro.name);
               }
             }}
-          >
-            {t("laboratorio.importar.continuar")}
-          </Botao>
-        </div>
-      )}
-      {etapa.fase === "lista" && <Encontrados aberta={etapa.aberta} lista={etapa.lista} />}
-      <Fila extracao={extracao} nomes={nomes} />
-      {recusados.length > 0 && extracao.temModelo && !ocupada && (
-        <div className="flex flex-col items-start gap-1 text-sm">
-          <p>{t("laboratorio.pasta.recusados", { n: recusados.length })}</p>
-          <Botao
-            type="button"
-            variante="contorno"
-            tamanho="pequeno"
-            onClick={() => {
-              comecar(recusados);
-            }}
-          >
-            {t("laboratorio.pasta.tentar")}
-          </Botao>
-        </div>
-      )}
-    </section>
+          />
+          {etapa.fase === "abrindo" && (
+            <p role="status" className="text-sm">
+              <Estado tipo="processamento">{t("laboratorio.pasta.abrindo")}</Estado>
+            </p>
+          )}
+          {etapa.fase === "vazia" && (
+            <p role="status" className="text-sm">
+              <Estado tipo="atencao">{t("laboratorio.pasta.vazia")}</Estado>
+            </p>
+          )}
+          {etapa.fase === "falha" && etapa.aberta === null && <Alerta>{etapa.mensagem}</Alerta>}
+        </Passo>
+        <Passo
+          n={2}
+          titulo={t("laboratorio.pasta.passo_confirmar")}
+          atual={passo === 2}
+          motivo={passo === 1 ? t("laboratorio.pasta.confirmar_antes") : undefined}
+          situacao={
+            passo === 2 ? (
+              <Estado tipo="atencao">{t("laboratorio.pasta.falta_confirmar")}</Estado>
+            ) : (
+              passo === 3 &&
+              etapa.fase !== "falha" && <Estado tipo="sucesso">{t("laboratorio.pasta.confirmada")}</Estado>
+            )
+          }
+        >
+          {etapa.fase === "confirmar" && (
+            <ConfirmarPasta
+              key={etapa.aberta.nome}
+              aberta={etapa.aberta}
+              aoConfirmar={async () => {
+                const { aberta: confirmada } = etapa;
+                const confirmacao = await confirmarPasta(cliente, confirmada.nome);
+                // A confirmação termina aqui; a leitura tem o próprio andamento.
+                void ler(confirmada, confirmacao);
+              }}
+            />
+          )}
+          <Autorizacoes />
+        </Passo>
+      </section>
+      <Passo
+        n={visivel ? 3 : undefined}
+        titulo={t(visivel ? "laboratorio.pasta.passo_analisar" : "laboratorio.pasta.analise")}
+        atual={visivel && passo === 3}
+        motivo={visivel && passo !== 3 && !analisando ? t("laboratorio.pasta.analisar_antes") : undefined}
+        situacao={!extracao.temModelo && <Estado tipo="atencao">{t("laboratorio.sem_modelo.curto")}</Estado>}
+      >
+        {etapa.fase === "lendo" && (
+          <div className="flex max-w-md flex-col gap-2">
+            <p role="status" className="text-sm">
+              <Estado tipo="processamento">
+                {t("laboratorio.importar.lendo", {
+                  n: Math.min(etapa.andamento.prontos + 1, etapa.andamento.total),
+                  total: etapa.andamento.total,
+                })}
+              </Estado>
+            </p>
+            <progress
+              aria-label={t("laboratorio.pasta.titulo")}
+              className={PROGRESSO}
+              max={100}
+              value={Math.floor(etapa.andamento.fracao * 100)}
+            />
+            <div>
+              <Botao type="button" variante="contorno" onClick={() => controle.current?.abort()}>
+                {t("laboratorio.importar.parar")}
+              </Botao>
+            </div>
+          </div>
+        )}
+        {etapa.fase === "registrando" && (
+          <p role="status" className="text-sm">
+            <Estado tipo="processamento">
+              {t("laboratorio.importar.registrando", { n: etapa.n, total: etapa.total })}
+            </Estado>
+          </p>
+        )}
+        {etapa.fase === "falha" && etapa.aberta !== null && <Alerta>{etapa.mensagem}</Alerta>}
+        {etapa.fase === "parada" && (
+          <p className="text-sm">
+            <Estado tipo="atencao">{t("laboratorio.pasta.parada")}</Estado>
+          </p>
+        )}
+        {(etapa.fase === "parada" || etapa.fase === "falha") && etapa.aberta !== null && (
+          <div>
+            <Botao
+              type="button"
+              variante="contorno"
+              onClick={() => {
+                if (etapa.aberta !== null) {
+                  void conferir(etapa.aberta);
+                }
+              }}
+            >
+              {t("laboratorio.importar.continuar")}
+            </Botao>
+          </div>
+        )}
+        {etapa.fase === "lista" && <Encontrados aberta={etapa.aberta} lista={etapa.lista} />}
+        <Fila extracao={extracao} nomes={nomes} />
+        {recusados.length > 0 && extracao.temModelo && !ocupada && (
+          <div className="flex flex-col items-start gap-1 text-sm">
+            <p>{t("laboratorio.pasta.recusados", { n: recusados.length })}</p>
+            <Botao
+              type="button"
+              variante="contorno"
+              tamanho="pequeno"
+              onClick={() => {
+                comecar(recusados);
+              }}
+            >
+              {t("laboratorio.pasta.tentar")}
+            </Botao>
+          </div>
+        )}
+      </Passo>
+    </div>
   );
 }

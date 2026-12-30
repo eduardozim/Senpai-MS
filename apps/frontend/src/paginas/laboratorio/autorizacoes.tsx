@@ -1,6 +1,5 @@
 import { Estado } from "@senpai/ui";
 import { useQueryClient } from "@tanstack/react-query";
-import { useId } from "react";
 import { useTranslation } from "react-i18next";
 
 import { exigir } from "../../api/cliente";
@@ -68,33 +67,32 @@ function Autorizacao({ fonte }: { fonte: Fonte }) {
   );
 }
 
-/** As pastas já confirmadas, com a retirada da confirmação. As dos canais ficam no bloco da busca (LM7). */
+/** As pastas já confirmadas, recolhidas, com a retirada da confirmação. As dos canais ficam na internet (LM7). */
 export function Autorizacoes() {
   const { t } = useTranslation();
-  const id = useId();
   const fontes = useFontes();
   const canais = useCanais();
   const doCanal = new Set(canais.data?.map((canal) => canal.fonte_id));
   const pastas = fontes.data?.filter((fonte) => !doCanal.has(fonte.id));
-  if (pastas?.length === 0) {
+  if (fontes.isPending || canais.isPending) {
+    return <Carregando />;
+  }
+  if (fontes.isError) {
+    return <FalhaAoCarregar erro={fontes.error} tentar={() => void fontes.refetch()} />;
+  }
+  if (pastas === undefined || pastas.length === 0) {
     return null;
   }
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-3">
-      <h2 id={id} className="text-lg font-bold">
-        {t("laboratorio.autorizacoes.titulo")}
-      </h2>
-      {fontes.isPending || canais.isPending ? (
-        <Carregando />
-      ) : fontes.isError ? (
-        <FalhaAoCarregar erro={fontes.error} tentar={() => void fontes.refetch()} />
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {pastas?.map((fonte) => (
-            <Autorizacao key={fonte.id} fonte={fonte} />
-          ))}
-        </ul>
-      )}
-    </section>
+    <details className="text-sm">
+      <summary className="cursor-pointer font-medium">
+        {t("laboratorio.autorizacoes.titulo", { n: pastas.length })}
+      </summary>
+      <ul className="mt-3 flex flex-col gap-2">
+        {pastas.map((fonte) => (
+          <Autorizacao key={fonte.id} fonte={fonte} />
+        ))}
+      </ul>
+    </details>
   );
 }
