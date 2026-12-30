@@ -118,6 +118,17 @@ Só no ambiente local de desenvolvimento, nesta versão (seção 7.1). É precis
 5. Os keypoints vão ao servidor, que faz a análise. O andamento aparece na tela. Se o envio falhar, dá para tentar de novo sem processar outra vez.
 6. No fim, o resumo e "Ver o resultado".
 
+### Escolher a placa de vídeo no Windows
+
+Em computadores com duas placas de vídeo, o SenpAI pede a de maior desempenho, mas a configuração do Windows pode mandar o navegador usar a econômica. A página não consegue mudar isso. Durante a análise, a tela mostra a placa em uso, em "Placa de vídeo".
+
+1. No Windows, abra Configurações → Sistema → Tela → Elementos gráficos.
+2. Escolha o seu navegador na lista. Se ele não aparecer, adicione-o.
+3. Em "Preferência de GPU", marque "Alto desempenho".
+4. Feche todas as janelas do navegador e abra de novo.
+
+Cada navegador tem a sua própria configuração. "Alto desempenho" gasta mais bateria: em notebooks, prefira usar na tomada.
+
 ## 7.8 Resultado, histórico e desempenho
 
 ### Resultado da análise

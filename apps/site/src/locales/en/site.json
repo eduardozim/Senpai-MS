@@ -423,6 +423,10 @@
           "pergunta": "Do I need an expensive graphics card?",
           "resposta": "No. When your browser supports WebGPU with a compatible GPU, SenpAI uses hardware acceleration automatically. Without WebGPU, it falls back to CPU and clearly displays the active mode."
         },
+        "escolher_gpu": {
+          "pergunta": "My computer has two graphics cards. How do I choose which one to use?",
+          "resposta": "SenpAI asks the browser for the high-performance card, but your Windows settings may assign the power-saving one. To change it, open Settings → System → Display → Graphics, select your browser, and set the GPU preference to High performance. Then close every browser window and open it again. On laptops, plug in the charger: this card uses more battery."
+        },
         "celular": {
           "pergunta": "Can I use a smartphone to record or analyze?",
           "resposta": "The full review workspace is designed for desktop computers where timeline scrubbing is comfortable. Smartphones work great for recording practice or acting as a live camera source connected to your computer."

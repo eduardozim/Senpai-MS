@@ -423,6 +423,10 @@
           "pergunta": "Preciso de uma placa de vídeo cara para usar?",
           "resposta": "Não é obrigatório. Quando o navegador suporta WebGPU com placa de vídeo compatível, o SenpAI usa aceleração gráfica automaticamente. Sem WebGPU, o sistema usa o processador (CPU) e indica claramente o modo ativo."
         },
+        "escolher_gpu": {
+          "pergunta": "Meu computador tem duas placas de vídeo. Como escolho qual usar?",
+          "resposta": "O SenpAI pede ao navegador a placa de maior desempenho, mas a configuração do Windows pode mandar usar a econômica. Para trocar, abra Configurações → Sistema → Tela → Elementos gráficos, escolha o seu navegador e, em Preferência de GPU, marque Alto desempenho. Depois, feche todas as janelas do navegador e abra de novo. Em notebooks, prefira usar na tomada: essa placa gasta mais bateria."
+        },
         "celular": {
           "pergunta": "Posso usar o celular para gravar ou analisar?",
           "resposta": "O painel completo de análise foi feito para computador, onde a revisão na linha do tempo é mais confortável. O celular funciona muito bem para gravar o treino ou como câmera ao vivo conectada ao computador."

@@ -282,6 +282,10 @@ describe("páginas do handoff v2.1 (#184)", () => {
     expect(screen.getByRole("heading", { level: 2, name: "Kendo e metodologia" })).toBeInTheDocument();
     expect(screen.getByRole("heading", { level: 2, name: "Privacidade, LGPD e menores" })).toBeInTheDocument();
     expect(screen.getByText("O SenpAI substitui o sensei?")).toBeInTheDocument();
+    const perguntas = screen.getAllByRole("group").map((grupo) => grupo.querySelector("summary")?.textContent);
+    const placa = perguntas.indexOf("Preciso de uma placa de vídeo cara para usar?");
+    expect(perguntas[placa + 1]).toBe("Meu computador tem duas placas de vídeo. Como escolho qual usar?");
+    expect(screen.getByText(/Tela → Elementos gráficos/)).toBeInTheDocument();
     expect(document.title).toBe("Perguntas frequentes · SenpAI");
   });
 });
