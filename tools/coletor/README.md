@@ -6,7 +6,7 @@ Programa que busca vídeos no YouTube a pedido do sistema (F09, [#299](https://g
 
 ## Primeira vez
 
-1. Em "Treinamento de IA", abra "Ajustes da busca", crie a chave do coletor e copie-a. Ela só aparece uma vez.
+1. Em "Treinamento de IA", escolha "Da internet". No passo 1, crie a chave do coletor e copie-a. Ela só aparece uma vez.
 2. Abra o arquivo `tools/coletor/guardar-chave.cmd` com dois cliques, cole a chave com o botão direito do mouse e tecle Enter. A chave não aparece enquanto você cola e fica protegida pelo Windows, só para o seu usuário.
 3. O coletor já fica ligado. Nas próximas vezes, ele liga junto com o sistema, pelo `tools/dev/ligar.sh`.
 

@@ -306,6 +306,15 @@ Decisões aprovadas pelo responsável em 2026-12-28:
 | LM6 | A tela se atualiza a cada 5 segundos durante uma busca e a cada 30 fora dela |
 | LM7 | Os canais autorizados não se repetem na lista de pastas confirmadas |
 | LM8 | A caixa "Conta para download" e o que depende do download ficam fora até o teste com cookies válidos. A tela avisa que baixar ainda não está disponível |
+| LN1 | Dois cartões no topo, "Do meu computador" e "Da internet". Só o caminho escolhido aparece abaixo |
+| LN2 | Cada caminho tem passos numerados, na ordem de uso. Ninguém precisa voltar para cima |
+| LN3 | Criar a chave é o passo 1 da internet. Com o coletor ligado, o passo fica numa linha só |
+| LN4 | O próximo passo fica em destaque. O que ainda não pode ser feito fica apagado e diz por quê |
+| LN5 | Leitura em Z: título à esquerda, situação à direita e o botão no fim do passo. No celular, uma coluna |
+| LN6 | O que é raro fica recolhido no fim: regulamentos e trocar ou cancelar a chave. As consultas ficam junto da busca |
+| LN7 | Trocar de caminho não para a análise nem a busca. O andamento da análise aparece nos dois |
+| LN8 | O caminho escolhido fica no endereço da página (`?origem=`) |
+| LN9 | No endereço sem o modelo, um aviso antes do passo 1 da pasta diz que ali os vídeos são só registrados e indica o outro |
 
 ### Teste de 2026-12-28
 
@@ -322,7 +331,8 @@ A verificação de certificado fica sempre ligada; o legado a desligava.
 | 2a | Servidor: canais, buscas, chave do coletor, conta de download, ajustes e regulamentos | na `main` (PR #304) |
 | 2b-1 | Coletor, em `tools/coletor/`: busca, canais e regulamentos | na `main` (PR #305) |
 | 2b-2 | Coletor: download | depende do teste com cookies válidos |
-| 2c | Tela: botão de busca, avisos de canal, progresso e ajustes. A caixa "Conta para download" só entra se o teste com cookies válidos funcionar | implementada, sem a caixa |
+| 2c | Tela: botão de busca, avisos de canal, progresso e ajustes. A caixa "Conta para download" só entra se o teste com cookies válidos funcionar | na `main` (PR #306), sem a caixa |
+| Passos | Tela: os dois caminhos separados, cada um em passos (LN1 a LN9) | implementada |
 
 ### Parte 2a: servidor
 
@@ -365,15 +375,16 @@ Programa em [tools/coletor](../tools/coletor/README.md), sem dependência nova. 
 
 ### Parte 2c: tela da busca
 
-O bloco "Buscar na internet" fica logo abaixo da pasta dos vídeos. Ele não muda o servidor, o banco nem as dependências.
+A busca é o caminho "Da internet" (LN1 a LN9). Ela não muda o servidor, o banco nem as dependências.
 
 - **Coletor:** ligado, desligado ou sem chave, com o que fazer em cada caso.
 - **Busca:** pedir, acompanhar e cancelar. Se parou antes do fim, a tela diz o motivo. Com o coletor desligado, o pedido espera por ele.
 - **Canais esperando a decisão:** link, até 5 vídeos de exemplo, autorizar ou rejeitar, 10 por vez. Os novos entram no fim da lista, para não deslocar um formulário aberto.
 - **Canais já decididos:** renovar, rejeitar ou voltar atrás numa rejeição.
 - **Canal incluído pelo link:** só pode ser autorizado depois que uma busca o identificar.
-- **Ajustes da busca:** o que procurar, vídeos por busca, chave do coletor e a conferência dos regulamentos. Os limites do download continuam no servidor, mas não aparecem.
-- **Chave:** fica só na memória da página, até "Já guardei a chave".
+- **"Mudar o que procurar":** as buscas a fazer e os vídeos por busca, no passo da busca. Os limites do download continuam no servidor, mas não aparecem.
+- **Chave:** criada no passo 1 e trocada ou cancelada no fim da página. Fica só na memória da página, até "Já guardei a chave".
+- **Caminho escondido:** continua montado. Sem isso, trocar de caminho pararia a análise e perderia a chave que está na tela.
 - **Página sem uso:** depois de 10 minutos sem clique nem tecla, ela para de se atualizar. Sem isso, a sessão esquecida aberta nunca venceria.
 
 As ações da busca, dos canais, da chave e da conta também ganharam nome na tela de auditoria, o que faltava desde a parte 2a.

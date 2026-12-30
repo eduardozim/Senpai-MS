@@ -122,7 +122,7 @@ describe("laboratório: acesso e página inicial", () => {
     await waitFor(() => {
       expect(screen.getAllByText("Nenhum vídeo registrado.")).toHaveLength(2);
     });
-    expect(screen.queryByRole("heading", { name: "Pastas confirmadas" })).toBeNull();
+    expect(screen.queryByText(/^Pastas já confirmadas/)).toBeNull();
     expect(roteador.state.location.pathname).toBe("/admin/laboratorio");
   });
 
@@ -209,7 +209,7 @@ describe("laboratório: pastas confirmadas e vídeos", () => {
     expect(await dialogo.findByText(/^Já houve vídeos registrados desta pasta/)).toBeInTheDocument();
     await usuario.click(confirmar);
     await waitFor(() => {
-      expect(screen.queryByRole("heading", { name: "Pastas confirmadas" })).toBeNull();
+      expect(screen.queryByText(/^Pastas já confirmadas/)).toBeNull();
     });
   });
 
@@ -250,7 +250,7 @@ describe("laboratório: pastas confirmadas e vídeos", () => {
       await usuario.click(await within(regiao).findByRole("button", { name: "Tentar de novo" }));
       expect(await within(regiao).findByText("Nenhum vídeo registrado.")).toBeInTheDocument();
     }
-    const pastas = await screen.findByRole("region", { name: "Pastas confirmadas" });
+    const pastas = await screen.findByRole("region", { name: "Passo 2: Confirmar a origem dos vídeos" });
     await usuario.click(await within(pastas).findByRole("button", { name: "Tentar de novo" }));
     expect(await within(pastas).findByText("Lutas")).toBeInTheDocument();
     await usuario.click(await within(pastas).findByRole("button", { name: "Tentar de novo" }));

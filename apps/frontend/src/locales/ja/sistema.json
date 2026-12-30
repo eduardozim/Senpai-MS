@@ -1570,7 +1570,17 @@
       "contagem": "",
       "bloqueados": "",
       "recusados": "",
-      "tentar": ""
+      "tentar": "",
+      "passo_escolher": "",
+      "escolher_texto": "",
+      "aberta": "",
+      "passo_confirmar": "",
+      "confirmar_antes": "",
+      "falta_confirmar": "",
+      "confirmada": "",
+      "passo_analisar": "",
+      "analise": "",
+      "analisar_antes": ""
     },
     "fila": {
       "motor": "",
@@ -1582,7 +1592,6 @@
       "restante": "",
       "previa": "",
       "sem_conexao": "",
-      "sem_modelo": "",
       "troca_cpu": "",
       "troca_webgpu": "",
       "troca_texto": "",
@@ -1648,7 +1657,8 @@
       "concluida": "",
       "interrompida": "",
       "cancelada": "",
-      "contagem": ""
+      "contagem": "",
+      "antes": ""
     },
     "avisos": {
       "youtube-recusou": "",
@@ -1662,7 +1672,8 @@
       "desligado": "",
       "desligado_texto": "",
       "sem_chave": "",
-      "sem_chave_texto": ""
+      "sem_chave_texto": "",
+      "titulo": ""
     },
     "canais": {
       "esperando": "",
@@ -1692,11 +1703,12 @@
       "incluir": "",
       "incluir_rotulo": "",
       "incluir_ajuda": "",
-      "incluido": ""
+      "incluido": "",
+      "titulo": "",
+      "nenhum": ""
     },
     "ajustes": {
       "titulo": "",
-      "consultas_titulo": "",
       "consultas": "",
       "resultados": "",
       "salvar": "",
@@ -1728,6 +1740,27 @@
       "fik-regras-2021": "",
       "fik-revisao-2023": "",
       "fik-manual-2025": ""
+    },
+    "passo": "",
+    "caminhos": {
+      "titulo": "",
+      "pasta": "",
+      "pasta_texto": "",
+      "pasta_n": "",
+      "internet": "",
+      "internet_texto": "",
+      "internet_n": ""
+    },
+    "sem_modelo": {
+      "titulo": "",
+      "texto": "",
+      "onde": "",
+      "curto": ""
+    },
+    "baixar": {
+      "titulo": "",
+      "indisponivel": "",
+      "texto": ""
     }
   },
   "contas": {

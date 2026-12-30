@@ -361,8 +361,74 @@ describe("a pasta", () => {
     );
     escolher(arquivo("Lutas/a.mp4", "um"));
     expect(await screen.findByText(/^Novos nesta visita: 1/)).toBeInTheDocument();
-    expect(screen.getByText(/não tem o modelo de análise/)).toBeInTheDocument();
+    const aviso = screen
+      .getAllByRole("note")
+      .filter((nota) => nota.textContent.includes("não tem o modelo de análise"))[0];
+    expect(within(aviso).getByRole("link")).toHaveAttribute("href", "http://localhost:5173/admin/laboratorio");
+    // O aviso vem antes do primeiro passo.
+    const primeiro = screen.getByRole("region", { name: "Passo 1: Escolher a pasta" });
+    expect(aviso.compareDocumentPosition(primeiro) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     expect(daApi(chamadas)).toEqual(["POST /videos/procurar", "POST /videos"]);
+  });
+});
+
+describe("os passos da pasta", () => {
+  const atual = () =>
+    screen
+      .getAllByRole("region", { name: /^Passo/ })
+      .filter((p) => p.hasAttribute("aria-current"))
+      .map((p) => p.querySelector("h3")?.textContent.slice(1));
+
+  it("o destaque anda de escolher para confirmar e para analisar", async () => {
+    const usuario = userEvent.setup();
+    await abrirPagina({
+      [`GET ${LAB}/fontes`]: [ok([])],
+      [`POST ${LAB}/fontes`]: ok(fonte, 201),
+      [`POST ${LAB}/fontes/${F}/licencas`]: ok(licenca, 201),
+      [`POST ${LAB}/licencas/${L}/aplicar`]: ok({ videos: 0 }),
+      [`POST ${LAB}/videos/procurar`]: ok([video(1, "um", { pode_extrair: false })]),
+    });
+    expect(atual()).toEqual(["Passo 1: Escolher a pasta"]);
+    expect(screen.getByText("Primeiro, escolha a pasta.")).toBeInTheDocument();
+    expect(screen.getByText(/^Começa sozinha depois da confirmação/)).toBeInTheDocument();
+    escolher(arquivo("Lutas/a.mp4", "um"));
+    expect(await screen.findByText("Falta confirmar")).toBeInTheDocument();
+    expect(atual()).toEqual(["Passo 2: Confirmar a origem dos vídeos"]);
+    await usuario.click(screen.getByRole("checkbox"));
+    await usuario.click(screen.getByRole("button", { name: "Confirmar e começar" }));
+    expect(await screen.findByText('Vídeos em "Lutas": 1')).toBeInTheDocument();
+    expect(atual()).toEqual(["Passo 3: Analisar os vídeos"]);
+    expect(screen.getByText("Pasta confirmada")).toBeInTheDocument();
+  });
+
+  it("trocar de caminho não para a análise: o vídeo é o mesmo, e o andamento aparece nos dois", async () => {
+    const usuario = userEvent.setup();
+    let liberar: () => void = () => undefined;
+    const portao = new Promise<void>((fim) => (liberar = fim));
+    roteiro.abrir = () => Promise.resolve(fonteFalsa([0], { portao }));
+    const { chamadas } = await abrirPagina({
+      [`POST ${LAB}/videos/procurar`]: ok([video(1, "um")]),
+      ...rotasDaExtracao(1),
+    });
+    escolher(arquivo("Lutas/a.mp4", "um"));
+    expect(await screen.findByText(/^Extraindo as poses/)).toBeVisible();
+    const previa = screen.getByLabelText("Vídeo em leitura");
+    await usuario.click(screen.getByRole("link", { name: /^Da internet/ }));
+    expect(screen.queryByRole("button", { name: "Escolher a pasta" })).toBeNull();
+    const analise = screen.getByRole("region", { name: "Análise dos vídeos da pasta" });
+    expect(within(analise).getByText(/^Extraindo as poses/)).toBeVisible();
+    expect(screen.getByLabelText("Vídeo em leitura")).toBe(previa);
+    act(() => {
+      liberar();
+    });
+    expect(await screen.findByText("Fila terminada.")).toBeVisible();
+    expect(daApi(chamadas).some((c) => c.endsWith("/cancelar"))).toBe(false);
+  });
+
+  it("sem análise, a internet não mostra o quadro dela", async () => {
+    await montarSistema(base, { historico: ["/admin/laboratorio?origem=internet"], config: CONFIG });
+    expect(await screen.findByRole("heading", { name: "Da internet" })).toBeInTheDocument();
+    expect(screen.queryByRole("region", { name: "Análise dos vídeos da pasta" })).toBeNull();
   });
 });
 

@@ -1468,7 +1468,7 @@
   },
   "laboratorio": {
     "titulo": "Treinamento de IA",
-    "texto": "Escolha a pasta dos vídeos. O sistema separa os novos e extrai as poses de cada um, sem enviar nenhum vídeo.",
+    "texto": "Traga vídeos de Kendo para treinar o modelo. Escolha de onde eles vêm e siga os passos, de cima para baixo.",
     "sem_acesso": {
       "titulo": "Sem acesso ao treinamento de IA",
       "texto": "Só o administrador da plataforma abre esta área."
@@ -1570,7 +1570,17 @@
       "contagem": "Novos nesta visita: {{novos}}. Com as poses prontas ao abrir a pasta: {{prontos}}.",
       "bloqueados": "Bloqueados: {{n}}",
       "recusados": "Vídeos recusados ou cancelados antes: {{n}}.",
-      "tentar": "Tentar de novo"
+      "tentar": "Tentar de novo",
+      "passo_escolher": "Escolher a pasta",
+      "escolher_texto": "Escolha a pasta com os vídeos. O sistema procura também nas subpastas e separa os vídeos novos.",
+      "aberta": "Pasta \"{{nome}}\". Vídeos: {{n}}",
+      "passo_confirmar": "Confirmar a origem dos vídeos",
+      "confirmar_antes": "Primeiro, escolha a pasta.",
+      "falta_confirmar": "Falta confirmar",
+      "confirmada": "Pasta confirmada",
+      "passo_analisar": "Analisar os vídeos",
+      "analise": "Análise dos vídeos da pasta",
+      "analisar_antes": "Começa sozinha depois da confirmação. Não há botão por vídeo: todos os vídeos novos da pasta entram na fila."
     },
     "fila": {
       "motor": "Preparando o motor de análise",
@@ -1582,7 +1592,6 @@
       "restante": "Faltam cerca de {{tempo}} min para este vídeo.",
       "previa": "Vídeo em leitura",
       "sem_conexao": "Sem resposta do servidor. O sistema tenta de novo a cada 30 segundos e continua de onde parou.",
-      "sem_modelo": "Os vídeos são registrados, mas as poses não podem ser extraídas neste endereço: ele não tem o modelo de análise.",
       "troca_cpu": "A placa de vídeo parou, e a análise passou para o processador.",
       "troca_webgpu": "Este vídeo começou no processador, e agora a análise usa a placa de vídeo.",
       "troca_texto": "Um vídeo precisa ser extraído do começo ao fim no mesmo modo. Você pode recomeçar este vídeo ou deixá-lo para outra vez.",
@@ -1629,7 +1638,7 @@
       "cancelar_texto": "As poses já enviadas são apagadas. Para extrair de novo, será preciso começar do início."
     },
     "autorizacoes": {
-      "titulo": "Pastas confirmadas",
+      "titulo": "Pastas já confirmadas: {{n}}",
       "confirmada": "Confirmada em {{data}}",
       "sem": "Sem confirmação: os vídeos dela não treinam.",
       "retirar": "Retirar a confirmação",
@@ -1637,8 +1646,8 @@
       "retirar_texto": "Os vídeos dela deixam de treinar e de ter as poses extraídas. Nada é apagado, e você pode confirmar a pasta de novo depois."
     },
     "busca": {
-      "titulo": "Buscar na internet",
-      "texto": "O sistema procura vídeos de Kendo no YouTube e mostra os canais novos. Você autoriza ou rejeita cada canal. Baixar os vídeos ainda não está disponível.",
+      "titulo": "Buscar vídeos",
+      "texto": "O sistema procura vídeos de Kendo no YouTube e mostra os canais novos. Só são usados os canais que você autorizar.",
       "buscar": "Buscar vídeos",
       "cancelar": "Cancelar a busca",
       "cancelar_titulo": "Cancelar a busca?",
@@ -1648,7 +1657,8 @@
       "concluida": "Busca terminada em {{data}}",
       "interrompida": "A busca parou antes do fim, em {{data}}",
       "cancelada": "Busca cancelada em {{data}}",
-      "contagem": "Canais novos: {{canais}}. Vídeos novos: {{videos}}."
+      "contagem": "Canais novos: {{canais}}. Vídeos novos: {{videos}}.",
+      "antes": "Primeiro, ligue o coletor no passo 1."
     },
     "avisos": {
       "youtube-recusou": "O YouTube limitou o acesso. Espere algumas horas antes de buscar de novo.",
@@ -1662,10 +1672,11 @@
       "desligado": "Coletor desligado",
       "desligado_texto": "O coletor é o programa deste sistema que faz as buscas. Se você acabou de criar ou trocar a chave, guarde-a com o arquivo tools/coletor/guardar-chave.cmd. Se a chave já está guardada, ligue o sistema de novo com tools/dev/ligar.sh: o coletor liga junto. Uma busca pedida agora começa quando ele ligar.",
       "sem_chave": "Falta a chave do coletor",
-      "sem_chave_texto": "O coletor é o programa deste sistema que faz as buscas. Ele precisa de uma chave: crie-a em \"Ajustes da busca\", logo abaixo."
+      "sem_chave_texto": "O coletor é o programa deste sistema que faz as buscas. Ele precisa de uma chave para conversar com o sistema: crie-a aqui.",
+      "titulo": "Ligar o coletor"
     },
     "canais": {
-      "esperando": "Canais esperando a sua decisão: {{n}}",
+      "esperando": "Esperando a sua decisão: {{n}}",
       "decididos": "Canais já decididos: {{n}}",
       "mais": "Mostrar mais canais",
       "abrir": "Abrir {{nome}} no YouTube",
@@ -1692,18 +1703,19 @@
       "incluir": "Incluir o canal",
       "incluir_rotulo": "Incluir um canal pelo link",
       "incluir_ajuda": "Cole o link da página do canal, como https://www.youtube.com/@nome.",
-      "incluido": "Canal \"{{nome}}\" incluído. Ele espera a sua decisão."
+      "incluido": "Canal \"{{nome}}\" incluído. Ele espera a sua decisão.",
+      "titulo": "Decidir sobre os canais",
+      "nenhum": "Os canais aparecem aqui depois da primeira busca. Você também pode incluir um pelo link."
     },
     "ajustes": {
-      "titulo": "Ajustes da busca",
-      "consultas_titulo": "O que procurar",
+      "titulo": "Mudar o que procurar",
       "consultas": "Buscas a fazer, uma por linha",
       "resultados": "Vídeos por busca (até 50)",
       "salvar": "Salvar os ajustes",
       "salvo": "Ajustes salvos. Valem a partir da próxima busca."
     },
     "chave": {
-      "titulo": "Chave do coletor",
+      "titulo": "Trocar ou cancelar a chave do coletor",
       "texto": "A chave permite que só o coletor deste computador converse com o sistema.",
       "criar": "Criar a chave",
       "uma_vez": "Copie agora: esta chave não aparece de novo.",
@@ -1728,6 +1740,27 @@
       "fik-regras-2021": "Regras e regulamentos (2021)",
       "fik-revisao-2023": "Revisão das regras (2023)",
       "fik-manual-2025": "Manual (2025)"
+    },
+    "passo": "Passo {{n}}:",
+    "caminhos": {
+      "titulo": "De onde vêm os vídeos?",
+      "pasta": "Do meu computador",
+      "pasta_texto": "Vídeos que você já tem numa pasta.",
+      "pasta_n": "Vídeos registrados: {{n}}",
+      "internet": "Da internet",
+      "internet_texto": "Vídeos de canais do YouTube que você autoriza.",
+      "internet_n": "Canais esperando a sua decisão: {{n}}"
+    },
+    "sem_modelo": {
+      "titulo": "Neste endereço, os vídeos são só registrados",
+      "texto": "As poses não podem ser extraídas aqui, porque este endereço não tem o modelo de análise.",
+      "onde": "Para analisar, escolha a pasta neste outro endereço, com o servidor de desenvolvimento ligado:",
+      "curto": "Neste endereço, só registra"
+    },
+    "baixar": {
+      "titulo": "Baixar os vídeos",
+      "indisponivel": "Ainda não disponível",
+      "texto": "Baixar os vídeos dos canais autorizados ainda não está disponível. Por enquanto, os vídeos entram pela pasta do seu computador."
     }
   },
   "contas": {
