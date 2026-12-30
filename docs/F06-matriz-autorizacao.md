@@ -169,6 +169,12 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 | `POST /admin/laboratorio/extracoes/{extracao_id}/concluir` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/laboratorio/extracoes/{extracao_id}/arquivo-ilegivel` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/laboratorio/extracoes/{extracao_id}/cancelar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `GET /admin/laboratorio/acompanhamentos` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `GET /admin/laboratorio/extracoes/{extracao_id}/quadros` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `PUT /admin/laboratorio/extracoes/{extracao_id}/lutadores` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/laboratorio/extracoes/{extracao_id}/acompanhar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/laboratorio/extracoes/{extracao_id}/sugestoes` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `GET /admin/laboratorio/extracoes/{extracao_id}/sugestoes` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `GET /admin/laboratorio/canais` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/laboratorio/canais` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/laboratorio/canais/{canal_id}/autorizar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
@@ -245,6 +251,10 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 - `POST /admin/laboratorio/extracoes/{extracao_id}/concluir`: Uma extração aberta, nova a cada chamada.
 - `POST /admin/laboratorio/extracoes/{extracao_id}/arquivo-ilegivel`: Uma extração aberta, nova a cada chamada.
 - `POST /admin/laboratorio/extracoes/{extracao_id}/cancelar`: Uma extração aberta, nova a cada chamada.
+- `GET /admin/laboratorio/extracoes/{extracao_id}/quadros`: Uma extração aberta, nova a cada chamada: o administrador recebe `extracao-nao-concluida` (409), que não é recusa de acesso.
+- `PUT /admin/laboratorio/extracoes/{extracao_id}/lutadores`: Uma extração aberta, nova a cada chamada: o administrador recebe `extracao-nao-concluida` (409), que não é recusa de acesso.
+- `POST /admin/laboratorio/extracoes/{extracao_id}/acompanhar`: Uma extração aberta, nova a cada chamada: o administrador recebe `extracao-nao-concluida` (409), que não é recusa de acesso.
+- `POST /admin/laboratorio/extracoes/{extracao_id}/sugestoes`: Uma extração aberta, nova a cada chamada: o administrador recebe `extracao-nao-concluida` (409), que não é recusa de acesso.
 - `DELETE /admin/laboratorio/coletor/chave`: A chave é criada antes de cada chamada.
 - `PUT /admin/laboratorio/conta`: Com um arquivo sem cookies: o administrador recebe `cookies-invalidos` (422), que não é recusa de acesso.
 - `DELETE /admin/laboratorio/conta`: A conta de download é gravada antes de cada chamada, com um conteúdo fictício.

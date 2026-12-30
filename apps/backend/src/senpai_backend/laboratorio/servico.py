@@ -36,7 +36,15 @@ from senpai_backend.midia.erros import ErroMidia
 from senpai_backend.models.busca import LabCanal
 from senpai_backend.models.dominio import Usuario
 from senpai_backend.models.identidade import AdministradorPlataforma
-from senpai_backend.models.laboratorio import EXTRACTION_ACTIVE, LabExtracao, LabFonte, LabLicenca, LabVideo
+from senpai_backend.models.laboratorio import (
+    EXTRACTION_ACTIVE,
+    LabExtracao,
+    LabFonte,
+    LabLicenca,
+    LabSugestao,
+    LabTrilha,
+    LabVideo,
+)
 
 VERSAO_MANIFESTO = "manifesto-laboratorio.v1"
 # ADR 0003, decisão 3 e adendo de 2026-12-26.
@@ -318,6 +326,13 @@ class Laboratorio:
                 extracao.estado = None
                 extracao.atualizada_em = agora
                 extracao.encerrada_em = extracao.encerrada_em or agora
+                # Sem as poses, os números da trilha não apontam para ninguém (#310).
+                self._db.execute(update(LabTrilha).where(LabTrilha.extracao_id == extracao.id).values(quadros=[]))
+                self._db.execute(
+                    update(LabSugestao)
+                    .where(LabSugestao.extracao_id == extracao.id, LabSugestao.substituida_em.is_(None))
+                    .values(substituida_em=agora)
+                )
                 self._auditar("poses_apagadas", "lab_extracao", extracao.id)
         if extracoes:
             armazenamento = self._armazenamento

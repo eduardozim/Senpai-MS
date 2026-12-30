@@ -949,6 +949,21 @@ preparo(f"POST {_LAB}/extracoes/{{extracao_id}}/arquivo-ilegivel", f"POST {_LAB}
 )
 
 
+# Lutadores marcados e golpes sugeridos (F09 entrega 3, #310).
+preparo(f"GET {_LAB}/acompanhamentos")(_simples())
+preparo(
+    f"GET {_LAB}/extracoes/{{extracao_id}}/quadros",
+    f"POST {_LAB}/extracoes/{{extracao_id}}/acompanhar",
+    f"POST {_LAB}/extracoes/{{extracao_id}}/sugestoes",
+    f"GET {_LAB}/extracoes/{{extracao_id}}/sugestoes",
+)(lambda ctx, _: Chamada(_nova_extracao(ctx, _novo_video(ctx))))
+preparo(f"PUT {_LAB}/extracoes/{{extracao_id}}/lutadores")(
+    lambda ctx, _: Chamada(
+        _nova_extracao(ctx, _novo_video(ctx)), json={"pedaco": 0, "posicao": 0, "lutadores": [0, 1]}
+    )
+)
+
+
 # Busca de vídeos (F09 entrega 2, #299).
 preparo(*(f"GET {_LAB}/{rota}" for rota in ("canais", "buscas", "ajustes", "coletor", "conta", "regulamentos")))(
     _simples()

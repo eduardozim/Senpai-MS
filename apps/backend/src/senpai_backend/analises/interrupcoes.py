@@ -71,6 +71,11 @@ def abrir_instantes(instantes: Sequence[float], interrupcoes: Sequence[Interrupc
     return saida
 
 
+def abrir(valores: Sequence[T], interrupcoes: Sequence[Interrupcao]) -> tuple[T | None, ...]:
+    """Um valor por quadro, com as posições vazias em `None`."""
+    return _abrir(valores, interrupcoes)
+
+
 def abrir_rastreado(rastreado: TrackedVideo, interrupcoes: Sequence[Interrupcao]) -> TrackedVideo:
     """O rastreamento com as interrupções como posições sem pose de Aka nem de Shiro."""
     if not interrupcoes:

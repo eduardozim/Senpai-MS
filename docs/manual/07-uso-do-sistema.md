@@ -180,6 +180,11 @@ Em "Treinamento de IA", escolha de onde vêm os vídeos: "Do meu computador" ou 
 1. Clique em "Escolher a pasta".
 2. Na primeira vez, confirme a origem dos vídeos da pasta.
 3. A análise começa sozinha e segue a fila da pasta inteira. Deixe a aba aberta e visível. Se o endereço não tiver o modelo de análise, um aviso no alto diz que ali os vídeos são só registrados.
+4. Em "Marcar os lutadores", abra um vídeo já analisado e clique nos dois lutadores, num momento em que os dois apareçam bem e separados. Use sempre o mesmo número para a mesma pessoa.
+   - O sistema segue os dois. Se perder um deles, ele para nesse ponto: avance até os dois aparecerem e clique de novo.
+   - Se um lutador não estiver em cena, use "O lutador 1 não aparece". Se a luta acabou, use "Ninguém luta daqui em diante".
+   - No fim, aparecem os golpes sugeridos. Toque o vídeo e confira se os números 1 e 2 ficam nas mesmas pessoas. Se trocarem, pare ali e use "Corrigir daqui".
+   - Os golpes são só sugestões, e muitas podem estar erradas. Nada disso treina a IA ainda.
 
 **Da internet:** o sistema procura vídeos de Kendo no YouTube. Baixar os vídeos ainda não está disponível.
 

@@ -19,6 +19,12 @@ STATUS: dict[str, int] = {
     "extracao-encerrada": 409,
     "pedaco-fora-de-ordem": 409,
     "pedaco-divergente": 409,
+    # Lutadores marcados e golpes sugeridos (F09 entrega 3, #310).
+    "extracao-nao-concluida": 409,
+    "sem-lutadores": 409,
+    "acompanhamento-aberto": 409,
+    "poses-ilegiveis": 409,
+    "marca-invalida": 422,
     # Busca de vídeos (F09 entrega 2, #299).
     "chave-invalida": 401,
     "coletor-sem-chave": 409,

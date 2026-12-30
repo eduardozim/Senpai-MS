@@ -103,7 +103,7 @@ export function lerNdjson(texto: string): PoseFrameV1[] {
 }
 
 /** Índice do quadro com o `timestamp_ms` mais próximo de `tempoMs` (busca binária); -1 sem quadros. */
-export function indiceMaisProximo(quadros: readonly PoseFrameV1[], tempoMs: number): number {
+export function indiceMaisProximo(quadros: readonly { timestamp_ms: number }[], tempoMs: number): number {
   if (quadros.length === 0) {
     return -1;
   }

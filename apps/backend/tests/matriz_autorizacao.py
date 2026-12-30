@@ -318,6 +318,12 @@ MATRIZ: dict[str, dict[str, str]] = {
     "POST /api/v1/admin/laboratorio/extracoes/{extracao_id}/concluir": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/laboratorio/extracoes/{extracao_id}/arquivo-ilegivel": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/laboratorio/extracoes/{extracao_id}/cancelar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "GET /api/v1/admin/laboratorio/acompanhamentos": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "GET /api/v1/admin/laboratorio/extracoes/{extracao_id}/quadros": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "PUT /api/v1/admin/laboratorio/extracoes/{extracao_id}/lutadores": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/laboratorio/extracoes/{extracao_id}/acompanhar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/laboratorio/extracoes/{extracao_id}/sugestoes": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "GET /api/v1/admin/laboratorio/extracoes/{extracao_id}/sugestoes": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "GET /api/v1/admin/laboratorio/canais": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/laboratorio/canais": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/laboratorio/canais/{canal_id}/autorizar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
@@ -383,6 +389,12 @@ for _acao in ("concluir", "arquivo-ilegivel", "cancelar"):
 NOTAS["PUT /api/v1/admin/laboratorio/extracoes/{extracao_id}/pedacos/{numero}"] = (
     "Uma extração nova a cada chamada, com um quadro sintético."
 )
+for _acao in ("GET quadros", "PUT lutadores", "POST acompanhar", "POST sugestoes"):
+    _verbo, _rota = _acao.split()
+    NOTAS[f"{_verbo} /api/v1/admin/laboratorio/extracoes/{{extracao_id}}/{_rota}"] = (
+        "Uma extração aberta, nova a cada chamada: o administrador recebe `extracao-nao-concluida` (409), que não é "
+        "recusa de acesso."
+    )
 NOTAS["PUT /api/v1/admin/laboratorio/videos/{video_id}/nao-serve"] = "Um vídeo novo a cada chamada."
 NOTAS["DELETE /api/v1/admin/laboratorio/videos/{video_id}/nao-serve"] = (
     "Um vídeo novo, sem a marca: o administrador recebe `video-sem-marca` (409), que não é recusa de acesso."

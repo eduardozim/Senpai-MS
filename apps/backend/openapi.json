@@ -12645,6 +12645,554 @@
         }
       }
     },
+    "/api/v1/admin/laboratorio/acompanhamentos": {
+      "get": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Acompanhamento dos lutadores de cada vídeo já marcado (administrador)",
+        "operationId": "acompanhamentos_api_v1_admin_laboratorio_acompanhamentos_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AcompanhamentoSaida"
+                  },
+                  "type": "array",
+                  "title": "Response Acompanhamentos Api V1 Admin Laboratorio Acompanhamentos Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/laboratorio/extracoes/{extracao_id}/quadros": {
+      "get": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "As pessoas e os lutadores nos quadros em volta de um instante (administrador)",
+        "operationId": "quadros_api_v1_admin_laboratorio_extracoes__extracao_id__quadros_get",
+        "parameters": [
+          {
+            "name": "extracao_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Extracao Id"
+            }
+          },
+          {
+            "name": "ms",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "number",
+              "maximum": 86400000,
+              "minimum": 0,
+              "default": 0,
+              "title": "Ms"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuadrosSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "As poses deste vídeo não estão prontas, ou já foram apagadas (`extracao-nao-concluida`); O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); Não foi possível ler as poses guardadas deste vídeo (`poses-ilegiveis`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/laboratorio/extracoes/{extracao_id}/lutadores": {
+      "put": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Marca quem são os dois lutadores num quadro; refaz só o trecho até a marca seguinte (administrador)",
+        "operationId": "marcar_lutadores_api_v1_admin_laboratorio_extracoes__extracao_id__lutadores_put",
+        "parameters": [
+          {
+            "name": "extracao_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Extracao Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarcaEntrada"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcompanhamentoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`); O quadro não existe, a pessoa não está nele, ou a mesma pessoa foi marcada duas vezes (`marca-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "As poses deste vídeo não estão prontas, ou já foram apagadas (`extracao-nao-concluida`); O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); Não foi possível ler as poses guardadas deste vídeo (`poses-ilegiveis`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/laboratorio/extracoes/{extracao_id}/acompanhar": {
+      "post": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Segue os lutadores por mais alguns minutos de vídeo; pare quando não vier `andando` (administrador)",
+        "operationId": "acompanhar_api_v1_admin_laboratorio_extracoes__extracao_id__acompanhar_post",
+        "parameters": [
+          {
+            "name": "extracao_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Extracao Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcompanhamentoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "As poses deste vídeo não estão prontas, ou já foram apagadas (`extracao-nao-concluida`); O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); Não foi possível ler as poses guardadas deste vídeo (`poses-ilegiveis`); Ninguém marcou os lutadores deste vídeo ainda (`sem-lutadores`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/laboratorio/extracoes/{extracao_id}/sugestoes": {
+      "post": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Procura golpes com as regras atuais, só nos dois lutadores (administrador)",
+        "operationId": "sugerir_api_v1_admin_laboratorio_extracoes__extracao_id__sugestoes_post",
+        "parameters": [
+          {
+            "name": "extracao_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Extracao Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SugestaoSaida"
+                  },
+                  "title": "Response Sugerir Api V1 Admin Laboratorio Extracoes  Extracao Id  Sugestoes Post"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "As poses deste vídeo não estão prontas, ou já foram apagadas (`extracao-nao-concluida`); O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); Não foi possível ler as poses guardadas deste vídeo (`poses-ilegiveis`); Ninguém marcou os lutadores deste vídeo ainda (`sem-lutadores`); O acompanhamento dos lutadores ainda não chegou ao fim do vídeo (`acompanhamento-aberto`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Os golpes sugeridos que estão valendo (administrador)",
+        "operationId": "sugestoes_api_v1_admin_laboratorio_extracoes__extracao_id__sugestoes_get",
+        "parameters": [
+          {
+            "name": "extracao_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Extracao Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/SugestaoSaida"
+                  },
+                  "title": "Response Sugestoes Api V1 Admin Laboratorio Extracoes  Extracao Id  Sugestoes Get"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/laboratorio/canais": {
       "get": {
         "tags": [
@@ -15868,6 +16416,73 @@
           "achados"
         ],
         "title": "AchadosEntrada"
+      },
+      "AcompanhamentoSaida": {
+        "properties": {
+          "extracao_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Extracao Id"
+          },
+          "situacao": {
+            "type": "string",
+            "enum": [
+              "andando",
+              "perdido",
+              "concluido"
+            ],
+            "title": "Situacao",
+            "description": "`andando`: chame de novo; `perdido`: a pessoa precisa marcar de novo; `concluido`: chegou ao fim"
+          },
+          "ate_ms": {
+            "type": "number",
+            "title": "Ate Ms"
+          },
+          "perdidos": {
+            "prefixItems": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Perdidos"
+          },
+          "trechos": {
+            "items": {
+              "$ref": "#/components/schemas/TrechoSaida"
+            },
+            "type": "array",
+            "title": "Trechos"
+          },
+          "sugestoes_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Sugestoes Em",
+            "description": "Quando os golpes foram sugeridos; nulo se a trilha mudou depois"
+          }
+        },
+        "type": "object",
+        "required": [
+          "extracao_id",
+          "situacao",
+          "ate_ms",
+          "perdidos",
+          "trechos",
+          "sugestoes_em"
+        ],
+        "title": "AcompanhamentoSaida"
       },
       "AjustesDados": {
         "properties": {
@@ -19480,6 +20095,63 @@
         ],
         "title": "ManifestoSaida"
       },
+      "MarcaEntrada": {
+        "properties": {
+          "pedaco": {
+            "type": "integer",
+            "maximum": 99999999.0,
+            "minimum": 0.0,
+            "title": "Pedaco"
+          },
+          "posicao": {
+            "type": "integer",
+            "maximum": 99999999.0,
+            "minimum": 0.0,
+            "title": "Posicao",
+            "description": "Posição do quadro em `quadros`, a partir de 0"
+          },
+          "lutadores": {
+            "prefixItems": [
+              {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "maximum": 10000.0,
+                    "minimum": 0.0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              {
+                "anyOf": [
+                  {
+                    "type": "integer",
+                    "maximum": 10000.0,
+                    "minimum": 0.0
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Lutadores",
+            "description": "Posição de cada lutador em `pessoas`; nulo se não aparece. Os dois nulos: ninguém daqui em diante"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pedaco",
+          "posicao",
+          "lutadores"
+        ],
+        "title": "MarcaEntrada"
+      },
       "MembroSaida": {
         "properties": {
           "nome": {
@@ -21472,6 +22144,124 @@
         ],
         "title": "ProximaSaida"
       },
+      "QuadroSaida": {
+        "properties": {
+          "ms": {
+            "type": "number",
+            "title": "Ms"
+          },
+          "pessoas": {
+            "items": {
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "type": "array",
+              "maxItems": 4,
+              "minItems": 4
+            },
+            "type": "array",
+            "title": "Pessoas",
+            "description": "Esquerda, topo, direita e base de cada pessoa, em frações da imagem"
+          },
+          "lutadores": {
+            "prefixItems": [
+              {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Lutadores",
+            "description": "A posição de cada lutador em `pessoas`; nulo quando não foi visto"
+          },
+          "duvida": {
+            "prefixItems": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Duvida",
+            "description": "Se pode ter havido troca de pessoa neste quadro"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ms",
+          "pessoas",
+          "lutadores",
+          "duvida"
+        ],
+        "title": "QuadroSaida"
+      },
+      "QuadrosSaida": {
+        "properties": {
+          "pedaco": {
+            "type": "integer",
+            "title": "Pedaco"
+          },
+          "proximo_ms": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proximo Ms",
+            "description": "Onde começa o pedaço seguinte; nulo no último"
+          },
+          "quadros": {
+            "items": {
+              "$ref": "#/components/schemas/QuadroSaida"
+            },
+            "type": "array",
+            "title": "Quadros"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pedaco",
+          "proximo_ms",
+          "quadros"
+        ],
+        "title": "QuadrosSaida"
+      },
       "Reautenticacao": {
         "properties": {
           "senha": {
@@ -21924,6 +22714,78 @@
           "criado_em"
         ],
         "title": "SessaoSaida"
+      },
+      "SugestaoSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "lutador": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ],
+            "title": "Lutador"
+          },
+          "inicio_ms": {
+            "type": "number",
+            "title": "Inicio Ms"
+          },
+          "impacto_ms": {
+            "type": "number",
+            "title": "Impacto Ms"
+          },
+          "fim_ms": {
+            "type": "number",
+            "title": "Fim Ms"
+          },
+          "tecnica": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "MEN",
+                  "KOTE",
+                  "DO",
+                  "TSUKI"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tecnica",
+            "description": "Só uma sugestão, pela altura da mão; nulo quando não dá para dizer"
+          },
+          "motivos": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "golpes-simultaneos",
+                "troca-possivel",
+                "lutador-perdido",
+                "tecnica-indefinida"
+              ]
+            },
+            "type": "array",
+            "title": "Motivos",
+            "description": "Por que merece dúvida; vazio quando nada foi notado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "lutador",
+          "inicio_ms",
+          "impacto_ms",
+          "fim_ms",
+          "tecnica",
+          "motivos"
+        ],
+        "title": "SugestaoSaida"
       },
       "TarefaIaSaida": {
         "properties": {
@@ -22468,6 +23330,72 @@
           "modalidade"
         ],
         "title": "Trecho"
+      },
+      "TrechoSaida": {
+        "properties": {
+          "ms": {
+            "type": "number",
+            "title": "Ms",
+            "description": "Instante da marca"
+          },
+          "ate_ms": {
+            "type": "number",
+            "title": "Ate Ms",
+            "description": "Até onde os lutadores foram seguidos a partir dela"
+          },
+          "lutadores": {
+            "prefixItems": [
+              {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              {
+                "anyOf": [
+                  {
+                    "type": "integer"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Lutadores",
+            "description": "As pessoas marcadas no quadro; nulo é o lutador que não aparece"
+          },
+          "perdidos": {
+            "prefixItems": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Perdidos",
+            "description": "Quem se perdeu no fim do trecho"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ms",
+          "ate_ms",
+          "lutadores",
+          "perdidos"
+        ],
+        "title": "TrechoSaida"
       },
       "UrlSaida": {
         "properties": {

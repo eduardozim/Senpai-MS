@@ -32,6 +32,7 @@ import { useExtracao, type ItemDaFila } from "../../importacao/use-extracao";
 import { CHAVE_LAB, ENDERECO_COM_MODELO, GARANTIAS } from "../../laboratorio";
 import { Autorizacoes } from "./autorizacoes";
 import { andando, Fila, PROGRESSO } from "./fila";
+import { Lutadores } from "./lutadores";
 import { Passo } from "./passo";
 
 /** A pasta aberta nesta visita. */
@@ -372,6 +373,17 @@ export function PastaDeTreino({
   const itens = useMemo(() => (etapa.fase === "lista" ? etapa.lista.itens : []), [etapa]);
   const nomes = useMemo(() => new Map(itens.map((i) => [i.video.id, caminhoDo(i.arquivo)])), [itens]);
   const recusados = itens.filter(deNovo);
+  const { resultados } = extracao;
+  // As poses que já estavam prontas e as que acabaram de ficar, nesta visita.
+  const prontos = useMemo(
+    () =>
+      itens.flatMap(({ arquivo, video }) => {
+        const resultado = resultados.get(video.id);
+        const feita = resultado?.tipo === "concluida" ? resultado.extracao : video.extracao;
+        return video.pode_extrair && feita?.situacao === "concluida" ? [{ arquivo, extracao: feita }] : [];
+      }),
+    [itens, resultados],
+  );
 
   const passo = passoDe(etapa);
   const aberta = abertaEm(etapa);
@@ -496,7 +508,7 @@ export function PastaDeTreino({
       <Passo
         n={visivel ? 3 : undefined}
         titulo={t(visivel ? "laboratorio.pasta.passo_analisar" : "laboratorio.pasta.analise")}
-        atual={visivel && passo === 3}
+        atual={visivel && passo === 3 && (ocupada || prontos.length === 0)}
         motivo={visivel && passo !== 3 && !analisando ? t("laboratorio.pasta.analisar_antes") : undefined}
         situacao={!extracao.temModelo && <Estado tipo="atencao">{t("laboratorio.sem_modelo.curto")}</Estado>}
       >
@@ -569,6 +581,16 @@ export function PastaDeTreino({
           </div>
         )}
       </Passo>
+      <div hidden={!visivel}>
+        <Passo
+          n={4}
+          titulo={t("laboratorio.lutadores.titulo")}
+          atual={passo === 3 && !ocupada && prontos.length > 0}
+          motivo={prontos.length === 0 ? t("laboratorio.lutadores.antes") : undefined}
+        >
+          {prontos.length > 0 && <Lutadores videos={prontos} />}
+        </Passo>
+      </div>
     </div>
   );
 }

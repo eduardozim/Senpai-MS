@@ -80,6 +80,7 @@ def _acoes_do_codigo() -> set[str]:
         ("identidade", "identidade/servico.py"),
         ("laboratorio", "laboratorio/servico.py"),
         ("laboratorio", "laboratorio/extracoes.py"),
+        ("laboratorio", "laboratorio/lutadores.py"),
         ("laboratorio", "laboratorio/busca.py"),
     ):
         achadas = re.findall(
