@@ -1,4 +1,4 @@
-"""Acompanhamento dos dois lutadores marcados por uma pessoa (F09 entrega 3, #310; decisões LO1 e LO2).
+"""Acompanhamento dos dois lutadores marcados por uma pessoa (F09 entrega 3, #310 e #312; LO1, LO2, LP1 e LP2).
 
 Só para o laboratório de IA. A análise de lutas continua com ``combatant.CombatantTracker``, que escolhe os lutadores
 sozinho; aqui uma pessoa diz quem são, e o acompanhamento só segue essas duas pessoas pelos quadros.
@@ -11,6 +11,8 @@ sozinho; aqui uma pessoa diz quem são, e o acompanhamento só segue essas duas 
   atrás do árbitro, o árbitro, que já era visto, não pode ficar no lugar dele.
 - **Perdido:** sem achar o lutador por mais de ``MAX_GAP_MS``, ele é dado como perdido. Nenhum ponto é inventado: nos
   quadros sem o lutador, o resultado é ``None``.
+- **Encoberto:** a pessoa diz que o lutador está em cena, mas atrás de alguém. O outro continua a ser seguido, e
+  ``candidate`` aponta quem apareceu perto dele e pode ser o encoberto. Quem decide é a pessoa.
 - **Dúvida:** quando outra pessoa caberia quase tão bem no lugar do lutador, o quadro sai marcado. Pode ter havido troca.
 
 As constantes são do acompanhamento, medidas em alturas do corpo. Nenhuma é regra de Kendo nem limiar de golpe.
@@ -20,7 +22,7 @@ from __future__ import annotations
 
 import math
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from statistics import median
 
 from senpai_schemas import Person, PoseFrame
@@ -46,6 +48,14 @@ SIZE_MEMORY = 0.02
 RETURN_SIZE_WEIGHT = 1.0
 RETURN_GAP_MS = 200.0
 RETURN_SIZE = 0.25
+# Quem pode ser o lutador encoberto: alguém novo, visto por este tempo, perto do outro lutador, com os pés na mesma
+# parte do piso e de altura parecida. É o que deixa de fora a plateia e a mesa.
+CANDIDATE_MS = 200.0
+CANDIDATE_REACH = 2.5
+CANDIDATE_FLOOR = 0.25
+CANDIDATE_SIZE = 0.35
+# Quem não é o encoberto e some por até este tempo continua conhecido ao voltar para o mesmo lugar.
+KNOWN_MEMORY_MS = 2000.0
 
 Points = dict[int, tuple[float, float]]
 
@@ -90,6 +100,11 @@ def _same(a: Points, b: Points, height: float) -> bool:
     return d is not None and d <= DUPLICATE * height
 
 
+def _moved(person: _Seen, camera: tuple[float, float]) -> _Seen:
+    points = {i: (x + camera[0], y + camera[1]) for i, (x, y) in person.points.items()}
+    return replace(person, points=points)
+
+
 @dataclass
 class _Seen:
     """Uma pessoa do quadro anterior: ``track`` é o mesmo enquanto ela é vista sem interrupção."""
@@ -130,8 +145,19 @@ class MarkedTracker:
     _fighters: list[_Fighter | None] = field(default_factory=lambda: [None, None])
     _previous: list[_Seen] = field(default_factory=list)
     _tracks: int = 0
+    _covered: tuple[bool, bool] = (False, False)
+    # Quem não é o encoberto e saiu de vista: a posição, já com o movimento da câmera, e quando foi visto.
+    _gone: list[tuple[_Seen, float]] = field(default_factory=list)
+    _candidate: int | None = None
+    _pending: bool = False
 
-    def start(self, frame: PoseFrame, persons: tuple[int | None, int | None]) -> None:
+    def start(
+        self,
+        frame: PoseFrame,
+        persons: tuple[int | None, int | None],
+        covered: tuple[bool, bool] = (False, False),
+    ) -> None:
+        """``covered``: o lutador sem pessoa em ``persons`` está em cena, encoberto. Ninguém deste quadro é ele."""
         self._previous = [
             self._new(points, _height(p), frame.timestamp_ms)
             for p, points in ((p, _points(p, frame.width / frame.height)) for p in frame.persons)
@@ -142,6 +168,19 @@ class MarkedTracker:
             # Quem está no quadro marcado e não é um dos lutadores já estava ali.
             if not any(_same(other.points, m.points, max(other.height, m.height)) for m in marked):
                 other.since_ms = -math.inf
+        self._covered = covered
+        self._gone = []
+        self._candidate, self._pending = None, False
+
+    @property
+    def candidate(self) -> int | None:
+        """Quem, no último quadro, pode ser o lutador encoberto."""
+        return self._candidate
+
+    @property
+    def pending(self) -> bool:
+        """Se há alguém que ainda pode virar ``candidate``: recomeçar deste quadro o deixaria de fora."""
+        return self._pending
 
     def lost(self, now_ms: float) -> tuple[bool, bool]:
         """Quem está perdido em ``now_ms``. Quem nunca foi marcado não conta como perdido."""
@@ -177,10 +216,61 @@ class MarkedTracker:
                 # A outra detecção da mesma pessoa pode ser a que sobra no próximo quadro.
                 if _same(other.points, person.points, max(other.height, person.height)):
                     other.since_ms = now
+        if any(self._covered):
+            feet = [p.bbox[3] for p in frame.persons]
+            self._look_for_covered(seen, feet, chosen[self._covered.index(False)], now, camera)
         self._previous = seen
         return FollowedFrame(chosen, (doubt[0], doubt[1]))
 
     # --- Auxiliares ---------------------------------------------------------------------------
+
+    def _look_for_covered(
+        self,
+        seen: Sequence[_Seen],
+        feet: Sequence[float],
+        other: int | None,
+        now: float,
+        camera: tuple[float, float],
+    ) -> None:
+        """Procura quem apareceu depois da marca, perto do lutador que está sendo seguido."""
+        fighter = self._fighters[self._covered.index(False)]
+        known = {p.track for p in seen}
+        gone = [(_moved(p, camera), at) for p, at in self._gone if now - at <= KNOWN_MEMORY_MS]
+        gone += [
+            (_moved(p, camera), now)
+            for p in self._previous
+            if p.track not in known and p.since_ms == -math.inf
+        ]
+        before = {p.track for p in self._previous}
+        for person in seen:
+            if person.track in before:
+                continue
+            for k, (old, _) in enumerate(gone):
+                d = _distance(old.points, person.points)
+                if d is not None and d <= GATE * old.height and _size(old.torso, person.torso) <= RETURN_SIZE:
+                    person.since_ms = -math.inf
+                    del gone[k]
+                    break
+        self._gone = gone
+        self._candidate, self._pending = None, False
+        if fighter is None or other is None:
+            return
+        near = []
+        for i, person in enumerate(seen):
+            if i == other or person.since_ms == -math.inf or _same(person.points, seen[other].points, fighter.height):
+                continue
+            d = _distance(seen[other].points, person.points)
+            floor = abs(feet[i] - feet[other]) / seen[other].height
+            size = _size(seen[other].height, person.height)
+            if (
+                d is not None
+                and d <= CANDIDATE_REACH * fighter.height
+                and floor <= CANDIDATE_FLOOR
+                and size <= CANDIDATE_SIZE
+            ):
+                near.append((floor + size, i, now - person.since_ms >= CANDIDATE_MS))
+        self._pending = bool(near)
+        self._candidate = min(((d, i) for d, i, seen_enough in near if seen_enough), default=(0.0, None))[1]
 
     def _new(self, points: Points, height: float, now: float) -> _Seen:
         self._tracks += 1

@@ -12,9 +12,14 @@ export type Ajustes = components["schemas"]["AjustesDados"];
 type AcompanhamentoSaida = components["schemas"]["AcompanhamentoSaida"];
 type QuadrosSaida = components["schemas"]["QuadrosSaida"];
 // O cliente da API devolve os pares e as caixas como listas simples.
+export type Trecho = Omit<components["schemas"]["TrechoSaida"], "lutadores" | "perdidos" | "cobertos"> & {
+  lutadores: (number | null)[];
+  perdidos: boolean[];
+  cobertos: boolean[];
+};
 export type Acompanhamento = Omit<AcompanhamentoSaida, "perdidos" | "trechos"> & {
   perdidos: boolean[];
-  trechos: { ms: number; ate_ms: number; lutadores: (number | null)[]; perdidos: boolean[] }[];
+  trechos: Trecho[];
 };
 export type QuadrosDoVideo = Omit<QuadrosSaida, "quadros"> & {
   quadros: { ms: number; pessoas: number[][]; lutadores: (number | null)[]; duvida: boolean[] }[];
@@ -109,3 +114,7 @@ export function confirmacaoValida(licencas: readonly Licenca[], hoje = hojeEmSao
     )
     .at(-1);
 }
+
+/** As marcas de antes da #312, que ainda não dizem quem é o Aka (LP5). */
+export const semLado = (acompanhamento: Acompanhamento): Trecho[] =>
+  acompanhamento.trechos.filter(({ lados, lutadores }) => lados === null && lutadores.some((l) => l !== null));

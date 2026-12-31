@@ -1,4 +1,4 @@
-"""Lutadores marcados e golpes sugeridos contra o PostgreSQL e uma pasta de objetos (F09 entrega 3, #310).
+"""Lutadores marcados e golpes sugeridos contra o PostgreSQL e uma pasta de objetos (F09 entrega 3, #310 e #312).
 
 Pessoas sintéticas: dois lutadores e um árbitro parados, com golpes no pulso direito. A API conecta com o papel da
 aplicação, sujeito ao RLS.
@@ -61,11 +61,13 @@ def subida(i: int, no_quadro: int) -> float:
 Cena = Callable[[int], Sequence[dict[str, Any]]]
 
 
-def cena(golpes_1: Sequence[int] = (), golpes_2: Sequence[int] = (), sem_1: range = range(0)) -> Cena:
+def cena(
+    golpes_1: Sequence[int] = (), golpes_2: Sequence[int] = (), sem_1: range = range(0), sem_2: range = range(0)
+) -> Cena:
     def no_quadro(i: int) -> list[dict[str, Any]]:
         um = pessoa(AKA_X, max((subida(i, g) for g in golpes_1), default=0.0))
         dois = pessoa(SHIRO_X, max((subida(i, g) for g in golpes_2), default=0.0))
-        return [*([] if i in sem_1 else [um]), dois, pessoa(JUIZ_X)]
+        return [*([] if i in sem_1 else [um]), *([] if i in sem_2 else [dois]), pessoa(JUIZ_X)]
 
     return no_quadro
 
@@ -88,9 +90,13 @@ class LabLutadores(LabPoses):
         assert self.acao(extracao, "concluir", {"pedacos": len(pedacos)}).status_code == 200
         return extracao
 
-    def marcar(self, extracao: str, pedaco: int, posicao: int, *quem: int | None) -> httpx.Response:
-        corpo = {"pedaco": pedaco, "posicao": posicao, "lutadores": list(quem)}
+    def marcar(self, extracao: str, pedaco: int, posicao: int, *quem: int | None, **extra: Any) -> httpx.Response:
+        corpo = {"pedaco": pedaco, "posicao": posicao, "lutadores": list(quem), "lados": "fita"} | extra
         return self.admin.client.put(f"{V1}{LAB}/extracoes/{extracao}/lutadores", json=corpo)
+
+    def lados(self, extracao: str, pedaco: int, posicao: int, aka: int | None) -> httpx.Response:
+        corpo = {"pedaco": pedaco, "posicao": posicao, "aka": aka}
+        return self.admin.client.put(f"{V1}{LAB}/extracoes/{extracao}/lados", json=corpo)
 
     def seguir(self, extracao: str) -> dict[str, Any]:
         for _ in range(20):
@@ -190,6 +196,101 @@ def test_perdido_para_e_a_pessoa_marca_de_novo(lab: LabLutadores) -> None:
 
 
 @pytest.mark.postgres
+def test_encoberto_que_volta_vira_pergunta(lab: LabLutadores) -> None:
+    """LP1 e LP2: o outro segue, e quem aparece perto dele para o trecho; a resposta é uma marca nova."""
+    extracao = lab.pronta(cena(sem_1=range(60)), 50, 70)
+    r = lab.marcar(extracao, 0, 0, None, 0, cobertos=[True, False])
+    assert r.status_code == 200, r.text
+    parou = lab.seguir(extracao)
+    # Voltou no quadro 60 e foi visto por 200 ms: a pergunta vem no 66, sobre a primeira pessoa do quadro.
+    assert (parou["situacao"], round(parou["ate_ms"]), parou["perdidos"]) == ("pergunta", 2200, [False, False])
+    assert parou["pergunta"] == {"lutador": 1, "pessoa": 0}
+    assert parou["trechos"][0]["cobertos"] == [True, False]
+    assert lab.trilha(extracao)[66] == [None, 1]
+    assert _codigo(lab.acao(extracao, "sugestoes")) == "acompanhamento-aberto"
+    assert lab.acao(extracao, "acompanhar").json() == parou
+
+    # "Não é ele": quem está neste quadro não é perguntado de novo.
+    lab.marcar(extracao, 1, 16, None, 1, cobertos=[True, False])
+    fim = lab.seguir(extracao)
+    assert (fim["situacao"], fim["pergunta"]) == ("concluido", None)
+    # "É ele": o mesmo quadro, agora com os dois.
+    lab.marcar(extracao, 1, 16, 0, 1)
+    fim = lab.seguir(extracao)
+    assert [t["situacao"] for t in fim["trechos"]] == ["concluido", "concluido"]
+    assert lab.trilha(extracao)[65:] == [[None, 1]] + [[0, 1]] * 54
+
+
+@pytest.mark.postgres
+def test_pergunta_no_meio_e_sem_resposta(lab: LabLutadores) -> None:
+    """Refazer um trecho do meio também pergunta; avançar e marcar mais à frente vale como falta do encoberto."""
+    extracao = lab.pronta(cena(sem_1=range(20)), 50, 50)
+    lab.marcar(extracao, 1, 0, 0, 1)
+    lab.marcar(extracao, 0, 0, None, 0, cobertos=[True, False])
+    parou = lab.seguir(extracao)
+    assert (parou["situacao"], round(parou["ate_ms"])) == ("pergunta", 867)
+    assert _codigo(lab.acao(extracao, "sugestoes")) == "acompanhamento-aberto"
+    lab.marcar(extracao, 0, 40, 0, 1)
+    fim = lab.seguir(extracao)
+    assert [(t["situacao"], t["perdidos"]) for t in fim["trechos"]] == [
+        ("perdido", [True, False]),
+        ("concluido", [False, False]),
+        ("concluido", [False, False]),
+    ]
+    assert (fim["situacao"], fim["pergunta"]) == ("concluido", None)
+
+
+@pytest.mark.postgres
+def test_a_chamada_nao_para_com_alguem_por_confirmar(lab: LabLutadores, monkeypatch: pytest.MonkeyPatch) -> None:
+    """Parar ali deixaria o encoberto como alguém que já estava no quadro, e a pergunta se perderia."""
+    monkeypatch.setattr(lutadores, "QUADROS_POR_CHAMADA", 32)
+    extracao = lab.pronta(cena(sem_2=range(30)), 60)
+    lab.marcar(extracao, 0, 0, 0, None, cobertos=[False, True])
+    parou = lab.acao(extracao, "acompanhar").json()
+    assert (parou["situacao"], parou["pergunta"]) == ("pergunta", {"lutador": 2, "pessoa": 1})
+
+
+@pytest.mark.postgres
+def test_lados_das_marcas(lab: LabLutadores) -> None:
+    """LP3 a LP5: marcas de antes pedem o lado; se o Aka era o 2, os números trocam só naquele trecho."""
+    extracao = lab.pronta(cena(golpes_1=(20, 70)), 50, 50)
+    lab.marcar(extracao, 0, 0, 0, 1, lados="sem-fita")
+    lab.marcar(extracao, 1, 0, 1, 0)
+    lab.seguir(extracao)
+    golpes = lab.acao(extracao, "sugestoes").json()
+    assert [(g["lutador"], g["lado"]) for g in golpes] == [(1, None), (2, "shiro")]
+
+    # As marcas de antes da #312 não têm os campos novos.
+    lab.m.sql(
+        "UPDATE app.lab_acompanhamento SET trechos = (SELECT jsonb_agg(t - 'lados' - 'cobertos' - 'candidato' "
+        "ORDER BY n) FROM jsonb_array_elements(trechos) WITH ORDINALITY AS x(t, n))"
+    )
+    [antigo] = lab.admin.get(f"{LAB}/acompanhamentos").json()
+    assert [(t["lados"], t["cobertos"]) for t in antigo["trechos"]] == [(None, [False, False])] * 2
+    assert [g["lado"] for g in lab.admin.get(f"{LAB}/extracoes/{extracao}/sugestoes").json()] == [None, None]
+
+    # Só dizer que o 1 é o Aka não mexe na trilha: as sugestões continuam valendo.
+    r = lab.lados(extracao, 0, 0, 1)
+    assert r.status_code == 200, r.text
+    assert (r.json()["trechos"][0]["lados"], r.json()["sugestoes_em"]) == ("fita", antigo["sugestoes_em"])
+    trocado = lab.lados(extracao, 1, 0, 2).json()
+    assert (trocado["situacao"], trocado["sugestoes_em"]) == ("concluido", None)
+    assert [(t["lados"], t["lutadores"]) for t in trocado["trechos"]] == [("fita", [0, 1])] * 2
+    assert lab.trilha(extracao) == [[0, 1]] * 100
+    golpes = lab.acao(extracao, "sugestoes").json()
+    assert [(g["lutador"], g["lado"]) for g in golpes] == [(1, "aka"), (1, "aka")]
+    assert lab.lados(extracao, 1, 0, None).json()["trechos"][1]["lados"] == "sem-fita"
+
+    for lugar in ((0, 1, 1), (9, 0, 1)):
+        assert _codigo(lab.lados(extracao, *lugar)) == "marca-invalida"
+    assert _codigo(lab.lados(extracao, 0, 0, 3)) == "entrada-invalida"
+
+
+def test_trocar_leva_a_duvida_junto() -> None:
+    assert [lutadores._trocar([4, None, d]) for d in range(4)] == [[None, 4, d] for d in (0, 2, 1, 3)]
+
+
+@pytest.mark.postgres
 def test_corrigir_no_meio_mantem_as_marcas_de_depois(lab: LabLutadores) -> None:
     extracao = lab.pronta(cena(), 30, 30, 30)
     lab.marcar(extracao, 0, 0, 0, 1)
@@ -272,6 +373,10 @@ def test_marcas_invalidas(lab: LabLutadores) -> None:
     for lugar in ((1, 0, 0, 1), (0, 5, 0, 1), (0, 0, 0, 3), (0, 0, 1, 1), (0, 0, None, None)):
         r = lab.marcar(extracao, *lugar)
         assert (r.status_code, _codigo(r)) == (422, "marca-invalida"), lugar
+    # Encoberto é só quem não aparece, e com o outro à vista.
+    for quem, cobertos in (((0, 1), [False, True]), ((0, None), [True, False]), ((None, None), [True, True])):
+        assert _codigo(lab.marcar(extracao, 0, 0, *quem, cobertos=cobertos)) == "marca-invalida"
+    assert _codigo(lab.lados(extracao, 0, 0, 1)) == "sem-lutadores"
     assert _codigo(lab.marcar(extracao, 0, 0, -1, 1)) == "entrada-invalida"
     assert _codigo(lab.acao(extracao, "acompanhar")) == "sem-lutadores"
     assert _codigo(lab.acao(extracao, "sugestoes")) == "sem-lutadores"
@@ -288,6 +393,7 @@ def test_extracao_aberta_licenca_perdida_e_poses_ilegiveis(lab: LabLutadores) ->
         return [
             lab.admin.get(f"{LAB}/extracoes/{e}/quadros"),
             lab.marcar(e, 0, 0, 0, 1),
+            lab.lados(e, 0, 0, 1),
             lab.acao(e, "acompanhar"),
             lab.acao(e, "sugestoes"),
         ]

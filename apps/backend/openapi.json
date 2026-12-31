@@ -12918,6 +12918,109 @@
         }
       }
     },
+    "/api/v1/admin/laboratorio/extracoes/{extracao_id}/lados": {
+      "put": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Diz, numa marca já feita, qual lutador é o Aka (administrador)",
+        "operationId": "definir_lados_api_v1_admin_laboratorio_extracoes__extracao_id__lados_put",
+        "parameters": [
+          {
+            "name": "extracao_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Extracao Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LadosEntrada"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AcompanhamentoSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`); O quadro não existe, a pessoa não está nele, ou a mesma pessoa foi marcada duas vezes (`marca-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "As poses deste vídeo não estão prontas, ou já foram apagadas (`extracao-nao-concluida`); O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); Não foi possível ler as poses guardadas deste vídeo (`poses-ilegiveis`); Ninguém marcou os lutadores deste vídeo ainda (`sem-lutadores`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/laboratorio/extracoes/{extracao_id}/acompanhar": {
       "post": {
         "tags": [
@@ -16429,10 +16532,11 @@
             "enum": [
               "andando",
               "perdido",
+              "pergunta",
               "concluido"
             ],
             "title": "Situacao",
-            "description": "`andando`: chame de novo; `perdido`: a pessoa precisa marcar de novo; `concluido`: chegou ao fim"
+            "description": "`andando`: chame de novo; `perdido`: a pessoa precisa marcar de novo; `pergunta`: alguém pode ser o lutador encoberto, e a resposta é uma marca nova; `concluido`: chegou ao fim"
           },
           "ate_ms": {
             "type": "number",
@@ -16451,6 +16555,16 @@
             "maxItems": 2,
             "minItems": 2,
             "title": "Perdidos"
+          },
+          "pergunta": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PerguntaSaida"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "trechos": {
             "items": {
@@ -16479,6 +16593,7 @@
           "situacao",
           "ate_ms",
           "perdidos",
+          "pergunta",
           "trechos",
           "sugestoes_em"
         ],
@@ -19892,6 +20007,45 @@
         ],
         "title": "LabVideoSaida"
       },
+      "LadosEntrada": {
+        "properties": {
+          "pedaco": {
+            "type": "integer",
+            "maximum": 99999999.0,
+            "minimum": 0.0,
+            "title": "Pedaco"
+          },
+          "posicao": {
+            "type": "integer",
+            "maximum": 99999999.0,
+            "minimum": 0.0,
+            "title": "Posicao"
+          },
+          "aka": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "enum": [
+                  1,
+                  2
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Aka",
+            "description": "O lutador que é o Aka nesta marca; nulo se não dá para ver a fita"
+          }
+        },
+        "type": "object",
+        "required": [
+          "pedaco",
+          "posicao",
+          "aka"
+        ],
+        "title": "LadosEntrada"
+      },
       "LicencaAplicada": {
         "properties": {
           "videos": {
@@ -20142,13 +20296,42 @@
             "minItems": 2,
             "title": "Lutadores",
             "description": "Posição de cada lutador em `pessoas`; nulo se não aparece. Os dois nulos: ninguém daqui em diante"
+          },
+          "cobertos": {
+            "prefixItems": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Cobertos",
+            "description": "Quem não aparece, mas está em cena, encoberto; o outro precisa aparecer",
+            "default": [
+              false,
+              false
+            ]
+          },
+          "lados": {
+            "type": "string",
+            "enum": [
+              "fita",
+              "sem-fita"
+            ],
+            "title": "Lados",
+            "description": "`fita`: o primeiro é o Aka, e o segundo, o Shiro; `sem-fita`: não dá para ver"
           }
         },
         "type": "object",
         "required": [
           "pedaco",
           "posicao",
-          "lutadores"
+          "lutadores",
+          "lados"
         ],
         "title": "MarcaEntrada"
       },
@@ -21920,6 +22103,30 @@
         "title": "PerfilSaida",
         "description": "Perfil aprovado usado na análise. Quem aprovou fica na governança (ADR 0001)."
       },
+      "PerguntaSaida": {
+        "properties": {
+          "lutador": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ],
+            "title": "Lutador",
+            "description": "O lutador encoberto"
+          },
+          "pessoa": {
+            "type": "integer",
+            "title": "Pessoa",
+            "description": "Quem pode ser ele, em `pessoas` do quadro de `ate_ms`"
+          }
+        },
+        "type": "object",
+        "required": [
+          "lutador",
+          "pessoa"
+        ],
+        "title": "PerguntaSaida"
+      },
       "PermissaoSaida": {
         "properties": {
           "permissao": {
@@ -22730,6 +22937,22 @@
             ],
             "title": "Lutador"
           },
+          "lado": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "aka",
+                  "shiro"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lado",
+            "description": "Nulo quando o lado não é conhecido"
+          },
           "inicio_ms": {
             "type": "number",
             "title": "Inicio Ms"
@@ -23333,6 +23556,15 @@
       },
       "TrechoSaida": {
         "properties": {
+          "pedaco": {
+            "type": "integer",
+            "title": "Pedaco",
+            "description": "Com `posicao`, o quadro da marca"
+          },
+          "posicao": {
+            "type": "integer",
+            "title": "Posicao"
+          },
           "ms": {
             "type": "number",
             "title": "Ms",
@@ -23386,14 +23618,60 @@
             "minItems": 2,
             "title": "Perdidos",
             "description": "Quem se perdeu no fim do trecho"
+          },
+          "cobertos": {
+            "prefixItems": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "boolean"
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Cobertos",
+            "description": "Quem está em cena, mas encoberto"
+          },
+          "situacao": {
+            "type": "string",
+            "enum": [
+              "andando",
+              "perdido",
+              "pergunta",
+              "concluido"
+            ],
+            "title": "Situacao"
+          },
+          "lados": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "fita",
+                  "sem-fita"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lados",
+            "description": "`fita`: o lutador 1 é o Aka, e o 2, o Shiro; `sem-fita`: não dá para ver; nulo: falta dizer"
           }
         },
         "type": "object",
         "required": [
+          "pedaco",
+          "posicao",
           "ms",
           "ate_ms",
           "lutadores",
-          "perdidos"
+          "perdidos",
+          "cobertos",
+          "situacao",
+          "lados"
         ],
         "title": "TrechoSaida"
       },

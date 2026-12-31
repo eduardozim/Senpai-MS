@@ -1912,6 +1912,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/laboratorio/extracoes/{extracao_id}/lados": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Diz, numa marca já feita, qual lutador é o Aka (administrador) */
+        put: operations["definir_lados_api_v1_admin_laboratorio_extracoes__extracao_id__lados_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/laboratorio/extracoes/{extracao_id}/acompanhar": {
         parameters: {
             query?: never;
@@ -2472,10 +2489,10 @@ export interface components {
             extracao_id: string;
             /**
              * Situacao
-             * @description `andando`: chame de novo; `perdido`: a pessoa precisa marcar de novo; `concluido`: chegou ao fim
+             * @description `andando`: chame de novo; `perdido`: a pessoa precisa marcar de novo; `pergunta`: alguém pode ser o lutador encoberto, e a resposta é uma marca nova; `concluido`: chegou ao fim
              * @enum {string}
              */
-            situacao: "andando" | "perdido" | "concluido";
+            situacao: "andando" | "perdido" | "pergunta" | "concluido";
             /** Ate Ms */
             ate_ms: number;
             /** Perdidos */
@@ -2483,6 +2500,7 @@ export interface components {
                 boolean,
                 boolean
             ];
+            pergunta: components["schemas"]["PerguntaSaida"] | null;
             /** Trechos */
             trechos: components["schemas"]["TrechoSaida"][];
             /**
@@ -3981,6 +3999,18 @@ export interface components {
             /** @description A extração com poses, ou a última tentativa */
             extracao: components["schemas"]["LabExtracaoSaida"] | null;
         };
+        /** LadosEntrada */
+        LadosEntrada: {
+            /** Pedaco */
+            pedaco: number;
+            /** Posicao */
+            posicao: number;
+            /**
+             * Aka
+             * @description O lutador que é o Aka nesta marca; nulo se não dá para ver a fita
+             */
+            aka: (1 | 2) | null;
+        };
         /** LicencaAplicada */
         LicencaAplicada: {
             /**
@@ -4100,6 +4130,24 @@ export interface components {
                 number | null,
                 number | null
             ];
+            /**
+             * Cobertos
+             * @description Quem não aparece, mas está em cena, encoberto; o outro precisa aparecer
+             * @default [
+             *       false,
+             *       false
+             *     ]
+             */
+            cobertos: [
+                boolean,
+                boolean
+            ];
+            /**
+             * Lados
+             * @description `fita`: o primeiro é o Aka, e o segundo, o Shiro; `sem-fita`: não dá para ver
+             * @enum {string}
+             */
+            lados: "fita" | "sem-fita";
         };
         /**
          * MembroSaida
@@ -4811,6 +4859,20 @@ export interface components {
              */
             aprovado_em: string;
         };
+        /** PerguntaSaida */
+        PerguntaSaida: {
+            /**
+             * Lutador
+             * @description O lutador encoberto
+             * @enum {integer}
+             */
+            lutador: 1 | 2;
+            /**
+             * Pessoa
+             * @description Quem pode ser ele, em `pessoas` do quadro de `ate_ms`
+             */
+            pessoa: number;
+        };
         /** PermissaoSaida */
         PermissaoSaida: {
             /**
@@ -5165,6 +5227,11 @@ export interface components {
              * @enum {integer}
              */
             lutador: 1 | 2;
+            /**
+             * Lado
+             * @description Nulo quando o lado não é conhecido
+             */
+            lado?: ("aka" | "shiro") | null;
             /** Inicio Ms */
             inicio_ms: number;
             /** Impacto Ms */
@@ -5415,6 +5482,13 @@ export interface components {
         /** TrechoSaida */
         TrechoSaida: {
             /**
+             * Pedaco
+             * @description Com `posicao`, o quadro da marca
+             */
+            pedaco: number;
+            /** Posicao */
+            posicao: number;
+            /**
              * Ms
              * @description Instante da marca
              */
@@ -5440,6 +5514,24 @@ export interface components {
                 boolean,
                 boolean
             ];
+            /**
+             * Cobertos
+             * @description Quem está em cena, mas encoberto
+             */
+            cobertos: [
+                boolean,
+                boolean
+            ];
+            /**
+             * Situacao
+             * @enum {string}
+             */
+            situacao: "andando" | "perdido" | "pergunta" | "concluido";
+            /**
+             * Lados
+             * @description `fita`: o lutador 1 é o Aka, e o 2, o Shiro; `sem-fita`: não dá para ver; nulo: falta dizer
+             */
+            lados: ("fita" | "sem-fita") | null;
         };
         /**
          * UrlSaida
@@ -15334,6 +15426,86 @@ export interface operations {
                 };
             };
             /** @description As poses deste vídeo não estão prontas, ou já foram apagadas (`extracao-nao-concluida`); O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); Não foi possível ler as poses guardadas deste vídeo (`poses-ilegiveis`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`); O quadro não existe, a pessoa não está nele, ou a mesma pessoa foi marcada duas vezes (`marca-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    definir_lados_api_v1_admin_laboratorio_extracoes__extracao_id__lados_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extracao_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LadosEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcompanhamentoSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description As poses deste vídeo não estão prontas, ou já foram apagadas (`extracao-nao-concluida`); O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); Não foi possível ler as poses guardadas deste vídeo (`poses-ilegiveis`); Ninguém marcou os lutadores deste vídeo ainda (`sem-lutadores`) */
             409: {
                 headers: {
                     [name: string]: unknown;

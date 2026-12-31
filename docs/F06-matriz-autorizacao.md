@@ -171,6 +171,7 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 | `POST /admin/laboratorio/extracoes/{extracao_id}/cancelar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `GET /admin/laboratorio/acompanhamentos` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `GET /admin/laboratorio/extracoes/{extracao_id}/quadros` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `PUT /admin/laboratorio/extracoes/{extracao_id}/lados` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `PUT /admin/laboratorio/extracoes/{extracao_id}/lutadores` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/laboratorio/extracoes/{extracao_id}/acompanhar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/laboratorio/extracoes/{extracao_id}/sugestoes` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |

@@ -408,7 +408,8 @@ Decisões aprovadas pelo responsável em 2026-12-29:
 
 | Parte | Conteúdo | Situação |
 | --- | --- | --- |
-| 3a | Marcar os lutadores, acompanhar e sugerir os golpes (LO1 a LO4, LO7 e LO10) | implementada, sem merge |
+| 3a | Marcar os lutadores, acompanhar e sugerir os golpes (LO1 a LO4, LO7 e LO10) | na `main` (PR #311) |
+| 3a-2 | Lutador encoberto e lados Aka e Shiro (LP1 a LP6, #312) | implementada, sem merge |
 | 3b | Fila de Curadoria (LO5 a LO9) | aguarda a medição da 3a e proposta própria |
 
 **Por que marcar.** Os vídeos reais têm de 5 a 10 pessoas por quadro. A medida "quadros com duas pessoas ou mais" não diz se os lutadores foram achados. Na leitura dos dois primeiros vídeos, em 2026-12-29, o rastreador da análise de lutas, que escolhe os lutadores sozinho, só viu os dois ao mesmo tempo em 47% dos quadros de um e 8% do outro.
@@ -435,7 +436,40 @@ Decisões aprovadas pelo responsável em 2026-12-29:
 - São só dois vídeos, e as constantes do acompanhamento foram ajustadas neles. Em outros, o resultado pode ser pior.
 - Pelo que foi medido, conte com uma marca nova a cada 15 a 30 segundos de luta. Quando os lutadores se cruzam muito ou a câmera corta, mais. No vídeo 2, com os dois marcados, ele se perdeu em 1,4 segundo.
 - As sugestões são muitas, e ninguém conferiu ainda quantas estão certas. É o que a Fila de Curadoria vai mostrar.
-- Se o sistema trocar de pessoa sem perceber, só a conferência no vídeo mostra: por isso a tela pede para tocar e conferir os números 1 e 2.
+- Se o sistema trocar de pessoa sem perceber, só a conferência no vídeo mostra: por isso a tela pede para tocar e conferir quem é quem.
+
+### Parte 3a-2: encoberto, Aka e Shiro (#312)
+
+No primeiro uso do responsável, com dois vídeos, 9 das 14 marcas usaram "O lutador 2 não aparece", quase sempre para alguém atrás do Shinpan ou do outro lutador. O sistema deixava de procurar essa pessoa até a marca seguinte, e as sugestões saíram quase todas de um lado só. Decisões aprovadas em 2026-12-31:
+
+| # | Decisão |
+| --- | --- |
+| LP1 | Botão "Está encoberto": o sistema segue o outro lutador e continua procurando o encoberto. "Não aparece" fica só para quem saiu de cena |
+| LP2 | Quando alguém aparece onde ele pode estar, o sistema para e pergunta "É o Shiro?". Não decide sozinho |
+| LP3 | A marca é por Aka (fita vermelha) e Shiro (fita branca), nesta ordem, com os mesmos dois cliques |
+| LP4 | "Não dá para ver a fita": o lado fica "não identificado". Nada é adivinhado |
+| LP5 | As marcas já feitas são aproveitadas: o sistema pergunta quem é o Aka |
+| LP6 | A leitura da cor da fita é medida primeiro. Se for segura, vira proposta de aviso, à parte |
+
+- **Pergunta do encoberto:** o acompanhamento para quando alguém novo aparece por 200 ms, perto do outro lutador, no mesmo chão e com tamanho parecido. Quem já estava em cena, como a plateia e o Shinpan, não conta. A resposta é "Sim", "Não, continua encoberto" ou um clique em outra pessoa.
+- **LP5, por marca:** a pergunta é feita em cada marca, e não uma vez por vídeo, porque nas marcas do primeiro uso o lutador 1 não era sempre a mesma pessoa. Se a marca antiga só tem um lutador, a tela oferece procurar o outro a partir dela.
+- **Rota nova:** `PUT /api/v1/admin/laboratorio/extracoes/{extracao_id}/lados`, só do administrador, diz os lados de uma marca. Se o Aka era o lutador 2, os dois números são trocados naquele trecho, e as sugestões são refeitas.
+- **Sem migração:** os campos novos ficam no JSON dos trechos.
+
+**Medido em 2026-12-31,** nas poses dos dois vídeos e com o desenvolvimento no papel de quem responde:
+
+- No vídeo mais longo, de 0:00 a 3:03, foram 8 paradas: 4 perdas e 4 perguntas.
+- No vídeo mais curto, com a plateia logo atrás dos lutadores, algumas perguntas apontaram a pessoa errada, e foi preciso clicar na certa.
+- **Troca sem aviso:** no corpo a corpo, o sistema trocou uma pessoa pela outra sem perceber cerca de três vezes no vídeo longo e uma no curto. Seguir um lutador sozinho por muito tempo aumenta esse risco. A tela avisa, e "Corrigir daqui" resolve.
+
+**Leitura da cor da fita (LP6),** nos trechos em que se sabia quem era quem:
+
+| Janela | Certas | Sem opinião | Erradas |
+| --- | --- | --- | --- |
+| 6 s | 20 | 8 | 0 |
+| 2 s | 57 | 26 | 3 |
+
+As janelas curtas também apontaram três das quatro trocas. O resultado anima, mas não prova: são só dois vídeos, e os limites foram ajustados neles. Nada disso está no sistema: o aviso "os lados podem estar trocados" pede proposta própria.
 
 ## Etapas
 
@@ -447,7 +481,7 @@ A F09-01 (plano), a F09-02 (fontes, licenças e vídeos), a F09-03a (servidor da
 | --- | --- | --- |
 | 1 | **Pasta e extração das poses** (F09-03b-2) | na `main` (PR #303) |
 | 2 | **Busca, aviso de canal novo e download** | em três partes; a 2a tem migração |
-| 3 | **Golpes sugeridos e Fila de Curadoria** (#310) | em duas partes; a 3a tem migração |
+| 3 | **Golpes sugeridos e Fila de Curadoria** (#310) | em partes; a 3a tem migração, e a 3a-2 (#312) não |
 | 4 | **Piloto:** 3 a 5 vídeos e, depois, cerca de 30 | decide se segue |
 | 5 | **Treino, comparação e histórico,** com o botão "Rodar ciclo agora" | |
 | 6 | **Aprovação do modelo e volta à versão anterior** | |

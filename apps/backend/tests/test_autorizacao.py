@@ -959,8 +959,11 @@ preparo(
 )(lambda ctx, _: Chamada(_nova_extracao(ctx, _novo_video(ctx))))
 preparo(f"PUT {_LAB}/extracoes/{{extracao_id}}/lutadores")(
     lambda ctx, _: Chamada(
-        _nova_extracao(ctx, _novo_video(ctx)), json={"pedaco": 0, "posicao": 0, "lutadores": [0, 1]}
+        _nova_extracao(ctx, _novo_video(ctx)), json={"pedaco": 0, "posicao": 0, "lutadores": [0, 1], "lados": "fita"}
     )
+)
+preparo(f"PUT {_LAB}/extracoes/{{extracao_id}}/lados")(
+    lambda ctx, _: Chamada(_nova_extracao(ctx, _novo_video(ctx)), json={"pedaco": 0, "posicao": 0, "aka": 1})
 )
 
 
