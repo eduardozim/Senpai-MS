@@ -88,7 +88,7 @@ test("responsável: link sem sessão, primeiro acesso com MFA e confirmação", 
   await credenciais(pagina);
   await expect(pagina.getByRole("heading", { name: "Configure a verificação em duas etapas" })).toBeVisible();
   segredo = ((await pagina.locator("code").textContent()) ?? "").replace(/\s/g, "");
-  await pagina.getByLabel("Código").fill(await codigoNovo());
+  await pagina.getByLabel("Código", { exact: true }).fill(await codigoNovo());
   await pagina.getByRole("button", { name: "Ativar" }).click();
   await pagina.getByRole("checkbox", { name: "Guardei os códigos num lugar seguro" }).check();
   await pagina.getByRole("button", { name: "Continuar" }).click();
@@ -148,7 +148,7 @@ test("exclusão agendada e cancelada pelo link do e-mail; a conta volta a entrar
 
   await pagina.goto("/entrar");
   await credenciais(pagina);
-  await pagina.getByLabel("Código").fill(await codigoNovo());
+  await pagina.getByLabel("Código", { exact: true }).fill(await codigoNovo());
   await pagina.getByRole("button", { name: "Verificar" }).click();
   await expect(pagina.getByRole("heading", { name: `Olá, ${adulto.nome}` })).toBeVisible();
 });
@@ -167,7 +167,7 @@ test("MFA reiniciado na conta: as sessões terminam e o próximo acesso configur
   const novo = ((await pagina.locator("code").textContent()) ?? "").replace(/\s/g, "");
   expect(novo).not.toBe(segredo);
   segredo = novo;
-  await pagina.getByLabel("Código").fill(await codigoNovo());
+  await pagina.getByLabel("Código", { exact: true }).fill(await codigoNovo());
   await pagina.getByRole("button", { name: "Ativar" }).click();
   await pagina.getByRole("checkbox", { name: "Guardei os códigos num lugar seguro" }).check();
   await pagina.getByRole("button", { name: "Continuar" }).click();
