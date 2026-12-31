@@ -103,7 +103,7 @@ class Manifesto:
     videos: list[ItemManifesto]
 
 
-def _consulta() -> Select[LabVideo, LabLicenca, str, Any]:
+def consulta_dos_videos() -> Select[LabVideo, LabLicenca, str, Any]:
     """Vídeo, licença (nula se não houver), tipo da fonte e se está entre os bloqueados do legado."""
     return (
         select(
@@ -264,14 +264,14 @@ class Laboratorio:
 
     def _ler(self, video_id: uuid.UUID) -> VideoSituacao:
         self._db.flush()
-        return self._situacoes([self._db.execute(_consulta().where(LabVideo.id == video_id)).one()])[0]
+        return self._situacoes([self._db.execute(consulta_dos_videos().where(LabVideo.id == video_id)).one()])[0]
 
     def videos(
         self, fonte_id: uuid.UUID | None, antes: datetime | None, antes_id: uuid.UUID | None, limite: int
     ) -> list[VideoSituacao]:
         """Do mais novo para o mais antigo; `antes` e `antes_id` são os do último item da página anterior."""
         self._exigir("lab_video")
-        consulta = _consulta()
+        consulta = consulta_dos_videos()
         if fonte_id is not None:
             consulta = consulta.where(LabVideo.fonte_id == fonte_id)
         if antes is not None and antes_id is not None:
@@ -282,7 +282,7 @@ class Laboratorio:
     def procurar_videos(self, hashes: list[str]) -> list[VideoSituacao]:
         """Os vídeos já registrados com esses SHA-256, para reconhecer os arquivos de uma pasta (LE1)."""
         self._exigir("lab_video")
-        consulta = _consulta().where(LabVideo.sha256.in_(hashes)).order_by(LabVideo.criado_em, LabVideo.id)
+        consulta = consulta_dos_videos().where(LabVideo.sha256.in_(hashes)).order_by(LabVideo.criado_em, LabVideo.id)
         return self._situacoes(self._db.execute(consulta).all())
 
     def registrar_video(self, dados: NovoVideo) -> VideoSituacao:
@@ -380,7 +380,7 @@ class Laboratorio:
     def manifesto(self) -> Manifesto:
         self._exigir("lab_video")
         itens = []
-        for linha in self._db.execute(_consulta().order_by(LabVideo.criado_em, LabVideo.id)):
+        for linha in self._db.execute(consulta_dos_videos().order_by(LabVideo.criado_em, LabVideo.id)):
             video, motivos = linha[0], self._motivos(linha)
             itens.append(
                 ItemManifesto(

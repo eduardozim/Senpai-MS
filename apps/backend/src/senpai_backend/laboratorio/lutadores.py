@@ -183,7 +183,7 @@ class QuadrosDoPedaco:
     trilha: list[Item]
 
 
-def _acompanhamento(linha: LabAcompanhamento) -> Acompanhamento:
+def ler_acompanhamento(linha: LabAcompanhamento) -> Acompanhamento:
     return Acompanhamento(linha.extracao_id, [Trecho.de(t) for t in linha.trechos], linha.sugestoes_em)
 
 
@@ -313,7 +313,7 @@ class Lutadores(Extracoes):
         linha.atualizado_em = agora
         if mesma_trilha:
             self._db.flush()
-            return _acompanhamento(linha)
+            return ler_acompanhamento(linha)
         linha.sugestoes_em = None
         self._db.execute(
             update(LabSugestao)
@@ -321,13 +321,13 @@ class Lutadores(Extracoes):
             .values(substituida_em=agora)
         )
         self._db.flush()
-        return _acompanhamento(linha)
+        return ler_acompanhamento(linha)
 
     def _marcado(self, extracao_id: uuid.UUID) -> Acompanhamento:
         linha = self._db.get(LabAcompanhamento, extracao_id)
         if linha is None:
             raise ErroLaboratorio("sem-lutadores")
-        return _acompanhamento(linha)
+        return ler_acompanhamento(linha)
 
     # --- Casos de uso ----------------------------------------------------------------------------------------------
 
@@ -339,7 +339,7 @@ class Lutadores(Extracoes):
             .where(LabExtracao.situacao == "concluida")
             .order_by(LabAcompanhamento.extracao_id)
         )
-        return [_acompanhamento(linha) for linha in self._db.scalars(consulta)]
+        return [ler_acompanhamento(linha) for linha in self._db.scalars(consulta)]
 
     def quadros(self, extracao_id: uuid.UUID, ms: float) -> QuadrosDoPedaco:
         """O pedaço que contém o instante, com as pessoas e quem é cada lutador em cada quadro."""
@@ -381,7 +381,7 @@ class Lutadores(Extracoes):
         if any(cobertos) and (not presentes or [i is None for i in lutadores] != list(cobertos)):
             raise ErroLaboratorio("marca-invalida")
         linha = self._db.get(LabAcompanhamento, extracao_id)
-        trechos = [] if linha is None else _acompanhamento(linha).trechos
+        trechos = [] if linha is None else ler_acompanhamento(linha).trechos
         if len(set(presentes)) != len(presentes) or not (presentes or trechos):
             raise ErroLaboratorio("marca-invalida")
         lugar = (pedaco, posicao)
@@ -532,7 +532,7 @@ class Lutadores(Extracoes):
         linha = self._db.get(LabAcompanhamento, extracao_id)
         if linha is None:
             return [None] * len(golpes)
-        acompanhamento = _acompanhamento(linha)
+        acompanhamento = ler_acompanhamento(linha)
         return [acompanhamento.lado(g.impacto_ms, g.lutador) for g in golpes]
 
     def sugestoes(self, extracao_id: uuid.UUID) -> list[LabSugestao]:

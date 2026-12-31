@@ -10,6 +10,8 @@
 - **`lab_acompanhamento`, `lab_trilha` e `lab_sugestao`** (entrega 3, #310): os dois lutadores que a pessoa marcou, onde
   eles estão em cada quadro (só o número da pessoa, sem pontos do corpo) e os golpes que as regras sugerem. Refazer as
   sugestões marca as antigas como substituídas; nenhuma é apagada.
+- **`lab_resposta` e `lab_assistido`** (3b-1, #322): o que a pessoa respondeu sobre cada golpe e quem assistiu ao vídeo
+  inteiro. Nenhuma linha muda: corrigir uma resposta cria outra.
 """
 
 from __future__ import annotations
@@ -56,6 +58,8 @@ EXTRACTION_REFUSALS = ("arquivo-ilegivel", "sem-quadros", "sem-pessoas")
 SUGGESTION_TECHNIQUES = ("MEN", "KOTE", "DO", "TSUKI")
 # Por que a sugestão merece dúvida (LO4).
 SUGGESTION_REASONS = ("golpes-simultaneos", "troca-possivel", "lutador-perdido", "tecnica-indefinida")
+# O que a pessoa responde sobre um golpe (LO6); só os dois primeiros dizem que houve golpe.
+ANSWERS = ("ippon", "invalido", "nao-golpe", "descartar")
 # Onde o motor rodou, sempre no navegador (ADR 0006).
 EXTRACTION_RUNTIMES = ("webgpu", "cpu")
 
@@ -274,3 +278,62 @@ class LabSugestao(Base):
     regras: Mapped[str] = mapped_column(Text, nullable=False)
     criada_em: Mapped[datetime] = created_at()
     substituida_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class LabResposta(Base):
+    """O que a pessoa respondeu sobre um golpe (LO6 e LO9): de um vídeo do laboratório ou, na 3b-3, da análise de um
+    usuário (`evento_id`), que leva a resposta junto quando é apagada (LT9)."""
+
+    __tablename__ = "lab_resposta"
+    __table_args__ = (
+        CheckConstraint("num_nonnulls(extracao_id, evento_id) = 1", name="origem"),
+        CheckConstraint(
+            "sugestao_id IS NULL OR (extracao_id IS NOT NULL AND lutador_sugerido IS NOT NULL)", name="sugestao"
+        ),
+        CheckConstraint("lutador_sugerido IN (1, 2)", name="lutador_sugerido"),
+        one_of("resposta", ANSWERS, "resposta"),
+        CheckConstraint("lutador IN (1, 2)", name="lutador"),
+        CheckConstraint("(resposta IN ('ippon', 'invalido')) = (lutador IS NOT NULL)", name="quem_golpeou"),
+        one_of("tecnica", SUGGESTION_TECHNIQUES, "tecnica"),
+        CheckConstraint("tecnica IS NULL OR lutador IS NOT NULL", name="tecnica_so_em_golpe"),
+        CheckConstraint("substitui_id <> id", name="nao_substitui_a_si"),
+        _APP,
+    )
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    extracao_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.lab_extracao.id"), index=True)
+    # Nulo no golpe que o sistema não viu (LO8, 3b-4).
+    sugestao_id: Mapped[uuid.UUID | None] = mapped_column(Uuid, ForeignKey(f"{SCHEMA_APP}.lab_sugestao.id"), index=True)
+    evento_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey(f"{SCHEMA_APP}.evento.id", ondelete="CASCADE"), index=True
+    )
+    # O instante e o lutador do golpe respondido: valem mesmo depois de refazer as sugestões (LS9).
+    impacto_ms: Mapped[float] = mapped_column(Double, nullable=False)
+    lutador_sugerido: Mapped[int | None] = mapped_column(Integer)
+    resposta: Mapped[str] = mapped_column(Text, nullable=False)
+    # Quem golpeou, se houve golpe; sem técnica, não deu para ver.
+    lutador: Mapped[int | None] = mapped_column(Integer)
+    tecnica: Mapped[str | None] = mapped_column(Text)
+    # A resposta corrigida por esta; cada uma só pode ser corrigida uma vez.
+    substitui_id: Mapped[uuid.UUID | None] = mapped_column(
+        Uuid, ForeignKey(f"{SCHEMA_APP}.lab_resposta.id"), unique=True
+    )
+    revisor_id: Mapped[uuid.UUID] = mapped_column(Uuid, _usuario(), nullable=False)
+    # A do momento da resposta (LO9).
+    graduacao: Mapped[str | None] = mapped_column(Text)
+    criada_em: Mapped[datetime] = created_at()
+
+
+class LabAssistido(Base):
+    """Quem assistiu ao vídeo inteiro à procura dos golpes que o sistema não viu (LS13; a tela vem na 3b-4)."""
+
+    __tablename__ = "lab_assistido"
+    __table_args__ = (_APP,)
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    extracao_id: Mapped[uuid.UUID] = mapped_column(
+        Uuid, ForeignKey(f"{SCHEMA_APP}.lab_extracao.id"), nullable=False, index=True
+    )
+    revisor_id: Mapped[uuid.UUID] = mapped_column(Uuid, _usuario(), nullable=False)
+    graduacao: Mapped[str | None] = mapped_column(Text)
+    criada_em: Mapped[datetime] = created_at()

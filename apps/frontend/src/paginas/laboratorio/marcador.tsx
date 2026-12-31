@@ -1,5 +1,5 @@
 import { Botao, cn, Estado } from "@senpai/ui";
-import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
@@ -11,20 +11,13 @@ import { mensagemErro } from "../../erros";
 import type { Troca } from "../../fitas/trocas";
 import { useFitas } from "../../fitas/use-fitas";
 import { useEnvio } from "../../formulario";
-import {
-  CHAVE_LAB,
-  relogio,
-  semLado,
-  type Acompanhamento,
-  type LabExtracao,
-  type QuadrosDoVideo,
-  type Trecho,
-} from "../../laboratorio";
+import { CHAVE_LAB, relogio, semLado, type Acompanhamento, type LabExtracao, type Trecho } from "../../laboratorio";
+import { Caixas, type Quem } from "./caixas";
 import { chaveAcompanhamentos } from "./consultas";
 import { PROGRESSO } from "./fila";
 import { Sugestoes } from "./sugestoes";
+import { useQuadros } from "./use-quadros";
 
-type Quem = 0 | 1;
 /** A pessoa escolhida para cada lutador, ou por que não há uma; `undefined` é ainda não escolhida. */
 type Escolha = number | "fora" | "encoberto";
 type Escolhas = readonly [Escolha | undefined, Escolha | undefined];
@@ -32,121 +25,10 @@ const NENHUMA: Escolhas = [undefined, undefined];
 type Par = [number | null, number | null];
 type Lados = "fita" | "sem-fita";
 
-const COR = ["border-atencao", "border-info"] as const;
-const COR_DO_LADO = ["border-aka", "border-video-texto"] as const;
 /** Passos do tempo, em segundos, dos botões ao lado do play. */
 const SALTO_MS = 1000;
 /** Só um lutador seguido por mais que isto entra na lista dos trechos em que faltou alguém (LR8). */
 const SOZINHO_MS = 5000;
-
-const cobre = (dados: QuadrosDoVideo, ms: number) =>
-  (dados.pedaco === 0 || ms >= (dados.quadros.at(0)?.ms ?? 0)) && (dados.proximo_ms === null || ms < dados.proximo_ms);
-
-/** Os quadros em volta do instante: um pedaço do vídeo por vez, pedido quando o instante sai do que já veio. */
-function useQuadros(extracaoId: string, tempoMs: number) {
-  const { cliente } = useSistema();
-  const [pedido, setPedido] = useState(tempoMs);
-  const tempo = useRef(tempoMs);
-  useEffect(() => {
-    tempo.current = tempoMs;
-  }, [tempoMs]);
-  const consulta = useQuery({
-    queryKey: [...CHAVE_LAB, "quadros", extracaoId, pedido],
-    queryFn: ({ signal }) =>
-      exigir(
-        cliente.GET("/api/v1/admin/laboratorio/extracoes/{extracao_id}/quadros", {
-          params: { path: { extracao_id: extracaoId }, query: { ms: pedido } },
-          signal,
-        }),
-      ),
-    placeholderData: keepPreviousData,
-    staleTime: Infinity,
-    gcTime: 60_000,
-  });
-  const { data } = consulta;
-  const coberto = data !== undefined && cobre(data, tempoMs);
-  const segundo = Math.floor(tempoMs / 1000);
-  useEffect(() => {
-    if (data === undefined || coberto) {
-      return;
-    }
-    // Uma espera curta, para arrastar a linha do tempo não pedir um pedaço por movimento.
-    const espera = setTimeout(() => {
-      setPedido(tempo.current);
-    }, 150);
-    return () => {
-      clearTimeout(espera);
-    };
-  }, [data, coberto, segundo]);
-  return { ...consulta, data: coberto ? data : undefined };
-}
-
-/** As caixas sobre o vídeo: botões na hora de marcar ou de responder; depois, só os dois lutadores. */
-function Caixas({
-  pessoas,
-  donos,
-  nomes,
-  comLado,
-  candidato,
-  aoEscolher,
-}: {
-  pessoas: QuadrosDoVideo["quadros"][number]["pessoas"];
-  /** A pessoa de cada lutador. */
-  donos: readonly unknown[];
-  nomes: readonly [string, string];
-  comLado: boolean;
-  /** Quem pode ser o lutador encoberto. */
-  candidato?: number | undefined;
-  /** Sem ele, as caixas só mostram quem é quem. */
-  aoEscolher: ((pessoa: number) => void) | undefined;
-}) {
-  const { t } = useTranslation();
-  const estilo = ([x1, y1, x2, y2]: readonly number[]) => ({
-    left: `${String(x1 * 100)}%`,
-    top: `${String(y1 * 100)}%`,
-    width: `${String((x2 - x1) * 100)}%`,
-    height: `${String((y2 - y1) * 100)}%`,
-  });
-  return pessoas.map((caixa, i) => {
-    const quem = donos.indexOf(i) as Quem | -1;
-    const texto = quem >= 0 ? (comLado ? nomes[quem as Quem] : String(quem + 1)) : i === candidato ? "?" : null;
-    const rotulo = texto !== null && (
-      <span className="absolute top-0 left-0 bg-video px-1 text-xs font-bold text-video-texto">{texto}</span>
-    );
-    const borda =
-      quem >= 0
-        ? cn("border-4", (comLado ? COR_DO_LADO : COR)[quem as Quem])
-        : i === candidato
-          ? "border-4 border-dashed border-atencao"
-          : "border-2 border-dashed border-video-texto";
-    if (aoEscolher !== undefined) {
-      return (
-        <button
-          key={i}
-          type="button"
-          disabled={quem >= 0}
-          aria-label={
-            quem >= 0
-              ? t("laboratorio.lutadores.pessoa_escolhida", { n: i + 1, quem: nomes[quem as Quem] })
-              : t("laboratorio.lutadores.pessoa", { n: i + 1 })
-          }
-          onClick={() => {
-            aoEscolher(i);
-          }}
-          style={estilo(caixa)}
-          className={cn("absolute cursor-pointer hover:bg-video-texto/20 disabled:cursor-default", borda)}
-        >
-          {rotulo}
-        </button>
-      );
-    }
-    return quem >= 0 ? (
-      <div key={i} aria-hidden="true" style={estilo(caixa)} className={cn("pointer-events-none absolute", borda)}>
-        {rotulo}
-      </div>
-    ) : null;
-  });
-}
 
 /** Trechos em que um lutador se perdeu e só foi marcado de novo mais à frente. */
 function SemLutador({ acompanhamento, irPara }: { acompanhamento: Acompanhamento; irPara: (ms: number) => void }) {

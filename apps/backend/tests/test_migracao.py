@@ -502,7 +502,7 @@ def test_extracao_do_laboratorio_downgrade_guard(temp_engine: Engine, alembic_co
         assert conn.execute(text("SELECT count(*) FROM app.lab_video")).scalar_one() == 1
     command.upgrade(alembic_config, "head")
     temp_engine.dispose()
-    assert _version(temp_engine) == ["e7c1a94b2d60"]
+    assert _version(temp_engine) == ["b6d2f9c4a718"]
 
 
 def test_corrigir_fonte_sai_e_volta_sem_mudar_dados(temp_engine: Engine, alembic_config: Config) -> None:
@@ -578,6 +578,40 @@ def test_lutadores_downgrade_guard(temp_engine: Engine, alembic_config: Config) 
     with temp_engine.connect() as conn:
         assert conn.execute(text("SELECT to_regclass('app.lab_sugestao')")).scalar_one() is None
         assert conn.execute(text("SELECT count(*) FROM app.lab_extracao")).scalar_one() == extracoes + 1
+    command.upgrade(alembic_config, "head")
+
+
+def test_curadoria_downgrade_guard(temp_engine: Engine, alembic_config: Config) -> None:
+    """Com respostas, o downgrade recusa; sem elas, sai e volta (3b-1, #322). O evento apagado leva a resposta (LT9)."""
+    command.upgrade(alembic_config, "head")
+    with temp_engine.begin() as conn:
+        conn.execute(
+            text(
+                "WITH u AS (INSERT INTO app.usuario (email, nome, data_nascimento) "
+                "VALUES ('curadoria@example.invalid', 'x', '1990-01-01') RETURNING id), "
+                "d AS (INSERT INTO app.dojo (nome, tipo) VALUES ('Curadoria', 'real') RETURNING id), "
+                "s AS (INSERT INTO app.sessao_analise (dojo_id, tipo) SELECT id, 'luta' FROM d RETURNING id, dojo_id), "
+                "a AS (INSERT INTO app.analise (dojo_id, sessao_id, esquema, documento) "
+                "SELECT dojo_id, id, 'match-analysis.v1', '{}' FROM s RETURNING id, dojo_id), "
+                "e AS (INSERT INTO app.evento (dojo_id, analise_id, tipo, dados) "
+                "SELECT dojo_id, id, 'golpe', '{}' FROM a RETURNING id) "
+                "INSERT INTO app.lab_resposta (evento_id, impacto_ms, resposta, revisor_id) "
+                "SELECT e.id, 1, 'descartar', u.id FROM e, u"
+            )
+        )
+    with pytest.raises(DBAPIError, match="há respostas da curadoria"):
+        command.downgrade(alembic_config, "e7c1a94b2d60")
+    temp_engine.dispose()
+    with pytest.raises(DBAPIError), temp_engine.begin() as conn:
+        conn.execute(text("UPDATE app.lab_resposta SET resposta = 'nao-golpe'"))
+    with temp_engine.begin() as conn:
+        conn.execute(text("DELETE FROM app.evento WHERE id IN (SELECT evento_id FROM app.lab_resposta)"))
+        assert conn.execute(text("SELECT count(*) FROM app.lab_resposta")).scalar_one() == 0
+    command.downgrade(alembic_config, "e7c1a94b2d60")
+    temp_engine.dispose()
+    with temp_engine.connect() as conn:
+        assert conn.execute(text("SELECT to_regclass('app.lab_resposta')")).scalar_one() is None
+        assert conn.execute(text("SELECT to_regclass('app.lab_sugestao')")).scalar_one() is not None
     command.upgrade(alembic_config, "head")
 
 

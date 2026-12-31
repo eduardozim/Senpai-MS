@@ -1999,6 +1999,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/laboratorio/curadoria/fila": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Os próximos golpes a revisar nos vídeos pedidos; não grava nada (administrador) */
+        post: operations["fila_api_v1_admin_laboratorio_curadoria_fila_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/laboratorio/curadoria/respostas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Responde o que foi um golpe sugerido (administrador) */
+        post: operations["responder_api_v1_admin_laboratorio_curadoria_respostas_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/laboratorio/curadoria/respostas/{resposta_id}/corrigir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cria outra resposta no lugar desta, que fica no histórico (administrador) */
+        post: operations["corrigir_api_v1_admin_laboratorio_curadoria_respostas__resposta_id__corrigir_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/laboratorio/canais": {
         parameters: {
             query?: never;
@@ -3656,6 +3707,39 @@ export interface components {
              */
             falha: "longo" | "indisponivel" | "sem-formato" | "outro";
         };
+        /** FilaEntrada */
+        FilaEntrada: {
+            /**
+             * Extracoes
+             * @description As extrações dos vídeos da pasta aberta
+             */
+            extracoes: string[];
+        };
+        /** FilaSaida */
+        FilaSaida: {
+            /**
+             * Golpes
+             * @description Os próximos, no máximo 100, em ordem sorteada
+             */
+            golpes: components["schemas"]["GolpeSaida"][];
+            /**
+             * Faltam
+             * @description Quantos golpes destes vídeos estão sem resposta, com os desta lista
+             */
+            faltam: number;
+            /** Respondidos */
+            respondidos: number;
+            /**
+             * Ultimas
+             * @description As últimas respostas, para corrigir
+             */
+            ultimas: components["schemas"]["RespostaSaida"][];
+            /**
+             * Peso
+             * @description O peso de quem responde, que é o número do Dan; nulo se não treina
+             */
+            peso: number | null;
+        };
         /** FimBusca */
         FimBusca: {
             /**
@@ -3776,6 +3860,36 @@ export interface components {
              * @enum {string}
              */
             situacao: "pendente" | "enviada" | "apagada" | "expirada";
+        };
+        /** GolpeSaida */
+        GolpeSaida: {
+            /**
+             * Sugestao Id
+             * Format: uuid
+             */
+            sugestao_id: string;
+            /**
+             * Extracao Id
+             * Format: uuid
+             */
+            extracao_id: string;
+            /**
+             * Lutador
+             * @description Quem teria golpeado
+             * @enum {integer}
+             */
+            lutador: 1 | 2;
+            /**
+             * Lado
+             * @description O lado dele; nulo quando a fita não foi vista
+             */
+            lado: ("aka" | "shiro") | null;
+            /** Inicio Ms */
+            inicio_ms: number;
+            /** Impacto Ms */
+            impacto_ms: number;
+            /** Fim Ms */
+            fim_ms: number;
         };
         /** GraduacaoSaida */
         GraduacaoSaida: {
@@ -4503,6 +4617,30 @@ export interface components {
             /** Prazo */
             prazo?: string | null;
         };
+        /** NovaResposta */
+        NovaResposta: {
+            /**
+             * Resposta
+             * @description `ippon` e `invalido`: houve golpe; `nao-golpe`: não houve; `descartar`: não dá para saber, não treina
+             * @enum {string}
+             */
+            resposta: "ippon" | "invalido" | "nao-golpe" | "descartar";
+            /**
+             * Lutador
+             * @description Quem golpeou; nulo, e só então, quando não houve golpe
+             */
+            lutador: (1 | 2) | null;
+            /**
+             * Tecnica
+             * @description Nulo quando não deu para ver, ou quando não houve golpe
+             */
+            tecnica: ("MEN" | "KOTE" | "DO" | "TSUKI") | null;
+            /**
+             * Sugestao Id
+             * Format: uuid
+             */
+            sugestao_id: string;
+        };
         /**
          * NovaRevisao
          * @description `discorda` exige o `veredito` do revisor; `confirma` e `falso_positivo` não o aceitam.
@@ -5139,6 +5277,65 @@ export interface components {
              * @description Quando o arquivo ficou diferente do anterior; nulo se nunca mudou
              */
             mudou_em: string | null;
+        };
+        /** RespostaDados */
+        RespostaDados: {
+            /**
+             * Resposta
+             * @description `ippon` e `invalido`: houve golpe; `nao-golpe`: não houve; `descartar`: não dá para saber, não treina
+             * @enum {string}
+             */
+            resposta: "ippon" | "invalido" | "nao-golpe" | "descartar";
+            /**
+             * Lutador
+             * @description Quem golpeou; nulo, e só então, quando não houve golpe
+             */
+            lutador: (1 | 2) | null;
+            /**
+             * Tecnica
+             * @description Nulo quando não deu para ver, ou quando não houve golpe
+             */
+            tecnica: ("MEN" | "KOTE" | "DO" | "TSUKI") | null;
+        };
+        /** RespostaSaida */
+        RespostaSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            golpe: components["schemas"]["GolpeSaida"];
+            /**
+             * Resposta
+             * @enum {string}
+             */
+            resposta: "ippon" | "invalido" | "nao-golpe" | "descartar";
+            /** Lutador */
+            lutador: (1 | 2) | null;
+            /**
+             * Lado
+             * @description O lado de quem golpeou
+             */
+            lado: ("aka" | "shiro") | null;
+            /** Tecnica */
+            tecnica: ("MEN" | "KOTE" | "DO" | "TSUKI") | null;
+            /**
+             * Treina
+             * @description Falso se foi descartado ou se quem respondeu está abaixo do 2º Dan
+             */
+            treina: boolean;
+            /**
+             * Criada Em
+             * Format: date-time
+             */
+            criada_em: string;
+            /**
+             * Tecnica Sugerida
+             * @description O palpite das regras; só vem depois da resposta (LS4)
+             */
+            tecnica_sugerida: ("MEN" | "KOTE" | "DO" | "TSUKI") | null;
+            /** Motivos */
+            motivos: ("golpes-simultaneos" | "troca-possivel" | "lutador-perdido" | "tecnica-indefinida")[];
         };
         /** ResultadoConta */
         ResultadoConta: {
@@ -16050,6 +16247,224 @@ export interface operations {
                 };
             };
             /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    fila_api_v1_admin_laboratorio_curadoria_fila_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FilaEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FilaSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    responder_api_v1_admin_laboratorio_curadoria_respostas_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NovaResposta"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); O acompanhamento dos lutadores ainda não chegou ao fim do vídeo (`acompanhamento-aberto`); O golpe não vale mais: os lutadores deste vídeo foram acompanhados de novo (`sugestao-substituida`); Este golpe já tem resposta (`golpe-respondido`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    corrigir_api_v1_admin_laboratorio_curadoria_respostas__resposta_id__corrigir_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resposta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RespostaDados"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RespostaSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); Esta resposta já foi corrigida (`resposta-corrigida`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
             503: {
                 headers: {
                     [name: string]: unknown;

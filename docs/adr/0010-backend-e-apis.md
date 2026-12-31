@@ -210,3 +210,12 @@ Aprovado pelo responsável em 2026-12-31 (#316). O código era pedido em todo lo
 - **Auditoria:** `identidade.login_navegador_confirmado` e `plataforma.validade_mfa_alterada`, com o prazo novo no tipo do alvo.
 - **Migração** (`e7c1a94b2d60`): tabelas `navegador_confirmado` e `ajuste_identidade`, o fator `navegador` na sessão e uma versão nova de `app.excluir_titular`. O downgrade apaga as confirmações e o prazo.
 - **Consequência:** o MFA continua obrigatório para todos. Dentro do prazo, quem tem a senha e o navegador da pessoa entra sem o código; por isso o teto de 7 dias e a opção de desmarcar.
+
+## Adendo (2026-12-31, F09-3b): trechos de vídeos de usuários na curadoria
+
+Aprovado pelo responsável em 2026-12-31 (LT1 a LT11, em [F09-laboratorio-ia.md](../F09-laboratorio-ia.md)). **Ainda não implementado:** entra nas partes 3b-2 e 3b-3, com propostas próprias. Até lá, o administrador continua sem ver nenhuma sessão, vídeo ou análise.
+
+- **Exceção:** o administrador poderá ver o trecho de um golpe em dúvida, só dos vídeos que o dono liberou para treino com o termo novo. O trecho vem sem nome, e-mail ou dojo, e cada abertura fica na auditoria.
+- **O que não muda:** o resto do vídeo, as outras sessões e as análises continuam fechados para ele. Vídeo de menor nunca entra.
+- **Fim do acesso:** revogar o consentimento, descartar o vídeo ou excluir a conta tira o trecho da fila na hora.
+- **Só no sistema local,** até a validação jurídica dos termos.

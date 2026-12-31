@@ -145,6 +145,8 @@
     "laboratorio.video_volta_a_servir",
     "laboratorio.lutadores_marcados",
     "laboratorio.golpes_sugeridos",
+    "laboratorio.golpe_respondido",
+    "laboratorio.resposta_corrigida",
     "laboratorio.busca_pedida",
     "laboratorio.busca_cancelada",
     "laboratorio.busca_encerrada",

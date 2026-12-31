@@ -40,6 +40,7 @@ from senpai_backend.ensino.servico import Ensino
 from senpai_backend.identidade import navegador
 from senpai_backend.identidade.servico import Autenticacao, Identidade, SessaoEmitida
 from senpai_backend.laboratorio.busca import Busca, Coleta, abrir_coleta
+from senpai_backend.laboratorio.curadoria import Curadoria
 from senpai_backend.laboratorio.extracoes import Extracoes
 from senpai_backend.laboratorio.lutadores import Lutadores
 from senpai_backend.laboratorio.servico import Laboratorio
@@ -257,6 +258,14 @@ def lutadores(request: Request, auth: Autenticado, db: SessaoDb) -> Lutadores:
 
 
 ServicoLutadores = Annotated[Lutadores, Depends(lutadores)]
+
+
+def curadoria(request: Request, auth: Autenticado, db: SessaoDb) -> Curadoria:
+    """Fila de Curadoria (F09 entrega 3, 3b-1, #322): não lê poses nem vídeos."""
+    return Curadoria(db, auth, request.app.state.relogio)
+
+
+ServicoCuradoria = Annotated[Curadoria, Depends(curadoria)]
 
 
 def busca(request: Request, auth: Autenticado, db: SessaoDb) -> Busca:
