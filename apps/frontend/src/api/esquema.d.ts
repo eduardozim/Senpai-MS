@@ -4199,6 +4199,12 @@ export interface components {
                 boolean
             ];
             /**
+             * Conferido
+             * @description Resposta ao aviso da fita: a pessoa conferiu os lados
+             * @default false
+             */
+            conferido: boolean;
+            /**
              * Lados
              * @description `fita`: o primeiro é o Aka, e o segundo, o Shiro; `sem-fita`: não dá para ver
              * @enum {string}
@@ -5059,6 +5065,24 @@ export interface components {
                 boolean,
                 boolean
             ];
+            /**
+             * Troncos
+             * @description As costas de cada lutador, onde fica a fita; nulo sem ele, ou sem os ombros e os quadris
+             */
+            troncos: [
+                [
+                    number,
+                    number,
+                    number,
+                    number
+                ] | null,
+                [
+                    number,
+                    number,
+                    number,
+                    number
+                ] | null
+            ];
         };
         /** QuadrosSaida */
         QuadrosSaida: {
@@ -5600,6 +5624,11 @@ export interface components {
              * @description `fita`: o lutador 1 é o Aka, e o 2, o Shiro; `sem-fita`: não dá para ver; nulo: falta dizer
              */
             lados: ("fita" | "sem-fita") | null;
+            /**
+             * Conferido
+             * @description Se a pessoa conferiu os lados nesta marca, depois do aviso da fita
+             */
+            conferido: boolean;
         };
         /**
          * UrlSaida

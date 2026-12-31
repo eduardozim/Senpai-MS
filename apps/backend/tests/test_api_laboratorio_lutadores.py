@@ -18,7 +18,7 @@ from poses_sinteticas import PESOS, ndjson_gzip, quadro
 from senpai_ai_engine.legacy_adapter import person_to_legacy
 from senpai_ai_engine.measured import observed
 from senpai_ai_engine.strikes.measured import detect_match_strikes_measured
-from senpai_schemas import COCO17_KEYPOINTS, PoseFrame
+from senpai_schemas import COCO17_KEYPOINTS, Person, PoseFrame
 from sqlalchemy import Engine, text
 from test_api_dojos import V1, Mundo, _codigo
 from test_api_laboratorio import LAB
@@ -376,6 +376,38 @@ def test_marcar_ao_refazer_nao_repete_a_parada_ja_respondida(lab: LabLutadores) 
     fim = lab.seguir(extracao)
     assert (fim["situacao"], len(fim["trechos"])) == ("concluido", 3)
     assert fim["trechos"][1]["perdidos"] == [True, False]
+
+
+@pytest.mark.postgres
+def test_costas_dos_lutadores_e_lados_conferidos(lab: LabLutadores) -> None:
+    """LR3 e LR5 (#320): onde procurar a fita, e a resposta ao aviso, que continua depois de refazer."""
+    extracao = lab.pronta(cena(), 20)
+    assert lab.quadros(extracao)["quadros"][0]["troncos"] == [None, None]
+    r = lab.marcar(extracao, 0, 0, 1, 0)
+    assert r.json()["trechos"][0]["conferido"] is False
+    lab.marcar(extracao, 0, 10, 0, None)
+    lab.marcar(extracao, 0, 5, 1, 0, conferido=True)
+    fim = lab.seguir(extracao)
+    assert [t["conferido"] for t in fim["trechos"]] == [False, True, False]
+    lidos = lab.quadros(extracao)["quadros"]
+    aka, shiro = lidos[5]["troncos"]
+    assert aka == pytest.approx([0.44, 0.372, 0.56, 0.508], abs=0.02)
+    assert shiro == pytest.approx([0.19, 0.372, 0.31, 0.508], abs=0.02)
+    assert lidos[12]["troncos"] == [shiro, None]
+    lab.acao(extracao, "refazer")
+    assert lab.seguir(extracao)["trechos"] == fim["trechos"]
+
+
+def test_tronco_sem_os_pontos_ou_fora_da_imagem() -> None:
+    def com(x: float, conf: float = 0.9) -> Person:
+        dados = pessoa(x)
+        dados["keypoints"][11]["conf"] = conf
+        return PoseFrame.from_dict(quadro(0, persons=[dados])).persons[0]
+
+    assert lutadores.tronco(com(0.5, conf=0.2), 1920, 1080) is None
+    assert lutadores.tronco(com(-0.5), 1920, 1080) is None
+    caixa = lutadores.tronco(com(0.0), 1920, 1080)
+    assert caixa is not None and caixa[0] == 0
 
 
 @pytest.mark.postgres

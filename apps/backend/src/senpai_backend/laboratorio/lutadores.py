@@ -50,6 +50,8 @@ from senpai_backend.models.laboratorio import LabAcompanhamento, LabExtracao, La
 QUADROS_POR_CHAMADA = 5400
 # Só estes pontos entram nas regras que acham o golpe; guardar os outros gastaria memória à toa num vídeo longo.
 PONTOS_DO_GOLPE = ("RIGHT_WRIST", "LEFT_WRIST", "RIGHT_ELBOW", "RIGHT_SHOULDER", "RIGHT_HIP")
+# Confiança mínima dos ombros e dos quadris para achar as costas, a mesma da medição da fita.
+CONFIANCA_DO_TRONCO = 0.20
 
 Dupla = tuple[int | None, int | None]
 Situacao = Literal["andando", "perdido", "pergunta", "concluido"]
@@ -84,6 +86,8 @@ class Trecho:
     lados: Lados | None = None
     # Depois de refazer: daqui até a marca seguinte, a pessoa já aceitou que faltou um lutador.
     aceito_ms: float | None = None
+    # A pessoa conferiu os lados nesta marca, depois do aviso da fita (LR5, #320).
+    conferido: bool = False
 
     @classmethod
     def de(cls, dados: dict[str, Any]) -> Trecho:
@@ -193,6 +197,19 @@ def _pontos(pessoa: Person | None, largura: int, altura: int) -> dict[str, Any] 
         return None
     # `OUTROS` mantém o quadro como "com pose" quando nenhum dos cinco pontos foi visto, como nas regras.
     return {n: {"x": vistos[n]["x"], "y": vistos[n]["y"]} for n in PONTOS_DO_GOLPE if n in vistos} or {"OUTROS": {}}
+
+
+def tronco(pessoa: Person, largura: int, altura: int) -> tuple[float, float, float, float] | None:
+    """A caixa das costas, onde fica a fita, em frações da imagem; nulo sem os ombros e os quadris (LR3, #320)."""
+    pontos = [pessoa.keypoints[i] for i in (5, 6, 11, 12)]
+    if any(p.conf <= CONFIANCA_DO_TRONCO for p in pontos):
+        return None
+    corpo = pessoa.bbox[3] - pessoa.bbox[1]
+    folga = 0.05 * corpo * altura / largura
+    esquerda, topo = min(p.x for p in pontos) - folga, min(p.y for p in pontos[:2]) - 0.02 * corpo
+    direita, base = max(p.x for p in pontos) + folga, max(p.y for p in pontos[2:])
+    caixa = (max(esquerda, 0.0), max(topo, 0.0), min(direita, 1.0), min(base, 1.0))
+    return caixa if caixa[0] < caixa[2] and caixa[1] < caixa[3] else None
 
 
 def _trocar(item: Item) -> Item:
@@ -348,6 +365,7 @@ class Lutadores(Extracoes):
         lutadores: Dupla,
         cobertos: tuple[bool, bool] = (False, False),
         lados: Lados = "fita",
+        conferido: bool = False,
     ) -> Acompanhamento:
         """Diz quem são os lutadores num quadro. Os dois nulos: daqui em diante, ninguém.
 
@@ -382,6 +400,7 @@ class Lutadores(Extracoes):
             atuais=lutadores,
             cobertos=cobertos,
             lados=lados,
+            conferido=conferido,
         )
         antes = [t for t in trechos if t.lugar < lugar]
         depois = [t for t in trechos if t.lugar > lugar]

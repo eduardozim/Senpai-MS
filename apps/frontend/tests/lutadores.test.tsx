@@ -8,6 +8,11 @@ import { relogio } from "../src/laboratorio";
 import { BUSCA_VAZIA, montarSistema, PERFIL, problema, type Chamada } from "./apoio";
 import { hashFalso, WorkerDoHashFalso } from "./hash-falso";
 
+// O jsdom não decodifica vídeo: cada teste diz o que as costas de cada lutador mostram.
+const fitas = vi.hoisted(() => ({ ler: vi.fn<(quadros: { ms: number }[]) => Promise<unknown[]>>() }));
+vi.mock("../src/fitas/leitor", () => ({
+  lerFitas: (_arquivo: File, quadros: { ms: number }[]) => fitas.ler(quadros),
+}));
 vi.mock("../src/importacao/worker", () => ({ criarWorkerDoHash: () => new WorkerDoHashFalso() }));
 
 const LAB = "/api/v1/admin/laboratorio";
@@ -76,6 +81,7 @@ const trecho = (
   cobertos: [false, false],
   situacao: "concluido",
   lados: "fita" as string | null,
+  conferido: false,
   ...extra,
 });
 const estado = (
@@ -111,6 +117,7 @@ const quadros =
         ],
         lutadores,
         duvida: [false, false],
+        troncos: [null, null],
       })),
     });
   };
@@ -164,6 +171,7 @@ const linha = () => screen.getByRole<HTMLInputElement>("slider", { name: "Linha 
 
 beforeEach(() => {
   hashFalso.reiniciar();
+  fitas.ler.mockReset().mockResolvedValue([]);
   URL.createObjectURL = vi.fn(() => "blob:teste");
   URL.revokeObjectURL = soltar;
   soltar.mockClear();
@@ -214,6 +222,7 @@ describe("marcar os lutadores", () => {
       lutadores: [2, 0],
       cobertos: [false, false],
       lados: "fita",
+      conferido: false,
     });
     expect(dentro.getByText(/Com motivo de dúvida: 1\./)).toBeInTheDocument();
     const [primeiro, segundo] = dentro.getAllByRole("listitem");
@@ -246,7 +255,7 @@ describe("marcar os lutadores", () => {
     fireEvent.change(linha(), { target: { value: "4000" } });
     expect(dentro.queryByRole("button", { name: "Pessoa 1" })).toBeNull();
     await dentro.findByRole("button", { name: "Pessoa 1" });
-    await usuario.click(dentro.getByRole("button", { name: "O Aka não aparece" }));
+    await usuario.click(dentro.getByRole("button", { name: "O Aka saiu de cena" }));
     await usuario.click(dentro.getByRole("button", { name: "Pessoa 2" }));
     expect(await dentro.findByText("As regras não acharam nenhum golpe destes dois lutadores.")).toBeInTheDocument();
     expect(chamadas.find((c) => c.metodo === "PUT")?.corpo).toEqual({
@@ -255,6 +264,7 @@ describe("marcar os lutadores", () => {
       lutadores: [null, 1],
       cobertos: [false, false],
       lados: "fita",
+      conferido: false,
     });
   });
 
@@ -339,7 +349,7 @@ describe("lutador encoberto (LP1 e LP2)", () => {
     await usuario.click(dentro.getByRole("button", { name: "O Shiro está encoberto" }));
     expect(await dentro.findByText("A pessoa com “?” é o Shiro?")).toBeInTheDocument();
     expect(corpos(chamadas)).toEqual([
-      { pedaco: 0, posicao: 0, lutadores: [0, null], cobertos: [false, true], lados: "fita" },
+      { pedaco: 0, posicao: 0, lutadores: [0, null], cobertos: [false, true], lados: "fita", conferido: false },
     ]);
     expect(linha().value).toBe("1000");
   });
@@ -360,7 +370,7 @@ describe("lutador encoberto (LP1 e LP2)", () => {
     expect(within(painel).getByRole("button", { name: "Pessoa 3" })).toHaveTextContent("?");
     await usuario.click(dentro.getByRole("button", { name: botao }));
     await dentro.findByRole("heading", { name: "Golpes sugeridos: 0" });
-    expect(corpos(chamadas)).toEqual([{ pedaco: 0, posicao: 10, lados: "fita", ...corpo }]);
+    expect(corpos(chamadas)).toEqual([{ pedaco: 0, posicao: 10, lados: "fita", conferido: false, ...corpo }]);
   });
 
   it("longe do ponto da pergunta, volta a ela; também dá para marcar os dois de novo", async () => {
@@ -387,7 +397,7 @@ describe("lutador encoberto (LP1 e LP2)", () => {
     await usuario.click(await dentro.findByRole("button", { name: "O Aka está encoberto: continuar" }));
     await waitFor(() => {
       expect(corpos(chamadas)).toEqual([
-        { pedaco: 0, posicao: 10, lutadores: [null, 1], cobertos: [true, false], lados: "fita" },
+        { pedaco: 0, posicao: 10, lutadores: [null, 1], cobertos: [true, false], lados: "fita", conferido: false },
       ]);
     });
   });
@@ -446,7 +456,10 @@ describe("Aka e Shiro (LP3 a LP5)", () => {
     await waitFor(() => {
       expect(chamadas.filter((c) => c.metodo === "PUT").map((c) => [c.caminho.replace(`${E}/`, ""), c.corpo])).toEqual([
         ["lados", { pedaco: 0, posicao: 0, aka: 2 }],
-        ["lutadores", { pedaco: 0, posicao: 20, lutadores: [null, 1], cobertos: [true, false], lados: "fita" }],
+        [
+          "lutadores",
+          { pedaco: 0, posicao: 20, lutadores: [null, 1], cobertos: [true, false], lados: "fita", conferido: false },
+        ],
         ["lados", { pedaco: 1, posicao: 10, aka: null }],
       ]);
     });
@@ -593,5 +606,100 @@ describe("conferir e corrigir", () => {
     await usuario.click(dentro.getByRole("button", { name: "Tocar" }));
     expect(dentro.getByRole("button", { name: "Tocar" })).toBeInTheDocument();
     expect(await dentro.findByRole("alert")).toHaveTextContent("As poses deste vídeo não podem ser extraídas agora.");
+  });
+});
+
+describe("aviso dos lados trocados pela cor da fita (LR3 a LR8)", () => {
+  const VERMELHA = { vermelho: 0.1, branco: 0 };
+  const BRANCA = { vermelho: 0, branco: 0.2 };
+  /** Trocadas de 2 s em diante. */
+  const trocadas = (lidos: { ms: number }[]) =>
+    Promise.resolve(lidos.map(({ ms }) => ({ ms, cores: ms < 2000 ? [VERMELHA, BRANCA] : [BRANCA, VERMELHA] })));
+  const rotas = {
+    [`GET ${LAB}/acompanhamentos`]: ok([PRONTO]),
+    [`GET ${E}/quadros`]: quadros([0, 1]),
+    [`GET ${E}/sugestoes`]: ok([golpe(2)]),
+  };
+
+  it.each([
+    ["Trocar daqui em diante", [1, 0]],
+    ["Está certo", [0, 1]],
+  ])("leva ao ponto e pergunta; “%s” marca ali", async (botao, lutadores) => {
+    fitas.ler.mockImplementationOnce(trocadas);
+    const { chamadas, usuario, dentro } = await abrir({
+      ...rotas,
+      [`PUT ${E}/lutadores`]: ok({ ...PRONTO, sugestoes_em: null }),
+      [`POST ${E}/sugestoes`]: ok([]),
+      [`GET ${LAB}/acompanhamentos`]: [ok([PRONTO]), ok([{ ...PRONTO, sugestoes_em: "2026-12-31T12:00:00Z" }])],
+    });
+    expect(await dentro.findByText(/^De 0:02 a 0:06, a cor das fitas não combina com os nomes\./)).toBeInTheDocument();
+    expect(dentro.getByRole("status")).toHaveTextContent("Os lados podem estar trocados em 1 trecho.");
+    await waitFor(() => {
+      expect(linha().value).toBe("2000");
+    });
+    await usuario.click(dentro.getByRole("button", { name: "Avançar 1 s" }));
+    expect(linha().value).toBe("3000");
+    await usuario.click(dentro.getAllByRole("button", { name: "Ver em 0:02" })[0]);
+    expect(linha().value).toBe("2000");
+    // Nada muda sem a resposta da pessoa.
+    expect(daApi(chamadas)).toEqual([]);
+
+    await usuario.click(dentro.getByRole("button", { name: botao }));
+    expect(await dentro.findByText(/^As fitas que o sistema conseguiu ver combinam/)).toBeInTheDocument();
+    expect(daApi(chamadas)).toEqual(["PUT lutadores", "POST sugestoes"]);
+    expect(chamadas.find((c) => c.metodo === "PUT")?.corpo).toEqual({
+      pedaco: 0,
+      posicao: 20,
+      lutadores,
+      cobertos: [false, false],
+      lados: "fita",
+      conferido: true,
+    });
+    expect(dentro.queryByRole("button", { name: "Está certo" })).toBeNull();
+    // As posições dos dois pedaços do vídeo entram na conta.
+    expect(fitas.ler.mock.calls[0]?.[0]).toHaveLength(60);
+  });
+
+  it("enquanto lê, mostra o andamento; se não consegue ler, avisa", async () => {
+    let falhar: (erro: Error) => void = () => undefined;
+    fitas.ler.mockImplementationOnce(() => new Promise((_, falha) => (falhar = falha)));
+    const { dentro } = await abrir(rotas);
+    expect(await dentro.findByText("Conferindo a cor das fitas: 0:00 de 0:06")).toBeInTheDocument();
+    await waitFor(() => {
+      expect(fitas.ler).toHaveBeenCalled();
+    });
+    falhar(new Error("sem quadros"));
+    expect(await dentro.findByText(/^Não foi possível conferir a cor das fitas/)).toBeInTheDocument();
+  });
+
+  it("sem o lado conhecido, não lê as fitas", async () => {
+    const { dentro } = await abrir({
+      ...rotas,
+      [`GET ${LAB}/acompanhamentos`]: ok([
+        { ...PRONTO, trechos: [trecho(0, FIM_MS, undefined, undefined, { lados: "sem-fita" })] },
+      ]),
+    });
+    await dentro.findByRole("heading", { name: "Golpes sugeridos: 1" });
+    expect(fitas.ler).not.toHaveBeenCalled();
+  });
+
+  it("um lutador seguido sozinho por mais de 5 s entra na lista, menos o encoberto (LR8)", async () => {
+    const { usuario, dentro } = await abrir({
+      ...rotas,
+      [`GET ${LAB}/acompanhamentos`]: ok([
+        {
+          ...PRONTO,
+          trechos: [
+            trecho(0, 5500, undefined, [null, 1]),
+            trecho(5500, 5900, undefined, [null, 1]),
+            trecho(5900, 11_900, undefined, [0, null], { cobertos: [false, true] }),
+          ],
+        },
+      ]),
+    });
+    await usuario.click(await dentro.findByText("Trechos em que faltou um lutador: 1"));
+    expect(dentro.getByRole("button", { name: "De 0:00 a 0:05" })).toBeInTheDocument();
+    await usuario.click(dentro.getByRole("button", { name: "Corrigir daqui" }));
+    expect(dentro.getByText(/“saiu de cena” para de procurar por ele/)).toBeInTheDocument();
   });
 });

@@ -20604,6 +20604,12 @@
               false
             ]
           },
+          "conferido": {
+            "type": "boolean",
+            "title": "Conferido",
+            "description": "Resposta ao aviso da fita: a pessoa conferiu os lados",
+            "default": false
+          },
           "lados": {
             "type": "string",
             "enum": [
@@ -22741,6 +22747,67 @@
             "minItems": 2,
             "title": "Duvida",
             "description": "Se pode ter havido troca de pessoa neste quadro"
+          },
+          "troncos": {
+            "prefixItems": [
+              {
+                "anyOf": [
+                  {
+                    "prefixItems": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "type": "array",
+                    "maxItems": 4,
+                    "minItems": 4
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              {
+                "anyOf": [
+                  {
+                    "prefixItems": [
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ],
+                    "type": "array",
+                    "maxItems": 4,
+                    "minItems": 4
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              }
+            ],
+            "type": "array",
+            "maxItems": 2,
+            "minItems": 2,
+            "title": "Troncos",
+            "description": "As costas de cada lutador, onde fica a fita; nulo sem ele, ou sem os ombros e os quadris"
           }
         },
         "type": "object",
@@ -22748,7 +22815,8 @@
           "ms",
           "pessoas",
           "lutadores",
-          "duvida"
+          "duvida",
+          "troncos"
         ],
         "title": "QuadroSaida"
       },
@@ -23976,6 +24044,11 @@
             ],
             "title": "Lados",
             "description": "`fita`: o lutador 1 é o Aka, e o 2, o Shiro; `sem-fita`: não dá para ver; nulo: falta dizer"
+          },
+          "conferido": {
+            "type": "boolean",
+            "title": "Conferido",
+            "description": "Se a pessoa conferiu os lados nesta marca, depois do aviso da fita"
           }
         },
         "type": "object",
@@ -23988,7 +24061,8 @@
           "perdidos",
           "cobertos",
           "situacao",
-          "lados"
+          "lados",
+          "conferido"
         ],
         "title": "TrechoSaida"
       },

@@ -22,7 +22,14 @@ export type Acompanhamento = Omit<AcompanhamentoSaida, "perdidos" | "trechos"> &
   trechos: Trecho[];
 };
 export type QuadrosDoVideo = Omit<QuadrosSaida, "quadros"> & {
-  quadros: { ms: number; pessoas: number[][]; lutadores: (number | null)[]; duvida: boolean[] }[];
+  quadros: {
+    ms: number;
+    pessoas: number[][];
+    lutadores: (number | null)[];
+    duvida: boolean[];
+    /** As costas de cada lutador, onde fica a fita. */
+    troncos: (number[] | null)[];
+  }[];
 };
 export type Coletor = components["schemas"]["ColetorSaida"];
 export type Motivo = LabVideo["motivos"][number];
