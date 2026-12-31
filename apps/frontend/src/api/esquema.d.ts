@@ -1480,6 +1480,24 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/configuracoes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Configurações da plataforma (administrador) */
+        get: operations["configuracoes_api_v1_admin_configuracoes_get"];
+        /** Muda a validade do MFA por navegador; exige senha e código de novo (administrador) */
+        put: operations["mudar_configuracoes_api_v1_admin_configuracoes_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/perfis": {
         parameters: {
             query?: never;
@@ -3070,6 +3088,12 @@ export interface components {
         CodigoMfa: {
             /** Codigo */
             codigo: string;
+            /**
+             * Lembrar
+             * @description Não pedir o código neste navegador durante a validade do MFA (#316); o app não usa
+             * @default false
+             */
+            lembrar: boolean;
         };
         /** CodigosRecuperacao */
         CodigosRecuperacao: {
@@ -3125,6 +3149,16 @@ export interface components {
             uri: string;
             /** Segredo */
             segredo: string;
+        };
+        /** ConfiguracoesSaida */
+        ConfiguracoesSaida: {
+            /**
+             * Validade Mfa H
+             * @description Por quantas horas o código do MFA vale num navegador; 0 pede sempre
+             */
+            validade_mfa_h: number;
+            /** Alterado Em */
+            alterado_em: string | null;
         };
         /** Confirmado */
         Confirmado: {
@@ -3481,10 +3515,15 @@ export interface components {
         EtapaLogin: {
             /**
              * Etapa
-             * @description `concluido` só com `SENPAI_MFA_OBRIGATORIO=0` (testes locais, MFA-1): a sessão já está ativa.
+             * @description `concluido`: a sessão já está ativa, porque o código ainda vale neste navegador (#316) ou porque `SENPAI_MFA_OBRIGATORIO=0` (testes locais, MFA-1).
              * @enum {string}
              */
             etapa: "configurar_mfa" | "verificar_mfa" | "concluido";
+            /**
+             * Validade Mfa H
+             * @description Só no navegador, quando falta o código: por quantas horas ele pode valer; 0 pede sempre (#316)
+             */
+            validade_mfa_h?: number | null;
             /**
              * Token
              * @description Só para o app SenpAI Mobile (ADR 0011): o token da sessão vai aqui em vez do cookie
@@ -4301,6 +4340,18 @@ export interface components {
              * @description Quadros por segundo, pelos `timestamp_ms` recebidos
              */
             fps: number | null;
+        };
+        /** MudancaConfiguracoes */
+        MudancaConfiguracoes: {
+            /** Validade Mfa H */
+            validade_mfa_h: number;
+            /** Senha */
+            senha: string;
+            /**
+             * Codigo
+             * @description Código do aplicativo ou um código de recuperação
+             */
+            codigo: string;
         };
         /** MudancaPermissao */
         MudancaPermissao: {
@@ -13112,6 +13163,140 @@ export interface operations {
             };
             /** @description Entrada inválida (`entrada-invalida`) */
             422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    configuracoes_api_v1_admin_configuracoes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfiguracoesSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    mudar_configuracoes_api_v1_admin_configuracoes_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MudancaConfiguracoes"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConfiguracoesSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Senha ou código de verificação incorretos (`reautenticacao-invalida`); Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description MFA não configurado (`mfa-nao-configurado`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Muitas tentativas; aguarde (`muitas-tentativas`) */
+            429: {
                 headers: {
                     [name: string]: unknown;
                 };

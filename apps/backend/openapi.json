@@ -9975,6 +9975,156 @@
         }
       }
     },
+    "/api/v1/admin/configuracoes": {
+      "get": {
+        "tags": [
+          "administracao"
+        ],
+        "summary": "Configurações da plataforma (administrador)",
+        "operationId": "configuracoes_api_v1_admin_configuracoes_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfiguracoesSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      },
+      "put": {
+        "tags": [
+          "administracao"
+        ],
+        "summary": "Muda a validade do MFA por navegador; exige senha e código de novo (administrador)",
+        "operationId": "mudar_configuracoes_api_v1_admin_configuracoes_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MudancaConfiguracoes"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConfiguracoesSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Senha ou código de verificação incorretos (`reautenticacao-invalida`); Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "MFA não configurado (`mfa-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Muitas tentativas; aguarde (`muitas-tentativas`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/perfis": {
       "get": {
         "tags": [
@@ -17808,6 +17958,12 @@
             "maxLength": 32,
             "minLength": 1,
             "title": "Codigo"
+          },
+          "lembrar": {
+            "type": "boolean",
+            "title": "Lembrar",
+            "description": "Não pedir o código neste navegador durante a validade do MFA (#316); o app não usa",
+            "default": false
           }
         },
         "type": "object",
@@ -17965,6 +18121,33 @@
           "segredo"
         ],
         "title": "ConfiguracaoMfa"
+      },
+      "ConfiguracoesSaida": {
+        "properties": {
+          "validade_mfa_h": {
+            "type": "integer",
+            "title": "Validade Mfa H",
+            "description": "Por quantas horas o código do MFA vale num navegador; 0 pede sempre"
+          },
+          "alterado_em": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Alterado Em"
+          }
+        },
+        "type": "object",
+        "required": [
+          "validade_mfa_h",
+          "alterado_em"
+        ],
+        "title": "ConfiguracoesSaida"
       },
       "Confirmado": {
         "properties": {
@@ -18722,7 +18905,19 @@
               "concluido"
             ],
             "title": "Etapa",
-            "description": "`concluido` só com `SENPAI_MFA_OBRIGATORIO=0` (testes locais, MFA-1): a sessão já está ativa."
+            "description": "`concluido`: a sessão já está ativa, porque o código ainda vale neste navegador (#316) ou porque `SENPAI_MFA_OBRIGATORIO=0` (testes locais, MFA-1)."
+          },
+          "validade_mfa_h": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Validade Mfa H",
+            "description": "Só no navegador, quando falta o código: por quantas horas ele pode valer; 0 pede sempre (#316)"
           },
           "token": {
             "anyOf": [
@@ -20709,6 +20904,35 @@
         ],
         "title": "MetricasSaida",
         "description": "Métricas da câmera (L7), no relógio do servidor; nenhuma imagem."
+      },
+      "MudancaConfiguracoes": {
+        "properties": {
+          "validade_mfa_h": {
+            "type": "integer",
+            "maximum": 168.0,
+            "minimum": 0.0,
+            "title": "Validade Mfa H"
+          },
+          "senha": {
+            "type": "string",
+            "maxLength": 256,
+            "title": "Senha"
+          },
+          "codigo": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Codigo",
+            "description": "Código do aplicativo ou um código de recuperação"
+          }
+        },
+        "type": "object",
+        "required": [
+          "validade_mfa_h",
+          "senha",
+          "codigo"
+        ],
+        "title": "MudancaConfiguracoes"
       },
       "MudancaPermissao": {
         "properties": {

@@ -71,7 +71,7 @@ export async function primeiroAcesso(page: Page, conta: Conta) {
   await page.getByRole("button", { name: "Entrar" }).click();
   await expect(page.getByRole("heading", { name: "Configure a verificação em duas etapas" })).toBeVisible();
   conta.segredo = ((await page.locator("code").textContent()) ?? "").replace(/\s/g, "");
-  await page.getByLabel("Código").fill(await codigoNovo(conta));
+  await page.getByLabel("Código", { exact: true }).fill(await codigoNovo(conta));
   await page.getByRole("button", { name: "Ativar" }).click();
   await page.getByRole("checkbox", { name: "Guardei os códigos num lugar seguro" }).check();
   await page.getByRole("button", { name: "Continuar" }).click();

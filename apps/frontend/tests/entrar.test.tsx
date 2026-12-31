@@ -36,7 +36,7 @@ describe("tela de acesso", () => {
     const usuario = userEvent.setup();
     const { roteador, chamadas } = await montarSistema(
       {
-        "POST /api/v1/auth/login": { status: 200, corpo: { etapa: "configurar_mfa" } },
+        "POST /api/v1/auth/login": { status: 200, corpo: { etapa: "configurar_mfa", validade_mfa_h: 24 } },
         "POST /api/v1/auth/mfa/configurar": { status: 200, corpo: { uri: URI, segredo: "JBSWY3DPEHPK3PXP" } },
         "POST /api/v1/auth/mfa/ativar": [
           problema(401, "codigo-mfa-invalido"),
@@ -63,7 +63,7 @@ describe("tela de acesso", () => {
     await usuario.type(screen.getByLabelText("Código"), " 123456 ");
     await usuario.click(screen.getByRole("button", { name: "Ativar" }));
     expect(await screen.findByRole("heading", { name: "Códigos de recuperação" })).toBeInTheDocument();
-    expect(chamadas.at(-1)?.corpo).toEqual({ codigo: "123456" });
+    expect(chamadas.at(-1)?.corpo).toEqual({ codigo: "123456", lembrar: true });
     expect(screen.getByText("aaaa-1111")).toBeInTheDocument();
 
     const continuar = screen.getByRole("button", { name: "Continuar" });
@@ -99,7 +99,39 @@ describe("tela de acesso", () => {
     });
   });
 
-  it("MFA opcional em teste local: a sessão já vem completa e vai direto ao destino", async () => {
+  it("a opção de não pedir o código vem marcada, com o prazo do servidor, e a escolha vai no pedido (#316)", async () => {
+    const usuario = userEvent.setup();
+    const { chamadas } = await montarSistema(
+      {
+        "POST /api/v1/auth/login": { status: 200, corpo: { etapa: "verificar_mfa", validade_mfa_h: 48 } },
+        "POST /api/v1/auth/mfa/verificar": problema(401, "codigo-mfa-invalido"),
+      },
+      { historico: ["/entrar"] },
+    );
+    await preencherCredenciais(usuario);
+    const opcao = await screen.findByRole("checkbox", { name: "Não pedir o código neste navegador por 48 horas" });
+    expect(opcao).toBeChecked();
+    expect(opcao).toHaveAccessibleDescription(/A senha continua sendo pedida/);
+    await usuario.click(opcao);
+    await usuario.type(screen.getByLabelText("Código"), "123456");
+    await usuario.click(screen.getByRole("button", { name: "Verificar" }));
+    expect(await screen.findByRole("alert")).toHaveTextContent("Código incorreto.");
+    expect(chamadas.at(-1)?.corpo).toEqual({ codigo: "123456", lembrar: false });
+    expect(opcao).not.toBeChecked();
+  });
+
+  it("com a validade em zero, a opção não aparece", async () => {
+    const usuario = userEvent.setup();
+    await montarSistema(
+      { "POST /api/v1/auth/login": { status: 200, corpo: { etapa: "verificar_mfa", validade_mfa_h: 0 } } },
+      { historico: ["/entrar"] },
+    );
+    await preencherCredenciais(usuario);
+    await screen.findByLabelText("Código");
+    expect(screen.queryByRole("checkbox")).toBeNull();
+  });
+
+  it("código ainda válido no navegador, ou MFA opcional em teste local: a sessão já vem completa e vai direto ao destino", async () => {
     const usuario = userEvent.setup();
     const { roteador, chamadas } = await montarSistema(
       {

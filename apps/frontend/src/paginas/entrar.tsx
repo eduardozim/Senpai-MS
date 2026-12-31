@@ -17,16 +17,17 @@ import { avisoDaEntrada, destinoSeguro } from "../navegacao";
 
 type Etapa =
   | { tipo: "credenciais" }
-  | { tipo: "configurar"; uri: string; segredo: string }
+  | { tipo: "configurar"; uri: string; segredo: string; validade: number }
   | { tipo: "codigos"; codigos: string[] }
-  | { tipo: "verificar" };
+  | { tipo: "verificar"; validade: number };
 
 /** O segredo em grupos de 4, para digitar no aplicativo sem se perder. */
 export const agrupar = (segredo: string): string => segredo.replace(/(.{4})(?=.)/g, "$1 ");
 
 /**
  * Tela de acesso (decisões Y6 e AA7): e-mail e senha; no primeiro acesso, a configuração do MFA com QR code e os
- * códigos de recuperação; nos outros, a verificação do código.
+ * códigos de recuperação; nos outros, a verificação do código, que não é pedida se ele ainda vale neste navegador
+ * (#316). Com a validade em zero, a opção de não pedir o código não aparece.
  */
 export function Entrar() {
   const { t } = useTranslation();
@@ -52,29 +53,31 @@ export function Entrar() {
       cliente.POST("/api/v1/auth/login", {
         body: { email: campo(dados, "email").trim(), senha: campo(dados, "senha") },
       }),
-    ).then(async ({ etapa: proxima }) => {
+    ).then(async ({ etapa: proxima, validade_mfa_h: horas }) => {
+      const validade = horas ?? 0;
       if (proxima === "concluido") {
-        // MFA-1 (ADR 0010): só em teste local, com SENPAI_MFA_OBRIGATORIO=0; a sessão já está completa.
+        // O código ainda vale neste navegador (#316), ou MFA-1 em teste local: a sessão já está completa.
         concluir();
       } else if (proxima === "configurar_mfa") {
         const { uri, segredo } = await exigir(cliente.POST("/api/v1/auth/mfa/configurar"));
-        setEtapa({ tipo: "configurar", uri, segredo });
+        setEtapa({ tipo: "configurar", uri, segredo, validade });
       } else {
-        setEtapa({ tipo: "verificar" });
+        setEtapa({ tipo: "verificar", validade });
       }
     });
 
+  const corpoDoCodigo = (dados: FormData) => ({
+    codigo: campo(dados, "codigo").trim(),
+    lembrar: dados.has("lembrar"),
+  });
+
   const ativar = (dados: FormData) =>
-    exigir(cliente.POST("/api/v1/auth/mfa/ativar", { body: { codigo: campo(dados, "codigo").trim() } })).then(
-      ({ codigos }) => {
-        setEtapa({ tipo: "codigos", codigos });
-      },
-    );
+    exigir(cliente.POST("/api/v1/auth/mfa/ativar", { body: corpoDoCodigo(dados) })).then(({ codigos }) => {
+      setEtapa({ tipo: "codigos", codigos });
+    });
 
   const verificar = (dados: FormData) =>
-    exigir(cliente.POST("/api/v1/auth/mfa/verificar", { body: { codigo: campo(dados, "codigo").trim() } })).then(
-      concluir,
-    );
+    exigir(cliente.POST("/api/v1/auth/mfa/verificar", { body: corpoDoCodigo(dados) })).then(concluir);
 
   const recomecar = () => {
     setErro(null);
@@ -90,6 +93,19 @@ export function Entrar() {
       inputMode={etapa.tipo === "configurar" ? "numeric" : "text"}
       autoFocus
     />
+  );
+
+  const validade = etapa.tipo === "configurar" || etapa.tipo === "verificar" ? etapa.validade : 0;
+  const opcaoLembrar = validade > 0 && (
+    <div className="flex flex-col gap-1">
+      <label className="flex items-center gap-2">
+        <input type="checkbox" name="lembrar" defaultChecked aria-describedby="lembrar-ajuda" />
+        {t("entrar.lembrar", { count: validade })}
+      </label>
+      <p id="lembrar-ajuda" className="text-sm text-texto-suave">
+        {t("entrar.lembrar_ajuda")}
+      </p>
+    </div>
   );
 
   const rodape =
@@ -138,6 +154,7 @@ export function Entrar() {
             <code className="rounded-md bg-superficie px-3 py-2 font-mono break-all">{agrupar(etapa.segredo)}</code>
           </div>
           {campoCodigo}
+          {opcaoLembrar}
           <Alerta>{erro}</Alerta>
           <Botao type="submit" disabled={enviando}>
             {t("entrar.configurar.ativar")}
@@ -190,6 +207,7 @@ export function Entrar() {
           <h1 className="text-2xl font-bold">{t("entrar.verificar.titulo")}</h1>
           <p className="text-texto-suave">{t("entrar.verificar.texto")}</p>
           {campoCodigo}
+          {opcaoLembrar}
           <Alerta>{erro}</Alerta>
           <Botao type="submit" disabled={enviando}>
             {t("entrar.verificar.enviar")}

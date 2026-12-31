@@ -3,7 +3,8 @@
 Só o administrador da plataforma, com a sessão completa (com MFA); qualquer outra conta recebe 403
 (`sem-permissao`). A lista de dojos traz só metadados e contagens. A suspensão e a reativação usam o ID da conta, que
 o administrador vê na lista de contas (#281, etapa 2) ou na de membros de cada dojo; ninguém suspende a si mesmo nem outro administrador pela API
-(isso só pela linha de comando). O reinício do MFA (MFA-2, #164) segue as mesmas recusas.
+(isso só pela linha de comando). O reinício do MFA (MFA-2, #164) segue as mesmas recusas. As configurações da plataforma
+(#316) têm hoje a validade do MFA; mudá-la exige a senha e o código de novo.
 """
 
 from __future__ import annotations
@@ -18,12 +19,13 @@ from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from senpai_backend.administracao import trilha
 from senpai_backend.administracao.contas import Filtros
 from senpai_backend.api.config import PREFIXO
-from senpai_backend.api.dependencias import ServicoAdministracao, conferir_origem
+from senpai_backend.api.dependencias import Autenticado, Servico, ServicoAdministracao, conferir_origem
 from senpai_backend.api.erros import documentar
 from senpai_backend.api.rotas.dojos import Acao, Graduacao, Papel, PerfilResumo, SituacaoConta
 from senpai_backend.dojos.permissoes import Permissao
 from senpai_backend.models.acesso import PROFILE_NAME_MAX
 from senpai_backend.models.dominio import Usuario
+from senpai_backend.models.identidade import MFA_HOURS_MAX
 
 router = APIRouter(prefix=f"{PREFIXO}/admin", tags=["administracao"], dependencies=[Depends(conferir_origem)])
 
@@ -54,6 +56,19 @@ def _erros(*itens: dict[int | str, dict[str, object]]) -> dict[int | str, dict[s
     ):
         respostas.update(item)
     return respostas
+
+
+class ConfiguracoesSaida(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    validade_mfa_h: int = Field(description="Por quantas horas o código do MFA vale num navegador; 0 pede sempre")
+    alterado_em: datetime | None
+
+
+class MudancaConfiguracoes(BaseModel):
+    validade_mfa_h: int = Field(ge=0, le=MFA_HOURS_MAX)
+    senha: str = Field(max_length=256)
+    codigo: str = Field(min_length=1, max_length=64, description="Código do aplicativo ou um código de recuperação")
 
 
 class DojoPlataformaSaida(BaseModel):
@@ -225,6 +240,29 @@ def auditoria(
         AuditoriaPlataformaSaida.model_validate(registro, from_attributes=True)
         for registro in servico.auditoria(filtros, antes, antes_id, limite)
     ]
+
+
+@router.get("/configuracoes", summary="Configurações da plataforma (administrador)", responses=_erros())
+def configuracoes(servico: ServicoAdministracao) -> ConfiguracoesSaida:
+    return ConfiguracoesSaida.model_validate(servico.configuracoes())
+
+
+@router.put(
+    "/configuracoes",
+    summary="Muda a validade do MFA por navegador; exige senha e código de novo (administrador)",
+    responses=_erros(
+        documentar(403, "reautenticacao-invalida", "sem-permissao", "conta-suspensa", "origem-recusada"),
+        documentar(409, "mfa-nao-configurado"),
+        documentar(429, "muitas-tentativas"),
+    ),
+)
+def mudar_configuracoes(
+    dados: MudancaConfiguracoes, servico: ServicoAdministracao, auth: Autenticado, identidade: Servico
+) -> ConfiguracoesSaida:
+    ajuste = servico.mudar_validade_mfa(
+        dados.validade_mfa_h, lambda: identidade.confirmar_identidade(auth, dados.senha, dados.codigo)
+    )
+    return ConfiguracoesSaida.model_validate(ajuste)
 
 
 @router.get("/perfis", summary="Perfis do dojo e as permissões de cada um (administrador)", responses=_erros())

@@ -41,7 +41,8 @@
     "lista_dojos": "",
     "contas": "",
     "auditoria": "",
-    "perfis": ""
+    "perfis": "",
+    "configuracoes": ""
   },
   "cabecalho": {
     "sair": "Sign out",
@@ -244,7 +245,10 @@
       "enviar": ""
     },
     "criar_conta": "",
-    "esqueci": ""
+    "esqueci": "",
+    "lembrar_one": "",
+    "lembrar_other": "",
+    "lembrar_ajuda": ""
   },
   "nao_encontrado": {
     "titulo": "",
@@ -1986,7 +1990,8 @@
       "lab_coletor": "",
       "lab_conta": "",
       "lab_ajuste": "",
-      "lab_regulamento": ""
+      "lab_regulamento": "",
+      "configuracao": ""
     },
     "acoes": {
       "identidade.login_aceito": "",
@@ -2135,8 +2140,12 @@
       "laboratorio.conta_apagada": "",
       "laboratorio.conta_entregue": "",
       "importacao_legado": "",
-      "reverter_lote_importacao": ""
-    }
+      "reverter_lote_importacao": "",
+      "identidade.login_navegador_confirmado": "",
+      "plataforma.validade_mfa_alterada": ""
+    },
+    "validade_mfa_one": "",
+    "validade_mfa_other": ""
   },
   "perfis": {
     "titulo": "",
@@ -2296,6 +2305,24 @@
       "membros": "",
       "abrir": "",
       "administrador": ""
+    }
+  },
+  "configuracoes": {
+    "titulo": "",
+    "texto": "",
+    "mfa": {
+      "titulo": "",
+      "texto": "",
+      "atual_one": "",
+      "atual_other": "",
+      "atual_sempre": "",
+      "alterado": "",
+      "horas": "",
+      "ajuda": "",
+      "senha": "",
+      "codigo": "",
+      "salvar": "",
+      "salvo": ""
     }
   }
 }

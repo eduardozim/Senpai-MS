@@ -410,7 +410,7 @@ Decisões aprovadas pelo responsável em 2026-12-29:
 | --- | --- | --- |
 | 3a | Marcar os lutadores, acompanhar e sugerir os golpes (LO1 a LO4, LO7 e LO10) | na `main` (PR #311) |
 | 3a-2 | Lutador encoberto e lados Aka e Shiro (LP1 a LP6, #312) | na `main` (PR #313) |
-| 3a-3 | Nomes atrasados e trechos pulados (LQ1 a LQ3, #314) | implementada, sem merge |
+| 3a-3 | Nomes atrasados e trechos pulados (LQ1 a LQ3, #314) | na `main` (PR #315) |
 | 3b | Fila de Curadoria (LO5 a LO9) | aguarda a medição da 3a e proposta própria |
 
 **Por que marcar.** Os vídeos reais têm de 5 a 10 pessoas por quadro. A medida "quadros com duas pessoas ou mais" não diz se os lutadores foram achados. Na leitura dos dois primeiros vídeos, em 2026-12-29, o rastreador da análise de lutas, que escolhe os lutadores sozinho, só viu os dois ao mesmo tempo em 47% dos quadros de um e 8% do outro.

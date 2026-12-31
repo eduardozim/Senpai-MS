@@ -89,6 +89,12 @@ export const ROTAS: RouteObject[] = [
             path: "admin/perfis",
             lazy: async () => ({ Component: (await import("./paginas/admin/perfis")).AdminPerfis }),
           },
+          {
+            path: "admin/configuracoes",
+            lazy: async () => ({
+              Component: (await import("./paginas/admin/configuracoes")).AdminConfiguracoes,
+            }),
+          },
           // Laboratório de IA (F09-02b, #278): pedaço à parte, só o administrador usa.
           {
             path: "admin/laboratorio",

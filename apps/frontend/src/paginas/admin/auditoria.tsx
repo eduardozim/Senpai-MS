@@ -166,7 +166,14 @@ function LinhaDoRegistro({ registro }: { registro: Registro }) {
   const { t } = useTranslation();
   const datas = useDatas();
   const { alvo_tipo: tipo } = registro;
-  const alvo = tipo === null ? "" : t(`auditoria.alvos.${tipo}`, { defaultValue: tipo });
+  // O prazo novo do MFA vem no próprio tipo, como `validade_mfa_24h` (#316).
+  const horas = /^validade_mfa_(\d+)h$/.exec(tipo ?? "")?.[1];
+  const alvo =
+    horas !== undefined
+      ? t("auditoria.validade_mfa", { count: Number(horas) })
+      : tipo === null
+        ? ""
+        : t(`auditoria.alvos.${tipo}`, { defaultValue: tipo });
   // Na mudança de permissão, o nome é o do perfil: mostra os dois (PT9).
   const nome =
     registro.alvo_nome !== null && tipo?.startsWith("permissao_") === true

@@ -6,7 +6,8 @@ Regra comum à própria pessoa (`POST /me/mfa/reiniciar`), ao administrador da p
 - só conta com MFA ativo (`mfa-nao-configurado` se não);
 - apaga o segredo, a ativação e o último passo TOTP, e dá como usados os códigos de recuperação que restavam (o
   `senpai_app` não apaga linhas, só as marca);
-- encerra todas as sessões da conta e remove os celulares confiáveis (#287);
+- encerra todas as sessões da conta, remove os celulares confiáveis (#287) e a validade do código nos navegadores
+  (#316);
 - a pessoa recebe um aviso por e-mail. No próximo login ela configura o MFA de novo; não há dispensa por usuário (D1).
 
 A auditoria fica com quem chama, porque a ação e o ator mudam.
@@ -19,7 +20,7 @@ from datetime import datetime
 from sqlalchemy import update
 from sqlalchemy.orm import Session
 
-from senpai_backend.identidade import celulares
+from senpai_backend.identidade import celulares, navegador
 from senpai_backend.identidade.email import Mensagem
 from senpai_backend.identidade.erros import ErroIdentidade
 from senpai_backend.models.dominio import Usuario
@@ -41,6 +42,7 @@ def reiniciar(db: Session, usuario: Usuario, agora: datetime) -> None:
         .values(usado_em=agora)
     )
     celulares.remover_todos(db, usuario.id, agora)
+    navegador.encerrar_todos(db, usuario.id, agora)
     db.execute(
         update(SessaoUsuario)
         .where(SessaoUsuario.usuario_id == usuario.id, SessaoUsuario.revogada_em.is_(None))

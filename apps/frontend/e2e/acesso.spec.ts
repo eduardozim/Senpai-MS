@@ -67,7 +67,7 @@ test("primeiro acesso: MFA, códigos de recuperação, cookie Secure (S5) e Sair
   segredo = ((await page.locator("code").textContent()) ?? "").replace(/\s/g, "");
   expect(segredo).toMatch(/^[A-Z2-7]+$/);
 
-  await page.getByLabel("Código").fill(await codigoNovo(page));
+  await page.getByLabel("Código", { exact: true }).fill(await codigoNovo(page));
   await page.getByRole("button", { name: "Ativar" }).click();
   await expect(page.getByRole("heading", { name: "Códigos de recuperação" })).toBeVisible();
   await expect(page.getByRole("listitem")).not.toHaveCount(0);
@@ -92,20 +92,26 @@ test("acesso seguinte: verificação do código", async ({ page }) => {
   await page.goto("/entrar");
   await preencher(page, senha);
   await expect(page.getByRole("heading", { name: "Verificação em duas etapas" })).toBeVisible();
-  await page.getByLabel("Código").fill(await codigoNovo(page));
+  await page.getByLabel("Código", { exact: true }).fill(await codigoNovo(page));
   await page.getByRole("button", { name: "Verificar" }).click();
   await expect(page).toHaveURL("/");
   await expect(page.getByRole("heading", { name: "Olá, Demo F07 E2E" })).toBeVisible();
 
   await page.getByRole("button", { name: "Recolher o menu" }).click();
   await expect(page.getByRole("button", { name: "Expandir o menu" })).toHaveAttribute("aria-expanded", "false");
+
+  // O código vale por um tempo neste navegador (#316): depois de sair, só a senha.
+  await page.getByRole("button", { name: "Sair" }).click();
+  await expect(page).toHaveURL("/entrar");
+  await preencher(page, senha);
+  await expect(page.getByRole("heading", { name: "Olá, Demo F07 E2E" })).toBeVisible();
 });
 
 /** Acesso completo (credenciais e código) numa página já em /entrar. */
 async function entrarComCodigo(pagina: Page) {
   await preencher(pagina, senha);
   await expect(pagina.getByRole("heading", { name: "Verificação em duas etapas" })).toBeVisible();
-  await pagina.getByLabel("Código").fill(await codigoNovo(pagina));
+  await pagina.getByLabel("Código", { exact: true }).fill(await codigoNovo(pagina));
   await pagina.getByRole("button", { name: "Verificar" }).click();
 }
 

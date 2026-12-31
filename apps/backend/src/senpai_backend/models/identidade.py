@@ -7,6 +7,8 @@
 - **Limites:** `limite_tentativa` conta falhas por conta e por IP; o IP entra só como HMAC.
 - **Administrador da plataforma** (F06-04, #110): `administrador_plataforma`, fora dos vínculos de dojo.
 - **Celular confiável** (#287): `celular_confiavel` guarda a chave pública do celular que entra com a digital.
+- **Validade do MFA** (#316): `navegador_confirmado` guarda onde o código já foi conferido; `ajuste_identidade`, o
+  prazo escolhido pelo administrador.
 - **Suspensão** (F06-08b, #126; V3): `suspensao` guarda o histórico das suspensões pela administração, com o motivo
   de uma lista fechada; `suspensa_por` nulo quer dizer linha de comando.
 - **Exportação** (F06-07c2, #118; T8): `exportacao` guarda o arquivo ZIP cifrado de uma exportação, por 7 dias.
@@ -39,7 +41,10 @@ from senpai_backend.models.base import SCHEMA_APP, Base, created_at, one_of, sha
 
 SESSION_STATES = ("pendente_mfa", "ativa")
 # Como o segundo fator da sessão foi conferido (#287); nulo nas sessões antigas e nas abertas sem MFA.
-SESSION_FACTORS = ("codigo", "recuperacao", "celular")
+# navegador: o código valia de um login anterior no mesmo navegador (#316).
+SESSION_FACTORS = ("codigo", "recuperacao", "celular", "navegador")
+# Maior prazo da validade do MFA, em horas (#316, MV3).
+MFA_HOURS_MAX = 168
 # cancelar_exclusao: link para desistir da exclusão da conta em 7 dias (F06-07c2, #118; T10).
 TOKEN_PURPOSES = ("confirmacao_email", "recuperacao", "cancelar_exclusao")
 # Motivos da suspensão pela administração (F06-08b, #126; V2): lista fechada, sem texto livre.
@@ -129,6 +134,35 @@ class SessaoUsuario(Base):
     )
     desafio: Mapped[str | None] = mapped_column(Text)
     desafio_expira_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class NavegadorConfirmado(Base):
+    """Navegador em que a pessoa conferiu o código do MFA (#316). O prazo não fica aqui: vale o de agora."""
+
+    __tablename__ = "navegador_confirmado"
+    __table_args__ = (sha256_check("token_sha256"), _APP)
+
+    id: Mapped[uuid.UUID] = uuid_pk()
+    usuario_id: Mapped[uuid.UUID] = _usuario_fk()
+    token_sha256: Mapped[str] = mapped_column(Text, nullable=False, unique=True)
+    confirmado_em: Mapped[datetime] = mapped_column(DateTime(timezone=True), nullable=False)
+    encerrado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class AjusteIdentidade(Base):
+    """Uma linha só, criada pela migração (#316). Todos leem; só o administrador da plataforma altera (RLS)."""
+
+    __tablename__ = "ajuste_identidade"
+    __table_args__ = (
+        CheckConstraint("id = 1", name="linha_unica"),
+        CheckConstraint(f"validade_mfa_h BETWEEN 0 AND {MFA_HOURS_MAX}", name="validade_mfa_h"),
+        _APP,
+    )
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=False, server_default=text("1"))
+    # 0: o código é pedido em todo login.
+    validade_mfa_h: Mapped[int] = mapped_column(Integer, nullable=False, server_default=text("24"))
+    alterado_em: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class TokenUsoUnico(Base):

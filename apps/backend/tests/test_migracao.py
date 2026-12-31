@@ -502,7 +502,7 @@ def test_extracao_do_laboratorio_downgrade_guard(temp_engine: Engine, alembic_co
         assert conn.execute(text("SELECT count(*) FROM app.lab_video")).scalar_one() == 1
     command.upgrade(alembic_config, "head")
     temp_engine.dispose()
-    assert _version(temp_engine) == ["d8b3f6a05c27"]
+    assert _version(temp_engine) == ["e7c1a94b2d60"]
 
 
 def test_corrigir_fonte_sai_e_volta_sem_mudar_dados(temp_engine: Engine, alembic_config: Config) -> None:
@@ -579,3 +579,40 @@ def test_lutadores_downgrade_guard(temp_engine: Engine, alembic_config: Config) 
         assert conn.execute(text("SELECT to_regclass('app.lab_sugestao')")).scalar_one() is None
         assert conn.execute(text("SELECT count(*) FROM app.lab_extracao")).scalar_one() == extracoes + 1
     command.upgrade(alembic_config, "head")
+
+
+def test_validade_do_mfa_ida_e_volta(temp_engine: Engine, alembic_config: Config) -> None:
+    """Começa em 24 horas; o downgrade tira as tabelas e as linhas da exclusão, e a sessão fica (#316)."""
+
+    def estado() -> tuple[bool, bool, int]:
+        with temp_engine.connect() as conn:
+            linha = conn.execute(
+                text(
+                    "SELECT to_regclass('app.navegador_confirmado') IS NOT NULL "
+                    "AND to_regclass('app.ajuste_identidade') IS NOT NULL, "
+                    "(SELECT prosrc LIKE '%navegador_confirmado%' FROM pg_proc WHERE proname = 'excluir_titular'), "
+                    "(SELECT count(*) FROM app.sessao_usuario WHERE token_sha256 = repeat('b', 64))"
+                )
+            ).one()
+        return (linha[0], linha[1], linha[2])
+
+    command.upgrade(alembic_config, "head")
+    with temp_engine.begin() as conn:
+        assert conn.execute(text("SELECT id, validade_mfa_h, alterado_em FROM app.ajuste_identidade")).all() == [
+            (1, 24, None)
+        ]
+        conn.execute(
+            text(
+                "WITH u AS (INSERT INTO app.usuario (email, nome, data_nascimento) "
+                "VALUES ('navegador@example.invalid', 'x', '1990-01-01') RETURNING id) "
+                "INSERT INTO app.sessao_usuario (usuario_id, token_sha256, estado, ultimo_uso_em, expira_em, fator) "
+                "SELECT id, repeat('b', 64), 'ativa', now(), now(), 'navegador' FROM u"
+            )
+        )
+    assert estado() == (True, True, 1)
+    command.downgrade(alembic_config, "d8b3f6a05c27")
+    temp_engine.dispose()
+    assert estado() == (False, False, 1)
+    command.upgrade(alembic_config, "head")
+    temp_engine.dispose()
+    assert estado() == (True, True, 1)

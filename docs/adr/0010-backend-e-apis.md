@@ -187,3 +187,26 @@ Aprovado pelo responsável em 2026-12-27. As etapas 4b (Sensei e Gestor) e 4c (p
 - **Migração** (`f1c8a47d3e90`): `perfil_id` no vínculo e no convite, com chave que leva o papel junto; as funções `app.arquivar_perfil` e `app.uso_dos_perfis`; e versões novas de `app.unico_gestor` e `app.auditoria_da_plataforma`. Nenhuma linha existente muda. O downgrade recusa enquanto houver um perfil criado, mesmo excluído, porque sem ele a pessoa ganharia o acesso todo do papel.
 - **Convites pendentes (PN9, etapa 4c-2):** o gestor derivado também não revoga nem substitui o convite pendente que daria uma permissão de gestor que ele não tem. O convite que ele mesmo fez, sempre pode revogar.
 - **Limite conhecido:** o convite pendente vale com o perfil que tinha ao ser enviado, mesmo que quem convidou perca permissões depois. Para impedir, revogue o convite.
+
+## Adendo (2026-12-31, MFA-3): validade do MFA por navegador
+
+Aprovado pelo responsável em 2026-12-31 (#316). O código era pedido em todo login, e a sessão termina depois de 60 minutos sem uso.
+
+| # | Decisão |
+|---|---|
+| MV1 | O código vale 24 horas no navegador em que foi conferido. Nesse prazo, um novo login pede só e-mail e senha. O limite de 60 minutos sem uso continua |
+| MV2 | A tela do código tem a opção "Não pedir o código neste navegador", já marcada |
+| MV3 | "Administração" → "Configurações", só para o administrador, com o prazo de 0 (pedir sempre) a 168 horas |
+| MV4 | O prazo novo vale na hora, também para o que já foi confirmado |
+| MV5 | Mudar o prazo exige a senha e o código, e fica na auditoria |
+| MV6 | Redefinir a senha, reiniciar o MFA ou suspender a conta encerra a validade antes do prazo |
+| MV7 | Excluir a conta, reiniciar o MFA e registrar um celular confiável continuam exigindo o código |
+
+- **Cookie:** `senpai_navegador`, HttpOnly, Secure, SameSite=Strict e só em `/api/v1/auth`. O banco guarda o SHA-256 dele. O cookie dura 168 horas; quem decide se ainda vale é o servidor, com o prazo daquele momento.
+- **Contagem:** começa quando o código é conferido. Um login só com a senha não a renova, e sair do sistema não a encerra.
+- **Fora da validade:** o código de recuperação não confirma o navegador. O app do celular não usa este mecanismo; ele tem o celular confiável (#287).
+- **MV6, também:** o pedido de exclusão da conta e a suspensão pelo responsável do menor encerram a validade, como já faziam com as sessões e os celulares.
+- **Rotas:** `GET` e `PUT /api/v1/admin/configuracoes`. No login, `concluido` passa a valer também para o navegador confirmado, e `validade_mfa_h` diz à tela o prazo a mostrar.
+- **Auditoria:** `identidade.login_navegador_confirmado` e `plataforma.validade_mfa_alterada`, com o prazo novo no tipo do alvo.
+- **Migração** (`e7c1a94b2d60`): tabelas `navegador_confirmado` e `ajuste_identidade`, o fator `navegador` na sessão e uma versão nova de `app.excluir_titular`. O downgrade apaga as confirmações e o prazo.
+- **Consequência:** o MFA continua obrigatório para todos. Dentro do prazo, quem tem a senha e o navegador da pessoa entra sem o código; por isso o teto de 7 dias e a opção de desmarcar.

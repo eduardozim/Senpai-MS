@@ -15,6 +15,9 @@ Cliente móvel (ADR 0011): com `X-Senpai-Cliente: senpai-mobile` e o modo ligado
 
 Celular confiável (#287): num celular já registrado (`rotas/celulares.py`), `mfa/celular/desafio` e
 `mfa/celular/verificar` conferem uma assinatura no lugar do código. `mfa/verificar` continua valendo na mesma pré-sessão.
+
+Validade do MFA (#316): com `lembrar`, `mfa/ativar` e `mfa/verificar` gravam o cookie `senpai_navegador`. No prazo, o
+`login` desse navegador responde `concluido` só com a senha. O app não usa isto.
 """
 
 from __future__ import annotations
@@ -36,9 +39,12 @@ from senpai_backend.api.dependencias import (
     cliente_mobile,
     conferir_origem,
     entregar_sessao,
+    gravar_navegador,
     ip,
+    token_navegador,
 )
 from senpai_backend.api.erros import ProblemaHTTP, documentar
+from senpai_backend.identidade.servico import Autenticacao, Identidade
 
 Nome = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=120)]
 
@@ -86,7 +92,12 @@ class Login(BaseModel):
 
 class EtapaLogin(BaseModel):
     etapa: Literal["configurar_mfa", "verificar_mfa", "concluido"] = Field(
-        description="`concluido` só com `SENPAI_MFA_OBRIGATORIO=0` (testes locais, MFA-1): a sessão já está ativa."
+        description="`concluido`: a sessão já está ativa, porque o código ainda vale neste navegador (#316) ou porque "
+        "`SENPAI_MFA_OBRIGATORIO=0` (testes locais, MFA-1)."
+    )
+    validade_mfa_h: int | None = Field(
+        default=None,
+        description="Só no navegador, quando falta o código: por quantas horas ele pode valer; 0 pede sempre (#316)",
     )
     token: str | None = Field(default=None, description=_TOKEN_MOBILE)
 
@@ -98,6 +109,9 @@ class ConfiguracaoMfa(BaseModel):
 
 class CodigoMfa(BaseModel):
     codigo: str = Field(min_length=1, max_length=32)
+    lembrar: bool = Field(
+        default=False, description="Não pedir o código neste navegador durante a validade do MFA (#316); o app não usa"
+    )
 
 
 class CodigosRecuperacao(BaseModel):
@@ -201,9 +215,10 @@ def confirmar_email(dados: TokenEntrada, identidade: Servico) -> Confirmado:
     ),
 )
 def login(dados: Login, request: Request, response: Response, identidade: Servico) -> EtapaLogin:
-    resultado = identidade.login(dados.email, dados.senha, ip(request))
+    resultado = identidade.login(dados.email, dados.senha, ip(request), token_navegador(request))
     token = entregar_sessao(request, response, resultado.sessao, _agora(request))
-    return EtapaLogin(etapa=resultado.etapa, token=token)
+    validade = None if cliente_mobile(request) or resultado.etapa == "concluido" else identidade.validade_mfa_h()
+    return EtapaLogin(etapa=resultado.etapa, token=token, validade_mfa_h=validade)
 
 
 @router.post(
@@ -214,6 +229,16 @@ def login(dados: Login, request: Request, response: Response, identidade: Servic
 def mfa_configurar(auth: PreSessao, identidade: Servico) -> ConfiguracaoMfa:
     uri, segredo = identidade.configurar_mfa(auth)
     return ConfiguracaoMfa(uri=uri, segredo=segredo)
+
+
+def _lembrar(
+    dados: CodigoMfa, auth: Autenticacao, request: Request, response: Response, identidade: Identidade
+) -> None:
+    """Grava ou apaga o cookie do navegador, conforme a escolha da pessoa (#316, MV2)."""
+    if not cliente_mobile(request):
+        gravar_navegador(
+            response, identidade.lembrar_navegador(auth, dados.codigo, dados.lembrar, token_navegador(request))
+        )
 
 
 @router.post(
@@ -231,6 +256,7 @@ def mfa_ativar(
     dados: CodigoMfa, auth: PreSessao, request: Request, response: Response, identidade: Servico
 ) -> CodigosRecuperacao:
     sessao, codigos = identidade.ativar_mfa(auth, dados.codigo)
+    _lembrar(dados, auth, request, response, identidade)
     token = entregar_sessao(request, response, sessao, _agora(request))
     return CodigosRecuperacao(codigos=codigos, token=token)
 
@@ -249,7 +275,9 @@ def mfa_ativar(
 def mfa_verificar(
     dados: CodigoMfa, auth: PreSessao, request: Request, response: Response, identidade: Servico
 ) -> SessaoAberta:
-    token = entregar_sessao(request, response, identidade.verificar_mfa(auth, dados.codigo), _agora(request))
+    sessao = identidade.verificar_mfa(auth, dados.codigo)
+    _lembrar(dados, auth, request, response, identidade)
+    token = entregar_sessao(request, response, sessao, _agora(request))
     return SessaoAberta(status="autenticado", token=token)
 
 

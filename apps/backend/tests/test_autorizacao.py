@@ -295,7 +295,11 @@ for _chave in (
 preparo("GET /api/v1/health", "GET /api/v1/ready", "GET /api/v1/termos")(_simples())
 preparo("GET /api/v1/auth/sessoes", "GET /api/v1/me")(_simples())
 preparo(
-    "GET /api/v1/admin/dojos", "GET /api/v1/admin/contas", "GET /api/v1/admin/auditoria", "GET /api/v1/admin/perfis"
+    "GET /api/v1/admin/dojos",
+    "GET /api/v1/admin/contas",
+    "GET /api/v1/admin/auditoria",
+    "GET /api/v1/admin/perfis",
+    "GET /api/v1/admin/configuracoes",
 )(_simples())
 preparo("GET /api/v1/me/exportacoes", "GET /api/v1/responsaveis/menores")(_simples())
 
@@ -821,6 +825,12 @@ def _reativar(ctx: Ctx, _: Pessoa) -> Chamada:
 def _permissao(ctx: Ctx, _: Pessoa) -> Chamada:
     # Já está ligada: a chamada passa e nada muda para as outras linhas da matriz.
     return Chamada({"perfil_id": str(SENSEI_ID), "permissao": "convidar"}, json={"ligada": True})
+
+
+@preparo("PUT /api/v1/admin/configuracoes")
+def _mudar_configuracoes(ctx: Ctx, pessoa: Pessoa) -> Chamada:
+    codigo = TOKEN_FICTICIO if pessoa is ctx.pessoas["anonimo"] else ctx.codigo(pessoa)
+    return Chamada(json={"validade_mfa_h": 24, "senha": SENHA, "codigo": codigo})
 
 
 def _perfil_criado(ctx: Ctx) -> dict[str, str]:
