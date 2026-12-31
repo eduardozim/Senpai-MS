@@ -110,13 +110,14 @@ class Acompanhamento:
 
     @property
     def _atual(self) -> Trecho:
-        abertos = (t for s in ("andando", "pergunta") for t in self.trechos if t.situacao == s)
-        return next(abertos, self.trechos[-1])
+        andando = (t for t in self.trechos if t.situacao == "andando")
+        parados = (t for t in self.trechos if t.situacao != "concluido")
+        return next(andando, None) or next(parados, self.trechos[-1])
 
     @property
     def situacao(self) -> Situacao:
-        """Só o último trecho perdido pede uma marca nova: nos outros, a pessoa já marcou de novo depois. A pergunta
-        vale em qualquer trecho, porque vem também ao refazer um do meio."""
+        """Primeiro segue o que falta; depois, a perda ou a pergunta mais cedo no vídeo espera a pessoa, mesmo com
+        marcas adiante (#314)."""
         return self._atual.situacao
 
     @property
@@ -368,9 +369,10 @@ class Lutadores(Extracoes):
                 ate_posicao=posicao,
                 ate_ms=ms,
             )
-        elif antes and antes[-1].situacao == "pergunta":
-            # Em vez de responder, a pessoa avançou e marcou: até aqui, faltou o encoberto.
-            antes[-1] = replace(antes[-1], situacao="perdido", perdidos=antes[-1].cobertos, candidato=None)
+        elif antes and antes[-1].situacao in ("perdido", "pergunta"):
+            # A pessoa avançou e marcou: ela viu a parada, e até aqui faltou quem se perdeu ou o encoberto.
+            faltou = antes[-1].cobertos if antes[-1].situacao == "pergunta" else antes[-1].perdidos
+            antes[-1] = replace(antes[-1], situacao="concluido", perdidos=faltou, candidato=None)
         self._mudar_trilha(extracao_id, lugar, depois[0].lugar if depois else None, lambda _: NINGUEM)
         trilha = self._trilha(extracao_id, pedaco, len(quadros))
         trilha[posicao] = [*lutadores, 0]

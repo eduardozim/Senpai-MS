@@ -233,11 +233,36 @@ def test_pergunta_no_meio_e_sem_resposta(lab: LabLutadores) -> None:
     lab.marcar(extracao, 0, 40, 0, 1)
     fim = lab.seguir(extracao)
     assert [(t["situacao"], t["perdidos"]) for t in fim["trechos"]] == [
-        ("perdido", [True, False]),
+        ("concluido", [True, False]),
         ("concluido", [False, False]),
         ("concluido", [False, False]),
     ]
     assert (fim["situacao"], fim["pergunta"]) == ("concluido", None)
+
+
+@pytest.mark.postgres
+@pytest.mark.parametrize("deixar", [True, False])
+def test_perdido_antes_de_uma_marca_antiga_tambem_para(lab: LabLutadores, deixar: bool) -> None:
+    """LQ2 e LQ3 (#314): refazer um trecho do meio não pula para a marca seguinte; dá para deixar sem marcar."""
+    extracao = lab.pronta(cena(sem_1=range(30, 60)), 50, 50)
+    lab.marcar(extracao, 1, 30, 0, 1)
+    lab.marcar(extracao, 0, 0, 0, 1)
+    parou = lab.seguir(extracao)
+    assert (parou["situacao"], parou["perdidos"], round(parou["ate_ms"])) == ("perdido", [True, False], 1467)
+    assert [t["situacao"] for t in parou["trechos"]] == ["perdido", "concluido"]
+    assert _codigo(lab.acao(extracao, "sugestoes")) == "acompanhamento-aberto"
+    if deixar:
+        fim = lab.marcar(extracao, 0, 44, None, None).json()
+        esperado = [[None, None]] * 36
+    else:
+        lab.marcar(extracao, 1, 10, 0, 1)
+        fim = lab.seguir(extracao)
+        assert fim["trechos"][0]["perdidos"] == [True, False]
+        esperado = [[None, None]] * 15 + [[0, 1]] * 20
+        esperado.insert(0, [None, 0])
+    assert (fim["situacao"], len(fim["trechos"])) == ("concluido", 3)
+    assert lab.trilha(extracao)[44:] == esperado + [[0, 1]] * 20
+    assert lab.acao(extracao, "sugestoes").status_code == 200
 
 
 @pytest.mark.postgres

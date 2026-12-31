@@ -147,9 +147,12 @@ function Caixas({
 /** Trechos em que um lutador se perdeu e só foi marcado de novo mais à frente. */
 function SemLutador({ acompanhamento, irPara }: { acompanhamento: Acompanhamento; irPara: (ms: number) => void }) {
   const { t } = useTranslation();
-  const vazios = acompanhamento.trechos.flatMap((trecho, i) => {
+  const vazios = acompanhamento.trechos.flatMap(({ ms, ate_ms, lutadores, perdidos }, i) => {
     const seguinte = acompanhamento.trechos.at(i + 1);
-    return seguinte !== undefined && trecho.perdidos.some(Boolean) ? [{ de: trecho.ate_ms, ate: seguinte.ms }] : [];
+    const deixado = lutadores.every((l) => l === null);
+    return seguinte !== undefined && (deixado || perdidos.some(Boolean))
+      ? [{ de: deixado ? ms : ate_ms, ate: seguinte.ms }]
+      : [];
   });
   if (vazios.length === 0) {
     return null;
@@ -271,11 +274,15 @@ export function Marcador({
   const faltaLado = acompanhamento === undefined ? [] : semLado(acompanhamento);
   const marcaSemLado = faltaLado.at(0);
   const trechoSemLado = !enviando && dizendoLado ? marcaSemLado : undefined;
+  // Depois de uma marca, as posições antigas não valem com os nomes novos: ninguém tem nome até as novas chegarem (LQ1).
+  const quemE = enviando || quadros.isFetching ? NENHUMA : quadro?.lutadores;
   // Quem é quem no instante mostrado, para os nomes nas caixas.
   const trechoAqui = acompanhamento?.trechos.filter(({ ms }) => ms <= (quadro?.ms ?? tempoMs) + 0.5).at(-1);
   // O quadro em que o acompanhamento parou, com quem ainda é seguido.
   const noPonto = parado && quadro !== undefined && Math.abs(quadro.ms - acompanhamento.ate_ms) < 0.5;
   const trechoParado = acompanhamento?.trechos.filter(({ ate_ms }) => ate_ms === acompanhamento.ate_ms).at(-1);
+  // A marca adiante, se houver: é até ela que o trecho pode ficar sem marcar (LQ2).
+  const marcaAdiante = acompanhamento?.trechos.find(({ ms }) => ms > (quadro?.ms ?? tempoMs) + 0.5);
   const pergunta = !enviando && !corrigindo && situacao === "pergunta" ? acompanhamento?.pergunta : undefined;
   const encoberto = pergunta ? ((pergunta.lutador - 1) as Quem) : undefined;
   const perdido =
@@ -347,16 +354,19 @@ export function Marcador({
   /** Chama o servidor até acabar, perder alguém ou ter uma pergunta; no fim do vídeo, pede as sugestões. */
   const seguir = async (inicial: Acompanhamento) => {
     let atual = inicial;
-    while (atual.situacao === "andando" && !fechado.current) {
-      atual = await exigir(cliente.POST("/api/v1/admin/laboratorio/extracoes/{extracao_id}/acompanhar", caminho));
-      guardar(atual);
+    try {
+      while (atual.situacao === "andando" && !fechado.current) {
+        atual = await exigir(cliente.POST("/api/v1/admin/laboratorio/extracoes/{extracao_id}/acompanhar", caminho));
+        guardar(atual);
+      }
+    } finally {
+      await consultas.invalidateQueries({ queryKey: [...CHAVE_LAB, "quadros", extracao.id] });
     }
     if (atual.situacao === "concluido" && atual.sugestoes_em === null && !fechado.current) {
       const golpes = await exigir(cliente.POST("/api/v1/admin/laboratorio/extracoes/{extracao_id}/sugestoes", caminho));
       consultas.setQueryData([...CHAVE_LAB, "sugestoes", extracao.id], golpes);
       await consultas.invalidateQueries({ queryKey: chaveAcompanhamentos });
     }
-    await consultas.invalidateQueries({ queryKey: [...CHAVE_LAB, "quadros", extracao.id] });
     if ((atual.situacao === "perdido" || atual.situacao === "pergunta") && !fechado.current) {
       irPara(atual.ate_ms);
     }
@@ -391,12 +401,12 @@ export function Marcador({
 
   /** Muda só um dos dois no quadro em que parou; o outro é quem o sistema já seguia. */
   const responder = (quem: Quem, escolha: Escolha) => {
-    const outro = quadro?.lutadores.at(1 - quem) ?? "fora";
+    const outro = quemE?.at(1 - quem) ?? "fora";
     return marcar(quem === 0 ? [escolha, outro] : [outro, escolha], trechoParado?.lados ?? undefined);
   };
   // Um clique só, quando se sabe onde está o outro lutador.
   const soEncoberto =
-    perdido !== undefined && noPonto && trechoParado?.lados && typeof quadro.lutadores[1 - perdido] === "number"
+    perdido !== undefined && noPonto && trechoParado?.lados && typeof quemE?.[1 - perdido] === "number"
       ? perdido
       : undefined;
 
@@ -508,6 +518,7 @@ export function Marcador({
         <Estado tipo="sucesso">{t("laboratorio.lutadores.conferir")}</Estado>
       );
     }
+    const seguinteAoParado = acompanhamento?.trechos.find(({ ms }) => ms > acompanhamento.ate_ms);
     const perdidos = corrigindo ? [] : (acompanhamento?.perdidos ?? []);
     return (
       <>
@@ -519,6 +530,9 @@ export function Marcador({
                   quem: nome(perdidos[0] ? 0 : 1, trechoParado?.lados === "fita"),
                   tempo: relogio(acompanhamento?.ate_ms ?? 0),
                 })}
+            {seguinteAoParado !== undefined && (
+              <> {t("laboratorio.lutadores.proxima_marca", { ate: relogio(seguinteAoParado.ms) })}</>
+            )}
           </Estado>
         )}
         <span className="block font-medium">
@@ -577,7 +591,7 @@ export function Marcador({
         {quadro !== undefined && (
           <Caixas
             pessoas={quadro.pessoas}
-            donos={marcando && !tocando ? escolhas : quadro.lutadores}
+            donos={marcando && !tocando ? escolhas : (quemE ?? NENHUMA)}
             nomes={[nome(0, comLado), nome(1, comLado)]}
             comLado={comLado}
             candidato={noPonto && !tocando ? pergunta?.pessoa : undefined}
@@ -586,7 +600,7 @@ export function Marcador({
                 ? undefined
                 : marcando
                   ? escolher
-                  : encoberto !== undefined && noPonto
+                  : encoberto !== undefined && noPonto && !quadros.isFetching
                     ? (pessoa) => void responder(encoberto, pessoa)
                     : undefined
             }
@@ -679,11 +693,17 @@ export function Marcador({
               >
                 {t("laboratorio.lutadores.marcar_de_novo")}
               </Botao>
-              <Botao type="button" variante="contorno" onClick={() => void responder(encoberto, "encoberto")}>
+              <Botao
+                type="button"
+                variante="contorno"
+                disabled={quadros.isFetching}
+                onClick={() => void responder(encoberto, "encoberto")}
+              >
                 {t("laboratorio.lutadores.nao_e_ele")}
               </Botao>
               <Botao
                 type="button"
+                disabled={quadros.isFetching}
                 onClick={() => {
                   if (pergunta) {
                     void responder(encoberto, pergunta.pessoa);
@@ -736,7 +756,11 @@ export function Marcador({
                 disabled={quadro === undefined || tocando}
                 onClick={() => void marcar(["fora", "fora"])}
               >
-                {t("laboratorio.lutadores.ninguem")}
+                {marcaAdiante === undefined
+                  ? t("laboratorio.lutadores.ninguem")
+                  : t(noPonto && !corrigindo ? "laboratorio.lutadores.deixar" : "laboratorio.lutadores.ninguem_ate", {
+                      ate: relogio(marcaAdiante.ms),
+                    })}
               </Botao>
             )}
             {escolhas[0] === undefined && (
@@ -777,7 +801,12 @@ export function Marcador({
               </>
             )}
             {vez === 0 && soEncoberto !== undefined && (
-              <Botao type="button" disabled={tocando} onClick={() => void responder(soEncoberto, "encoberto")}>
+              <Botao
+                type="button"
+                className="h-auto min-h-10 max-w-full py-2 whitespace-normal"
+                disabled={tocando}
+                onClick={() => void responder(soEncoberto, "encoberto")}
+              >
                 {t("laboratorio.lutadores.encoberto_continuar", {
                   quem: nome(soEncoberto, trechoParado?.lados === "fita"),
                 })}

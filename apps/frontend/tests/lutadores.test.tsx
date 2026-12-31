@@ -276,6 +276,42 @@ describe("marcar os lutadores", () => {
     expect(chamadas.find((c) => c.metodo === "PUT")?.corpo).toMatchObject({ lutadores: [null, null] });
   });
 
+  it("perdido antes de uma marca já feita, para; dá para deixar o trecho sem marcar (LQ2 e LQ3)", async () => {
+    const perdido = trecho(0, 1000, [false, true]);
+    const seguinte = trecho(4000, FIM_MS);
+    const deixado = [trecho(0, 1000), trecho(1000, 1000, undefined, [null, null]), seguinte];
+    const { chamadas, usuario, dentro } = await abrir({
+      [`GET ${LAB}/acompanhamentos`]: [
+        ok([
+          {
+            ...estado("perdido", [perdido, seguinte], "2026-12-29T12:00:00Z"),
+            ate_ms: perdido.ate_ms,
+            perdidos: perdido.perdidos,
+          },
+        ]),
+        ok([estado("concluido", deixado, "2026-12-29T12:00:00Z")]),
+      ],
+      [`PUT ${E}/lutadores`]: ok(estado("concluido", deixado)),
+      [`GET ${E}/sugestoes`]: ok([]),
+      [`POST ${E}/sugestoes`]: ok([]),
+    });
+    expect(screen.getByText("Parou em 0:01: falta marcar de novo")).toBeInTheDocument();
+    expect(dentro.getByText(/perdeu o Shiro em 0:01.*A próxima marca está em 0:04\./)).toBeInTheDocument();
+    expect(linha().value).toBe("1000");
+    await dentro.findByRole("button", { name: "Pessoa 1" });
+    await usuario.click(dentro.getByRole("button", { name: "Avançar 1 s" }));
+    expect(dentro.getByRole("button", { name: "Ninguém luta até a marca de 0:04" })).toBeEnabled();
+    await usuario.click(dentro.getByRole("button", { name: "Voltar 1 s" }));
+    await usuario.click(dentro.getByRole("button", { name: "Deixar este trecho sem marcar" }));
+    expect(await dentro.findByText("Trechos em que faltou um lutador: 1")).toBeInTheDocument();
+    expect(dentro.getByText("De 0:01 a 0:04")).toBeInTheDocument();
+    expect(chamadas.find((c) => c.metodo === "PUT")?.corpo).toMatchObject({
+      pedaco: 0,
+      posicao: 10,
+      lutadores: [null, null],
+    });
+  });
+
   it("se perde de novo ao seguir, para no ponto novo", async () => {
     const { usuario, dentro } = await abrir({
       [`PUT ${E}/lutadores`]: ok(estado("andando", [trecho(0, 0)])),
@@ -416,6 +452,43 @@ describe("Aka e Shiro (LP3 a LP5)", () => {
     });
     expect(await dentro.findByText(/confira se cada nome fica sempre na mesma pessoa/)).toBeInTheDocument();
   });
+});
+
+it("os nomes novos nunca aparecem sobre as posições antigas (LQ1)", async () => {
+  let trocou = false;
+  const { usuario, painel, dentro } = await abrir({
+    [`GET ${LAB}/acompanhamentos`]: [
+      ok([estado("concluido", [trecho(0, FIM_MS, undefined, [0, 1], { lados: null })])]),
+      ok([PRONTO]),
+    ],
+    [`GET ${E}/quadros`]: async (chamada: Chamada) => {
+      if (trocou) {
+        // As posições novas demoram: é nessa espera que os nomes não podem aparecer.
+        await new Promise((pronto) => setTimeout(pronto, 50));
+      }
+      return quadros(trocou ? [1, 0] : [0, 1])(chamada);
+    },
+    [`PUT ${E}/lados`]: () => {
+      trocou = true;
+      return ok(estado("concluido", [trecho(0, FIM_MS)]));
+    },
+    [`POST ${E}/sugestoes`]: ok([]),
+  });
+  const nomes = () => [...painel.querySelectorAll("div[aria-hidden]")].map((c) => c.textContent).join(" ");
+  await waitFor(() => {
+    expect(nomes()).toBe("1 2");
+  });
+  const vistos = new Set<string>();
+  const observador = new MutationObserver(() => vistos.add(nomes()));
+  observador.observe(painel, { childList: true, subtree: true, characterData: true });
+  await usuario.click(dentro.getByRole("button", { name: "Dizer quem é o Aka" }));
+  await usuario.click(dentro.getByRole("button", { name: "O Aka é o lutador 2" }));
+  await waitFor(() => {
+    expect(nomes()).toBe("Shiro Aka");
+  });
+  observador.disconnect();
+  expect(vistos).toContain("");
+  expect(vistos).not.toContain("Aka Shiro");
 });
 
 describe("conferir e corrigir", () => {
