@@ -12,13 +12,14 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel, ConfigDict, Field
+from senpai_schemas import PoseFrame
 
 from senpai_backend.api.config import PREFIXO
 from senpai_backend.api.dependencias import ServicoLutadores, conferir_origem
 from senpai_backend.api.erros import documentar
 from senpai_backend.api.rotas.laboratorio import _AUSENTE, _SEM_ARMAZENAMENTO, DURACAO_MAXIMA_MS, PEDACO_NUMERO_MAXIMO
 from senpai_backend.api.rotas.laboratorio import _erros as _erros_do_laboratorio
-from senpai_backend.laboratorio.lutadores import Acompanhamento, Lutadores
+from senpai_backend.laboratorio.lutadores import Acompanhamento, Lutadores, tronco
 from senpai_backend.models.laboratorio import LabSugestao
 
 router = APIRouter(prefix=f"{PREFIXO}/admin/laboratorio", tags=["laboratorio"], dependencies=[Depends(conferir_origem)])
@@ -54,6 +55,7 @@ class TrechoSaida(BaseModel):
     lados: Lados | None = Field(
         description="`fita`: o lutador 1 é o Aka, e o 2, o Shiro; `sem-fita`: não dá para ver; nulo: falta dizer"
     )
+    conferido: bool = Field(description="Se a pessoa conferiu os lados nesta marca, depois do aviso da fita")
 
 
 class PerguntaSaida(BaseModel):
@@ -81,6 +83,9 @@ class QuadroSaida(BaseModel):
     pessoas: list[Caixa] = Field(description="Esquerda, topo, direita e base de cada pessoa, em frações da imagem")
     lutadores: Dupla = Field(description="A posição de cada lutador em `pessoas`; nulo quando não foi visto")
     duvida: tuple[bool, bool] = Field(description="Se pode ter havido troca de pessoa neste quadro")
+    troncos: tuple[Caixa | None, Caixa | None] = Field(
+        description="As costas de cada lutador, onde fica a fita; nulo sem ele, ou sem os ombros e os quadris"
+    )
 
 
 class QuadrosSaida(BaseModel):
@@ -98,6 +103,7 @@ class MarcaEntrada(BaseModel):
     cobertos: tuple[bool, bool] = Field(
         default=(False, False), description="Quem não aparece, mas está em cena, encoberto; o outro precisa aparecer"
     )
+    conferido: bool = Field(default=False, description="Resposta ao aviso da fita: a pessoa conferiu os lados")
     lados: Lados = Field(description="`fita`: o primeiro é o Aka, e o segundo, o Shiro; `sem-fita`: não dá para ver")
 
 
@@ -118,6 +124,11 @@ class SugestaoSaida(BaseModel):
     fim_ms: float
     tecnica: Tecnica | None = Field(description="Só uma sugestão, pela altura da mão; nulo quando não dá para dizer")
     motivos: list[MotivoDuvida] = Field(description="Por que merece dúvida; vazio quando nada foi notado")
+
+
+def _tronco(quadro: PoseFrame, pessoa: int | None) -> Caixa | None:
+    caixa = None if pessoa is None else tronco(quadro.persons[pessoa], quadro.width, quadro.height)
+    return None if caixa is None else (round(caixa[0], 4), round(caixa[1], 4), round(caixa[2], 4), round(caixa[3], 4))
 
 
 def _saida(a: Acompanhamento) -> AcompanhamentoSaida:
@@ -170,6 +181,7 @@ def quadros(
                 pessoas=[tuple(round(v, 4) for v in p.bbox) for p in quadro.persons],
                 lutadores=(item[0], item[1]),
                 duvida=(bool((item[2] or 0) & 1), bool((item[2] or 0) & 2)),
+                troncos=(_tronco(quadro, item[0]), _tronco(quadro, item[1])),
             )
             for quadro, item in zip(lido.quadros, lido.trilha, strict=True)
         ],
@@ -183,7 +195,7 @@ def quadros(
 )
 def marcar_lutadores(extracao_id: uuid.UUID, dados: MarcaEntrada, servico: ServicoLutadores) -> AcompanhamentoSaida:
     return _saida(
-        servico.marcar(extracao_id, dados.pedaco, dados.posicao, dados.lutadores, dados.cobertos, dados.lados)
+        servico.marcar(extracao_id, dados.pedaco, dados.posicao, dados.lutadores, dados.cobertos, dados.lados, dados.conferido)
     )
 
 

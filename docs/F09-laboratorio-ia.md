@@ -520,6 +520,31 @@ Decisões aprovadas em 2026-12-31:
 
 - **O que sobra:** cerca de 8 s são uma troca nova, de 2:08 a 2:16. São só dois vídeos, e a referência foi feita pelo desenvolvimento, não por um revisor.
 
+### Parte 3a-5: aviso de lados trocados pela cor da fita (#320)
+
+Decisões LR3 a LR7, da tabela acima, e mais uma, também aprovada em 2026-12-31. No teste da 3a-4, a resposta "não aparece" deixou um lutador, que estava atrás do outro, 47 s sem ser seguido, e nada na tela mostrava isso.
+
+| # | Decisão |
+| --- | --- |
+| LR8 | Depois de "não aparece", se o outro lutador for seguido sozinho por mais de 5 s, o trecho entra em "Trechos em que faltou um lutador". O botão vira "saiu de cena", com a diferença para "está encoberto" |
+
+- **Onde roda:** quando o acompanhamento termina, a tela toca o arquivo da pasta, mudo, acelerado e fora da vista, e conta a parte vermelha e a parte branca das costas de cada lutador. Nem o vídeo nem as cores vão para o servidor.
+- **Quando avisa:** só com os dois lutadores à vista. Numa janela de 2 s, com ao menos 5 leituras, a média precisa contrariar os nomes com folga. Com um só à vista, não opina: na medição, os alarmes falsos foram tão fortes quanto os certos.
+- **Resposta:** "Trocar daqui em diante" ou "Está certo" grava uma marca no quadro em que a troca começou. A marca conferida não pergunta de novo.
+- **Servidor, sem rota nova e sem migração:** `GET .../quadros` passa a mandar a caixa das costas dos dois lutadores (`troncos`), e a marca ganha `conferido`, no JSON dos trechos.
+
+**Medido em 2026-12-31,** no Chrome, com os dois vídeos reais (204 s em 1080p e 64 s em 4K):
+
+| | Resultado |
+| --- | --- |
+| Tempo de leitura | 37 s e 16 s; ao conferir de novo depois de uma correção, menos de 0,5 s |
+| Acompanhamento atual | 1 aviso, a troca real de 2:08; nenhum alarme falso visto |
+| Acompanhamento de antes da 3a-4 | as 5 trocas reais avisadas, com início até 3 s depois do real; nenhum alarme falso visto |
+| Trocas de 10 s simuladas em vários pontos | 42 de 70 avisadas |
+| Trocas de 2 s simuladas | 16 de 70 avisadas |
+
+**Limites:** o aviso depende de a fita aparecer, e a falta dele não prova que os lados estão certos; a tela diz isso. São só dois vídeos, os limites foram escolhidos neles, e a referência foi feita pelo desenvolvimento.
+
 ## Etapas
 
 Cada etapa tem proposta, issue, PR e merge próprios. Os detalhes (arquivos, contratos e migrações) são decididos na proposta de cada uma.
@@ -530,7 +555,7 @@ A F09-01 (plano), a F09-02 (fontes, licenças e vídeos), a F09-03a (servidor da
 | --- | --- | --- |
 | 1 | **Pasta e extração das poses** (F09-03b-2) | na `main` (PR #303) |
 | 2 | **Busca, aviso de canal novo e download** | em três partes; a 2a tem migração |
-| 3 | **Golpes sugeridos e Fila de Curadoria** (#310) | em partes; a 3a tem migração, e a 3a-2 (#312), a 3a-3 (#314) e a 3a-4 (#318) não |
+| 3 | **Golpes sugeridos e Fila de Curadoria** (#310) | em partes; a 3a tem migração, e a 3a-2 (#312), a 3a-3 (#314), a 3a-4 (#318) e a 3a-5 (#320) não |
 | 4 | **Piloto:** 3 a 5 vídeos e, depois, cerca de 30 | decide se segue |
 | 5 | **Treino, comparação e histórico,** com o botão "Rodar ciclo agora" | |
 | 6 | **Aprovação do modelo e volta à versão anterior** | |

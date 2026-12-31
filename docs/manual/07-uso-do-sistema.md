@@ -184,8 +184,10 @@ Em "Treinamento de IA", escolha de onde vêm os vídeos: "Do meu computador" ou 
    - A fita fica nas costas. Se não der para ver, avance ou volte o vídeo, ou use "Não dá para ver a fita": os dois viram lutador 1 e lutador 2.
    - O sistema segue os dois. Se perder um deles, ele para nesse ponto, mesmo que você já tenha marcado mais à frente: avance até os dois aparecerem e clique de novo. Se não quiser marcar aquele pedaço, use "Deixar este trecho sem marcar".
    - Se um lutador estiver atrás do Shinpan ou do outro lutador, use "O Shiro está encoberto" (ou o Aka). O sistema segue o outro e, quando alguém aparece ali, para e pergunta se é ele.
-   - Use "O Shiro não aparece" só para quem saiu de cena. Se a luta acabou, use "Ninguém luta daqui em diante".
+   - Use "O Shiro saiu de cena" só para quem saiu mesmo: o sistema para de procurar por ele até a próxima marca. Se a luta acabou, use "Ninguém luta daqui em diante".
    - No fim, aparecem os golpes sugeridos. Toque o vídeo e confira se cada nome fica na mesma pessoa: no corpo a corpo, o sistema pode trocar os dois. Se trocar, pare ali e use "Corrigir daqui".
+   - O sistema também confere a cor das fitas, no seu computador. Se elas não combinarem com os nomes, ele mostra o ponto e pergunta: olhe as costas dos dois e responda "Trocar daqui em diante" ou "Está certo". Ele só opina quando vê as fitas, então confira você também.
+   - Em "Trechos em que faltou um lutador", veja se alguém ficou de fora por engano.
    - Se o vídeo foi acompanhado por uma versão anterior do sistema, use "Refazer com as minhas marcas". As suas marcas ficam, os golpes sugeridos são refeitos, e o sistema só para nos pontos que você ainda não respondeu.
    - Nos vídeos marcados antes dos lados, use "Dizer quem é o Aka" e responda em cada marca.
    - Os golpes são só sugestões, e muitas podem estar erradas. Nada disso treina a IA ainda.

@@ -1637,6 +1637,7 @@
       "quadro_seguinte": "",
       "avancar_segundo": "",
       "nao_aparece": "",
+      "saiu_ou_encoberto": "",
       "ninguem": "",
       "deixar": "",
       "ninguem_ate": "",
@@ -1680,6 +1681,18 @@
       "este_shiro": "",
       "aka_e": "",
       "procurar_outro": ""
+    },
+    "fitas": {
+      "lendo": "",
+      "falhou": "",
+      "nenhuma": "",
+      "trocados_one": "",
+      "trocados_many": "",
+      "trocados_other": "",
+      "pergunta": "",
+      "ajuda": "",
+      "certo": "",
+      "trocar": ""
     },
     "sugestoes": {
       "titulo": "",

@@ -8,6 +8,8 @@ import { exigir } from "../../api/cliente";
 import { useSistema } from "../../api/contexto";
 import { Alerta } from "../../componentes/campo";
 import { mensagemErro } from "../../erros";
+import type { Troca } from "../../fitas/trocas";
+import { useFitas } from "../../fitas/use-fitas";
 import { useEnvio } from "../../formulario";
 import {
   CHAVE_LAB,
@@ -34,6 +36,8 @@ const COR = ["border-atencao", "border-info"] as const;
 const COR_DO_LADO = ["border-aka", "border-video-texto"] as const;
 /** Passos do tempo, em segundos, dos botões ao lado do play. */
 const SALTO_MS = 1000;
+/** Só um lutador seguido por mais que isto entra na lista dos trechos em que faltou alguém (LR8). */
+const SOZINHO_MS = 5000;
 
 const cobre = (dados: QuadrosDoVideo, ms: number) =>
   (dados.pedaco === 0 || ms >= (dados.quadros.at(0)?.ms ?? 0)) && (dados.proximo_ms === null || ms < dados.proximo_ms);
@@ -147,9 +151,12 @@ function Caixas({
 /** Trechos em que um lutador se perdeu e só foi marcado de novo mais à frente. */
 function SemLutador({ acompanhamento, irPara }: { acompanhamento: Acompanhamento; irPara: (ms: number) => void }) {
   const { t } = useTranslation();
-  const vazios = acompanhamento.trechos.flatMap(({ ms, ate_ms, lutadores, perdidos }, i) => {
+  const vazios = acompanhamento.trechos.flatMap(({ ms, ate_ms, lutadores, perdidos, cobertos }, i) => {
     const seguinte = acompanhamento.trechos.at(i + 1);
     const deixado = lutadores.every((l) => l === null);
+    if (lutadores.filter((l) => l === null).length === 1 && !cobertos.some(Boolean) && ate_ms - ms > SOZINHO_MS) {
+      return [{ de: ms, ate: ate_ms }];
+    }
     return seguinte !== undefined && (deixado || perdidos.some(Boolean))
       ? [{ de: deixado ? ms : ate_ms, ate: seguinte.ms }]
       : [];
@@ -225,7 +232,7 @@ function DizerLado({ trecho, aoDizer }: { trecho: Trecho; aoDizer: (aka: 1 | 2 |
 }
 
 /**
- * O vídeo para marcar os dois lutadores (F09 entrega 3, #310, #312 e #318; LO1, LO4, LO10, LP1 a LP5 e LR2). Toca direto do
+ * O vídeo para marcar os dois lutadores (F09 entrega 3, #310, #312, #318 e #320; LO1, LO4, LO10, LP1 a LP5 e LR2 a LR8). Toca direto do
  * arquivo da pasta. Dois cliques, primeiro no Aka, e o sistema segue os dois; quando perde um, ou quando alguém pode
  * ser o lutador encoberto, volta aqui, nesse ponto, e pergunta.
  */
@@ -257,6 +264,7 @@ export function Marcador({
   const [refazendo, setRefazendo] = useState(false);
   const quadros = useQuadros(extracao.id, tempoMs);
   const { erro, enviando, executar } = useEnvio();
+  const fitas = useFitas(arquivo, acompanhamento, !enviando && !ilegivel);
 
   const situacao = acompanhamento?.situacao;
   const marcando = !enviando && (corrigindo || situacao === undefined || situacao === "perdido");
@@ -379,7 +387,14 @@ export function Marcador({
     lutadores: Par;
     cobertos: [boolean, boolean];
     lados: Lados;
-  }) => exigir(cliente.PUT("/api/v1/admin/laboratorio/extracoes/{extracao_id}/lutadores", { ...caminho, body: corpo }));
+    conferido?: boolean;
+  }) =>
+    exigir(
+      cliente.PUT("/api/v1/admin/laboratorio/extracoes/{extracao_id}/lutadores", {
+        ...caminho,
+        body: { conferido: false, ...corpo },
+      }),
+    );
   const marcar = ([um, dois]: readonly [Escolha, Escolha], lados: Lados = semFita ? "sem-fita" : "fita") =>
     executar(async () => {
       const pedaco = quadros.data?.pedaco;
@@ -442,6 +457,22 @@ export function Marcador({
       await seguir(novo);
     });
 
+  /** A resposta ao aviso da fita é uma marca no quadro em que a troca começou (LR5, #320). */
+  const decidir = ({ quadro: onde }: Troca, trocar: boolean) =>
+    executar(async () => {
+      const [aka = null, shiro = null] = onde.lutadores;
+      const novo = await enviarMarca({
+        pedaco: onde.pedaco,
+        posicao: onde.posicao,
+        lutadores: trocar ? [shiro, aka] : [aka, shiro],
+        cobertos: [false, false],
+        lados: "fita",
+        conferido: true,
+      });
+      guardar(novo);
+      await seguir(novo);
+    });
+
   /** Segue tudo de novo, com as mesmas marcas (LR2, #318). */
   const refazer = () =>
     executar(async () => {
@@ -450,6 +481,18 @@ export function Marcador({
       guardar(novo);
       await seguir(novo);
     });
+
+  const livre = !enviando && !marcando && !refazendo && !dizendoLado && situacao === "concluido";
+  const troca = livre && !fitas.lendo ? fitas.trocas?.at(0) : undefined;
+  const trocaMs = troca?.de;
+  const mostrada = useRef<number>(undefined);
+  // O vídeo vai para o ponto em que a troca começou (LR4), uma vez só, e nunca enquanto toca.
+  useEffect(() => {
+    if (trocaMs !== undefined && !tocando && mostrada.current !== trocaMs) {
+      mostrada.current = trocaMs;
+      irPara(trocaMs);
+    }
+  }, [trocaMs, tocando, irPara]);
 
   const escolher = (pessoa: Escolha) => {
     const [primeiro] = escolhas;
@@ -524,6 +567,8 @@ export function Marcador({
       }
       return situacao === "andando" ? (
         <Estado tipo="atencao">{t("laboratorio.lutadores.interrompido")}</Estado>
+      ) : troca !== undefined ? (
+        <Estado tipo="atencao">{t("laboratorio.fitas.trocados", { count: fitas.trocas?.length ?? 0 })}</Estado>
       ) : (
         <Estado tipo="sucesso">{t("laboratorio.lutadores.conferir")}</Estado>
       );
@@ -689,6 +734,46 @@ export function Marcador({
           trecho={trechoSemLado}
           aoDizer={(aka, procurar) => void dizerLado(trechoSemLado, aka, procurar)}
         />
+      )}
+      {livre && fitas.lendo && (
+        <p className="text-sm text-texto-suave">
+          {t("laboratorio.fitas.lendo", { tempo: relogio(fitas.ateMs), fim: relogio(fimMs) })}
+        </p>
+      )}
+      {livre && !fitas.lendo && (fitas.falhou || fitas.trocas?.length === 0) && (
+        <p className="max-w-prose text-sm text-texto-suave">
+          {t(fitas.falhou ? "laboratorio.fitas.falhou" : "laboratorio.fitas.nenhuma")}
+        </p>
+      )}
+      {troca !== undefined && (
+        <div className="flex flex-col gap-2 rounded-md border border-atencao p-3 text-sm">
+          <p className="max-w-prose">
+            <span className="block font-medium">
+              {t("laboratorio.fitas.pergunta", { de: relogio(troca.de), ate: relogio(troca.ate) })}
+            </span>
+            <span className="block text-texto-suave">{t("laboratorio.fitas.ajuda")}</span>
+          </p>
+          <div className="flex flex-wrap gap-2 sm:justify-end">
+            <Botao
+              type="button"
+              variante="fantasma"
+              onClick={() => {
+                irPara(troca.de);
+              }}
+            >
+              {t("laboratorio.sugestoes.ver", { tempo: relogio(troca.de) })}
+            </Botao>
+            <Botao type="button" variante="contorno" onClick={() => void decidir(troca, false)}>
+              {t("laboratorio.fitas.certo")}
+            </Botao>
+            <Botao type="button" onClick={() => void decidir(troca, true)}>
+              {t("laboratorio.fitas.trocar")}
+            </Botao>
+          </div>
+        </div>
+      )}
+      {marcando && !tocando && (vez === 0 || typeof escolhas[0] === "number") && (
+        <p className="max-w-prose text-sm text-texto-suave">{t("laboratorio.lutadores.saiu_ou_encoberto")}</p>
       )}
       <div className="flex flex-wrap gap-2 empty:hidden sm:justify-end">
         {encoberto !== undefined &&

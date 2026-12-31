@@ -1636,7 +1636,8 @@
       "parar": "Parar",
       "quadro_seguinte": "Quadro seguinte",
       "avancar_segundo": "Avançar 1 s",
-      "nao_aparece": "O {{quem}} não aparece",
+      "nao_aparece": "O {{quem}} saiu de cena",
+      "saiu_ou_encoberto": "Se alguém não aparece: “saiu de cena” para de procurar por ele até a próxima marca. Se ele está atrás de alguém, use “está encoberto”, e o sistema continua procurando.",
       "ninguem": "Ninguém luta daqui em diante",
       "deixar": "Deixar este trecho sem marcar",
       "ninguem_ate": "Ninguém luta até a marca de {{ate}}",
@@ -1680,6 +1681,18 @@
       "este_shiro": "É o Shiro",
       "aka_e": "O Aka é o lutador {{n}}",
       "procurar_outro": "O outro lutador estava encoberto: procurar por ele a partir desta marca"
+    },
+    "fitas": {
+      "lendo": "Conferindo a cor das fitas: {{tempo}} de {{fim}}",
+      "falhou": "Não foi possível conferir a cor das fitas neste vídeo. Toque o vídeo e confira os lados.",
+      "nenhuma": "As fitas que o sistema conseguiu ver combinam com os nomes. Ele não vê todas: confira você também.",
+      "trocados_one": "Os lados podem estar trocados em {{count}} trecho. Responda abaixo do vídeo.",
+      "trocados_many": "Os lados podem estar trocados em {{count}} trechos. Responda abaixo do vídeo.",
+      "trocados_other": "Os lados podem estar trocados em {{count}} trechos. Responda abaixo do vídeo.",
+      "pergunta": "De {{de}} a {{ate}}, a cor das fitas não combina com os nomes. Os lados estão trocados?",
+      "ajuda": "Toque o vídeo e olhe as costas dos dois: fita vermelha é o Aka, e fita branca é o Shiro.",
+      "certo": "Está certo",
+      "trocar": "Trocar daqui em diante"
     },
     "sugestoes": {
       "titulo": "Golpes sugeridos: {{n}}",
