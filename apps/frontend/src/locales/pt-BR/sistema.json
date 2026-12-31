@@ -41,7 +41,8 @@
     "lista_dojos": "Lista de dojos",
     "contas": "Contas",
     "auditoria": "Auditoria",
-    "perfis": "Perfis de usuários"
+    "perfis": "Perfis de usuários",
+    "configuracoes": "Configurações"
   },
   "cabecalho": {
     "sair": "Sair",
@@ -244,7 +245,10 @@
       "enviar": "Verificar"
     },
     "criar_conta": "Criar conta",
-    "esqueci": "Esqueci a senha"
+    "esqueci": "Esqueci a senha",
+    "lembrar_one": "Não pedir o código neste navegador por {{count}} hora",
+    "lembrar_other": "Não pedir o código neste navegador por {{count}} horas",
+    "lembrar_ajuda": "A senha continua sendo pedida. Desmarque se outras pessoas usam este computador."
   },
   "nao_encontrado": {
     "titulo": "Página não encontrada",
@@ -1986,7 +1990,8 @@
       "lab_coletor": "Chave do coletor",
       "lab_conta": "Conta para download",
       "lab_ajuste": "Ajustes da busca",
-      "lab_regulamento": "Regulamento oficial"
+      "lab_regulamento": "Regulamento oficial",
+      "configuracao": "Configurações"
     },
     "acoes": {
       "identidade.login_aceito": "Entrada na conta",
@@ -2135,8 +2140,12 @@
       "laboratorio.conta_apagada": "Conta para download apagada",
       "laboratorio.conta_entregue": "Conta para download entregue ao coletor",
       "importacao_legado": "Dados do sistema antigo importados",
-      "reverter_lote_importacao": "Importação do sistema antigo revertida"
-    }
+      "reverter_lote_importacao": "Importação do sistema antigo revertida",
+      "identidade.login_navegador_confirmado": "Entrou sem pedir o código de novo",
+      "plataforma.validade_mfa_alterada": "Validade do código de verificação alterada"
+    },
+    "validade_mfa_one": "Validade do código: {{count}} hora",
+    "validade_mfa_other": "Validade do código: {{count}} horas"
   },
   "perfis": {
     "titulo": "Perfis de usuários",
@@ -2296,6 +2305,24 @@
       "membros": "Kendoca, sensei, gestor e perfis criados: abra o dojo e use “Membros”, em “Administração”.",
       "abrir": "Abrir a lista de dojos",
       "administrador": "Administrador: só pela linha de comando do servidor, por segurança."
+    }
+  },
+  "configuracoes": {
+    "titulo": "Configurações",
+    "texto": "Valem para todas as contas da plataforma.",
+    "mfa": {
+      "titulo": "Validade do código de verificação",
+      "texto": "Depois de digitar o código, a pessoa pode escolher não informá-lo de novo no mesmo navegador durante este prazo. O e-mail e a senha continuam sendo pedidos quando a sessão termina.",
+      "atual_one": "Hoje: {{count}} hora.",
+      "atual_other": "Hoje: {{count}} horas.",
+      "atual_sempre": "Hoje: o código é pedido sempre.",
+      "alterado": "Última mudança: {{data}}.",
+      "horas": "Prazo em horas",
+      "ajuda": "De 0 a 168 horas (7 dias). Com 0, o código é pedido em todo login. O prazo novo vale na hora, também para quem já digitou o código.",
+      "senha": "Sua senha",
+      "codigo": "Código do aplicativo ou de recuperação",
+      "salvar": "Salvar o prazo",
+      "salvo": "Prazo salvo."
     }
   }
 }

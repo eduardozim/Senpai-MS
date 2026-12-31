@@ -290,6 +290,8 @@ MATRIZ: dict[str, dict[str, str]] = {
     "GET /api/v1/admin/contas": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "GET /api/v1/admin/auditoria": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "GET /api/v1/admin/perfis": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "GET /api/v1/admin/configuracoes": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "PUT /api/v1/admin/configuracoes": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/perfis": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "PATCH /api/v1/admin/perfis/{perfil_id}": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "DELETE /api/v1/admin/perfis/{perfil_id}": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),

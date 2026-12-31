@@ -53,6 +53,8 @@ APP_TABLES = {
 IDENTITY_TABLES = {
     "credencial",
     "celular_confiavel",
+    "navegador_confirmado",  # #316: onde o código do MFA já foi conferido, da conta
+    "ajuste_identidade",  # #316: validade do MFA, da plataforma
     "codigo_recuperacao",
     "sessao_usuario",
     "token_uso_unico",

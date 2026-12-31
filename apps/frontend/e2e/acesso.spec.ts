@@ -99,6 +99,12 @@ test("acesso seguinte: verificação do código", async ({ page }) => {
 
   await page.getByRole("button", { name: "Recolher o menu" }).click();
   await expect(page.getByRole("button", { name: "Expandir o menu" })).toHaveAttribute("aria-expanded", "false");
+
+  // O código vale por um tempo neste navegador (#316): depois de sair, só a senha.
+  await page.getByRole("button", { name: "Sair" }).click();
+  await expect(page).toHaveURL("/entrar");
+  await preencher(page, senha);
+  await expect(page.getByRole("heading", { name: "Olá, Demo F07 E2E" })).toBeVisible();
 });
 
 /** Acesso completo (credenciais e código) numa página já em /entrar. */

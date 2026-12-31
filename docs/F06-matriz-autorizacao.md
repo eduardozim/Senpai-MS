@@ -141,6 +141,8 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 | `GET /admin/contas` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `GET /admin/auditoria` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `GET /admin/perfis` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `GET /admin/configuracoes` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `PUT /admin/configuracoes` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/perfis` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `PATCH /admin/perfis/{perfil_id}` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `DELETE /admin/perfis/{perfil_id}` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |

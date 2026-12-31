@@ -26,7 +26,7 @@ Manual de uso inicial do sistema SenpAI (F07-08c, #162; decisão HH8). Ele descr
 | "Administração" | "Lista de dojos" | administrador |
 | "Administração" | "Visão geral" | gestor e administrador |
 | "Administração" | "Membros", "Convites" | professor, gestor e administrador |
-| "Administração" | "Auditoria", "Perfis de usuários" | administrador |
+| "Administração" | "Auditoria", "Perfis de usuários", "Configurações" | administrador |
 
 O administrador pode desligar funções do professor e do gestor, em todos os dojos ("Perfis de usuários"). A função desligada some do menu, e a tela aberta pelo endereço avisa que ela está desligada para o seu perfil. Os próprios vídeos e análises do kendoca não dependem disso.
 
@@ -56,7 +56,7 @@ A tela diz a mesma coisa com ou sem conta existente, para não revelar quem est�
 
 ### Primeiro acesso: verificação em duas etapas
 
-O acesso pede um código de um aplicativo autenticador (TOTP), como o Google Authenticator ou o Microsoft Authenticator.
+O acesso pede um código de um aplicativo autenticador (TOTP), como o Google Authenticator ou o Microsoft Authenticator. A opção "Não pedir o código neste navegador", já marcada, dispensa o código nos próximos acessos durante o prazo mostrado (24 horas, se a administração não mudar); a senha continua sendo pedida. Desmarque num computador compartilhado. Um código de recuperação não conta para esse prazo.
 
 1. Entre com e-mail e senha.
 2. Em "Configure a verificação em duas etapas", leia o QR code com o aplicativo ou digite o segredo mostrado.

@@ -100,9 +100,10 @@ describe("auditoria da plataforma (#281, etapa 3b)", () => {
         }),
         registro(4, { acao: "acao.nova", alvo_tipo: "tipo_novo" }),
         registro(5, { acao: "privacidade.conta_excluida", alvo_tipo: "usuario", alvo_id: B }),
+        registro(6, { acao: "plataforma.validade_mfa_alterada", alvo_tipo: "validade_mfa_48h" }),
       ]),
     );
-    expect(await screen.findByText("Registros na lista: 5")).toBeInTheDocument();
+    expect(await screen.findByText("Registros na lista: 6")).toBeInTheDocument();
     const linhas = within(screen.getByRole("table", { name: "Auditoria" }))
       .getAllByRole("row")
       .slice(1);
@@ -120,6 +121,8 @@ describe("auditoria da plataforma (#281, etapa 3b)", () => {
     expect(celula(3).getByText("acao.nova")).toBeInTheDocument();
     expect(celula(3).getByText("tipo_novo")).toBeInTheDocument();
     expect(celula(4).getByText("Conta não identificada")).toBeInTheDocument();
+    expect(celula(5).getByText("Validade do código de verificação alterada")).toBeInTheDocument();
+    expect(celula(5).getByText("Validade do código: 48 horas")).toBeInTheDocument();
   });
 
   it("só consulta ao filtrar; o grupo reduz as ações, e Limpar volta ao começo (AV4)", async () => {

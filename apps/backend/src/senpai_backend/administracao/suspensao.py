@@ -19,7 +19,7 @@ from sqlalchemy.orm import Session
 
 from senpai_backend import auditoria
 from senpai_backend.administracao.erros import ErroAdministracao
-from senpai_backend.identidade import celulares
+from senpai_backend.identidade import celulares, navegador
 from senpai_backend.models.dominio import Usuario
 from senpai_backend.models.identidade import SessaoUsuario, Suspensao
 from senpai_backend.privacidade import tutela
@@ -32,6 +32,7 @@ def suspender(db: Session, usuario: Usuario, motivo: str, ator_id: uuid.UUID | N
     usuario.atualizado_em = agora
     db.add(Suspensao(usuario_id=usuario.id, motivo=motivo, suspensa_por=ator_id, suspensa_em=agora))
     celulares.remover_todos(db, usuario.id, agora)
+    navegador.encerrar_todos(db, usuario.id, agora)
     db.execute(
         update(SessaoUsuario)
         .where(SessaoUsuario.usuario_id == usuario.id, SessaoUsuario.revogada_em.is_(None))

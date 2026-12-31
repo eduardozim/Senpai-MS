@@ -64,6 +64,7 @@ O job de E2E do CI faz os passos 1 a 3 e 5 num banco descartável a cada execuç
   - **Filtros:** período, grupo de ações, ação e dojo, inclusive "Fora de um dojo". A consulta só é feita com "Filtrar".
   - **Uma pessoa:** abra "Contas" e use "Ver na auditoria". Aparece o que a conta fez e o que foi feito nela.
   - **Registro:** cada consulta também fica na auditoria.
+- **Configurações** ("Administração" → "Configurações"): por quantas horas o código do MFA vale no mesmo navegador, de 0 (pedir sempre) a 168. Mudar pede a sua senha e um código, vale na hora para todas as contas e fica na auditoria ([ADR 0010](../adr/0010-backend-e-apis.md), adendo MFA-3).
 - **Perfis de usuários** ("Administração" → "Perfis de usuários"): tabela com o que cada perfil pode fazer. Os interruptores desligam e religam permissões do Sensei e do Gestor.
   - **Alcance:** cada mudança vale para todos os dojos, já na ação seguinte de cada pessoa, e fica na auditoria.
   - **Confirmação:** antes de mudar, a tela diz o efeito e o que para ou volta junto. "Sem efeito" indica uma permissão ligada que depende de outra, desligada.

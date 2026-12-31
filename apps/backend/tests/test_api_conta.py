@@ -103,6 +103,14 @@ def _celular(m: Mundo, pessoa: Pessoa) -> None:
     )
 
 
+def _navegador(m: Mundo, pessoa: Pessoa) -> None:
+    m.sql(
+        "INSERT INTO app.navegador_confirmado (usuario_id, token_sha256, confirmado_em) "
+        "SELECT id, encode(sha256(convert_to(id::text, 'UTF8')), 'hex'), now() FROM app.usuario WHERE id = :u",
+        u=pessoa.id,
+    )
+
+
 # --- Exportação --------------------------------------------------------------------------------------------------
 
 
@@ -496,6 +504,7 @@ def test_exclusao_pelo_responsavel(cen: Midia) -> None:
     menor2 = _menor_com_responsavel(m, "menora", responsavel).pessoa
     for pessoa in (responsavel, menor2):
         _celular(m, pessoa)
+        _navegador(m, pessoa)
     assert _excluir(responsavel, codigos[2]).status_code == 202
 
     m.relogio.agora += PRAZO + timedelta(seconds=1)
@@ -510,6 +519,9 @@ def test_exclusao_pelo_responsavel(cen: Midia) -> None:
     # Celular confiável (#287): apagado com o titular; removido, na conta suspensa.
     assert _contar(m, "celular_confiavel", "usuario_id = :u", u=responsavel.id) == 0
     assert _contar(m, "celular_confiavel", "usuario_id = :u AND removido_em IS NOT NULL", u=menor2.id) == 1
+    # O mesmo com a validade do MFA nos navegadores (#316).
+    assert _contar(m, "navegador_confirmado", "usuario_id = :u", u=responsavel.id) == 0
+    assert _contar(m, "navegador_confirmado", "usuario_id = :u AND encerrado_em IS NOT NULL", u=menor2.id) == 1
     assert _contar(m, "responsavel", "menor_id = :u", u=menor.id) == 0
     [(email, token, encerrado)] = m.sql(
         "SELECT email, token_sha256, encerrado_em IS NOT NULL FROM app.responsavel WHERE menor_id = :u", u=menor2.id

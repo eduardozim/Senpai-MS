@@ -31,11 +31,13 @@ from sqlalchemy.orm import Session
 
 from senpai_backend.administracao.servico import Administracao
 from senpai_backend.analises.servico import Analises
+from senpai_backend.api.config import PREFIXO
 from senpai_backend.api.erros import ProblemaHTTP
 from senpai_backend.compartilhamento.servico import Compartilhamentos
 from senpai_backend.dojos import contexto
 from senpai_backend.dojos.servico import Dojos
 from senpai_backend.ensino.servico import Ensino
+from senpai_backend.identidade import navegador
 from senpai_backend.identidade.servico import Autenticacao, Identidade, SessaoEmitida
 from senpai_backend.laboratorio.busca import Busca, Coleta, abrir_coleta
 from senpai_backend.laboratorio.extracoes import Extracoes
@@ -51,6 +53,9 @@ from senpai_backend.privacidade.pessoal import ConsentimentosPessoais
 from senpai_backend.privacidade.servico import Privacidade
 
 COOKIE = "senpai_sessao"
+# O navegador em que o código do MFA já foi conferido (#316). Só vai às rotas de acesso.
+COOKIE_NAVEGADOR = "senpai_navegador"
+CAMINHO_NAVEGADOR = f"{PREFIXO}/auth"
 CLIENTE = "x-senpai-cliente"
 CLIENTE_MOBILE = "senpai-mobile"
 _METODOS_SEGUROS = frozenset({"GET", "HEAD", "OPTIONS"})
@@ -368,6 +373,29 @@ def entregar_sessao(request: Request, response: Response, sessao: SessaoEmitida,
         return sessao.token
     gravar_cookie(response, sessao, agora)
     return None
+
+
+def token_navegador(request: Request) -> str | None:
+    """O app não usa a validade por navegador (#316): ele tem o celular confiável."""
+    return None if cliente_mobile(request) else request.cookies.get(COOKIE_NAVEGADOR)
+
+
+def gravar_navegador(response: Response, token: str | None) -> None:
+    """O cookie dura o prazo máximo; quem decide se ainda vale é o servidor, com o prazo de agora (MV4)."""
+    if token is None:
+        response.delete_cookie(
+            COOKIE_NAVEGADOR, path=CAMINHO_NAVEGADOR, secure=True, httponly=True, samesite="strict"
+        )
+        return
+    response.set_cookie(
+        COOKIE_NAVEGADOR,
+        token,
+        max_age=int(navegador.DURACAO_COOKIE.total_seconds()),
+        path=CAMINHO_NAVEGADOR,
+        secure=True,
+        httponly=True,
+        samesite="strict",
+    )
 
 
 def apagar_cookie(response: Response) -> None:

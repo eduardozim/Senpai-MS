@@ -156,7 +156,7 @@ def test_fluxo_completo(amb: Ambiente, capsys: pytest.CaptureFixture[str]) -> No
     amb.confirmar()
 
     r = amb.client.post("/api/v1/auth/login", json={"email": "  PESSOA@example.org", "senha": SENHA})
-    assert r.json() == {"etapa": "configurar_mfa"}
+    assert r.json() == {"etapa": "configurar_mfa", "validade_mfa_h": 24}
     cookie = r.headers["set-cookie"]
     for atributo in ("HttpOnly", "Secure", "SameSite=strict", "Path=/api", "Max-Age=300"):
         assert atributo in cookie
@@ -722,7 +722,7 @@ def test_cliente_movel_sem_cabecalho(movel: Ambiente) -> None:
     movel.conta_completa()
     movel.relogio.avancar(seconds=30)
     r = movel.client.post("/api/v1/auth/login", json={"email": EMAIL, "senha": SENHA})
-    assert r.json() == {"etapa": "verificar_mfa"}
+    assert r.json() == {"etapa": "verificar_mfa", "validade_mfa_h": 24}
     assert COOKIE in r.headers["set-cookie"]
     pre = movel.client.cookies.get(COOKIE)
     assert pre
@@ -738,7 +738,7 @@ def test_cliente_movel_modo_desligado(amb: Ambiente) -> None:
     amb.conta_completa()
     amb.relogio.avancar(seconds=30)
     r = amb.client.post("/api/v1/auth/login", json={"email": EMAIL, "senha": SENHA}, headers=MOVEL)
-    assert r.json() == {"etapa": "verificar_mfa"}
+    assert r.json() == {"etapa": "verificar_mfa", "validade_mfa_h": 24}
     pre = amb.client.cookies.get(COOKIE)
     assert pre
     amb.client.cookies.clear()

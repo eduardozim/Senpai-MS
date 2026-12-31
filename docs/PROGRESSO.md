@@ -52,6 +52,12 @@ Proposta A6 da trilha SenpAI Mobile, aprovada em 2026-12-27. Decisões no adendo
 
 Sem teste no sistema real: o botão "Encerrar" das sessões, coberto só pelos testes automáticos.
 
+### Validade do MFA por navegador (#316)
+
+Decisões MV1 a MV7 no adendo MFA-3 do [ADR 0010](adr/0010-backend-e-apis.md), aprovadas em 2026-12-31.
+
+- [ ] Servidor, migração e telas (implementados, sem merge)
+
 ### F09 Laboratório de IA (#275)
 
 - [x] F09-01 Plano, decisões LB1 a LB8 (#276)
@@ -71,7 +77,7 @@ Sem teste no sistema real: o botão "Encerrar" das sessões, coberto só pelos t
 - [ ] Entrega 3 Golpes sugeridos e Fila de Curadoria (#310)
   - [x] 3a Marcar os lutadores, acompanhar e sugerir os golpes (PR #311)
   - [x] 3a-2 Lutador encoberto e lados Aka e Shiro (#312, PR #313)
-  - [ ] 3a-3 Nomes atrasados e trechos pulados (#314; implementada, sem merge)
+  - [x] 3a-3 Nomes atrasados e trechos pulados (#314, PR #315)
   - [ ] 3b Fila de Curadoria (depende da medição da 3a)
 - [ ] Entrega 4 Piloto: 3 a 5 vídeos e, depois, cerca de 30
 - [ ] Entrega 5 Treino, comparação e histórico

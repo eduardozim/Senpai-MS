@@ -128,6 +128,8 @@ export function gruposDoMenu(perfil: Perfil, dojoId: string | null, temMenores: 
           perfil.administrador,
           { para: "/admin/auditoria", chave: "menu.auditoria" },
           { para: "/admin/perfis", chave: "menu.perfis" },
+          // A validade do MFA (#316, MV3).
+          { para: "/admin/configuracoes", chave: "menu.configuracoes" },
         ),
       ],
     },

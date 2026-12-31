@@ -13,6 +13,8 @@
 - **Perfis criados** (etapa 4c; PD1 a PD4): criar, renomear e excluir. Sensei e Gestor não se renomeiam nem se excluem.
 - **Suspensão** (V2 a V5): pela API, ninguém suspende a si mesmo nem outro administrador (`sem-permissao`); isso só
   pela linha de comando (V6). As regras ficam em `suspensao.py`.
+- **Configurações** (#316): a validade do MFA por navegador. Mudar exige a senha e o código do administrador; o valor
+  novo vai no tipo do alvo da auditoria (`validade_mfa_24h`), porque a trilha não guarda conteúdo.
 - **Reinício do MFA** (MFA-2, #164; D2): só o administrador reinicia o MFA de outra conta, com as mesmas recusas da
   suspensão. A regra fica em `identidade/mfa.py`; a auditoria é `plataforma.mfa_reiniciado`.
 """
@@ -32,12 +34,12 @@ from senpai_backend import auditoria
 from senpai_backend.administracao import contas, suspensao, trilha
 from senpai_backend.administracao.erros import ErroAdministracao
 from senpai_backend.dojos import permissoes
-from senpai_backend.identidade import mfa
+from senpai_backend.identidade import mfa, navegador
 from senpai_backend.identidade.email import EnviadorEmail
 from senpai_backend.identidade.servico import Autenticacao
 from senpai_backend.models.acesso import PerfilAcesso
 from senpai_backend.models.dominio import Usuario
-from senpai_backend.models.identidade import AdministradorPlataforma
+from senpai_backend.models.identidade import AdministradorPlataforma, AjusteIdentidade
 
 _DOJOS = text("SELECT * FROM app.dojos_da_plataforma(:antes, :antes_id, :limite, :agora)")
 
@@ -179,6 +181,27 @@ class Administracao:
         if recusa is not None:
             raise ErroAdministracao(recusa)
         self._auditar_perfil("plataforma.perfil_excluido", perfil_id)
+
+    def configuracoes(self) -> AjusteIdentidade:
+        self._exigir("configuracao", None)
+        return navegador.ajuste(self._db)
+
+    def mudar_validade_mfa(self, horas: int, confirmar: Callable[[], None]) -> AjusteIdentidade:
+        """`confirmar` confere a senha e o código (MV5). Repetir o valor atual não vai para a auditoria."""
+        self._exigir("configuracao", None)
+        confirmar()
+        ajuste = navegador.ajuste(self._db, travar=True)
+        if ajuste.validade_mfa_h != horas:
+            ajuste.validade_mfa_h = horas
+            ajuste.alterado_em = self._agora()
+            auditoria.registrar(
+                self._db,
+                "plataforma.validade_mfa_alterada",
+                ator_id=self._eu.id,
+                alvo_tipo=f"validade_mfa_{horas}h",
+                alvo_id=None,
+            )
+        return ajuste
 
     def _alvo(self, usuario_id: uuid.UUID) -> Usuario:
         self._exigir("usuario", usuario_id)

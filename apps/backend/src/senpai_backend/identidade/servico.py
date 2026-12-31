@@ -22,6 +22,8 @@
   com lock: ele protege o contador de tentativas e a troca pela sessão completa.
 - **Reinício do MFA** (MFA-2, #164): a própria pessoa reinicia com a senha e o MFA de novo, como na exclusão; a regra
   comum fica em `mfa.py`.
+- **Validade do MFA** (#316): num navegador que conferiu o código há pouco, o login pede só a senha e abre a sessão
+  completa. A regra fica em `navegador.py`. Exclusão, reinício do MFA e registro de celular continuam pedindo o código.
 """
 
 from __future__ import annotations
@@ -42,7 +44,7 @@ from sqlalchemy.orm.attributes import set_committed_value
 
 from senpai_backend import auditoria
 from senpai_backend.dojos import contexto
-from senpai_backend.identidade import celulares, mfa, senhas, tokens, totp
+from senpai_backend.identidade import celulares, mfa, navegador, senhas, tokens, totp
 from senpai_backend.identidade.config import ConfigIdentidade
 from senpai_backend.identidade.email import EnviadorEmail, Mensagem
 from senpai_backend.identidade.erros import ErroIdentidade
@@ -307,7 +309,7 @@ class Identidade:
 
     # --- Login e MFA -----------------------------------------------------------------------------------------
 
-    def login(self, email: str, senha: str, ip: str) -> ResultadoLogin:
+    def login(self, email: str, senha: str, ip: str, token_navegador: str | None = None) -> ResultadoLogin:
         chave_ip = self._chave_ip("ip-login", ip)
         self._conferir_limite(chave_ip, LIMITE_IP_LOGIN)
         try:
@@ -352,6 +354,10 @@ class Identidade:
             self._zerar(f"conta:{usuario.id}")
             self._auditar("login_sem_mfa", usuario.id)
             return ResultadoLogin(self._abrir_sessao(usuario.id, "ativa"), "concluido")
+        if credencial.mfa_ativado_em is not None and navegador.confirmado(self._db, usuario.id, token_navegador, agora):
+            self._zerar(f"conta:{usuario.id}")
+            self._auditar("login_navegador_confirmado", usuario.id)
+            return ResultadoLogin(self._abrir_sessao(usuario.id, "ativa", "navegador"), "concluido")
         sessao = self._abrir_sessao(usuario.id, "pendente_mfa")
         if credencial.mfa_ativado_em is not None:
             return ResultadoLogin(sessao, "verificar_mfa")
@@ -446,6 +452,25 @@ class Identidade:
         if not self._segundo_fator(credencial, codigo):
             raise self._falha_mfa(auth)
         return self._concluir_login(auth, "codigo" if totp.eh_codigo_totp(codigo.strip()) else "recuperacao")
+
+    # --- Validade do MFA (#316) ------------------------------------------------------------------------------
+
+    def validade_mfa_h(self) -> int:
+        return navegador.ajuste(self._db).validade_mfa_h
+
+    def lembrar_navegador(self, auth: Autenticacao, codigo: str, lembrar: bool, anterior: str | None) -> str | None:
+        """Depois do código aceito. Devolve o token do navegador, ou None se o próximo login deve pedir o código."""
+        agora = self._agora()
+        if anterior is not None:
+            navegador.encerrar(self._db, auth.usuario.id, anterior, agora)
+        if not lembrar or not totp.eh_codigo_totp(codigo.strip()) or self.validade_mfa_h() == 0:
+            return None
+        return navegador.confirmar(self._db, auth.usuario.id, agora)
+
+    def confirmar_identidade(self, auth: Autenticacao, senha: str, codigo: str) -> None:
+        """Senha e código de novo, para uma mudança que mexe na segurança de todos (MV5)."""
+        self._exigir_mfa(auth)
+        self._reautenticar(auth, senha, codigo)
 
     # --- Celular confiável (#287) ----------------------------------------------------------------------------
 
@@ -662,6 +687,7 @@ class Identidade:
             .values(usado_em=self._agora())
         )
         celulares.remover_todos(self._db, usuario.id, self._agora())
+        navegador.encerrar_todos(self._db, usuario.id, self._agora())
         self._revogar_todas(usuario.id)
         self._zerar(f"conta:{usuario.id}")
         self._auditar("senha_redefinida", usuario.id)
@@ -736,6 +762,7 @@ class Identidade:
         titular.situacao = "exclusao_pendente"
         titular.atualizado_em = agora
         celulares.remover_todos(self._db, titular.id, agora)
+        navegador.encerrar_todos(self._db, titular.id, agora)
         self._revogar_todas(titular.id)
         token = self._emitir_token(titular.id, "cancelar_exclusao", self._config.prazo_exclusao)
         auditoria.registrar(
