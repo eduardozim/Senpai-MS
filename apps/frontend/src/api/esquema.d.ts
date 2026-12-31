@@ -1964,6 +1964,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/laboratorio/extracoes/{extracao_id}/refazer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Recomeça o acompanhamento com as mesmas marcas; as sugestões de antes deixam de valer (administrador) */
+        post: operations["refazer_api_v1_admin_laboratorio_extracoes__extracao_id__refazer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/laboratorio/extracoes/{extracao_id}/sugestoes": {
         parameters: {
             query?: never;
@@ -15720,6 +15737,82 @@ export interface operations {
         };
     };
     acompanhar_api_v1_admin_laboratorio_extracoes__extracao_id__acompanhar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extracao_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AcompanhamentoSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description As poses deste vídeo não estão prontas, ou já foram apagadas (`extracao-nao-concluida`); O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); Não foi possível ler as poses guardadas deste vídeo (`poses-ilegiveis`); Ninguém marcou os lutadores deste vídeo ainda (`sem-lutadores`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`); Armazenamento de objetos não configurado (`armazenamento-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    refazer_api_v1_admin_laboratorio_extracoes__extracao_id__refazer_post: {
         parameters: {
             query?: never;
             header?: never;

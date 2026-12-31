@@ -340,6 +340,55 @@ def test_corrigir_no_meio_mantem_as_marcas_de_depois(lab: LabLutadores) -> None:
 
 
 @pytest.mark.postgres
+def test_refazer_com_as_mesmas_marcas(lab: LabLutadores) -> None:
+    """LR2 (#318): marcas, lados e trilha iguais; as paradas já respondidas não voltam, e os golpes são refeitos."""
+    extracao = lab.pronta(cena(golpes_1=(10,), sem_1=range(30, 60)), 50, 50)
+    lab.marcar(extracao, 0, 0, 1, 0)
+    lab.seguir(extracao)
+    lab.marcar(extracao, 1, 10, 0, 1)
+    lab.marcar(extracao, 1, 30, None, None)
+    lab.marcar(extracao, 1, 40, 0, 1, lados="sem-fita")
+    antes = lab.seguir(extracao)
+    assert [t["perdidos"] for t in antes["trechos"]] == [[False, True], *[[False, False]] * 3]
+    trilha, golpes = lab.trilha(extracao), lab.acao(extracao, "sugestoes").json()
+    assert len(golpes) == 1
+
+    for _ in range(2):
+        r = lab.acao(extracao, "refazer")
+        assert (r.status_code, r.json()["situacao"], r.json()["sugestoes_em"]) == (200, "andando", None)
+        assert lab.trilha(extracao)[:61] == [[1, 0], *[[None, None]] * 59, [0, 1]]
+        assert lab.admin.get(f"{LAB}/extracoes/{extracao}/sugestoes").json() == []
+        assert lab.seguir(extracao)["trechos"] == antes["trechos"]
+        assert lab.trilha(extracao) == trilha
+        refeitos = lab.acao(extracao, "sugestoes").json()
+        assert [g | {"id": ""} for g in refeitos] == [g | {"id": ""} for g in golpes]
+
+
+@pytest.mark.postgres
+def test_marcar_ao_refazer_nao_repete_a_parada_ja_respondida(lab: LabLutadores) -> None:
+    extracao = lab.pronta(cena(sem_1=range(30, 60)), 90)
+    lab.marcar(extracao, 0, 0, 0, 1)
+    lab.seguir(extracao)
+    lab.marcar(extracao, 0, 70, 0, 1)
+    lab.seguir(extracao)
+    lab.acao(extracao, "refazer")
+    lab.marcar(extracao, 0, 10, 0, 1)
+    fim = lab.seguir(extracao)
+    assert (fim["situacao"], len(fim["trechos"])) == ("concluido", 3)
+    assert fim["trechos"][1]["perdidos"] == [True, False]
+
+
+@pytest.mark.postgres
+def test_refazer_mantem_a_pergunta_sem_resposta(lab: LabLutadores) -> None:
+    extracao = lab.pronta(cena(sem_1=range(20)), 50)
+    lab.marcar(extracao, 0, 0, None, 0, cobertos=[True, False])
+    parou = lab.seguir(extracao)
+    assert parou["situacao"] == "pergunta"
+    lab.acao(extracao, "refazer")
+    assert lab.seguir(extracao) == parou
+
+
+@pytest.mark.postgres
 def test_marca_nova_substitui_as_sugestoes(lab: LabLutadores) -> None:
     extracao = lab.pronta(cena(golpes_1=(30,)), 90)
     lab.marcar(extracao, 0, 0, 0, 1)
@@ -404,6 +453,7 @@ def test_marcas_invalidas(lab: LabLutadores) -> None:
     assert _codigo(lab.lados(extracao, 0, 0, 1)) == "sem-lutadores"
     assert _codigo(lab.marcar(extracao, 0, 0, -1, 1)) == "entrada-invalida"
     assert _codigo(lab.acao(extracao, "acompanhar")) == "sem-lutadores"
+    assert _codigo(lab.acao(extracao, "refazer")) == "sem-lutadores"
     assert _codigo(lab.acao(extracao, "sugestoes")) == "sem-lutadores"
     assert lab.m.sql("SELECT count(*) FROM app.lab_acompanhamento") == [(0,)]
 
@@ -420,6 +470,7 @@ def test_extracao_aberta_licenca_perdida_e_poses_ilegiveis(lab: LabLutadores) ->
             lab.marcar(e, 0, 0, 0, 1),
             lab.lados(e, 0, 0, 1),
             lab.acao(e, "acompanhar"),
+            lab.acao(e, "refazer"),
             lab.acao(e, "sugestoes"),
         ]
 
@@ -470,6 +521,7 @@ def test_so_o_administrador(lab: LabLutadores) -> None:
         outra.get(f"{LAB}/extracoes/{extracao}/quadros"),
         outra.get(f"{LAB}/extracoes/{extracao}/sugestoes"),
         outra.post(f"{LAB}/extracoes/{extracao}/acompanhar"),
+        outra.post(f"{LAB}/extracoes/{extracao}/refazer"),
         outra.post(f"{LAB}/extracoes/{extracao}/sugestoes"),
     ):
         assert (r.status_code, _codigo(r)) == (403, "sem-permissao")

@@ -964,6 +964,7 @@ preparo(f"GET {_LAB}/acompanhamentos")(_simples())
 preparo(
     f"GET {_LAB}/extracoes/{{extracao_id}}/quadros",
     f"POST {_LAB}/extracoes/{{extracao_id}}/acompanhar",
+    f"POST {_LAB}/extracoes/{{extracao_id}}/refazer",
     f"POST {_LAB}/extracoes/{{extracao_id}}/sugestoes",
     f"GET {_LAB}/extracoes/{{extracao_id}}/sugestoes",
 )(lambda ctx, _: Chamada(_nova_extracao(ctx, _novo_video(ctx))))

@@ -128,7 +128,8 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | F09 | [#310](https://github.com/eduardozim/Senpai-MS/issues/310) | Entrega 3: golpes sugeridos e Fila de Curadoria | — | open |
 | F09-3a-2 | [#312](https://github.com/eduardozim/Senpai-MS/issues/312) | Lutador encoberto e lados Aka e Shiro na marcação | — | closed |
 | F09-3a-3 | [#314](https://github.com/eduardozim/Senpai-MS/issues/314) | Nomes atrasados e trechos pulados na marcação dos lutadores | — | closed |
-| MFA-3 | [#316](https://github.com/eduardozim/Senpai-MS/issues/316) | Validade do MFA por navegador, configurável pelo administrador | — | open |
+| MFA-3 | [#316](https://github.com/eduardozim/Senpai-MS/issues/316) | Validade do MFA por navegador, configurável pelo administrador | — | closed |
+| F09-3a-4 | [#318](https://github.com/eduardozim/Senpai-MS/issues/318) | Acompanhamento alterna os dois lutadores na mesma pessoa | — | open |
 | MOB-A1 | [Senpai_Mobile_Android#1](https://github.com/eduardozim/Senpai_Mobile_Android/issues/1) | Autenticação do cliente móvel (SenpAI Mobile): sessão por Authorization: Bearer | tipo:melhoria, seguranca, fase:F04+ | open |
 | MOB-A2 | [Senpai_Mobile_Android#2](https://github.com/eduardozim/Senpai_Mobile_Android/issues/2) | Preparação física do usuário (SenpAI Mobile): consentimento pessoal e backup na nuvem | tipo:melhoria, seguranca, dados, fase:F04+ | open |
 | MOB-A3A4 | [Senpai_Mobile_Android#3](https://github.com/eduardozim/Senpai_Mobile_Android/issues/3) | Preparação física: tarefas, fotos e IA por adaptador com provedor falso (SenpAI Mobile A3 + A4) | tipo:melhoria, seguranca, dados, fase:F04+ | open |

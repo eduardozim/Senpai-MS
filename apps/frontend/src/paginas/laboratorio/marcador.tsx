@@ -225,7 +225,7 @@ function DizerLado({ trecho, aoDizer }: { trecho: Trecho; aoDizer: (aka: 1 | 2 |
 }
 
 /**
- * O vídeo para marcar os dois lutadores (F09 entrega 3, #310 e #312; LO1, LO4, LO10 e LP1 a LP5). Toca direto do
+ * O vídeo para marcar os dois lutadores (F09 entrega 3, #310, #312 e #318; LO1, LO4, LO10, LP1 a LP5 e LR2). Toca direto do
  * arquivo da pasta. Dois cliques, primeiro no Aka, e o sistema segue os dois; quando perde um, ou quando alguém pode
  * ser o lutador encoberto, volta aqui, nesse ponto, e pergunta.
  */
@@ -254,6 +254,7 @@ export function Marcador({
   const [escolhas, setEscolhas] = useState<Escolhas>(NENHUMA);
   const [semFita, setSemFita] = useState(acompanhamento?.trechos.at(-1)?.lados === "sem-fita");
   const [dizendoLado, setDizendoLado] = useState(false);
+  const [refazendo, setRefazendo] = useState(false);
   const quadros = useQuadros(extracao.id, tempoMs);
   const { erro, enviando, executar } = useEnvio();
 
@@ -438,6 +439,15 @@ export function Marcador({
       }
       setDizendoLado(false);
       await consultas.invalidateQueries({ queryKey: [...CHAVE_LAB, "sugestoes", extracao.id] });
+      await seguir(novo);
+    });
+
+  /** Segue tudo de novo, com as mesmas marcas (LR2, #318). */
+  const refazer = () =>
+    executar(async () => {
+      const novo = await exigir(cliente.POST("/api/v1/admin/laboratorio/extracoes/{extracao_id}/refazer", caminho));
+      setRefazendo(false);
+      guardar(novo);
       await seguir(novo);
     });
 
@@ -814,36 +824,72 @@ export function Marcador({
             )}
           </>
         )}
-        {!enviando && !marcando && pergunta === undefined && !dizendoLado && acompanhamento !== undefined && (
+        {!enviando && refazendo && (
           <>
+            <p role="status" className="w-full text-sm">
+              <span className="block font-medium">{t("laboratorio.lutadores.refazer_pergunta")}</span>
+              <span className="block text-texto-suave">{t("laboratorio.lutadores.refazer_ajuda")}</span>
+            </p>
             <Botao
               type="button"
-              variante="contorno"
+              variante="fantasma"
               onClick={() => {
-                irPara(quadro?.ms ?? tempoMs);
-                setCorrigindo(true);
+                setRefazendo(false);
               }}
             >
-              {t("laboratorio.lutadores.corrigir")}
+              {t("laboratorio.lutadores.refazer_nao")}
             </Botao>
-            {marcaSemLado !== undefined && (
-              <Botao
-                type="button"
-                onClick={() => {
-                  irPara(marcaSemLado.ms);
-                  setDizendoLado(true);
-                }}
-              >
-                {t("laboratorio.lutadores.dizer_lado")}
-              </Botao>
-            )}
-            {(situacao === "andando" || acompanhamento.sugestoes_em === null) && (
-              <Botao type="button" onClick={() => void executar(() => seguir(acompanhamento))}>
-                {t("laboratorio.lutadores.continuar")}
-              </Botao>
-            )}
+            <Botao type="button" onClick={() => void refazer()}>
+              {t("laboratorio.lutadores.refazer_sim")}
+            </Botao>
           </>
         )}
+        {!enviando &&
+          !marcando &&
+          !refazendo &&
+          pergunta === undefined &&
+          !dizendoLado &&
+          acompanhamento !== undefined && (
+            <>
+              {situacao === "concluido" && (
+                <Botao
+                  type="button"
+                  variante="contorno"
+                  onClick={() => {
+                    setRefazendo(true);
+                  }}
+                >
+                  {t("laboratorio.lutadores.refazer_marcas")}
+                </Botao>
+              )}
+              <Botao
+                type="button"
+                variante="contorno"
+                onClick={() => {
+                  irPara(quadro?.ms ?? tempoMs);
+                  setCorrigindo(true);
+                }}
+              >
+                {t("laboratorio.lutadores.corrigir")}
+              </Botao>
+              {marcaSemLado !== undefined && (
+                <Botao
+                  type="button"
+                  onClick={() => {
+                    irPara(marcaSemLado.ms);
+                    setDizendoLado(true);
+                  }}
+                >
+                  {t("laboratorio.lutadores.dizer_lado")}
+                </Botao>
+              )}
+              {(situacao === "andando" || acompanhamento.sugestoes_em === null) && (
+                <Botao type="button" onClick={() => void executar(() => seguir(acompanhamento))}>
+                  {t("laboratorio.lutadores.continuar")}
+                </Botao>
+              )}
+            </>
+          )}
       </div>
       {acompanhamento !== undefined && <SemLutador acompanhamento={acompanhamento} irPara={irPara} />}
       {acompanhamento !== undefined && acompanhamento.sugestoes_em !== null && (

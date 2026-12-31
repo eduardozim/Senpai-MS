@@ -8,6 +8,7 @@
   Nada é adivinhado: o que não foi visto fica vazio na trilha.
 - **Encoberto** (LP1 e LP2): a pessoa diz que o lutador está em cena, mas atrás de alguém. O outro continua a ser
   seguido e, quando alguém aparece perto dele, o trecho para com uma **pergunta**. A resposta é uma marca nova.
+- **Refazer** (LR2, #318): segue tudo de novo a partir das mesmas marcas. As paradas já respondidas não se repetem.
 - **Lados** (LP3 a LP5): o lutador 1 é o Aka, e o 2, o Shiro, nos trechos com ``lados`` igual a ``fita``. Nas marcas de
   antes disso, ``lados`` é nulo até a pessoa dizer quem é o Aka.
 - **Trilha:** guarda só o número da pessoa em cada quadro. Os pontos do corpo continuam só no armazenamento, cifrados.
@@ -81,6 +82,8 @@ class Trecho:
     candidato: int | None = None
     # Como se sabe o lado de cada um; nulo nas marcas de antes da #312.
     lados: Lados | None = None
+    # Depois de refazer: daqui até a marca seguinte, a pessoa já aceitou que faltou um lutador.
+    aceito_ms: float | None = None
 
     @classmethod
     def de(cls, dados: dict[str, Any]) -> Trecho:
@@ -96,6 +99,30 @@ class Trecho:
             perdidos=self.perdidos[::-1],
             cobertos=self.cobertos[::-1],
         )
+
+    def do_inicio(self) -> Trecho:
+        """O mesmo trecho ainda por seguir, com a mesma marca."""
+        ninguem = self.lutadores == (None, None)
+        return replace(
+            self,
+            situacao="concluido" if ninguem else "andando",
+            ate_pedaco=self.pedaco,
+            ate_posicao=self.posicao,
+            ate_ms=self.ms,
+            atuais=self.lutadores,
+            perdidos=(False, False),
+            candidato=None,
+            aceito_ms=self.ate_ms if self.situacao == "concluido" and any(self.perdidos) else None,
+        )
+
+    def na_marca(self, _: Item) -> Item:
+        """O que fica na trilha, no quadro da marca."""
+        return [*self.lutadores, 0]
+
+    def sem_quem_faltou(self) -> Trecho:
+        """A parada resolvida sem achar quem se perdeu ou o encoberto: o trecho acaba ali."""
+        faltou = self.cobertos if self.situacao == "pergunta" else self.perdidos
+        return replace(self, situacao="concluido", perdidos=faltou, candidato=None)
 
     @property
     def lugar(self) -> tuple[int, int]:
@@ -358,6 +385,9 @@ class Lutadores(Extracoes):
         )
         antes = [t for t in trechos if t.lugar < lugar]
         depois = [t for t in trechos if t.lugar > lugar]
+        # A falta já aceita mais adiante continua aceita depois desta marca.
+        if antes and (aceito := antes[-1].aceito_ms) is not None and aceito > ms:
+            novo = replace(novo, aceito_ms=aceito)
         if antes and (antes[-1].ate_pedaco, antes[-1].ate_posicao) >= lugar:
             # O trecho anterior passava daqui: agora ele termina nesta marca, sem ninguém perdido.
             antes[-1] = replace(
@@ -371,8 +401,7 @@ class Lutadores(Extracoes):
             )
         elif antes and antes[-1].situacao in ("perdido", "pergunta"):
             # A pessoa avançou e marcou: ela viu a parada, e até aqui faltou quem se perdeu ou o encoberto.
-            faltou = antes[-1].cobertos if antes[-1].situacao == "pergunta" else antes[-1].perdidos
-            antes[-1] = replace(antes[-1], situacao="concluido", perdidos=faltou, candidato=None)
+            antes[-1] = antes[-1].sem_quem_faltou()
         self._mudar_trilha(extracao_id, lugar, depois[0].lugar if depois else None, lambda _: NINGUEM)
         trilha = self._trilha(extracao_id, pedaco, len(quadros))
         trilha[posicao] = [*lutadores, 0]
@@ -406,7 +435,20 @@ class Lutadores(Extracoes):
             return atual
         trechos = atual.trechos
         k = next(i for i, t in enumerate(trechos) if t.situacao == "andando")
-        trechos[k] = self._seguir(extracao, trechos[k], trechos[k + 1].lugar if k + 1 < len(trechos) else None)
+        feito = self._seguir(extracao, trechos[k], trechos[k + 1].lugar if k + 1 < len(trechos) else None)
+        parou = feito.situacao in ("perdido", "pergunta")
+        aceito = feito.aceito_ms is not None and feito.ate_ms >= feito.aceito_ms
+        trechos[k] = feito.sem_quem_faltou() if parou and aceito else feito
+        return self._guardar(extracao, trechos)
+
+    def refazer(self, extracao_id: uuid.UUID) -> Acompanhamento:
+        """Volta ao começo de cada trecho, com as mesmas marcas e os mesmos lados. Quem segue é o `acompanhar`."""
+        extracao = self._concluida(extracao_id)
+        trechos = [t.do_inicio() for t in self._marcado(extracao_id).trechos]
+        self._mudar_trilha(extracao_id, (0, 0), None, lambda _: NINGUEM)
+        for t in trechos:
+            self._mudar_trilha(extracao_id, t.lugar, (t.pedaco, t.posicao + 1), t.na_marca)
+        self._auditar("lutadores_marcados", "lab_extracao", extracao_id)
         return self._guardar(extracao, trechos)
 
     def _seguir(self, extracao: LabExtracao, trecho: Trecho, fim: tuple[int, int] | None) -> Trecho:
