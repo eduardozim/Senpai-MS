@@ -4,7 +4,7 @@ import { useTranslation } from "react-i18next";
 
 import { Carregando, FalhaAoCarregar } from "../../componentes/estados";
 import { caminhoDo } from "../../importacao/pasta";
-import { relogio, type Acompanhamento, type LabExtracao } from "../../laboratorio";
+import { relogio, semLado, type Acompanhamento, type LabExtracao } from "../../laboratorio";
 import { useAcompanhamentos } from "./consultas";
 import { Marcador } from "./marcador";
 
@@ -21,6 +21,12 @@ function Situacao({ acompanhamento }: { acompanhamento: Acompanhamento | undefin
   const tempo = relogio(acompanhamento.ate_ms);
   if (acompanhamento.situacao === "perdido") {
     return <Estado tipo="atencao">{t("laboratorio.lutadores.parou", { tempo })}</Estado>;
+  }
+  if (acompanhamento.situacao === "pergunta") {
+    return <Estado tipo="atencao">{t("laboratorio.lutadores.parou_pergunta", { tempo })}</Estado>;
+  }
+  if (acompanhamento.situacao === "concluido" && semLado(acompanhamento).length > 0) {
+    return <Estado tipo="atencao">{t("laboratorio.lutadores.falta_lado")}</Estado>;
   }
   return acompanhamento.situacao === "concluido" && acompanhamento.sugestoes_em !== null ? (
     <Estado tipo="sucesso">{t("laboratorio.lutadores.pronto")}</Estado>

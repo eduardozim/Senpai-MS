@@ -9,17 +9,29 @@ import { useSistema } from "../../api/contexto";
 import { Alerta } from "../../componentes/campo";
 import { mensagemErro } from "../../erros";
 import { useEnvio } from "../../formulario";
-import { CHAVE_LAB, relogio, type Acompanhamento, type LabExtracao, type QuadrosDoVideo } from "../../laboratorio";
+import {
+  CHAVE_LAB,
+  relogio,
+  semLado,
+  type Acompanhamento,
+  type LabExtracao,
+  type QuadrosDoVideo,
+  type Trecho,
+} from "../../laboratorio";
 import { chaveAcompanhamentos } from "./consultas";
 import { PROGRESSO } from "./fila";
 import { Sugestoes } from "./sugestoes";
 
 type Quem = 0 | 1;
-/** A pessoa escolhida para cada lutador; `null` é "não aparece", e `undefined`, ainda não escolhida. */
-type Escolhas = readonly [number | null | undefined, number | null | undefined];
+/** A pessoa escolhida para cada lutador, ou por que não há uma; `undefined` é ainda não escolhida. */
+type Escolha = number | "fora" | "encoberto";
+type Escolhas = readonly [Escolha | undefined, Escolha | undefined];
 const NENHUMA: Escolhas = [undefined, undefined];
+type Par = [number | null, number | null];
+type Lados = "fita" | "sem-fita";
 
 const COR = ["border-atencao", "border-info"] as const;
+const COR_DO_LADO = ["border-aka", "border-video-texto"] as const;
 /** Passos do tempo, em segundos, dos botões ao lado do play. */
 const SALTO_MS = 1000;
 
@@ -65,16 +77,23 @@ function useQuadros(extracaoId: string, tempoMs: number) {
   return { ...consulta, data: coberto ? data : undefined };
 }
 
-/** As caixas sobre o vídeo: botões na hora de marcar; depois, só os dois lutadores. */
+/** As caixas sobre o vídeo: botões na hora de marcar ou de responder; depois, só os dois lutadores. */
 function Caixas({
-  quadro,
-  marcando,
-  escolhas,
+  pessoas,
+  donos,
+  nomes,
+  comLado,
+  candidato,
   aoEscolher,
 }: {
-  quadro: QuadrosDoVideo["quadros"][number];
-  marcando: boolean;
-  escolhas: Escolhas;
+  pessoas: QuadrosDoVideo["quadros"][number]["pessoas"];
+  /** A pessoa de cada lutador. */
+  donos: readonly unknown[];
+  nomes: readonly [string, string];
+  comLado: boolean;
+  /** Quem pode ser o lutador encoberto. */
+  candidato?: number | undefined;
+  /** Sem ele, as caixas só mostram quem é quem. */
   aoEscolher: ((pessoa: number) => void) | undefined;
 }) {
   const { t } = useTranslation();
@@ -84,25 +103,32 @@ function Caixas({
     width: `${String((x2 - x1) * 100)}%`,
     height: `${String((y2 - y1) * 100)}%`,
   });
-  const donos = marcando ? escolhas : quadro.lutadores;
-  return quadro.pessoas.map((caixa, i) => {
-    const quem = donos.indexOf(i);
-    const rotulo = quem >= 0 && (
-      <span className="absolute top-0 left-0 bg-video px-1 text-xs font-bold text-video-texto">{quem + 1}</span>
+  return pessoas.map((caixa, i) => {
+    const quem = donos.indexOf(i) as Quem | -1;
+    const texto = quem >= 0 ? (comLado ? nomes[quem as Quem] : String(quem + 1)) : i === candidato ? "?" : null;
+    const rotulo = texto !== null && (
+      <span className="absolute top-0 left-0 bg-video px-1 text-xs font-bold text-video-texto">{texto}</span>
     );
-    const borda = quem >= 0 ? cn("border-4", COR[quem as Quem]) : "border-2 border-dashed border-video-texto";
-    if (marcando) {
+    const borda =
+      quem >= 0
+        ? cn("border-4", (comLado ? COR_DO_LADO : COR)[quem as Quem])
+        : i === candidato
+          ? "border-4 border-dashed border-atencao"
+          : "border-2 border-dashed border-video-texto";
+    if (aoEscolher !== undefined) {
       return (
         <button
           key={i}
           type="button"
-          disabled={quem >= 0 || aoEscolher === undefined}
+          disabled={quem >= 0}
           aria-label={
             quem >= 0
-              ? t("laboratorio.lutadores.pessoa_escolhida", { n: i + 1, lutador: quem + 1 })
+              ? t("laboratorio.lutadores.pessoa_escolhida", { n: i + 1, quem: nomes[quem as Quem] })
               : t("laboratorio.lutadores.pessoa", { n: i + 1 })
           }
-          onClick={() => aoEscolher?.(i)}
+          onClick={() => {
+            aoEscolher(i);
+          }}
           style={estilo(caixa)}
           className={cn("absolute cursor-pointer hover:bg-video-texto/20 disabled:cursor-default", borda)}
         >
@@ -153,9 +179,52 @@ function SemLutador({ acompanhamento, irPara }: { acompanhamento: Acompanhamento
   );
 }
 
+/** Quem é o Aka numa marca de antes da #312 (LP5). Com um lutador só, dá para procurar o outro, se estava encoberto. */
+function DizerLado({ trecho, aoDizer }: { trecho: Trecho; aoDizer: (aka: 1 | 2 | null, procurar: boolean) => void }) {
+  const { t } = useTranslation();
+  const [procurar, setProcurar] = useState(true);
+  const falta = trecho.lutadores.indexOf(null);
+  const so = falta >= 0;
+  const [aka, shiro] = falta === 0 ? ([2, 1] as const) : ([1, 2] as const);
+  const botao = (quem: 1 | 2 | null, texto: string) => (
+    <Botao
+      type="button"
+      variante="contorno"
+      onClick={() => {
+        aoDizer(quem, so && procurar);
+      }}
+    >
+      {texto}
+    </Botao>
+  );
+  return (
+    <div className="flex flex-col gap-2 text-sm">
+      {so && (
+        <label className="flex items-start gap-2">
+          <input
+            type="checkbox"
+            className="mt-1"
+            checked={procurar}
+            onChange={(evento) => {
+              setProcurar(evento.currentTarget.checked);
+            }}
+          />
+          <span>{t("laboratorio.lutadores.procurar_outro")}</span>
+        </label>
+      )}
+      <div className="flex flex-wrap gap-2 sm:justify-end">
+        {botao(aka, so ? t("laboratorio.lutadores.este_aka") : t("laboratorio.lutadores.aka_e", { n: aka }))}
+        {botao(shiro, so ? t("laboratorio.lutadores.este_shiro") : t("laboratorio.lutadores.aka_e", { n: shiro }))}
+        {botao(null, t("laboratorio.lutadores.sem_fita"))}
+      </div>
+    </div>
+  );
+}
+
 /**
- * O vídeo para marcar os dois lutadores (F09 entrega 3, #310; LO1, LO4 e LO10). Toca direto do arquivo da pasta. Dois
- * cliques, e o sistema segue os dois; quando perde um, volta aqui, no ponto em que perdeu, e pede de novo.
+ * O vídeo para marcar os dois lutadores (F09 entrega 3, #310 e #312; LO1, LO4, LO10 e LP1 a LP5). Toca direto do
+ * arquivo da pasta. Dois cliques, primeiro no Aka, e o sistema segue os dois; quando perde um, ou quando alguém pode
+ * ser o lutador encoberto, volta aqui, nesse ponto, e pergunta.
  */
 export function Marcador({
   arquivo,
@@ -172,13 +241,16 @@ export function Marcador({
   const id = useId();
   const video = useRef<HTMLVideoElement>(null);
   const fechado = useRef(false);
-  const inicioMs = acompanhamento?.situacao === "perdido" ? acompanhamento.ate_ms : (extracao.inicio_ms ?? 0);
+  const parado = acompanhamento?.situacao === "perdido" || acompanhamento?.situacao === "pergunta";
+  const inicioMs = parado ? acompanhamento.ate_ms : (extracao.inicio_ms ?? 0);
   const fimMs = extracao.fim_ms ?? 0;
   const [tempoMs, setTempoMs] = useState(inicioMs);
   const [tocando, setTocando] = useState(false);
   const [ilegivel, setIlegivel] = useState(false);
   const [corrigindo, setCorrigindo] = useState(false);
   const [escolhas, setEscolhas] = useState<Escolhas>(NENHUMA);
+  const [semFita, setSemFita] = useState(acompanhamento?.trechos.at(-1)?.lados === "sem-fita");
+  const [dizendoLado, setDizendoLado] = useState(false);
   const quadros = useQuadros(extracao.id, tempoMs);
   const { erro, enviando, executar } = useEnvio();
 
@@ -191,6 +263,25 @@ export function Marcador({
   );
   const quadro = lista.at(posicao);
   const vez = escolhas[0] === undefined ? 0 : 1;
+  const nome = (quem: Quem, comLado: boolean) =>
+    comLado
+      ? t(quem === 0 ? "laboratorio.lutadores.aka" : "laboratorio.lutadores.shiro")
+      : t("laboratorio.lutadores.lutador_frase", { n: quem + 1 });
+
+  const faltaLado = acompanhamento === undefined ? [] : semLado(acompanhamento);
+  const marcaSemLado = faltaLado.at(0);
+  const trechoSemLado = !enviando && dizendoLado ? marcaSemLado : undefined;
+  // Quem é quem no instante mostrado, para os nomes nas caixas.
+  const trechoAqui = acompanhamento?.trechos.filter(({ ms }) => ms <= (quadro?.ms ?? tempoMs) + 0.5).at(-1);
+  // O quadro em que o acompanhamento parou, com quem ainda é seguido.
+  const noPonto = parado && quadro !== undefined && Math.abs(quadro.ms - acompanhamento.ate_ms) < 0.5;
+  const trechoParado = acompanhamento?.trechos.filter(({ ate_ms }) => ate_ms === acompanhamento.ate_ms).at(-1);
+  const pergunta = !enviando && !corrigindo && situacao === "pergunta" ? acompanhamento?.pergunta : undefined;
+  const encoberto = pergunta ? ((pergunta.lutador - 1) as Quem) : undefined;
+  const perdido =
+    marcando && !corrigindo && acompanhamento?.perdidos.filter(Boolean).length === 1
+      ? (acompanhamento.perdidos.indexOf(true) as Quem)
+      : undefined;
 
   useEffect(() => {
     fechado.current = false;
@@ -253,7 +344,7 @@ export function Marcador({
   };
   const caminho = { params: { path: { extracao_id: extracao.id } } };
 
-  /** Chama o servidor até acabar ou perder alguém; no fim do vídeo, pede as sugestões. */
+  /** Chama o servidor até acabar, perder alguém ou ter uma pergunta; no fim do vídeo, pede as sugestões. */
   const seguir = async (inicial: Acompanhamento) => {
     let atual = inicial;
     while (atual.situacao === "andando" && !fechado.current) {
@@ -266,30 +357,81 @@ export function Marcador({
       await consultas.invalidateQueries({ queryKey: chaveAcompanhamentos });
     }
     await consultas.invalidateQueries({ queryKey: [...CHAVE_LAB, "quadros", extracao.id] });
-    if (atual.situacao === "perdido" && !fechado.current) {
+    if ((atual.situacao === "perdido" || atual.situacao === "pergunta") && !fechado.current) {
       irPara(atual.ate_ms);
     }
   };
 
-  const marcar = (lutadores: [number | null, number | null]) =>
+  const enviarMarca = (corpo: {
+    pedaco: number;
+    posicao: number;
+    lutadores: Par;
+    cobertos: [boolean, boolean];
+    lados: Lados;
+  }) => exigir(cliente.PUT("/api/v1/admin/laboratorio/extracoes/{extracao_id}/lutadores", { ...caminho, body: corpo }));
+  const marcar = ([um, dois]: readonly [Escolha, Escolha], lados: Lados = semFita ? "sem-fita" : "fita") =>
     executar(async () => {
       const pedaco = quadros.data?.pedaco;
       if (pedaco === undefined) {
         return;
       }
-      const novo = await exigir(
-        cliente.PUT("/api/v1/admin/laboratorio/extracoes/{extracao_id}/lutadores", {
-          ...caminho,
-          body: { pedaco, posicao, lutadores },
-        }),
-      );
+      const pessoa = (escolha: Escolha) => (typeof escolha === "number" ? escolha : null);
+      const novo = await enviarMarca({
+        pedaco,
+        posicao,
+        lutadores: [pessoa(um), pessoa(dois)],
+        cobertos: [um === "encoberto", dois === "encoberto"],
+        lados,
+      });
       setCorrigindo(false);
       setEscolhas(NENHUMA);
       guardar(novo);
       await seguir(novo);
     });
 
-  const escolher = (pessoa: number | null) => {
+  /** Muda só um dos dois no quadro em que parou; o outro é quem o sistema já seguia. */
+  const responder = (quem: Quem, escolha: Escolha) => {
+    const outro = quadro?.lutadores.at(1 - quem) ?? "fora";
+    return marcar(quem === 0 ? [escolha, outro] : [outro, escolha], trechoParado?.lados ?? undefined);
+  };
+  // Um clique só, quando se sabe onde está o outro lutador.
+  const soEncoberto =
+    perdido !== undefined && noPonto && trechoParado?.lados && typeof quadro.lutadores[1 - perdido] === "number"
+      ? perdido
+      : undefined;
+
+  const dizerLado = (trecho: Trecho, aka: 1 | 2 | null, procurar: boolean) =>
+    executar(async () => {
+      const { pedaco, posicao: marca } = trecho;
+      const [um = null, dois = null] = trecho.lutadores;
+      const lutadores: Par = aka === 2 ? [dois, um] : [um, dois];
+      const novo = procurar
+        ? await enviarMarca({
+            pedaco,
+            posicao: marca,
+            lutadores,
+            cobertos: [lutadores[0] === null, lutadores[1] === null],
+            lados: aka === null ? "sem-fita" : "fita",
+          })
+        : await exigir(
+            cliente.PUT("/api/v1/admin/laboratorio/extracoes/{extracao_id}/lados", {
+              ...caminho,
+              body: { pedaco, posicao: marca, aka },
+            }),
+          );
+      guardar(novo);
+      await consultas.invalidateQueries({ queryKey: [...CHAVE_LAB, "quadros", extracao.id] });
+      const seguinte = semLado(novo).at(0);
+      if (seguinte !== undefined) {
+        irPara(seguinte.ms);
+        return;
+      }
+      setDizendoLado(false);
+      await consultas.invalidateQueries({ queryKey: [...CHAVE_LAB, "sugestoes", extracao.id] });
+      await seguir(novo);
+    });
+
+  const escolher = (pessoa: Escolha) => {
     const [primeiro] = escolhas;
     if (primeiro === undefined) {
       setEscolhas([pessoa, undefined]);
@@ -331,7 +473,35 @@ export function Marcador({
         </Estado>
       );
     }
+    if (trechoSemLado !== undefined) {
+      return (
+        <>
+          <span className="block text-texto-suave">
+            {t("laboratorio.lutadores.marcas_sem_lado", { count: faltaLado.length })}
+          </span>
+          <span className="block font-medium">
+            {trechoSemLado.lutadores.includes(null)
+              ? t("laboratorio.lutadores.que_lado", { n: trechoSemLado.lutadores[0] === null ? 2 : 1 })
+              : t("laboratorio.lutadores.quem_e_aka")}
+          </span>
+        </>
+      );
+    }
+    if (encoberto !== undefined) {
+      const quem = nome(encoberto, trechoParado?.lados === "fita");
+      return (
+        <>
+          <span className="block font-medium">{t("laboratorio.lutadores.e_ele", { quem })}</span>
+          <span className="block text-texto-suave">{t("laboratorio.lutadores.e_ele_ajuda", { quem })}</span>
+        </>
+      );
+    }
     if (!marcando) {
+      if (faltaLado.length > 0 && situacao === "concluido") {
+        return (
+          <Estado tipo="atencao">{t("laboratorio.lutadores.marcas_sem_lado", { count: faltaLado.length })}</Estado>
+        );
+      }
       return situacao === "andando" ? (
         <Estado tipo="atencao">{t("laboratorio.lutadores.interrompido")}</Estado>
       ) : (
@@ -346,15 +516,21 @@ export function Marcador({
             {perdidos.every(Boolean)
               ? t("laboratorio.lutadores.perdeu_os_dois", { tempo: relogio(acompanhamento?.ate_ms ?? 0) })
               : t("laboratorio.lutadores.perdeu", {
-                  n: perdidos[0] ? 1 : 2,
+                  quem: nome(perdidos[0] ? 0 : 1, trechoParado?.lados === "fita"),
                   tempo: relogio(acompanhamento?.ate_ms ?? 0),
                 })}
           </Estado>
         )}
-        <span className="block font-medium">{t("laboratorio.lutadores.clique", { n: vez + 1 })}</span>
+        <span className="block font-medium">
+          {semFita
+            ? t("laboratorio.lutadores.clique", { n: vez + 1 })
+            : t(vez === 0 ? "laboratorio.lutadores.clique_aka" : "laboratorio.lutadores.clique_shiro")}
+        </span>
       </>
     );
   };
+
+  const comLado = marcando && !tocando ? !semFita : trechoAqui?.lados === "fita";
 
   return (
     <div role="group" aria-labelledby={id} className="flex flex-col gap-3">
@@ -364,7 +540,11 @@ export function Marcador({
       <div role="status" className="text-sm">
         {instrucao()}
       </div>
-      {marcando && <p className="max-w-prose text-sm text-texto-suave">{t("laboratorio.lutadores.como")}</p>}
+      {marcando && (
+        <p className="max-w-prose text-sm text-texto-suave">
+          {t(semFita ? "laboratorio.lutadores.como_sem_fita" : "laboratorio.lutadores.como")}
+        </p>
+      )}
       {enviando && (
         <progress
           aria-label={t("laboratorio.lutadores.andamento")}
@@ -396,10 +576,20 @@ export function Marcador({
         />
         {quadro !== undefined && (
           <Caixas
-            quadro={quadro}
-            marcando={marcando && !tocando}
-            escolhas={escolhas}
-            aoEscolher={marcando ? escolher : undefined}
+            pessoas={quadro.pessoas}
+            donos={marcando && !tocando ? escolhas : quadro.lutadores}
+            nomes={[nome(0, comLado), nome(1, comLado)]}
+            comLado={comLado}
+            candidato={noPonto && !tocando ? pergunta?.pessoa : undefined}
+            aoEscolher={
+              tocando
+                ? undefined
+                : marcando
+                  ? escolher
+                  : encoberto !== undefined && noPonto
+                    ? (pessoa) => void responder(encoberto, pessoa)
+                    : undefined
+            }
           />
         )}
       </div>
@@ -469,7 +659,51 @@ export function Marcador({
           {t("laboratorio.lutadores.instante", { tempo: relogio(tempoMs), fim: relogio(fimMs) })}
         </span>
       </div>
+      {trechoSemLado !== undefined && (
+        <DizerLado
+          key={trechoSemLado.ms}
+          trecho={trechoSemLado}
+          aoDizer={(aka, procurar) => void dizerLado(trechoSemLado, aka, procurar)}
+        />
+      )}
       <div className="flex flex-wrap gap-2 empty:hidden sm:justify-end">
+        {encoberto !== undefined &&
+          (noPonto && !tocando ? (
+            <>
+              <Botao
+                type="button"
+                variante="fantasma"
+                onClick={() => {
+                  setCorrigindo(true);
+                }}
+              >
+                {t("laboratorio.lutadores.marcar_de_novo")}
+              </Botao>
+              <Botao type="button" variante="contorno" onClick={() => void responder(encoberto, "encoberto")}>
+                {t("laboratorio.lutadores.nao_e_ele")}
+              </Botao>
+              <Botao
+                type="button"
+                onClick={() => {
+                  if (pergunta) {
+                    void responder(encoberto, pergunta.pessoa);
+                  }
+                }}
+              >
+                {t("laboratorio.lutadores.sim_e_ele")}
+              </Botao>
+            </>
+          ) : (
+            <Botao
+              type="button"
+              variante="contorno"
+              onClick={() => {
+                irPara(acompanhamento?.ate_ms ?? 0);
+              }}
+            >
+              {t("laboratorio.lutadores.voltar_pergunta")}
+            </Botao>
+          ))}
         {marcando && (
           <>
             {corrigindo && (
@@ -500,26 +734,58 @@ export function Marcador({
                 type="button"
                 variante="contorno"
                 disabled={quadro === undefined || tocando}
-                onClick={() => void marcar([null, null])}
+                onClick={() => void marcar(["fora", "fora"])}
               >
                 {t("laboratorio.lutadores.ninguem")}
               </Botao>
             )}
-            {escolhas[0] !== null && (
+            {escolhas[0] === undefined && (
               <Botao
                 type="button"
                 variante="contorno"
-                disabled={quadro === undefined || tocando}
                 onClick={() => {
-                  escolher(null);
+                  setSemFita(!semFita);
                 }}
               >
-                {t("laboratorio.lutadores.nao_aparece", { n: vez + 1 })}
+                {t(semFita ? "laboratorio.lutadores.com_fita" : "laboratorio.lutadores.sem_fita")}
+              </Botao>
+            )}
+            {(vez === 0 || typeof escolhas[0] === "number") && (
+              <>
+                <Botao
+                  type="button"
+                  variante="contorno"
+                  disabled={quadro === undefined || tocando}
+                  onClick={() => {
+                    escolher("fora");
+                  }}
+                >
+                  {t("laboratorio.lutadores.nao_aparece", { quem: nome(vez, !semFita) })}
+                </Botao>
+                {(vez === 1 || soEncoberto === undefined) && (
+                  <Botao
+                    type="button"
+                    variante="contorno"
+                    disabled={quadro === undefined || tocando}
+                    onClick={() => {
+                      escolher("encoberto");
+                    }}
+                  >
+                    {t("laboratorio.lutadores.encoberto", { quem: nome(vez, !semFita) })}
+                  </Botao>
+                )}
+              </>
+            )}
+            {vez === 0 && soEncoberto !== undefined && (
+              <Botao type="button" disabled={tocando} onClick={() => void responder(soEncoberto, "encoberto")}>
+                {t("laboratorio.lutadores.encoberto_continuar", {
+                  quem: nome(soEncoberto, trechoParado?.lados === "fita"),
+                })}
               </Botao>
             )}
           </>
         )}
-        {!enviando && !marcando && acompanhamento !== undefined && (
+        {!enviando && !marcando && pergunta === undefined && !dizendoLado && acompanhamento !== undefined && (
           <>
             <Botao
               type="button"
@@ -531,6 +797,17 @@ export function Marcador({
             >
               {t("laboratorio.lutadores.corrigir")}
             </Botao>
+            {marcaSemLado !== undefined && (
+              <Botao
+                type="button"
+                onClick={() => {
+                  irPara(marcaSemLado.ms);
+                  setDizendoLado(true);
+                }}
+              >
+                {t("laboratorio.lutadores.dizer_lado")}
+              </Botao>
+            )}
             {(situacao === "andando" || acompanhamento.sugestoes_em === null) && (
               <Botao type="button" onClick={() => void executar(() => seguir(acompanhamento))}>
                 {t("laboratorio.lutadores.continuar")}

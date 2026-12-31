@@ -60,13 +60,31 @@ const licenca = {
 };
 
 type Par = [number | null, number | null];
-const trecho = (ms: number, ate_ms: number, perdidos = [false, false], lutadores: Par = [0, 1]) => ({
+const trecho = (
+  ms: number,
+  ate_ms: number,
+  perdidos = [false, false],
+  lutadores: Par = [0, 1],
+  extra: Record<string, unknown> = {},
+) => ({
+  pedaco: ms < 3000 ? 0 : 1,
+  posicao: (ms % 3000) / 100,
   ms,
   ate_ms,
   lutadores,
   perdidos,
+  cobertos: [false, false],
+  situacao: "concluido",
+  lados: "fita" as string | null,
+  ...extra,
 });
-const estado = (situacao: string, trechos: ReturnType<typeof trecho>[], sugestoes_em: string | null = null) => ({
+const estado = (
+  situacao: string,
+  trechos: ReturnType<typeof trecho>[],
+  sugestoes_em: string | null = null,
+  pergunta: { lutador: number; pessoa: number } | null = null,
+) => ({
+  pergunta,
   extracao_id: "e1",
   situacao,
   ate_ms: trechos.at(-1)?.ate_ms,
@@ -104,6 +122,7 @@ const golpe = (n: number, extra: Record<string, unknown> = {}) => ({
   fim_ms: n * 1000 + 800,
   tecnica: "MEN",
   motivos: [],
+  lado: "aka",
   ...extra,
 });
 
@@ -177,22 +196,28 @@ describe("marcar os lutadores", () => {
       ],
       [`POST ${E}/sugestoes`]: ok([
         golpe(2),
-        golpe(4, { lutador: 2, tecnica: null, motivos: ["golpes-simultaneos", "tecnica-indefinida"] }),
+        golpe(4, { lutador: 2, lado: null, tecnica: null, motivos: ["golpes-simultaneos", "tecnica-indefinida"] }),
       ]),
     });
     expect(elemento().src).toBe("blob:teste");
-    expect(dentro.getByText("Clique no lutador 1")).toBeInTheDocument();
+    expect(dentro.getByText("Clique no Aka (fita vermelha)")).toBeInTheDocument();
     await usuario.click(await dentro.findByRole("button", { name: "Pessoa 3" }));
-    expect(dentro.getByText("Clique no lutador 2")).toBeInTheDocument();
-    expect(dentro.getByRole("button", { name: "Pessoa 3, lutador 1" })).toBeDisabled();
+    expect(dentro.getByText("Clique no Shiro (fita branca)")).toBeInTheDocument();
+    expect(dentro.getByRole("button", { name: "Pessoa 3, Aka" })).toBeDisabled();
     await usuario.click(dentro.getByRole("button", { name: "Pessoa 1" }));
 
     expect(await dentro.findByRole("heading", { name: "Golpes sugeridos: 2" })).toBeInTheDocument();
     expect(daApi(chamadas)).toEqual(["PUT lutadores", "POST acompanhar", "POST acompanhar", "POST sugestoes"]);
-    expect(chamadas.find((c) => c.metodo === "PUT")?.corpo).toEqual({ pedaco: 0, posicao: 0, lutadores: [2, 0] });
+    expect(chamadas.find((c) => c.metodo === "PUT")?.corpo).toEqual({
+      pedaco: 0,
+      posicao: 0,
+      lutadores: [2, 0],
+      cobertos: [false, false],
+      lados: "fita",
+    });
     expect(dentro.getByText(/Com motivo de dúvida: 1\./)).toBeInTheDocument();
     const [primeiro, segundo] = dentro.getAllByRole("listitem");
-    expect(primeiro).toHaveTextContent("Ver em 0:02Lutador 1Parece Men");
+    expect(primeiro).toHaveTextContent("Ver em 0:02AkaParece Men");
     expect(segundo).toHaveTextContent(
       "Ver em 0:04Lutador 2Os dois golpearam quase juntos. Não deu para sugerir a técnica.",
     );
@@ -210,21 +235,27 @@ describe("marcar os lutadores", () => {
       [`POST ${E}/sugestoes`]: ok([]),
     });
     expect(screen.getByText("Parou em 0:01: falta marcar de novo")).toBeInTheDocument();
-    expect(dentro.getByText(/O sistema perdeu o lutador 1 em 0:01/)).toBeInTheDocument();
+    expect(dentro.getByText(/O sistema perdeu o Aka em 0:01/)).toBeInTheDocument();
     expect(linha().value).toBe("1000");
     await usuario.click(await dentro.findByRole("button", { name: "Pessoa 1" }));
     await usuario.click(dentro.getByRole("button", { name: "Quadro seguinte" }));
     expect(linha().value).toBe("1100");
-    expect(dentro.getByText("Clique no lutador 1")).toBeInTheDocument();
+    expect(dentro.getByText("Clique no Aka (fita vermelha)")).toBeInTheDocument();
 
     // Em outro pedaço do vídeo, os quadros são pedidos ao servidor; um dos lutadores não aparece.
     fireEvent.change(linha(), { target: { value: "4000" } });
     expect(dentro.queryByRole("button", { name: "Pessoa 1" })).toBeNull();
     await dentro.findByRole("button", { name: "Pessoa 1" });
-    await usuario.click(dentro.getByRole("button", { name: "O lutador 1 não aparece" }));
+    await usuario.click(dentro.getByRole("button", { name: "O Aka não aparece" }));
     await usuario.click(dentro.getByRole("button", { name: "Pessoa 2" }));
     expect(await dentro.findByText("As regras não acharam nenhum golpe destes dois lutadores.")).toBeInTheDocument();
-    expect(chamadas.find((c) => c.metodo === "PUT")?.corpo).toEqual({ pedaco: 1, posicao: 10, lutadores: [null, 1] });
+    expect(chamadas.find((c) => c.metodo === "PUT")?.corpo).toEqual({
+      pedaco: 1,
+      posicao: 10,
+      lutadores: [null, 1],
+      cobertos: [false, false],
+      lados: "fita",
+    });
   });
 
   it("perdidos os dois, dá para dizer que ninguém luta dali em diante; o clique se desfaz", async () => {
@@ -252,8 +283,138 @@ describe("marcar os lutadores", () => {
     });
     await usuario.click(await dentro.findByRole("button", { name: "Pessoa 1" }));
     await usuario.click(dentro.getByRole("button", { name: "Pessoa 2" }));
-    expect(await dentro.findByText(/perdeu o lutador 2 em 0:02/)).toBeInTheDocument();
+    expect(await dentro.findByText(/perdeu o Shiro em 0:02/)).toBeInTheDocument();
     expect(linha().value).toBe("2000");
+  });
+});
+
+describe("lutador encoberto (LP1 e LP2)", () => {
+  const PERGUNTA = estado(
+    "pergunta",
+    [trecho(0, 1000, [false, false], [0, 1], { cobertos: [false, true], situacao: "pergunta" })],
+    null,
+    { lutador: 2, pessoa: 2 },
+  );
+  const corpos = (chamadas: Chamada[]) => chamadas.filter((c) => c.metodo === "PUT").map((c) => c.corpo);
+
+  it("na marca, um dos dois pode estar encoberto", async () => {
+    const { chamadas, usuario, dentro } = await abrir({ [`PUT ${E}/lutadores`]: ok(PERGUNTA) });
+    await usuario.click(await dentro.findByRole("button", { name: "Pessoa 1" }));
+    await usuario.click(dentro.getByRole("button", { name: "O Shiro está encoberto" }));
+    expect(await dentro.findByText("A pessoa com “?” é o Shiro?")).toBeInTheDocument();
+    expect(corpos(chamadas)).toEqual([
+      { pedaco: 0, posicao: 0, lutadores: [0, null], cobertos: [false, true], lados: "fita" },
+    ]);
+    expect(linha().value).toBe("1000");
+  });
+
+  it.each([
+    ["Sim, é ele", { lutadores: [0, 2], cobertos: [false, false] }],
+    ["Não, continua encoberto", { lutadores: [0, null], cobertos: [false, true] }],
+    ["Pessoa 2", { lutadores: [0, 1], cobertos: [false, false] }],
+  ])("a pergunta se responde com “%s”", async (botao, corpo) => {
+    const { chamadas, usuario, painel, dentro } = await abrir({
+      [`GET ${LAB}/acompanhamentos`]: [ok([PERGUNTA]), ok([PRONTO])],
+      [`GET ${E}/quadros`]: quadros([0, null]),
+      [`PUT ${E}/lutadores`]: ok(estado("concluido", [trecho(0, FIM_MS)])),
+      [`POST ${E}/sugestoes`]: ok([]),
+    });
+    expect(screen.getByText("Parou em 0:01: falta responder uma pergunta")).toBeInTheDocument();
+    expect(await dentro.findByRole("button", { name: "Pessoa 1, Aka" })).toBeDisabled();
+    expect(within(painel).getByRole("button", { name: "Pessoa 3" })).toHaveTextContent("?");
+    await usuario.click(dentro.getByRole("button", { name: botao }));
+    await dentro.findByRole("heading", { name: "Golpes sugeridos: 0" });
+    expect(corpos(chamadas)).toEqual([{ pedaco: 0, posicao: 10, lados: "fita", ...corpo }]);
+  });
+
+  it("longe do ponto da pergunta, volta a ela; também dá para marcar os dois de novo", async () => {
+    const { chamadas, usuario, dentro } = await abrir({
+      [`GET ${LAB}/acompanhamentos`]: ok([PERGUNTA]),
+      [`GET ${E}/quadros`]: quadros([0, null]),
+    });
+    await dentro.findByRole("button", { name: "Sim, é ele" });
+    await usuario.click(dentro.getByRole("button", { name: "Avançar 1 s" }));
+    expect(dentro.queryByRole("button", { name: "Sim, é ele" })).toBeNull();
+    await usuario.click(dentro.getByRole("button", { name: "Voltar à pergunta" }));
+    expect(linha().value).toBe("1000");
+    await usuario.click(dentro.getByRole("button", { name: "Marcar os dois de novo" }));
+    expect(dentro.getByText("Clique no Aka (fita vermelha)")).toBeInTheDocument();
+    expect(corpos(chamadas)).toEqual([]);
+  });
+
+  it("perdido um só, um clique diz que ele está encoberto e continua", async () => {
+    const { chamadas, usuario, dentro } = await abrir({
+      [`GET ${LAB}/acompanhamentos`]: ok([estado("perdido", [trecho(0, 1000, [true, false])])]),
+      [`GET ${E}/quadros`]: quadros([null, 1]),
+      [`PUT ${E}/lutadores`]: ok(PERGUNTA),
+    });
+    await usuario.click(await dentro.findByRole("button", { name: "O Aka está encoberto: continuar" }));
+    await waitFor(() => {
+      expect(corpos(chamadas)).toEqual([
+        { pedaco: 0, posicao: 10, lutadores: [null, 1], cobertos: [true, false], lados: "fita" },
+      ]);
+    });
+  });
+});
+
+describe("Aka e Shiro (LP3 a LP5)", () => {
+  it("sem ver a fita, os lados ficam como não identificados", async () => {
+    const semFita = { lados: "sem-fita" };
+    const { chamadas, usuario, dentro } = await abrir({
+      [`PUT ${E}/lutadores`]: ok(estado("perdido", [trecho(0, 1000, [true, false], [0, 1], semFita)])),
+    });
+    await dentro.findByRole("button", { name: "Pessoa 1" });
+    await usuario.click(dentro.getByRole("button", { name: "Não dá para ver a fita" }));
+    expect(dentro.getByText("Clique no lutador 1")).toBeInTheDocument();
+    await usuario.click(dentro.getByRole("button", { name: "Pessoa 1" }));
+    expect(dentro.getByRole("button", { name: "Pessoa 1, lutador 1" })).toBeDisabled();
+    await usuario.click(dentro.getByRole("button", { name: "Pessoa 2" }));
+    expect(await dentro.findByText(/perdeu o lutador 1 em 0:01/)).toBeInTheDocument();
+    expect(chamadas.find((c) => c.metodo === "PUT")?.corpo).toMatchObject({ lutadores: [0, 1], lados: "sem-fita" });
+    await usuario.click(dentro.getByRole("button", { name: "Dá para ver a fita" }));
+    expect(dentro.getByText("Clique no Aka (fita vermelha)")).toBeInTheDocument();
+  });
+
+  it("nas marcas antigas, pergunta marca por marca quem é o Aka e aproveita a marcação", async () => {
+    const velho = { lados: null };
+    const marcas = [
+      trecho(0, 2000, undefined, [0, 1], velho),
+      trecho(2000, 4000, undefined, [1, null], velho),
+      trecho(4000, FIM_MS, undefined, [null, 2], velho),
+    ];
+    const com = (n: number) => marcas.map((m, i) => (i < n ? { ...m, lados: "fita" } : m));
+    const { chamadas, usuario, dentro } = await abrir({
+      [`GET ${LAB}/acompanhamentos`]: [
+        ok([estado("concluido", marcas, "2026-12-29T12:00:00Z")]),
+        ok([estado("concluido", com(3), "2026-12-29T12:00:00Z")]),
+      ],
+      [`GET ${E}/sugestoes`]: ok([]),
+      [`PUT ${E}/lados`]: [ok(estado("concluido", com(1))), ok(estado("concluido", com(3)))],
+      [`PUT ${E}/lutadores`]: ok(estado("andando", com(2))),
+      [`POST ${E}/sugestoes`]: ok([]),
+    });
+    expect(screen.getByText("Falta dizer quem é o Aka")).toBeInTheDocument();
+    expect(dentro.getByText("Falta dizer quem é o Aka em 3 marcas.")).toBeInTheDocument();
+    await dentro.findByRole("button", { name: "Dizer quem é o Aka" });
+    await usuario.click(dentro.getByRole("button", { name: "Dizer quem é o Aka" }));
+    await usuario.click(dentro.getByRole("button", { name: "O Aka é o lutador 2" }));
+
+    // Com um lutador só, o sistema pode procurar o outro a partir da marca.
+    expect(await dentro.findByText(/O lutador 1 é o Aka \(fita vermelha\) ou o Shiro/)).toBeInTheDocument();
+    expect(linha().value).toBe("2000");
+    await usuario.click(dentro.getByRole("button", { name: "É o Shiro" }));
+
+    expect(await dentro.findByText(/O lutador 2 é o Aka \(fita vermelha\) ou o Shiro/)).toBeInTheDocument();
+    await usuario.click(dentro.getByRole("checkbox", { name: /procurar por ele/ }));
+    await usuario.click(dentro.getByRole("button", { name: "Não dá para ver a fita" }));
+    await waitFor(() => {
+      expect(chamadas.filter((c) => c.metodo === "PUT").map((c) => [c.caminho.replace(`${E}/`, ""), c.corpo])).toEqual([
+        ["lados", { pedaco: 0, posicao: 0, aka: 2 }],
+        ["lutadores", { pedaco: 0, posicao: 20, lutadores: [null, 1], cobertos: [true, false], lados: "fita" }],
+        ["lados", { pedaco: 1, posicao: 10, aka: null }],
+      ]);
+    });
+    expect(await dentro.findByText(/confira se cada nome fica sempre na mesma pessoa/)).toBeInTheDocument();
   });
 });
 
@@ -269,7 +430,7 @@ describe("conferir e corrigir", () => {
     await dentro.findByRole("heading", { name: "Golpes sugeridos: 1" });
     expect(dentro.queryByRole("button", { name: /Pessoa/ })).toBeNull();
     await waitFor(() => {
-      expect([...painel.querySelectorAll("div[aria-hidden]")].map((c) => c.textContent)).toEqual(["1", "2"]);
+      expect([...painel.querySelectorAll("div[aria-hidden]")].map((c) => c.textContent)).toEqual(["Aka", "Shiro"]);
     });
     await usuario.click(dentro.getByText("Trechos em que faltou um lutador: 1"));
     await usuario.click(dentro.getByRole("button", { name: "De 0:01 a 0:02" }));

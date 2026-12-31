@@ -116,3 +116,57 @@ def test_quadro_vazio_ou_sem_pontos_confiaveis() -> None:
     quadros = [quadro(0, pessoa(0.3), pessoa(0.6)), quadro(1), quadro(2, pessoa(0.3, conf=0.1), pessoa(0.6, conf=0.1))]
     feitos, _ = seguir(quadros, (0, 1))
     assert [f.persons for f in feitos] == [(None, None), (None, None)]
+
+
+def _encoberto(quadros: list[PoseFrame]) -> tuple[list[int | None], MarkedTracker]:
+    """O lutador 1 é a primeira pessoa, e o 2 está encoberto; quem pode ser ele, em cada quadro."""
+    rastreador = MarkedTracker()
+    rastreador.start(quadros[0], (0, None), (False, True))
+    vistos = []
+    for q in quadros[1:]:
+        rastreador.follow(q)
+        vistos.append(rastreador.candidate)
+    return vistos, rastreador
+
+
+def test_encoberto_que_aparece_vira_pergunta() -> None:
+    """Só depois de visto por um tempo; o árbitro, que já estava no quadro, não conta."""
+    a, juiz, b = pessoa(0.3), pessoa(0.45), pessoa(0.55)
+    quadros = [quadro(i, a, juiz, *([b] if i >= 5 else [])) for i in range(15)]
+    vistos, rastreador = _encoberto(quadros)
+    # Apareceu no quadro 5; 200 ms depois, no 11, é perguntado.
+    assert vistos.index(2) + 1 == 11
+    assert rastreador.pending
+    # O outro lutador continua seguido, e o encoberto não conta como perdido.
+    assert rastreador.lost(quadros[-1].timestamp_ms) == (False, False)
+
+
+@pytest.mark.parametrize(
+    "outro",
+    [
+        pessoa(0.55, y=0.1, altura=0.4),  # pés em outra parte do piso: a plateia
+        pessoa(0.55, y=0.5, altura=0.2),  # muito menor
+        pessoa(0.3 + 1.2),  # longe
+        pessoa(0.305),  # o mesmo lutador, detectado em dobro
+    ],
+)
+def test_quem_nao_pode_ser_o_encoberto(outro: Person) -> None:
+    vistos, rastreador = _encoberto([quadro(0, pessoa(0.3)), *(quadro(i, pessoa(0.3), outro) for i in range(1, 20))])
+    assert set(vistos) == {None}
+    assert not rastreador.pending
+
+
+@pytest.mark.parametrize(("fora", "pergunta"), [(10, False), (70, True)])
+def test_arbitro_que_pisca_continua_conhecido(fora: int, pergunta: bool) -> None:
+    """Sumir por pouco tempo e voltar ao mesmo lugar não faz do árbitro alguém novo; depois de muito, faz."""
+    a, juiz = pessoa(0.3), pessoa(0.5)
+    quadros = [quadro(i, a, *([juiz] if i < 3 or i >= 3 + fora else [])) for i in range(fora + 20)]
+    vistos, _ = _encoberto(quadros)
+    assert any(v is not None for v in vistos) is pergunta
+
+
+def test_sem_o_outro_lutador_nao_ha_pergunta() -> None:
+    quadros = [quadro(0, pessoa(0.3)), *(quadro(i, pessoa(0.6)) for i in range(1, 12))]
+    vistos, rastreador = _encoberto(quadros)
+    assert set(vistos) == {None}
+    assert rastreador.lost(quadros[-1].timestamp_ms) == (False, False)

@@ -1,4 +1,4 @@
-"""Lutadores marcados e golpes sugeridos (F09 entrega 3, #310; decisões LO1 a LO4 e LO7).
+"""Lutadores marcados e golpes sugeridos (F09 entrega 3, #310 e #312; decisões LO1 a LO4, LO7 e LP1 a LP5).
 
 - **Marca** (LO1): a pessoa aponta os dois lutadores num quadro do vídeo; um deles, ou os dois, pode não aparecer. Cada
   marca abre um **trecho**, que vai até a marca seguinte ou o fim do vídeo. Marcar no meio refaz só o trecho novo: as
@@ -6,6 +6,10 @@
 - **Acompanhamento:** `senpai_ai_engine.tracking.MarkedTracker` segue os marcados, um número limitado de quadros por
   chamada; a tela chama de novo até acabar. Quando um lutador se perde, o trecho para ali, e a pessoa marca de novo.
   Nada é adivinhado: o que não foi visto fica vazio na trilha.
+- **Encoberto** (LP1 e LP2): a pessoa diz que o lutador está em cena, mas atrás de alguém. O outro continua a ser
+  seguido e, quando alguém aparece perto dele, o trecho para com uma **pergunta**. A resposta é uma marca nova.
+- **Lados** (LP3 a LP5): o lutador 1 é o Aka, e o 2, o Shiro, nos trechos com ``lados`` igual a ``fita``. Nas marcas de
+  antes disso, ``lados`` é nulo até a pessoa dizer quem é o Aka.
 - **Trilha:** guarda só o número da pessoa em cada quadro. Os pontos do corpo continuam só no armazenamento, cifrados.
 - **Sugestões** (LO2 e LO3): as mesmas regras de golpe da análise, sem mudança, no vídeo inteiro e só sobre os dois
   marcados. Cada uma leva os motivos de dúvida (LO4), sem porcentagem de certeza. A técnica é só sugestão (LO7).
@@ -17,7 +21,7 @@ from __future__ import annotations
 import json
 import uuid
 import zlib
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass, replace
 from itertools import pairwise
 from typing import Any, Literal
@@ -47,7 +51,9 @@ QUADROS_POR_CHAMADA = 5400
 PONTOS_DO_GOLPE = ("RIGHT_WRIST", "LEFT_WRIST", "RIGHT_ELBOW", "RIGHT_SHOULDER", "RIGHT_HIP")
 
 Dupla = tuple[int | None, int | None]
-Situacao = Literal["andando", "perdido", "concluido"]
+Situacao = Literal["andando", "perdido", "pergunta", "concluido"]
+Lados = Literal["fita", "sem-fita"]
+Lado = Literal["aka", "shiro"]
 Item = list[int | None]
 NINGUEM: Item = [None, None, 0]
 
@@ -69,11 +75,27 @@ class Trecho:
     # Quem é cada lutador no último quadro seguido: é de onde o acompanhamento continua.
     atuais: Dupla
     perdidos: tuple[bool, bool] = (False, False)
+    # Quem está em cena, mas encoberto.
+    cobertos: tuple[bool, bool] = (False, False)
+    # Na situação `pergunta`: quem, no último quadro seguido, pode ser o encoberto.
+    candidato: int | None = None
+    # Como se sabe o lado de cada um; nulo nas marcas de antes da #312.
+    lados: Lados | None = None
 
     @classmethod
     def de(cls, dados: dict[str, Any]) -> Trecho:
-        pares = {campo: tuple(dados[campo]) for campo in ("lutadores", "atuais", "perdidos")}
+        pares: dict[str, Any] = {c: tuple(dados[c]) for c in ("lutadores", "atuais", "perdidos", "cobertos") if c in dados}
         return cls(**(dados | pares))
+
+    def trocado(self) -> Trecho:
+        """O mesmo trecho com os dois lutadores trocados de número."""
+        return replace(
+            self,
+            lutadores=self.lutadores[::-1],
+            atuais=self.atuais[::-1],
+            perdidos=self.perdidos[::-1],
+            cobertos=self.cobertos[::-1],
+        )
 
     @property
     def lugar(self) -> tuple[int, int]:
@@ -88,11 +110,13 @@ class Acompanhamento:
 
     @property
     def _atual(self) -> Trecho:
-        return next((t for t in self.trechos if t.situacao == "andando"), self.trechos[-1])
+        abertos = (t for s in ("andando", "pergunta") for t in self.trechos if t.situacao == s)
+        return next(abertos, self.trechos[-1])
 
     @property
     def situacao(self) -> Situacao:
-        """Só o último trecho pede uma marca nova: nos outros, a pessoa já marcou de novo depois."""
+        """Só o último trecho perdido pede uma marca nova: nos outros, a pessoa já marcou de novo depois. A pergunta
+        vale em qualquer trecho, porque vem também ao refazer um do meio."""
         return self._atual.situacao
 
     @property
@@ -102,6 +126,21 @@ class Acompanhamento:
     @property
     def perdidos(self) -> tuple[bool, bool]:
         return self._atual.perdidos
+
+    @property
+    def pergunta(self) -> tuple[Literal[1, 2], int] | None:
+        """Qual lutador falta (1 ou 2) e quem pode ser ele, no quadro em que o acompanhamento parou."""
+        atual = self._atual
+        if atual.situacao != "pergunta" or atual.candidato is None:
+            return None
+        return 1 if atual.cobertos[0] else 2, atual.candidato
+
+    def lado(self, ms: float, lutador: int) -> Lado | None:
+        """O lado do lutador no instante; nulo quando a fita não foi vista ou ainda não se perguntou."""
+        trecho = next((t for t in reversed(self.trechos) if t.ms <= ms), None)
+        if trecho is None or trecho.lados != "fita":
+            return None
+        return "aka" if lutador == 1 else "shiro"
 
 
 @dataclass(frozen=True)
@@ -126,6 +165,11 @@ def _pontos(pessoa: Person | None, largura: int, altura: int) -> dict[str, Any] 
         return None
     # `OUTROS` mantém o quadro como "com pose" quando nenhum dos cinco pontos foi visto, como nas regras.
     return {n: {"x": vistos[n]["x"], "y": vistos[n]["y"]} for n in PONTOS_DO_GOLPE if n in vistos} or {"OUTROS": {}}
+
+
+def _trocar(item: Item) -> Item:
+    um, dois, duvida = item
+    return [dois, um, ((duvida or 0) & 1) * 2 + ((duvida or 0) >> 1)]
 
 
 def _duvida(item: Item, lutador: int) -> bool:
@@ -197,26 +241,35 @@ class Lutadores(Extracoes):
         else:
             linha.quadros = quadros
 
-    def _apagar_trilha(self, extracao_id: uuid.UUID, de: tuple[int, int], ate: tuple[int, int] | None) -> None:
-        """Esvazia a trilha de `de` até antes de `ate`, ou até o fim."""
+    def _mudar_trilha(
+        self,
+        extracao_id: uuid.UUID,
+        de: tuple[int, int],
+        ate: tuple[int, int] | None,
+        mudar: Callable[[Item], Item],
+    ) -> None:
+        """Muda cada quadro da trilha de `de` até antes de `ate`, ou até o fim."""
         consulta = select(LabTrilha).where(LabTrilha.extracao_id == extracao_id, LabTrilha.pedaco >= de[0])
         for linha in self._db.scalars(consulta):
             if ate is not None and linha.pedaco > ate[0]:
                 continue
             inicio = de[1] if linha.pedaco == de[0] else 0
             fim = ate[1] if ate is not None and linha.pedaco == ate[0] else len(linha.quadros)
-            linha.quadros = [NINGUEM if inicio <= i < fim else item for i, item in enumerate(linha.quadros)]
+            linha.quadros = [mudar(item) if inicio <= i < fim else item for i, item in enumerate(linha.quadros)]
 
-    def _guardar(self, extracao: LabExtracao, trechos: list[Trecho]) -> Acompanhamento:
-        """Grava os trechos. A trilha mudou: as sugestões de antes deixam de valer."""
+    def _guardar(self, extracao: LabExtracao, trechos: list[Trecho], *, mesma_trilha: bool = False) -> Acompanhamento:
+        """Grava os trechos. Se a trilha mudou, as sugestões de antes deixam de valer."""
         agora = self._agora()
         linha = self._db.get(LabAcompanhamento, extracao.id)
         if linha is None:
             linha = LabAcompanhamento(extracao_id=extracao.id)
             self._db.add(linha)
         linha.trechos = [asdict(t) for t in trechos]
-        linha.sugestoes_em = None
         linha.atualizado_em = agora
+        if mesma_trilha:
+            self._db.flush()
+            return _acompanhamento(linha)
+        linha.sugestoes_em = None
         self._db.execute(
             update(LabSugestao)
             .where(LabSugestao.extracao_id == extracao.id, LabSugestao.substituida_em.is_(None))
@@ -259,14 +312,27 @@ class Lutadores(Extracoes):
         quadros = self._ler_quadros(extracao, antes)
         return QuadrosDoPedaco(antes, proximo_ms, quadros, self._trilha(extracao_id, antes, len(quadros)))
 
-    def marcar(self, extracao_id: uuid.UUID, pedaco: int, posicao: int, lutadores: Dupla) -> Acompanhamento:
-        """Diz quem são os lutadores num quadro. Os dois nulos: daqui em diante, ninguém."""
+    def marcar(
+        self,
+        extracao_id: uuid.UUID,
+        pedaco: int,
+        posicao: int,
+        lutadores: Dupla,
+        cobertos: tuple[bool, bool] = (False, False),
+        lados: Lados = "fita",
+    ) -> Acompanhamento:
+        """Diz quem são os lutadores num quadro. Os dois nulos: daqui em diante, ninguém.
+
+        `cobertos` só vale para quem não aparece, e com o outro à vista: é perto dele que o encoberto é procurado.
+        """
         extracao = self._concluida(extracao_id)
         if pedaco >= len(extracao.pedacos_sha256):
             raise ErroLaboratorio("marca-invalida")
         quadros = self._ler_quadros(extracao, pedaco)
         presentes = [i for i in lutadores if i is not None]
         if posicao >= len(quadros) or any(i >= len(quadros[posicao].persons) for i in presentes):
+            raise ErroLaboratorio("marca-invalida")
+        if any(cobertos) and (not presentes or [i is None for i in lutadores] != list(cobertos)):
             raise ErroLaboratorio("marca-invalida")
         linha = self._db.get(LabAcompanhamento, extracao_id)
         trechos = [] if linha is None else _acompanhamento(linha).trechos
@@ -286,6 +352,8 @@ class Lutadores(Extracoes):
             ate_posicao=posicao,
             ate_ms=ms,
             atuais=lutadores,
+            cobertos=cobertos,
+            lados=lados,
         )
         antes = [t for t in trechos if t.lugar < lugar]
         depois = [t for t in trechos if t.lugar > lugar]
@@ -295,16 +363,38 @@ class Lutadores(Extracoes):
                 antes[-1],
                 situacao="concluido",
                 perdidos=(False, False),
+                candidato=None,
                 ate_pedaco=pedaco,
                 ate_posicao=posicao,
                 ate_ms=ms,
             )
-        self._apagar_trilha(extracao_id, lugar, depois[0].lugar if depois else None)
+        elif antes and antes[-1].situacao == "pergunta":
+            # Em vez de responder, a pessoa avançou e marcou: até aqui, faltou o encoberto.
+            antes[-1] = replace(antes[-1], situacao="perdido", perdidos=antes[-1].cobertos, candidato=None)
+        self._mudar_trilha(extracao_id, lugar, depois[0].lugar if depois else None, lambda _: NINGUEM)
         trilha = self._trilha(extracao_id, pedaco, len(quadros))
         trilha[posicao] = [*lutadores, 0]
         self._gravar_trilha(extracao_id, pedaco, trilha)
         self._auditar("lutadores_marcados", "lab_extracao", extracao_id)
         return self._guardar(extracao, [*antes, novo, *depois])
+
+    def definir_lados(self, extracao_id: uuid.UUID, pedaco: int, posicao: int, aka: int | None) -> Acompanhamento:
+        """Diz, numa marca já feita, qual lutador é o Aka; nulo quando não dá para ver a fita (LP4 e LP5).
+
+        O lutador 1 é sempre o Aka: se era o 2, os dois trocam de número daquela marca até a seguinte.
+        """
+        extracao = self._concluida(extracao_id)
+        trechos = self._marcado(extracao_id).trechos
+        k = next((i for i, t in enumerate(trechos) if t.lugar == (pedaco, posicao)), None)
+        if k is None:
+            raise ErroLaboratorio("marca-invalida")
+        trechos[k] = replace(trechos[k], lados="sem-fita" if aka is None else "fita")
+        if aka == 2:
+            trechos[k] = trechos[k].trocado()
+            ate = trechos[k + 1].lugar if k + 1 < len(trechos) else None
+            self._mudar_trilha(extracao_id, trechos[k].lugar, ate, _trocar)
+        self._auditar("lutadores_marcados", "lab_extracao", extracao_id)
+        return self._guardar(extracao, trechos, mesma_trilha=aka != 2)
 
     def acompanhar(self, extracao_id: uuid.UUID) -> Acompanhamento:
         """Segue os lutadores por mais um tanto de quadros. Sem nada a seguir, só devolve como está."""
@@ -318,7 +408,8 @@ class Lutadores(Extracoes):
         return self._guardar(extracao, trechos)
 
     def _seguir(self, extracao: LabExtracao, trecho: Trecho, fim: tuple[int, int] | None) -> Trecho:
-        """Segue o trecho até a marca seguinte (`fim`), o fim do vídeo, um lutador perdido ou o limite da chamada."""
+        """Segue o trecho até a marca seguinte (`fim`), o fim do vídeo, um lutador perdido, alguém que pode ser o
+        encoberto ou o limite da chamada."""
         rastreador = MarkedTracker()
         marcados = [i is not None for i in trecho.atuais]
         ultimo = len(extracao.pedacos_sha256) if fim is None else fim[0] + 1
@@ -329,7 +420,7 @@ class Lutadores(Extracoes):
             inicio = 0
             if pedaco == trecho.ate_pedaco:
                 inicio = trecho.ate_posicao + 1
-                rastreador.start(quadros[trecho.ate_posicao], trecho.atuais)
+                rastreador.start(quadros[trecho.ate_posicao], trecho.atuais, trecho.cobertos)
             for posicao in range(inicio, fim[1] if fim is not None and pedaco == fim[0] else len(quadros)):
                 quadro = quadros[posicao]
                 feito = rastreador.follow(quadro)
@@ -340,10 +431,18 @@ class Lutadores(Extracoes):
                 )
                 perdidos = rastreador.lost(quadro.timestamp_ms)
                 todos = all(p is not None for p, m in zip(feito.persons, marcados, strict=True) if m)
+                situacao: Situacao | None = None
+                if any(perdidos):
+                    situacao = "perdido"
+                elif rastreador.candidate is not None:
+                    situacao = "pergunta"
                 # Só para num quadro com todos os marcados: é dele que a próxima chamada continua.
-                if any(perdidos) or (feitos >= QUADROS_POR_CHAMADA and todos):
+                elif feitos >= QUADROS_POR_CHAMADA and todos and not rastreador.pending:
+                    situacao = "andando"
+                if situacao is not None:
                     self._gravar_trilha(extracao.id, pedaco, trilha)
-                    return replace(trecho, situacao="perdido" if any(perdidos) else "andando", perdidos=perdidos)
+                    candidato = rastreador.candidate if situacao == "pergunta" else None
+                    return replace(trecho, situacao=situacao, perdidos=perdidos, candidato=candidato)
             self._gravar_trilha(extracao.id, pedaco, trilha)
         return replace(trecho, situacao="concluido")
 
@@ -364,6 +463,14 @@ class Lutadores(Extracoes):
             self._auditar("golpes_sugeridos", "lab_extracao", extracao_id)
             self._db.flush()
         return self._valendo(extracao_id)
+
+    def lados(self, extracao_id: uuid.UUID, golpes: Sequence[LabSugestao]) -> list[Lado | None]:
+        """De que lado é quem deu cada golpe."""
+        linha = self._db.get(LabAcompanhamento, extracao_id)
+        if linha is None:
+            return [None] * len(golpes)
+        acompanhamento = _acompanhamento(linha)
+        return [acompanhamento.lado(g.impacto_ms, g.lutador) for g in golpes]
 
     def sugestoes(self, extracao_id: uuid.UUID) -> list[LabSugestao]:
         self._exigir("lab_extracao", extracao_id)

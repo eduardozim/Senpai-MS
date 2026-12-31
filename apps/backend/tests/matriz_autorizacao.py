@@ -320,6 +320,7 @@ MATRIZ: dict[str, dict[str, str]] = {
     "POST /api/v1/admin/laboratorio/extracoes/{extracao_id}/cancelar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "GET /api/v1/admin/laboratorio/acompanhamentos": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "GET /api/v1/admin/laboratorio/extracoes/{extracao_id}/quadros": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "PUT /api/v1/admin/laboratorio/extracoes/{extracao_id}/lados": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "PUT /api/v1/admin/laboratorio/extracoes/{extracao_id}/lutadores": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/laboratorio/extracoes/{extracao_id}/acompanhar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/laboratorio/extracoes/{extracao_id}/sugestoes": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),

@@ -69,7 +69,8 @@ Sem teste no sistema real: o botão "Encerrar" das sessões, coberto só pelos t
   - [x] Tela em passos, com os dois caminhos separados (LN1 a LN9, PR #307)
   - [x] Como escolher a placa de vídeo: FAQ, guia e manual (#308, PR #309)
 - [ ] Entrega 3 Golpes sugeridos e Fila de Curadoria (#310)
-  - [ ] 3a Marcar os lutadores, acompanhar e sugerir os golpes (implementada, sem merge)
+  - [x] 3a Marcar os lutadores, acompanhar e sugerir os golpes (PR #311)
+  - [ ] 3a-2 Lutador encoberto e lados Aka e Shiro (#312; implementada, sem merge)
   - [ ] 3b Fila de Curadoria (depende da medição da 3a)
 - [ ] Entrega 4 Piloto: 3 a 5 vídeos e, depois, cerca de 30
 - [ ] Entrega 5 Treino, comparação e histórico

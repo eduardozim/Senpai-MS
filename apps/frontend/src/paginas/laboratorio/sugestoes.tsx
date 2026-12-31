@@ -55,7 +55,11 @@ export function Sugestoes({ extracaoId, irPara }: { extracaoId: string; irPara: 
               >
                 {t("laboratorio.sugestoes.ver", { tempo: relogio(golpe.impacto_ms) })}
               </Botao>
-              <span>{t("laboratorio.lutadores.lutador", { n: golpe.lutador })}</span>
+              <span>
+                {!golpe.lado
+                  ? t("laboratorio.lutadores.lutador", { n: golpe.lutador })
+                  : t(`laboratorio.lutadores.${golpe.lado}`)}
+              </span>
               {golpe.tecnica !== null && (
                 <span>
                   {t("laboratorio.sugestoes.parece", { tecnica: t(`laboratorio.tecnicas.${golpe.tecnica}`) })}
