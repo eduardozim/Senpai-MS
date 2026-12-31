@@ -69,6 +69,15 @@ def test_quem_ja_estava_ali_nao_vira_o_lutador_que_sumiu() -> None:
     assert rastreador.lost(quadros[limite + 1].timestamp_ms) == (True, False)
 
 
+@pytest.mark.parametrize("some", [1, 10])
+def test_so_um_a_vista_nao_recebe_os_dois_nomes(some: int) -> None:
+    """LR1 (#318): o adversário some e fica uma pessoa só. O nome dela não alterna, e o que sumiu é dado como perdido."""
+    quadros = [quadro(i, *[pessoa(0.4), pessoa(0.46)][: 2 if i < some else 1]) for i in range(35)]
+    feitos, rastreador = seguir(quadros, (0, 1))
+    assert {f.persons for f in feitos[some - 1 :]} == {(0, None)}
+    assert rastreador.lost(quadros[-1].timestamp_ms) == (False, True)
+
+
 @pytest.mark.parametrize(("fora", "duvida"), [(3, False), (10, True)])
 def test_volta_depois_de_sumir(fora: int, duvida: bool) -> None:
     """Uma falha curta não deixa marca; a volta demorada sai como dúvida, porque pode ser outra pessoa."""

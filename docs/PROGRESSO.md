@@ -56,7 +56,7 @@ Sem teste no sistema real: o botão "Encerrar" das sessões, coberto só pelos t
 
 Decisões MV1 a MV7 no adendo MFA-3 do [ADR 0010](adr/0010-backend-e-apis.md), aprovadas em 2026-12-31.
 
-- [ ] Servidor, migração e telas (implementados, sem merge)
+- [x] Servidor, migração e telas (PR #317)
 
 ### F09 Laboratório de IA (#275)
 
@@ -78,6 +78,8 @@ Decisões MV1 a MV7 no adendo MFA-3 do [ADR 0010](adr/0010-backend-e-apis.md), a
   - [x] 3a Marcar os lutadores, acompanhar e sugerir os golpes (PR #311)
   - [x] 3a-2 Lutador encoberto e lados Aka e Shiro (#312, PR #313)
   - [x] 3a-3 Nomes atrasados e trechos pulados (#314, PR #315)
+  - [ ] 3a-4 Nome que alternava na mesma pessoa e "Refazer com as minhas marcas" (#318; implementada, sem merge)
+  - [ ] 3a-5 Aviso de lados trocados pela cor da fita (LR3 a LR7)
   - [ ] 3b Fila de Curadoria (depende da medição da 3a)
 - [ ] Entrega 4 Piloto: 3 a 5 vídeos e, depois, cerca de 30
 - [ ] Entrega 5 Treino, comparação e histórico

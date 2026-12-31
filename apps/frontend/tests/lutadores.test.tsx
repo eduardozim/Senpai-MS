@@ -519,6 +519,30 @@ describe("conferir e corrigir", () => {
     expect(soltar).toHaveBeenCalledWith("blob:teste");
   });
 
+  it("refaz com as mesmas marcas, só depois de confirmar (LR2)", async () => {
+    const andando = estado("andando", [trecho(0, 0, [false, false], [0, 1], { situacao: "andando" })]);
+    const { chamadas, usuario, dentro } = await abrir({
+      [`GET ${LAB}/acompanhamentos`]: ok([PRONTO]),
+      [`GET ${E}/sugestoes`]: ok([golpe(2)]),
+      [`POST ${E}/refazer`]: ok(andando),
+      [`POST ${E}/acompanhar`]: ok(estado("concluido", [trecho(0, FIM_MS)])),
+      [`POST ${E}/sugestoes`]: ok([]),
+    });
+    await dentro.findByRole("heading", { name: "Golpes sugeridos: 1" });
+    await usuario.click(dentro.getByRole("button", { name: "Refazer com as minhas marcas" }));
+    expect(dentro.getByText(/^As suas marcas ficam\./)).toBeInTheDocument();
+    expect(dentro.queryByRole("button", { name: "Corrigir daqui" })).toBeNull();
+    await usuario.click(dentro.getByRole("button", { name: "Não refazer" }));
+    expect(daApi(chamadas)).toEqual([]);
+
+    await usuario.click(dentro.getByRole("button", { name: "Refazer com as minhas marcas" }));
+    await usuario.click(dentro.getByRole("button", { name: "Refazer" }));
+    await waitFor(() => {
+      expect(daApi(chamadas)).toEqual(["POST refazer", "POST acompanhar", "POST sugestoes"]);
+    });
+    expect(await dentro.findByRole("button", { name: "Corrigir daqui" })).toBeEnabled();
+  });
+
   it("o acompanhamento interrompido continua; a falha do servidor aparece", async () => {
     const { chamadas, usuario, dentro } = await abrir({
       [`GET ${LAB}/acompanhamentos`]: [ok([estado("andando", [trecho(0, 1000)])]), ok([PRONTO])],

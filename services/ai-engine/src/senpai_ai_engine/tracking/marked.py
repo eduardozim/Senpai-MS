@@ -168,6 +168,9 @@ class MarkedTracker:
             # Quem está no quadro marcado e não é um dos lutadores já estava ali.
             if not any(_same(other.points, m.points, max(other.height, m.height)) for m in marked):
                 other.since_ms = -math.inf
+        for m in marked:
+            # Vistos juntos nesta marca: se um some já no quadro seguinte, o outro também não serve para ele.
+            m.since_ms = math.nextafter(frame.timestamp_ms, -math.inf)
         self._covered = covered
         self._gone = []
         self._candidate, self._pending = None, False
@@ -213,8 +216,9 @@ class MarkedTracker:
             )
             self._update(fighter, person, now, camera)
             for other in seen:
-                # A outra detecção da mesma pessoa pode ser a que sobra no próximo quadro.
-                if _same(other.points, person.points, max(other.height, person.height)):
+                # A outra detecção da mesma pessoa pode ser a que sobra no próximo quadro. A própria pessoa continua com o
+                # instante em que foi vista: como recém-chegada, ela serviria também para o lutador que sumiu.
+                if other is not person and _same(other.points, person.points, max(other.height, person.height)):
                     other.since_ms = now
         if any(self._covered):
             feet = [p.bbox[3] for p in frame.persons]

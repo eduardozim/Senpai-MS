@@ -176,6 +176,7 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 | `PUT /admin/laboratorio/extracoes/{extracao_id}/lados` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `PUT /admin/laboratorio/extracoes/{extracao_id}/lutadores` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/laboratorio/extracoes/{extracao_id}/acompanhar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/laboratorio/extracoes/{extracao_id}/refazer` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/laboratorio/extracoes/{extracao_id}/sugestoes` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `GET /admin/laboratorio/extracoes/{extracao_id}/sugestoes` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `GET /admin/laboratorio/canais` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
@@ -257,6 +258,7 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 - `GET /admin/laboratorio/extracoes/{extracao_id}/quadros`: Uma extração aberta, nova a cada chamada: o administrador recebe `extracao-nao-concluida` (409), que não é recusa de acesso.
 - `PUT /admin/laboratorio/extracoes/{extracao_id}/lutadores`: Uma extração aberta, nova a cada chamada: o administrador recebe `extracao-nao-concluida` (409), que não é recusa de acesso.
 - `POST /admin/laboratorio/extracoes/{extracao_id}/acompanhar`: Uma extração aberta, nova a cada chamada: o administrador recebe `extracao-nao-concluida` (409), que não é recusa de acesso.
+- `POST /admin/laboratorio/extracoes/{extracao_id}/refazer`: Uma extração aberta, nova a cada chamada: o administrador recebe `extracao-nao-concluida` (409), que não é recusa de acesso.
 - `POST /admin/laboratorio/extracoes/{extracao_id}/sugestoes`: Uma extração aberta, nova a cada chamada: o administrador recebe `extracao-nao-concluida` (409), que não é recusa de acesso.
 - `DELETE /admin/laboratorio/coletor/chave`: A chave é criada antes de cada chamada.
 - `PUT /admin/laboratorio/conta`: Com um arquivo sem cookies: o administrador recebe `cookies-invalidos` (422), que não é recusa de acesso.

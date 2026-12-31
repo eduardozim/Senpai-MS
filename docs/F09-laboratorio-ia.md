@@ -492,6 +492,34 @@ Decisões aprovadas em 2026-12-31:
 - **Avançar e marcar mais à frente** conta como resposta: o espaço entre as duas fica em "Trechos em que faltou um lutador", junto dos que a pessoa deixou sem marcar.
 - **Sem migração e sem rota nova.** Os golpes sugeridos só são refeitos quando não há parada pendente.
 
+### Parte 3a-4: o nome que alternava na mesma pessoa (#318)
+
+Na conferência de 2026-12-31, por amostras de imagem dos dois vídeos reais, o desenvolvimento achou os lados trocados em cinco trechos: 0:14 a 0:36, 2:06 a 2:08 e 3:20 ao fim no longo; 0:22 a 0:27 e 0:50 a 0:51 no curto. São 29 dos 179 golpes sugeridos.
+
+**Causa:** com um lutador só à vista, os dois nomes se alternavam nele a cada quadro. Como nenhum passava 0,5 s sumido, o sistema não parava. No vídeo longo, isso durou de 2:23 a 2:38, e também aconteceu no começo da troca de 2:06.
+
+Decisões aprovadas em 2026-12-31:
+
+| # | Decisão |
+| --- | --- |
+| LR1 | Quem já está sendo seguido como um lutador não pode virar o outro no quadro seguinte |
+| LR2 | O botão "Refazer com as minhas marcas" refaz os vídeos já marcados: as marcas ficam, os golpes são refeitos, e a pessoa só responde às paradas novas |
+| LR3 | Aviso da fita (3a-5): o navegador lê a cor no vídeo da pasta, que não é enviado ao servidor |
+| LR4 | Se a fita contrariar o nome por cerca de 2 s, aparece "Os lados podem estar trocados", com o vídeo no ponto em que começou |
+| LR5 | A pessoa responde "Trocar daqui em diante" ou "Está certo". O sistema nunca troca sozinho |
+| LR6 | Sem fita visível, não opina |
+| LR7 | Antes de entregar o aviso, medir de novo com a 3a-4 pronta. Com alarme falso demais, parar e avisar |
+
+- **Rota nova:** `POST /api/v1/admin/laboratorio/extracoes/{extracao_id}/refazer`, só do administrador. Sem migração: o que a pessoa já aceitou fica no JSON dos trechos.
+- **Medido em 2026-12-31,** com as marcas reais e as respostas às paradas simuladas:
+
+| | Antes | Depois |
+| --- | --- | --- |
+| Tempo com os lados trocados | 35 s | 13 s |
+| Paradas | 5 | 12 |
+
+- **O que sobra:** cerca de 8 s são uma troca nova, de 2:08 a 2:16. São só dois vídeos, e a referência foi feita pelo desenvolvimento, não por um revisor.
+
 ## Etapas
 
 Cada etapa tem proposta, issue, PR e merge próprios. Os detalhes (arquivos, contratos e migrações) são decididos na proposta de cada uma.
@@ -502,7 +530,7 @@ A F09-01 (plano), a F09-02 (fontes, licenças e vídeos), a F09-03a (servidor da
 | --- | --- | --- |
 | 1 | **Pasta e extração das poses** (F09-03b-2) | na `main` (PR #303) |
 | 2 | **Busca, aviso de canal novo e download** | em três partes; a 2a tem migração |
-| 3 | **Golpes sugeridos e Fila de Curadoria** (#310) | em partes; a 3a tem migração, e a 3a-2 (#312) e a 3a-3 (#314) não |
+| 3 | **Golpes sugeridos e Fila de Curadoria** (#310) | em partes; a 3a tem migração, e a 3a-2 (#312), a 3a-3 (#314) e a 3a-4 (#318) não |
 | 4 | **Piloto:** 3 a 5 vídeos e, depois, cerca de 30 | decide se segue |
 | 5 | **Treino, comparação e histórico,** com o botão "Rodar ciclo agora" | |
 | 6 | **Aprovação do modelo e volta à versão anterior** | |

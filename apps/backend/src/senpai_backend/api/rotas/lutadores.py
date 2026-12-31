@@ -206,6 +206,15 @@ def acompanhar(extracao_id: uuid.UUID, servico: ServicoLutadores) -> Acompanhame
 
 
 @router.post(
+    "/extracoes/{extracao_id}/refazer",
+    summary="Recomeça o acompanhamento com as mesmas marcas; as sugestões de antes deixam de valer (administrador)",
+    responses=_erros(*_BLOQUEIOS, "sem-lutadores"),
+)
+def refazer(extracao_id: uuid.UUID, servico: ServicoLutadores) -> AcompanhamentoSaida:
+    return _saida(servico.refazer(extracao_id))
+
+
+@router.post(
     "/extracoes/{extracao_id}/sugestoes",
     summary="Procura golpes com as regras atuais, só nos dois lutadores (administrador)",
     responses=_erros(*_BLOQUEIOS, "sem-lutadores", "acompanhamento-aberto"),
