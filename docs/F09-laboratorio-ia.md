@@ -409,7 +409,8 @@ Decisões aprovadas pelo responsável em 2026-12-29:
 | Parte | Conteúdo | Situação |
 | --- | --- | --- |
 | 3a | Marcar os lutadores, acompanhar e sugerir os golpes (LO1 a LO4, LO7 e LO10) | na `main` (PR #311) |
-| 3a-2 | Lutador encoberto e lados Aka e Shiro (LP1 a LP6, #312) | implementada, sem merge |
+| 3a-2 | Lutador encoberto e lados Aka e Shiro (LP1 a LP6, #312) | na `main` (PR #313) |
+| 3a-3 | Nomes atrasados e trechos pulados (LQ1 a LQ3, #314) | implementada, sem merge |
 | 3b | Fila de Curadoria (LO5 a LO9) | aguarda a medição da 3a e proposta própria |
 
 **Por que marcar.** Os vídeos reais têm de 5 a 10 pessoas por quadro. A medida "quadros com duas pessoas ou mais" não diz se os lutadores foram achados. Na leitura dos dois primeiros vídeos, em 2026-12-29, o rastreador da análise de lutas, que escolhe os lutadores sozinho, só viu os dois ao mesmo tempo em 47% dos quadros de um e 8% do outro.
@@ -471,6 +472,26 @@ No primeiro uso do responsável, com dois vídeos, 9 das 14 marcas usaram "O lut
 
 As janelas curtas também apontaram três das quatro trocas. O resultado anima, mas não prova: são só dois vídeos, e os limites foram ajustados neles. Nada disso está no sistema: o aviso "os lados podem estar trocados" pede proposta própria.
 
+### Parte 3a-3: nomes atrasados e trechos pulados (#314)
+
+No teste da 3a-2 com os dois vídeos reais, em 2026-12-31, o responsável viu os nomes trocados por alguns momentos. A conferência no servidor achou três coisas:
+
+- **Nomes atrasados:** depois de uma resposta, a tela mostrava os nomes novos sobre as posições antigas até o servidor terminar. O que ficava salvo não era afetado.
+- **Trechos pulados:** ao perder um lutador antes de uma marca já feita, o sistema ia para ela sem avisar. Ficaram três trechos sem acompanhamento: um de 47 s no vídeo longo, e dois, de 22 s e 20 s, no curto.
+- **Troca salva:** no vídeo longo, os lados estão invertidos em cerca de 20 s. A marca seguinte e a cor da fita apontam a mesma troca. Esta parte não corrige isso: o aviso pela fita (LP6) segue para proposta própria.
+
+Decisões aprovadas em 2026-12-31:
+
+| # | Decisão |
+| --- | --- |
+| LQ1 | Os nomes só aparecem no vídeo quando as posições novas chegarem |
+| LQ2 | Ao perder um lutador, o sistema para e pede a marca, mesmo havendo marcas adiante. Dá para responder "Deixar este trecho sem marcar" |
+| LQ3 | Os trechos já pulados voltam como pendentes, sem perder as respostas dadas |
+
+- **Ordem:** primeiro o sistema segue tudo o que falta; depois, mostra as paradas da mais cedo para a mais tarde no vídeo.
+- **Avançar e marcar mais à frente** conta como resposta: o espaço entre as duas fica em "Trechos em que faltou um lutador", junto dos que a pessoa deixou sem marcar.
+- **Sem migração e sem rota nova.** Os golpes sugeridos só são refeitos quando não há parada pendente.
+
 ## Etapas
 
 Cada etapa tem proposta, issue, PR e merge próprios. Os detalhes (arquivos, contratos e migrações) são decididos na proposta de cada uma.
@@ -481,7 +502,7 @@ A F09-01 (plano), a F09-02 (fontes, licenças e vídeos), a F09-03a (servidor da
 | --- | --- | --- |
 | 1 | **Pasta e extração das poses** (F09-03b-2) | na `main` (PR #303) |
 | 2 | **Busca, aviso de canal novo e download** | em três partes; a 2a tem migração |
-| 3 | **Golpes sugeridos e Fila de Curadoria** (#310) | em partes; a 3a tem migração, e a 3a-2 (#312) não |
+| 3 | **Golpes sugeridos e Fila de Curadoria** (#310) | em partes; a 3a tem migração, e a 3a-2 (#312) e a 3a-3 (#314) não |
 | 4 | **Piloto:** 3 a 5 vídeos e, depois, cerca de 30 | decide se segue |
 | 5 | **Treino, comparação e histórico,** com o botão "Rodar ciclo agora" | |
 | 6 | **Aprovação do modelo e volta à versão anterior** | |

@@ -19,7 +19,7 @@ export interface Chamada {
 }
 
 type Resposta = { status: number; corpo?: unknown } | "rede";
-type Manipulador = Resposta | ((chamada: Chamada) => Resposta);
+type Manipulador = Resposta | ((chamada: Chamada) => Resposta | Promise<Resposta>);
 
 export function json(status: number, corpo?: unknown): Response {
   if (corpo === undefined) {
@@ -88,7 +88,7 @@ export function apiFalsa(rotas: Record<string, Manipulador | Manipulador[]>) {
       throw new Error(`rota não prevista no teste: ${pedido.method} ${caminho}`);
     }
     const manipulador = (fila.length > 1 ? fila.shift() : fila[0]) as Manipulador;
-    const resposta = typeof manipulador === "function" ? manipulador(chamada) : manipulador;
+    const resposta = typeof manipulador === "function" ? await manipulador(chamada) : manipulador;
     if (resposta === "rede") {
       throw new TypeError("Failed to fetch");
     }
