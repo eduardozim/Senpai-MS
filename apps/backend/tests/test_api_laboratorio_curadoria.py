@@ -128,14 +128,14 @@ def test_a_ordem_mistura_os_videos_e_junta_os_golpes_quase_juntos() -> None:
 
 
 @pytest.mark.postgres
-def test_responder_tira_da_fila_e_mostra_o_palpite_so_depois(lab: LabCuradoria) -> None:
+def test_responder_tira_da_fila_e_mostra_os_motivos_so_depois(lab: LabCuradoria) -> None:
     extracao, outra = lab.com_golpes(), lab.com_golpes((60,), ())
     fila = lab.fila(extracao, outra, str(uuid.uuid4()))
     assert (len(fila["golpes"]), fila["faltam"], fila["respondidos"], fila["ultimas"], fila["peso"]) == (3, 3, 0, [], 2)
     ids = [g["sugestao_id"] for g in fila["golpes"]]
     assert ids == sorted(ids) and {g["extracao_id"] for g in fila["golpes"]} == {extracao, outra}
     assert set(fila["golpes"][0]) == {
-        "sugestao_id", "extracao_id", "lutador", "lado", "inicio_ms", "impacto_ms", "fim_ms"
+        "sugestao_id", "extracao_id", "lutador", "lado", "inicio_ms", "impacto_ms", "fim_ms", "tecnica"
     }  # fmt: skip
     assert lab.fila(outra)["faltam"] == 1
     assert lab.fila()["golpes"] == []
@@ -145,7 +145,7 @@ def test_responder_tira_da_fila_e_mostra_o_palpite_so_depois(lab: LabCuradoria) 
     assert r.status_code == 201, r.text
     dada = r.json()
     assert (dada["resposta"], dada["lutador"], dada["lado"], dada["tecnica"]) == ("ippon", 2, "shiro", "KOTE")
-    assert (dada["golpe"], dada["tecnica_sugerida"], dada["motivos"], dada["treina"]) == (golpe, "MEN", [], True)
+    assert (dada["golpe"], golpe["tecnica"], dada["motivos"], dada["treina"]) == (golpe, "MEN", [], True)
     fila = lab.fila(extracao)
     assert (fila["faltam"], fila["respondidos"], fila["ultimas"]) == (1, 1, [dada])
     assert _codigo(lab.responder(golpe["sugestao_id"], IPPON)) == "golpe-respondido"

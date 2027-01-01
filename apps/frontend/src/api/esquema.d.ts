@@ -2651,6 +2651,26 @@ export interface components {
             perfil_id?: string | null;
         };
         /**
+         * AlvoSaida
+         * @description Estimativa pela posição do corpo do oponente: não prova que houve contato (LU4).
+         */
+        AlvoSaida: {
+            /**
+             * Sugestao Id
+             * Format: uuid
+             */
+            sugestao_id: string;
+            /** X */
+            x: number;
+            /** Y */
+            y: number;
+            /**
+             * Raio
+             * @description Em fração da altura; nulo sem os ombros ou os quadris do oponente
+             */
+            raio: number | null;
+        };
+        /**
          * AnaliseDaSessaoSaida
          * @description Resumo de uma análise da sessão (F08-04b, #217), para ligar cada vídeo à sua análise; o documento fica na rota
          *     da análise.
@@ -3890,6 +3910,11 @@ export interface components {
             impacto_ms: number;
             /** Fim Ms */
             fim_ms: number;
+            /**
+             * Tecnica
+             * @description O palpite das regras (LU2); a pessoa ainda escolhe a técnica
+             */
+            tecnica: ("MEN" | "KOTE" | "DO" | "TSUKI") | null;
         };
         /** GraduacaoSaida */
         GraduacaoSaida: {
@@ -5233,6 +5258,11 @@ export interface components {
             proximo_ms: number | null;
             /** Quadros */
             quadros: components["schemas"]["QuadroSaida"][];
+            /**
+             * Alvos
+             * @description Onde os golpes sugeridos destes quadros teriam acertado; falta o que não deu para estimar
+             */
+            alvos: components["schemas"]["AlvoSaida"][];
         };
         /** Reautenticacao */
         Reautenticacao: {
@@ -5330,11 +5360,9 @@ export interface components {
              */
             criada_em: string;
             /**
-             * Tecnica Sugerida
-             * @description O palpite das regras; só vem depois da resposta (LS4)
+             * Motivos
+             * @description Por que havia dúvida; só vem depois da resposta (LS4)
              */
-            tecnica_sugerida: ("MEN" | "KOTE" | "DO" | "TSUKI") | null;
-            /** Motivos */
             motivos: ("golpes-simultaneos" | "troca-possivel" | "lutador-perdido" | "tecnica-indefinida")[];
         };
         /** ResultadoConta */

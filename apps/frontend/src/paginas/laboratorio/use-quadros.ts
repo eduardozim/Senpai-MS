@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { keepPreviousData, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 
 import { exigir } from "../../api/cliente";
@@ -11,6 +11,7 @@ const cobre = (dados: QuadrosDoVideo, ms: number) =>
 /** Os quadros em volta do instante: um pedaço do vídeo por vez, pedido quando o instante sai do que já veio. */
 export function useQuadros(extracaoId: string, tempoMs: number) {
   const { cliente } = useSistema();
+  const consultas = useQueryClient();
   const [pedido, setPedido] = useState(tempoMs);
   const tempo = useRef(tempoMs);
   useEffect(() => {
@@ -38,11 +39,15 @@ export function useQuadros(extracaoId: string, tempoMs: number) {
     }
     // Uma espera curta, para arrastar a linha do tempo não pedir um pedaço por movimento.
     const espera = setTimeout(() => {
-      setPedido(tempo.current);
+      // O trecho que se repete passa de um pedaço para outro: o que já veio não é pedido de novo.
+      const guardado = consultas
+        .getQueriesData<QuadrosDoVideo>({ queryKey: [...CHAVE_LAB, "quadros", extracaoId] })
+        .find(([, pedaco]) => pedaco !== undefined && cobre(pedaco, tempo.current));
+      setPedido(guardado === undefined ? tempo.current : Number(guardado[0].at(-1)));
     }, 150);
     return () => {
       clearTimeout(espera);
     };
-  }, [data, coberto, segundo]);
+  }, [data, coberto, segundo, consultas, extracaoId]);
   return { ...consulta, data: coberto ? data : undefined };
 }

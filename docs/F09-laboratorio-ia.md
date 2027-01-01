@@ -413,7 +413,8 @@ Decisões aprovadas pelo responsável em 2026-12-29:
 | 3a-3 | Nomes atrasados e trechos pulados (LQ1 a LQ3, #314) | na `main` (PR #315) |
 | 3a-4 | Nome que alternava na mesma pessoa e refazer com as marcas (LR1 e LR2, #318) | na `main` (PR #319) |
 | 3a-5 | Aviso de lados trocados pela cor da fita (LR3 a LR8, #320) | na `main` (PR #321) |
-| 3b-1 | Fila de Curadoria com os vídeos da pasta (LO5 a LO7, LO9 e LS1 a LS12, #322) | implementada, sem merge |
+| 3b-1 | Fila de Curadoria com os vídeos da pasta (LO5 a LO7, LO9 e LS1 a LS12, #322) | na `main` (PR #323) |
+| 3b-1b | Golpe marcado no vídeo da revisão (LU1 a LU7, #324) | implementada, sem merge |
 | 3b-2 a 3b-4 | Vídeos de usuários, "Faltou um golpe aqui" e resumo | cada uma com proposta própria |
 
 **Por que marcar.** Os vídeos reais têm de 5 a 10 pessoas por quadro. A medida "quadros com duas pessoas ou mais" não diz se os lutadores foram achados. Na leitura dos dois primeiros vídeos, em 2026-12-29, o rastreador da análise de lutas, que escolhe os lutadores sozinho, só viu os dois ao mesmo tempo em 47% dos quadros de um e 8% do outro.
@@ -565,8 +566,8 @@ Decisões aprovadas em 2026-12-31:
 | --- | --- |
 | LS1 | Quatro partes, como acima |
 | LS2 | Ordem sorteada, misturando os vídeos e as sugestões com e sem dúvida. Golpes quase juntos do Aka e do Shiro aparecem um depois do outro. Na 3b-3, entram também os vídeos de usuários |
-| LS3 | O trecho vai de 2 s antes a 1 s depois do impacto, em velocidade normal, 1/2 ou 1/4 |
-| LS4 | A técnica sugerida e os motivos da dúvida só aparecem depois da resposta |
+| LS3 | O trecho vai de 2 s antes a 1 s depois do impacto, em velocidade normal, 1/2 ou 1/4. **Mudou com a LU1** |
+| LS4 | A técnica sugerida e os motivos da dúvida só aparecem depois da resposta. **Mudou com a LU2:** só os motivos esperam a resposta |
 | LS5 | Quem golpeou já vem marcado com o lutador sugerido, e dá para mudar |
 | LS6 | Técnicas: Men, Kote, Do, Tsuki ou "Não deu para ver" |
 | LS7 | "Descartar" é "não dá para saber": fica guardado e não treina |
@@ -599,7 +600,7 @@ Decisões aprovadas em 2026-12-31:
 É o passo 5 do caminho "Do meu computador". Nenhum treino usa as respostas ainda: isso é a entrega 5.
 
 - **Rotas,** só do administrador: `POST /api/v1/admin/laboratorio/curadoria/fila`, com as extrações da pasta aberta; `POST .../curadoria/respostas`; e `POST .../curadoria/respostas/{id}/corrigir`.
-- **Sem palpite:** a fila não leva a técnica sugerida nem os motivos da dúvida. Eles só vêm com a resposta salva (LS4).
+- **Dúvida:** os motivos só vêm com a resposta salva (LS4). A técnica sugerida vem na fila desde a 3b-1b.
 - **Respostas imutáveis:** o banco recusa `UPDATE`. Corrigir cria outra linha, ligada à anterior. Cada uma guarda o revisor, o Dan do momento, o instante do golpe e o lutador sugerido.
 - **Auditoria:** `laboratorio.golpe_respondido` e `laboratorio.resposta_corrigida`, sem o conteúdo da resposta.
 - **Vídeo:** toca direto da pasta, repetindo o trecho, e não é enviado ao servidor.
@@ -614,6 +615,28 @@ Decisões aprovadas em 2026-12-31:
 - A LS9 depende de os lados estarem certos. Convém resolver o aviso de lados trocados antes de começar a revisão.
 - Com um só revisor, não há como medir concordância.
 
+### Parte 3b-1b: golpe marcado no vídeo da revisão (#324)
+
+No primeiro uso da fila, em 2026-12-31, o responsável não conseguia ter certeza do que o sistema tinha detectado: faltavam o nome, o instante e o local do golpe, que o legado mostrava. Decisões aprovadas em seguida, antes de qualquer resposta ser salva:
+
+| # | Decisão |
+| --- | --- |
+| LU1 | O trecho tem 2 s antes e 2 s depois do impacto (muda a LS3) |
+| LU2 | O nome do golpe e quem golpeou aparecem desde o início. Sem técnica identificada, aparece "Golpe" (muda a LS4) |
+| LU3 | No impacto, o vídeo para por 1 s, com borda vermelha e o nome em destaque |
+| LU4 | Um círculo mostra onde o golpe teria acertado o oponente, com a conta do legado. Sem o oponente visível, não há círculo |
+| LU5 | Linha do tempo com um traço no impacto e o botão "Ir para o impacto" |
+| LU6 | A técnica não vem marcada na resposta. Os motivos da dúvida continuam só depois |
+| LU7 | Nas lutas separadas para teste, com dois revisores, o nome continua escondido. Essa parte ainda não existe |
+
+- **Local do golpe:** `impact_point`, em `senpai_ai_engine.strikes`, dá o mesmo resultado do legado em 2.500 poses sorteadas, com tolerância zero. Não entra em nenhuma regra de golpe.
+- **Servidor, sem rota nova e sem migração:** a fila passa a mandar `tecnica`, e `GET .../quadros` passa a mandar `alvos`, o local dos golpes sugeridos daquele pedaço. O local não vai na fila porque exigiria ler as poses de todos os vídeos a cada rodada.
+
+**Limites:**
+
+- **Influência:** ver o nome facilita a revisão, mas pode levar a concordar com o sistema. Das 187 sugestões atuais, 62 são Tsuki, o que parece demais. Por isso a LU6 e a LU7.
+- **Círculo:** é uma estimativa pela posição do corpo e não prova que houve contato. A tela diz isso. Nas poses dos dois vídeos já marcados, ele existe em 130 das 187 sugestões: em 36, o oponente não foi visto no impacto; em 20, faltaram pontos do corpo dele; em 1, falta a técnica.
+
 ## Etapas
 
 Cada etapa tem proposta, issue, PR e merge próprios. Os detalhes (arquivos, contratos e migrações) são decididos na proposta de cada uma.
@@ -624,7 +647,7 @@ A F09-01 (plano), a F09-02 (fontes, licenças e vídeos), a F09-03a (servidor da
 | --- | --- | --- |
 | 1 | **Pasta e extração das poses** (F09-03b-2) | na `main` (PR #303) |
 | 2 | **Busca, aviso de canal novo e download** | em três partes; a 2a tem migração |
-| 3 | **Golpes sugeridos e Fila de Curadoria** (#310) | em partes; a 3a tem migração, e a 3a-2 (#312), a 3a-3 (#314), a 3a-4 (#318) e a 3a-5 (#320) não; a 3b-1 (#322) tem migração |
+| 3 | **Golpes sugeridos e Fila de Curadoria** (#310) | em partes; a 3a tem migração, e a 3a-2 (#312), a 3a-3 (#314), a 3a-4 (#318) e a 3a-5 (#320) não; a 3b-1 (#322) tem migração, e a 3b-1b (#324) não |
 | 4 | **Piloto:** 3 a 5 vídeos e, depois, cerca de 30 | decide se segue |
 | 5 | **Treino, comparação e histórico,** com o botão "Rodar ciclo agora" | |
 | 6 | **Aprovação do modelo e volta à versão anterior** | |
