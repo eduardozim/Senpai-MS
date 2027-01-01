@@ -417,7 +417,8 @@ Decisões aprovadas pelo responsável em 2026-12-29:
 | 3b-1b | Golpe marcado no vídeo da revisão (LU1 a LU7, #324) | na `main` (PR #325) |
 | 3b-1c | Decisão ao lado do vídeo (LV1 a LV5, #330) | na `main` (PR #331) |
 | 3b-4 | Marcar os golpes na luta inteira e resumo (LO8, LS13, LS14 e LW1 a LW9, #332) | na `main` (PR #333) |
-| Lances | Revisão por lances, com as sugestões prováveis primeiro (LX1 a LX7, #334) | implementada, sem merge |
+| Lances | Revisão por lances, com as sugestões prováveis primeiro (LX1 a LX7, #334) | na `main` (PR #335) |
+| Uma resposta por marca | LY1 a LY8 (#336) | implementada, sem merge |
 | Aprender | A IA treina com as respostas e pergunta só o que tem dúvida | próxima, com proposta própria |
 | 3b-2 e 3b-3 | Vídeos de usuários | cada uma com proposta própria |
 
@@ -748,7 +749,7 @@ Decisões da parte 1, aprovadas no mesmo dia:
 
 - **Lance:** tem no máximo 6 s de sugestões prováveis. Uma pouco provável a até 1,5 s de uma provável entra no mesmo lance.
 - **Filtro** (`laboratorio/filtro.py`), só no laboratório: troncos a até 0,85 altura do lutador e, além disso, a mão mais lenta a 0,9 altura por segundo ou as mãos subindo 0,25 altura em relação aos ombros. Com o oponente encoberto, a distância não descarta. As regras de Kendo e a análise dos usuários não mudam.
-- **Resposta do lance:** cada golpe fica no instante escolhido pela pessoa. As sugestões que sobram viram "Não tem golpe", menos as do mesmo lutador a até 0,5 s de um golpe: são o mesmo golpe repetido, e ficam como "Descartar", fora do treino.
+- **Resposta do lance** (**mudou com a #336**): cada golpe fica no instante escolhido pela pessoa. As sugestões que sobram viram "Não tem golpe", menos as do mesmo lutador a até 0,5 s de um golpe: são o mesmo golpe repetido, e ficam como "Descartar", fora do treino.
 - **Quem golpeou** não vem mais marcado (muda a LS5), porque nas marcas do responsável o sistema às vezes troca o lutador.
 - **Rotas:** `POST .../curadoria/lances` substitui `POST .../curadoria/respostas` e `.../respostas/{id}/corrigir`. `POST .../curadoria/fila` passa a devolver lances e avalia as sugestões que o filtro ainda não viu.
 - **Migração** (`c3e8a1f57b24`): cria `lab_sugestao.provavel`, e a API pode alterar só essa coluna a mais. O downgrade apaga a coluna, que é recalculável; as respostas ficam.
@@ -769,6 +770,29 @@ A última linha mostra quanto disso poderia ser acaso. Nos dois vídeos, as 187 
 - O filtro foi ajustado com poucas respostas, de uma pessoa e dois vídeos, e pode esconder golpes. A amostra da LX4 serve para medir isso.
 - São 14 golpes confirmados até agora: poucos para treinar.
 - A tela foi conferida no Chrome com um vídeo sintético e a API simulada. Falta o uso com os vídeos reais.
+
+### Uma resposta por marca (#336)
+
+No primeiro uso da #334, em 2027-01-01, o responsável não soube dizer se "Teve golpe" valia para uma marca ou para todas. O sistema gravava como golpe só o que ele marcou, mas gravava as outras marcas como "não teve golpe" sem avisar. E, com o vídeo tocando, "Teve golpe" pulava para a marca mais próxima. Nenhum treino usou essas respostas. Decisões aprovadas no mesmo dia:
+
+| # | Decisão |
+| --- | --- |
+| LY1 | As marcas têm número na linha do tempo, no vídeo e numa lista à direita. Marcas a até 0,5 s têm um número só |
+| LY2 | Cada número tem a própria resposta: "Foi golpe", "Não foi" ou "Não sei". Clicar no número leva o vídeo até ele |
+| LY3 | "Foi golpe" abre as perguntas só daquela marca |
+| LY4 | "Golpe fora das marcas" usa o quadro que está na tela e nunca pula para uma marca |
+| LY5 | "Salvar" só libera com todas as marcas respondidas. Atalhos: "Não teve golpe", para o lance todo, e "As outras não foram golpe" |
+| LY6 | Antes de salvar, a lista mostra o que será gravado em cada marca |
+| LY7 | Uma marca "Não foi" a até 1 s de um golpe confirmado do mesmo lutador fica fora do treino |
+| LY8 | Os lances com golpe respondidos na primeira versão voltam para conferência, já preenchidos. Nada é apagado |
+
+- **Rota:** `POST .../curadoria/lances` recebe a resposta de cada sugestão (`golpe`, `nao-golpe` ou `descartar`) no lugar de `resto`. A fila devolve `resposta` e `treina` de cada sugestão, e `conferir` de cada lance. Sem migração e sem mudança de permissões.
+- **"Foi golpe":** o golpe vira uma resposta com o instante, e as outras sugestões do mesmo número ficam como "Descartar". Um golpe fora das marcas não responde a uma marca que a pessoa disse que não foi.
+- **LY7:** a resposta fica gravada como a pessoa a deu. `treina()`, em `laboratorio/curadoria.py`, diz se ela serve de exemplo, e o treino da próxima parte deve usá-la.
+- **LY8:** vale para as respostas dadas entre 15:30 e 15:46 UTC de 2027-01-01 (`PRIMEIRA_VERSAO`). Salvar de novo cria respostas novas, e as antigas ficam no histórico.
+- **Golpes do lance:** aparecem os que estão a até 2 s das marcas, o mesmo trecho que a tela toca.
+
+**Limite:** a tela foi conferida no Chrome com um vídeo sintético e a API simulada. Falta o uso com os vídeos reais.
 
 ## Etapas
 

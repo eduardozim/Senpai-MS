@@ -1,8 +1,9 @@
-"""Revisão dos golpes contra o PostgreSQL (F09 entrega 3, #322, #332 e #334), com as pessoas sintéticas dos lutadores."""
+"""Revisão dos golpes contra o PostgreSQL (F09 entrega 3, #322, #332, #334 e #336), com as pessoas sintéticas dos lutadores."""
 
 from __future__ import annotations
 
 import uuid
+from datetime import timedelta
 from typing import Any, get_args
 
 import httpx
@@ -13,6 +14,7 @@ from test_api_laboratorio_lutadores import LabLutadores, cena, mundo  # noqa: F4
 
 from senpai_backend.laboratorio import curadoria
 from senpai_backend.laboratorio.curadoria import (
+    Dita,
     Lance,
     Resumo,
     Valor,
@@ -21,6 +23,7 @@ from senpai_backend.laboratorio.curadoria import (
     conferir,
     falta_responder,
     na_amostra,
+    treina,
 )
 from senpai_backend.laboratorio.erros import ErroLaboratorio
 from senpai_backend.laboratorio.lutadores import Lutadores
@@ -53,13 +56,15 @@ class LabCuradoria(LabLutadores):
         return corpo
 
     def responder(
-        self, lance: dict[str, Any], *golpes: dict[str, Any], resto: str = "nao-golpe", **extra: Any
+        self, lance: dict[str, Any], *golpes: dict[str, Any], ditas: str | list[str] = "nao-golpe", **extra: Any
     ) -> httpx.Response:
+        """`ditas`: o que a pessoa disse de cada sugestão, ou de todas."""
+        ids = [s["sugestao_id"] for s in lance["sugestoes"]]
+        lista = [ditas] * len(ids) if isinstance(ditas, str) else ditas
         dados = {
             "extracao_id": lance["extracao_id"],
-            "sugestoes": [s["sugestao_id"] for s in lance["sugestoes"]],
+            "sugestoes": [{"sugestao_id": i, "resposta": r} for i, r in zip(ids, lista, strict=True)],
             "golpes": list(golpes),
-            "resto": resto,
         }
         return self.admin.post(f"{LAB}/curadoria/lances", dados | extra)
 
@@ -197,6 +202,22 @@ def test_o_que_ja_foi_visto_nao_e_perguntado_de_novo() -> None:
     assert falta_responder(Lance([c], provavel=False), {}, [])
 
 
+@pytest.mark.parametrize(
+    ("dita", "golpes", "esperado"),
+    [
+        ("nao-golpe", [], True),
+        ("nao-golpe", [(3000, 1)], False),  # no limite de 1 s
+        ("nao-golpe", [(3001, 1), (2000, 2)], True),  # longe, e do outro lutador
+        ("descartar", [], False),
+        ("golpe", [], False),  # quem treina é a marca do golpe
+    ],
+)
+def test_sem_golpe_perto_de_um_golpe_nao_treina(dita: Dita, golpes: list[tuple[float, int]], esperado: bool) -> None:
+    """LY7."""
+    respostas = [_resposta(50 + i, ms, 1, quem) for i, (ms, quem) in enumerate(golpes)]
+    assert treina(_sugestao(1, 2000), dita, respostas) is esperado
+
+
 def test_um_em_cada_cinco_lances_guardados_aparece() -> None:
     assert sum(na_amostra(Lance([_sugestao(n, 0)], provavel=False)) for n in range(100)) == 20
 
@@ -234,12 +255,13 @@ def test_um_lance_sem_golpe_sai_da_fila_com_uma_resposta_so(lab: LabCuradoria) -
     lab.m.sql("UPDATE app.lab_sugestao SET motivos = '[\"golpes-simultaneos\"]' WHERE lutador = 2")
     [lance] = lab.fila(extracao)["lances"]
     assert [(s["lutador"], s["lado"]) for s in lance["sugestoes"]] == [(1, "aka"), (2, "shiro"), (1, "aka")]
-    assert set(lance["sugestoes"][0]) == {"sugestao_id", "impacto_ms", "lutador", "lado"}
+    assert set(lance["sugestoes"][0]) == {"sugestao_id", "impacto_ms", "lutador", "lado", "resposta", "treina"}
     assert (lance["golpes"], lance["respondido"], lance["motivos"]) == ([], False, [])
     r = lab.responder(lance)
     assert r.status_code == 201, r.text
     # Os motivos da dúvida só vêm agora (LS4).
-    assert r.json() == lance | {"respondido": True, "motivos": ["golpes-simultaneos"]}
+    ditas = [s | {"resposta": "nao-golpe", "treina": True} for s in lance["sugestoes"]]
+    assert r.json() == lance | {"sugestoes": ditas, "respondido": True, "motivos": ["golpes-simultaneos"]}
     assert lab.guardadas() == [("nao-golpe", 1, None), ("nao-golpe", 2, None), ("nao-golpe", 1, None)]
     fila = lab.fila(extracao)
     assert (fila["faltam"], fila["respondidos"], fila["ultimos"]) == (0, 1, [r.json()])
@@ -253,19 +275,22 @@ def test_um_lance_sem_golpe_sai_da_fila_com_uma_resposta_so(lab: LabCuradoria) -
 
 @pytest.mark.postgres
 def test_um_lance_com_golpes(lab: LabCuradoria) -> None:
-    """LX5 e LX6: cada golpe no instante que a pessoa escolheu; as sugestões que sobram não são golpe."""
+    """LY2 a LY7: cada golpe no instante que a pessoa escolheu, e cada sugestão com o que ela disse."""
     extracao = lab.com_golpes((60, 110), (80,))
     [lance] = lab.fila(extracao)["lances"]
     um, dois, tres = (s["impacto_ms"] for s in lance["sugestoes"])
-    # O segundo golpe é do Shiro, longe da sugestão dele, e o terceiro, a 400 ms da terceira sugestão.
-    r = lab.responder(lance, _golpe(um + 100), _golpe(tres - 400), _golpe(dois + 500, 2))
+    # O terceiro golpe fica ao lado de uma sugestão que a pessoa disse que não foi: não responde a ela.
+    golpes = (_golpe(um + 100), _golpe(dois + 500, 2), _golpe(tres - 200))
+    r = lab.responder(lance, *golpes, ditas=["golpe", "golpe", "nao-golpe"])
     assert r.status_code == 201, r.text
     assert [(g["ms"], g["lado"]) for g in r.json()["golpes"]] == [
-        (um + 100, "aka"), (dois + 500, "shiro"), (tres - 400, "aka")
+        (um + 100, "aka"), (dois + 500, "shiro"), (tres - 200, "aka")
     ]  # fmt: skip
-    # As sugestões repetidas não viram "sem golpe", que ensinaria errado: ficam fora do treino.
+    assert [(s["resposta"], s["treina"]) for s in r.json()["sugestoes"]] == [
+        ("golpe", False), ("descartar", False), ("nao-golpe", False)
+    ]  # fmt: skip
     assert sorted(lab.guardadas(), key=str) == sorted(
-        [("ippon", 1, 1), ("ippon", None, 1), ("descartar", 1, None), ("ippon", None, 2), ("descartar", 2, None)], key=str
+        [("ippon", 1, 1), ("ippon", None, 1), ("nao-golpe", 1, None), ("ippon", None, 2), ("descartar", 2, None)], key=str
     )
     fila = lab.fila(extracao)
     assert (fila["faltam"], fila["ultimos"]) == (0, [r.json()])
@@ -280,12 +305,12 @@ def test_um_lance_com_golpes(lab: LabCuradoria) -> None:
 def test_responder_de_novo_corrige_e_guarda_a_antiga(lab: LabCuradoria) -> None:
     extracao = lab.com_golpes((60,), ())
     [lance] = lab.fila(extracao)["lances"]
-    assert lab.responder(lance, resto="descartar").status_code == 201
+    assert lab.responder(lance, ditas="descartar").status_code == 201
     assert lab.guardadas() == [("descartar", 1, None)]
     lab.graduar("dan1")
     assert lab.responder(lance).status_code == 201
     assert lab.fila(extracao)["peso"] is None
-    [golpe] = lab.responder(lance, _golpe(lance["sugestoes"][0]["impacto_ms"])).json()["golpes"]
+    [golpe] = lab.responder(lance, _golpe(lance["sugestoes"][0]["impacto_ms"]), ditas="golpe").json()["golpes"]
     assert lab.guardadas() == [("ippon", 1, 1)]
     assert lab.m.sql("SELECT resposta, graduacao FROM app.lab_resposta ORDER BY criada_em") == [
         ("descartar", "dan2"), ("nao-golpe", "dan1"), ("ippon", "dan1")
@@ -296,6 +321,33 @@ def test_responder_de_novo_corrige_e_guarda_a_antiga(lab: LabCuradoria) -> None:
     assert lab.responder(lance).json()["golpes"] == []
     assert lab.guardadas() == [("nao-golpe", 1, None)]
     assert lab.m.sql("SELECT count(*) FROM app.auditoria WHERE acao = 'laboratorio.resposta_corrigida'") == [(4,)]
+
+
+@pytest.mark.postgres
+def test_os_lances_com_golpe_da_primeira_versao_voltam(lab: LabCuradoria, monkeypatch: pytest.MonkeyPatch) -> None:
+    """LY8: já preenchidos, antes dos outros; salvos, não voltam mais, e a resposta antiga fica."""
+    extracao, sem = lab.com_golpes((60, 110), (80,)), lab.com_golpes((60,), ())
+    antigo = next(x for x in lab.fila(extracao, sem)["lances"] if x["extracao_id"] == extracao)
+    um = antigo["sugestoes"][0]["impacto_ms"]
+    lab.responder(antigo, _golpe(um), ditas=["golpe", "nao-golpe", "nao-golpe"])
+    lab.responder(lab.fila(sem)["lances"][0])
+    novo = lab.com_golpes()
+    assert lab.fila(extracao, sem)["faltam"] == 0
+    lab.m.relogio.agora += timedelta(seconds=10)
+    de, ate = curadoria.PRIMEIRA_VERSAO[0], lab.m.relogio.agora
+    monkeypatch.setattr(curadoria, "PRIMEIRA_VERSAO", (de, ate))
+    fila = lab.fila(extracao, sem, novo)
+    # O que foi dito sem golpe por um clique não volta.
+    assert (fila["faltam"], fila["respondidos"]) == (3, 1)
+    lance = fila["lances"][0]
+    assert (lance["id"], lance["conferir"], lance["respondido"]) == (antigo["id"], True, False)
+    assert [s["resposta"] for s in lance["sugestoes"]] == ["golpe", "nao-golpe", "nao-golpe"]
+    assert len(lance["golpes"]) == 1
+    r = lab.responder(lance, ditas=["golpe", "nao-golpe", "nao-golpe"])
+    assert (r.json()["conferir"], r.json()["respondido"]) == (False, True)
+    assert (lab.fila(extracao, sem)["faltam"], len(lab.guardadas())) == (0, 4)
+    assert lab.m.sql("SELECT count(*) FROM app.lab_resposta WHERE criada_em < :ate", ate=ate) == [(4,)]
+    assert not curadoria.da_primeira_versao(LabResposta(criada_em=ate))
 
 
 @pytest.mark.postgres
@@ -340,7 +392,8 @@ def test_no_maximo_cem_por_vez(lab: LabCuradoria, monkeypatch: pytest.MonkeyPatc
 @pytest.mark.parametrize(
     "extra",
     [
-        {"resto": "ippon"},
+        {"sugestoes": [{"sugestao_id": str(uuid.uuid4()), "resposta": "ippon"}]},
+        {"sugestoes": [{"sugestao_id": str(uuid.uuid4())}]},
         {"sugestoes": []},
         {"golpes": [_golpe(1000) | {"lutador": None}]},
         {"golpes": [_golpe(1000) | {"resposta": "nao-golpe"}]},
@@ -369,7 +422,7 @@ def test_refazer_o_acompanhamento_nao_perde_a_resposta(lab: LabCuradoria) -> Non
     [novo], [feito] = fila["lances"], fila["ultimos"]
     assert novo["sugestoes"][0]["lutador"] == 2 and novo["id"] != dois["id"]
     # A resposta antiga também se corrige, pela sugestão nova.
-    assert lab.responder(feito, resto="descartar").status_code == 201
+    assert lab.responder(feito, ditas="descartar").status_code == 201
     assert lab.guardadas() == [("descartar", 1, None)]
 
     lab.lados(extracao, 0, 0, 2)
@@ -406,7 +459,7 @@ def test_so_o_administrador(lab: LabCuradoria) -> None:
     extracao = lab.com_golpes((60,), ())
     [lance] = lab.fila(extracao)["lances"]
     outra = lab.m.pessoa("gestor")
-    dados = {"extracao_id": extracao, "sugestoes": [lance["id"]], "golpes": [], "resto": "nao-golpe"}
+    dados = {"extracao_id": extracao, "sugestoes": [{"sugestao_id": lance["id"], "resposta": "nao-golpe"}], "golpes": []}
     assert _codigo(outra.post(f"{LAB}/curadoria/fila", {"extracoes": []})) == "sem-permissao"
     assert _codigo(outra.post(f"{LAB}/curadoria/lances", dados)) == "sem-permissao"
     assert lab.m.sql("SELECT count(*) FROM app.lab_resposta") == [(0,)]

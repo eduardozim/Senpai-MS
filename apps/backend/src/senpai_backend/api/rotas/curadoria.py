@@ -1,4 +1,4 @@
-"""Revisão dos golpes do laboratório de IA (F09 entrega 3): por lances (#334; LX1 a LX7) e na luta inteira (3b-4, #332;
+"""Revisão dos golpes do laboratório de IA (F09 entrega 3): por lances (#334 e #336; LX1 a LX7, LY1 a LY8) e na luta inteira (3b-4, #332;
 LW1 a LW9).
 
 Só o administrador da plataforma. O vídeo toca na tela, direto da pasta: a API não o recebe nem o manda.
@@ -17,7 +17,7 @@ from senpai_backend.api.dependencias import ServicoCuradoria, ServicoLutadores, 
 from senpai_backend.api.erros import documentar
 from senpai_backend.api.rotas.laboratorio import _AUSENTE, DURACAO_MAXIMA_MS, _erros
 from senpai_backend.api.rotas.lutadores import MotivoDuvida, Tecnica
-from senpai_backend.laboratorio.curadoria import LanceLido, Marca, Marcas, Resposta
+from senpai_backend.laboratorio.curadoria import Dita, LanceLido, Marca, Marcas, Resposta
 
 router = APIRouter(prefix=f"{PREFIXO}/admin/laboratorio", tags=["laboratorio"], dependencies=[Depends(conferir_origem)])
 
@@ -73,23 +73,35 @@ class SugestaoDoLance(BaseModel):
     impacto_ms: float
     lutador: Lutador = Field(description="Quem teria golpeado")
     lado: LadoSaida | None = Field(description="O lado dele; nulo quando a fita não foi vista")
+    resposta: Dita | None = Field(description="O que já foi dito dela; nulo sem resposta")
+    treina: bool | None = Field(
+        description="Se o `nao-golpe` serve de exemplo: falso perto de um golpe do mesmo lutador (LY7); nulo sem resposta"
+    )
+
+
+class SugestaoDados(BaseModel):
+    sugestao_id: uuid.UUID
+    resposta: Dita = Field(
+        description="`golpe`, houve, e ele vem em `golpes` ou já está guardado; `nao-golpe`, não houve; `descartar`, não "
+        "dá para saber, e não treina"
+    )
 
 
 class LanceDados(BaseModel):
     extracao_id: uuid.UUID
-    sugestoes: list[uuid.UUID] = Field(min_length=1, max_length=SUGESTOES_POR_LANCE, description="Todas as do lance")
-    golpes: list[MarcaDados] = Field(max_length=GOLPES_POR_LANCE, description="Os golpes que ainda não foram guardados")
-    resto: Literal["nao-golpe", "descartar"] = Field(
-        description="O que são as sugestões sem golpe: `nao-golpe`, não houve; `descartar`, não dá para saber, não treina"
+    sugestoes: list[SugestaoDados] = Field(
+        min_length=1, max_length=SUGESTOES_POR_LANCE, description="Todas as do lance, cada uma com a sua resposta"
     )
+    golpes: list[MarcaDados] = Field(max_length=GOLPES_POR_LANCE, description="Os golpes que ainda não foram guardados")
 
 
 class LanceSaida(BaseModel):
     id: uuid.UUID
     extracao_id: uuid.UUID
     sugestoes: list[SugestaoDoLance] = Field(description="Na ordem do vídeo")
-    golpes: list[MarcaSaida] = Field(description="Os já confirmados neste lance")
+    golpes: list[MarcaSaida] = Field(description="Os já confirmados do começo ao fim do trecho, 2 s em volta")
     respondido: bool
+    conferir: bool = Field(description="Respondido na primeira versão, volta para a pessoa conferir (LY8)")
     motivos: list[MotivoDuvida] = Field(description="Por que havia dúvida; só vem depois da resposta (LS4)")
 
 
@@ -114,17 +126,24 @@ def _marca(m: Marca) -> MarcaSaida:
 
 
 def _lance(lido: LanceLido) -> LanceSaida:
-    sugestoes = lido.lance.sugestoes
     return LanceSaida(
         id=lido.lance.id,
         extracao_id=lido.lance.extracao_id,
         sugestoes=[
-            SugestaoDoLance(sugestao_id=s.id, impacto_ms=s.impacto_ms, lutador=s.lutador, lado=lado)  # type: ignore[arg-type]
-            for s, lado in zip(sugestoes, lido.lados, strict=True)
+            SugestaoDoLance(
+                sugestao_id=s.sugestao.id,
+                impacto_ms=s.sugestao.impacto_ms,
+                lutador=s.sugestao.lutador,  # type: ignore[arg-type]
+                lado=s.lado,
+                resposta=s.resposta,
+                treina=s.treina,
+            )
+            for s in lido.sugestoes
         ],
         golpes=[_marca(g) for g in lido.golpes],
         respondido=lido.respondido,
-        motivos=sorted({m for s in sugestoes for m in s.motivos}) if lido.respondido else [],  # type: ignore[misc]
+        conferir=lido.conferir,
+        motivos=sorted({m for s in lido.lance.sugestoes for m in s.motivos}) if lido.respondido else [],  # type: ignore[misc]
     )
 
 
@@ -160,7 +179,7 @@ def fila(dados: FilaEntrada, servico: ServicoCuradoria, lutadores: ServicoLutado
 @router.post(
     "/curadoria/lances",
     status_code=201,
-    summary="Responde um lance: os golpes que houve, e as outras sugestões não são golpe (administrador)",
+    summary="Responde um lance: o que foi cada sugestão e os golpes que houve (administrador)",
     responses=_erros(
         _AUSENTE,
         documentar(409, *_BLOQUEIOS, "sugestao-substituida", "golpe-ja-marcado"),
@@ -169,7 +188,8 @@ def fila(dados: FilaEntrada, servico: ServicoCuradoria, lutadores: ServicoLutado
 )
 def responder(dados: LanceDados, servico: ServicoCuradoria) -> LanceSaida:
     golpes = [(g.ms, g.dados()) for g in dados.golpes]
-    return _lance(servico.responder(dados.extracao_id, dados.sugestoes, golpes, dados.resto))
+    ditas = {s.sugestao_id: s.resposta for s in dados.sugestoes}
+    return _lance(servico.responder(dados.extracao_id, ditas, golpes))
 
 
 @router.post(

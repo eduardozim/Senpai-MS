@@ -2025,7 +2025,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Responde um lance: os golpes que houve, e as outras sugestões não são golpe (administrador) */
+        /** Responde um lance: o que foi cada sugestão e os golpes que houve (administrador) */
         post: operations["responder_api_v1_admin_laboratorio_curadoria_lances_post"];
         delete?: never;
         options?: never;
@@ -4233,20 +4233,14 @@ export interface components {
             extracao_id: string;
             /**
              * Sugestoes
-             * @description Todas as do lance
+             * @description Todas as do lance, cada uma com a sua resposta
              */
-            sugestoes: string[];
+            sugestoes: components["schemas"]["SugestaoDados"][];
             /**
              * Golpes
              * @description Os golpes que ainda não foram guardados
              */
             golpes: components["schemas"]["MarcaDados"][];
-            /**
-             * Resto
-             * @description O que são as sugestões sem golpe: `nao-golpe`, não houve; `descartar`, não dá para saber, não treina
-             * @enum {string}
-             */
-            resto: "nao-golpe" | "descartar";
         };
         /** LanceSaida */
         LanceSaida: {
@@ -4267,11 +4261,16 @@ export interface components {
             sugestoes: components["schemas"]["SugestaoDoLance"][];
             /**
              * Golpes
-             * @description Os já confirmados neste lance
+             * @description Os já confirmados do começo ao fim do trecho, 2 s em volta
              */
             golpes: components["schemas"]["MarcaSaida"][];
             /** Respondido */
             respondido: boolean;
+            /**
+             * Conferir
+             * @description Respondido na primeira versão, volta para a pessoa conferir (LY8)
+             */
+            conferir: boolean;
             /**
              * Motivos
              * @description Por que havia dúvida; só vem depois da resposta (LS4)
@@ -5607,6 +5606,20 @@ export interface components {
              */
             criado_em: string;
         };
+        /** SugestaoDados */
+        SugestaoDados: {
+            /**
+             * Sugestao Id
+             * Format: uuid
+             */
+            sugestao_id: string;
+            /**
+             * Resposta
+             * @description `golpe`, houve, e ele vem em `golpes` ou já está guardado; `nao-golpe`, não houve; `descartar`, não dá para saber, e não treina
+             * @enum {string}
+             */
+            resposta: "golpe" | "nao-golpe" | "descartar";
+        };
         /** SugestaoDoLance */
         SugestaoDoLance: {
             /**
@@ -5627,6 +5640,16 @@ export interface components {
              * @description O lado dele; nulo quando a fita não foi vista
              */
             lado: ("aka" | "shiro") | null;
+            /**
+             * Resposta
+             * @description O que já foi dito dela; nulo sem resposta
+             */
+            resposta: ("golpe" | "nao-golpe" | "descartar") | null;
+            /**
+             * Treina
+             * @description Se o `nao-golpe` serve de exemplo: falso perto de um golpe do mesmo lutador (LY7); nulo sem resposta
+             */
+            treina: boolean | null;
         };
         /** SugestaoSaida */
         SugestaoSaida: {

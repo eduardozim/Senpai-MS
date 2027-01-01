@@ -1,4 +1,4 @@
-"""Revisão dos golpes dos vídeos da pasta (F09 entrega 3: 3b-1, #322; 3b-4, #332; lances, #334).
+"""Revisão dos golpes dos vídeos da pasta (F09 entrega 3: 3b-1, #322; 3b-4, #332; lances, #334 e #336).
 
 - **Lance** (LX2): as sugestões próximas, dos dois lutadores, viram uma pergunta só. As prováveis (LX3, `filtro.py`)
   formam os lances; as outras entram no lance vizinho ou ficam guardadas, e 1 em cada `AMOSTRA` lances guardados aparece
@@ -6,8 +6,12 @@
 - **Fila** (LS2 e LS10): os lances a responder, só dos vídeos que a tela pede (os da pasta aberta), com licença válida,
   acompanhamento terminado e os lados ditos. A ordem é a dos IDs, que são sorteados: mistura os vídeos e não muda de uma
   visita para outra.
-- **Resposta** (LO9 e LX5): os golpes que a pessoa viu no lance; as sugestões que sobram viram "não teve golpe". Guarda
-  quem revisou e o Dan do momento, e nunca muda: responder de novo cria outra, que substitui a antiga.
+- **Resposta** (LO9 e LY2): a pessoa responde a cada sugestão do lance e diz os golpes que viu. Nenhuma vira "não teve
+  golpe" sem ela dizer. Guarda quem revisou e o Dan do momento, e nunca muda: responder de novo cria outra, que
+  substitui a antiga.
+- **Fora do treino** (LY7): o "não teve golpe" a até `MESMO_GOLPE_MS` de um golpe confirmado do mesmo lutador, que pode
+  ser o mesmo golpe. A resposta fica como a pessoa a deu.
+- **A conferir** (LY8): os lances com golpe da primeira versão, que dizia "não teve golpe" pela pessoa, voltam à fila.
 - **Dúvida** (LS4): os motivos só vêm com o lance respondido. A técnica sugerida não sai daqui (LW8): ela vem da altura
   da mão, que na guarda já parece golpe.
 - **Já respondido** (LX7): não é perguntado de novo o que tem resposta ou um golpe confirmado a até `VISTO_MS`.
@@ -23,9 +27,9 @@ from __future__ import annotations
 
 import uuid
 from collections import defaultdict
-from collections.abc import Iterable, Mapping, Sequence
+from collections.abc import Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Literal
 
 from sqlalchemy import select
@@ -60,7 +64,15 @@ AMOSTRA = 5
 # No resumo (LW9), o sistema viu o golpe se sugeriu um do mesmo lutador até esta distância: ele aponta o pico da
 # velocidade da mão, e a pessoa, o instante em que o golpe acerta.
 VISTO_MS = 500
+# O que a tela mostra antes e depois do lance: um golpe marcado ali aparece nele.
+EM_VOLTA_MS = 2000
+# Uma sugestão "sem golpe" a até esta distância de um golpe do mesmo lutador não treina (LY7).
+MESMO_GOLPE_MS = 1000
+# Quando a primeira versão dos lances (#334) recebeu respostas (LY8).
+PRIMEIRA_VERSAO = (datetime(2027, 1, 1, 15, 30, tzinfo=UTC), datetime(2027, 1, 1, 15, 46, tzinfo=UTC))
 GOLPES: tuple[Valor, ...] = ("ippon", "invalido")
+# O que a pessoa diz de cada sugestão (LY2): `golpe`, que houve, e o golpe vem à parte.
+Dita = Literal["golpe", "nao-golpe", "descartar"]
 
 
 @dataclass(frozen=True)
@@ -122,12 +134,22 @@ class Lance:
 
 
 @dataclass(frozen=True)
+class SugestaoLida:
+    sugestao: LabSugestao
+    # De que lado é quem teria dado o golpe.
+    lado: Lado | None
+    resposta: Dita | None
+    # Nulo sem resposta.
+    treina: bool | None
+
+
+@dataclass(frozen=True)
 class LanceLido:
     lance: Lance
-    # De que lado é quem teria dado cada golpe sugerido.
-    lados: list[Lado | None]
+    sugestoes: list[SugestaoLida]
     golpes: list[Marca]
     respondido: bool
+    conferir: bool
 
 
 @dataclass(frozen=True)
@@ -228,6 +250,17 @@ def falta_responder(lance: Lance, dadas: Mapping[uuid.UUID, LabResposta], golpes
         for s in lance.sugestoes
         if not lance.provavel or s.provavel is not False
     )
+
+
+def treina(sugestao: LabSugestao, dita: Dita, golpes: Iterable[LabResposta]) -> bool:
+    """Se o que a pessoa disse da sugestão serve de exemplo (LY7); o golpe treina pela marca dele."""
+    return dita == "nao-golpe" and all(
+        g.lutador != sugestao.lutador or abs(g.impacto_ms - sugestao.impacto_ms) > MESMO_GOLPE_MS for g in golpes
+    )
+
+
+def da_primeira_versao(resposta: LabResposta) -> bool:
+    return PRIMEIRA_VERSAO[0] <= resposta.criada_em < PRIMEIRA_VERSAO[1]
 
 
 def na_amostra(lance: Lance) -> bool:
@@ -337,17 +370,41 @@ class Curadoria(Laboratorio):
 
     @staticmethod
     def _ler_lance(
-        lance: Lance, acompanhamento: Acompanhamento, golpes: Iterable[LabResposta], respondido: bool
+        lance: Lance,
+        acompanhamento: Acompanhamento,
+        dadas: Mapping[uuid.UUID, LabResposta],
+        golpes: Sequence[LabResposta],
     ) -> LanceLido:
+        perto = [
+            g
+            for g in sorted(golpes, key=lambda g: g.impacto_ms)
+            if lance.de_ms - EM_VOLTA_MS <= g.impacto_ms <= lance.ate_ms + EM_VOLTA_MS
+        ]
+        sugestoes = []
+        for s in lance.sugestoes:
+            dada = dadas.get(s.id)
+            dita: Dita | None = None
+            if dada is not None:
+                dita = "golpe" if dada.resposta in GOLPES else dada.resposta  # type: ignore[assignment]
+            sugestoes.append(
+                SugestaoLida(
+                    s,
+                    acompanhamento.lado(s.impacto_ms, s.lutador),
+                    dita,
+                    None if dita is None else treina(s, dita, golpes),
+                )
+            )
+        conferir = any(da_primeira_versao(g) for g in perto) and any(
+            dadas[s.id].resposta not in GOLPES and da_primeira_versao(dadas[s.id])
+            for s in lance.sugestoes
+            if s.id in dadas
+        )
         return LanceLido(
             lance=lance,
-            lados=[acompanhamento.lado(s.impacto_ms, s.lutador) for s in lance.sugestoes],
-            golpes=[
-                Marca(g, acompanhamento.lado(g.impacto_ms, g.lutador))
-                for g in sorted(golpes, key=lambda g: g.impacto_ms)
-                if g.lutador is not None and lance.de_ms - VISTO_MS <= g.impacto_ms <= lance.ate_ms + VISTO_MS
-            ],
-            respondido=respondido,
+            sugestoes=sugestoes,
+            golpes=[Marca(g, acompanhamento.lado(g.impacto_ms, g.lutador)) for g in perto if g.lutador is not None],
+            respondido=not conferir and not falta_responder(lance, dadas, golpes),
+            conferir=conferir,
         )
 
     # --- Casos de uso ----------------------------------------------------------------------------------------------
@@ -375,18 +432,17 @@ class Curadoria(Laboratorio):
             dadas = casar(lista, respostas[video])
             golpes = [r for r in respostas[video] if r.resposta in GOLPES]
             for lance in agrupar(lista):
-                falta = falta_responder(lance, dadas, golpes)
-                lido = self._ler_lance(lance, acompanhamentos[video], golpes, not falta)
-                if not falta:
+                lido = self._ler_lance(lance, acompanhamentos[video], dadas, golpes)
+                if lido.respondido:
                     em = [dadas[s.id].criada_em for s in lance.sugestoes if s.id in dadas]
                     feitos.append((max([*em, *(g.resposta.criada_em for g in lido.golpes)]), lido))
                 elif video in assistidos:
                     continue
-                elif lance.provavel or na_amostra(lance):
+                elif lance.provavel or lido.conferir or na_amostra(lance):
                     faltam.append(lido)
                 else:
                     guardados += 1
-        faltam.sort(key=lambda lido: lido.lance.id)
+        faltam.sort(key=lambda lido: (not lido.conferir, lido.lance.id))
         feitos.sort(key=lambda feito: (feito[0], feito[1].lance.id), reverse=True)
         return Fila(
             lances=faltam[:LANCES_POR_VEZ],
@@ -400,13 +456,12 @@ class Curadoria(Laboratorio):
     def responder(
         self,
         extracao_id: uuid.UUID,
-        sugestoes: Sequence[uuid.UUID],
+        ditas: Mapping[uuid.UUID, Dita],
         golpes: Sequence[tuple[float, Resposta]],
-        resto: Literal["nao-golpe", "descartar"],
     ) -> LanceLido:
-        """Guarda os golpes que a pessoa viu no lance e diz que as outras sugestões dele não são golpe (LX5 e LX6)."""
+        """Guarda os golpes que a pessoa viu no lance e o que ela disse de cada sugestão dele (LY2 a LY6)."""
         extracao = self._aberta(extracao_id)
-        pedidas = set(sugestoes)
+        pedidas = set(ditas)
         valendo = self._sugestoes([extracao_id])
         lance = Lance(
             sorted((s for s in valendo if s.id in pedidas), key=lambda s: (s.impacto_ms, s.lutador)), provavel=True
@@ -414,21 +469,23 @@ class Curadoria(Laboratorio):
         if len(lance.sugestoes) != len(pedidas):
             raise ErroLaboratorio("sugestao-substituida")
         for ms, dados in golpes:
-            self._golpear(extracao, ms, dados)
-        respostas = self._valendo([extracao_id])
-        dadas = casar(valendo, respostas)
-        vistos = [r for r in respostas if r.resposta in GOLPES]
+            # A marca que a pessoa disse que não foi golpe não recebe o que ela pôs ao lado.
+            self._golpear(extracao, ms, dados, {i for i, dita in ditas.items() if dita == "golpe"})
+        dadas = casar(valendo, self._valendo([extracao_id]))
         for s in lance.sugestoes:
-            dada = dadas.get(s.id)
+            dita, dada = ditas[s.id], dadas.get(s.id)
             if dada is not None and dada.resposta in GOLPES:
-                continue
-            # Outra sugestão do mesmo golpe não é "sem golpe": não ensina nada, e fica de fora do treino.
-            repetida = any(g.lutador == s.lutador and abs(g.impacto_ms - s.impacto_ms) <= VISTO_MS for g in vistos)
-            valor: Valor = "descartar" if repetida else resto
-            if dada is None or dada.resposta != valor:
+                if dita == "golpe" or dada.sugestao_id == s.id:
+                    continue
+                dada = None
+            # No instante de um golpe, a outra sugestão não diz nada: é o mesmo golpe ou quem não golpeou.
+            valor: Valor = "descartar" if dita == "golpe" else dita
+            if dada is None or dada.resposta != valor or da_primeira_versao(dada):
                 dados = Resposta(valor, None, None)
                 self._gravar(extracao_id, s, dados, None if dada is None else dada.id, s.impacto_ms)
-        return self._ler_lance(lance, self._pronto(extracao_id), vistos, respondido=True)
+        respostas = self._valendo([extracao_id])
+        vistos = [r for r in respostas if r.resposta in GOLPES]
+        return self._ler_lance(lance, self._pronto(extracao_id), casar(valendo, respostas), vistos)
 
     def _sem_correcao(self, resposta_id: uuid.UUID) -> None:
         if self._db.scalar(select(LabResposta.id).where(LabResposta.substitui_id == resposta_id)) is not None:
@@ -486,15 +543,17 @@ class Curadoria(Laboratorio):
         self._golpear(self._aberta(extracao_id), ms, dados)
         return self.marcas([extracao_id])[0]
 
-    def _golpear(self, extracao: LabExtracao, ms: float, dados: Resposta) -> None:
-        """Perto de uma sugestão do mesmo lutador, responde a ela (LW5)."""
+    def _golpear(
+        self, extracao: LabExtracao, ms: float, dados: Resposta, so: Collection[uuid.UUID] | None = None
+    ) -> None:
+        """Perto de uma sugestão do mesmo lutador, responde a ela (LW5); com `so`, apenas se for uma destas."""
         extracao_id = extracao.id
         assert dados.lutador is not None  # a rota só aceita golpe
         self._conferir_instante(extracao, ms, dados.lutador)
         perto = [
             s
             for s in self._sugestoes([extracao_id])
-            if s.lutador == dados.lutador and abs(s.impacto_ms - ms) <= PERTO_MS
+            if s.lutador == dados.lutador and abs(s.impacto_ms - ms) <= PERTO_MS and (so is None or s.id in so)
         ]
         sugestao = min(perto, key=lambda s: abs(s.impacto_ms - ms), default=None)
         substitui = None

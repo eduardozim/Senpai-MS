@@ -16,6 +16,7 @@ import {
   type Marca,
   type MarcasDoVideo,
   type NovoGolpe,
+  type RespostaDoLance,
 } from "../../laboratorio";
 import { PROGRESSO } from "./fila";
 import { LanceAberto } from "./lance";
@@ -23,8 +24,8 @@ import type { VideoPronto } from "./lutadores";
 import { useDizer } from "./perguntas";
 import type { Velocidade } from "./velocidades";
 
-/** Um golpe até esta distância das pontas do lance ainda é dele, como no servidor. */
-const NA_PONTA_MS = 500;
+/** Um golpe até esta distância das pontas do lance aparece nele, como no servidor: é o trecho que a tela mostra. */
+const NA_PONTA_MS = 2000;
 const ULTIMOS = 20;
 
 const comeco = (lance: Lance) => lance.sugestoes.at(0)?.impacto_ms ?? 0;
@@ -38,7 +39,7 @@ function comGolpes(lance: Lance, { extracao_id, golpes }: MarcasDoVideo): Lance 
 }
 
 /**
- * Revisão dos golpes (F09 entrega 3; lances, #334, LX1 a LX7): a IA procura, e a pessoa tira a dúvida de um lance por
+ * Revisão dos golpes (F09 entrega 3; lances, #334 e #336): a IA procura, e a pessoa tira a dúvida de um lance por
  * vez, até 100 por rodada. Cada resposta é salva na hora. Em tela larga, a decisão fica ao lado do vídeo (LV1 a LV5).
  * `versao` muda quando os vídeos ou os golpes deles mudam, e a fila é lida de novo.
  */
@@ -109,16 +110,11 @@ export function Curadoria({
     await fila.refetch();
   };
   const naLutaInteira = () => void consultas.invalidateQueries({ queryKey: [...CHAVE_LAB, "marcas"] });
-  const responder = (alvo: Lance, golpes: NovoGolpe[], resto: "nao-golpe" | "descartar") =>
+  const responder = (alvo: Lance, resposta: RespostaDoLance) =>
     executar(async () => {
       const novo = await exigir(
         cliente.POST("/api/v1/admin/laboratorio/curadoria/lances", {
-          body: {
-            extracao_id: alvo.extracao_id,
-            sugestoes: alvo.sugestoes.map(({ sugestao_id }) => sugestao_id),
-            golpes,
-            resto,
-          },
+          body: { extracao_id: alvo.extracao_id, ...resposta },
         }),
       );
       naLutaInteira();
@@ -234,7 +230,7 @@ export function Curadoria({
           enviando={enviando}
           reaberto={revendo !== undefined}
           aoMudarVelocidade={setVelocidade}
-          aoResponder={(golpes, resto) => void responder(lance, golpes, resto)}
+          aoResponder={(resposta) => void responder(lance, resposta)}
           aoCorrigir={corrigir}
           aoApagar={apagar}
           aoVoltar={

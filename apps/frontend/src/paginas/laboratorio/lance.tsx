@@ -5,8 +5,17 @@ import { useTranslation } from "react-i18next";
 import { indiceMaisProximo } from "../../analise/keypoints";
 import { Alerta } from "../../componentes/campo";
 import { mensagemErro } from "../../erros";
-import { type LabExtracao, type Lance, type Lutador, type Marca, type NovoGolpe } from "../../laboratorio";
+import {
+  type LabExtracao,
+  type Lance,
+  type Lutador,
+  type Marca,
+  type NovoGolpe,
+  type RespostaDoLance,
+} from "../../laboratorio";
 import { Caixas } from "./caixas";
+import { PainelDoLance, type Dito } from "./painel-do-lance";
+import { jaDito, marcaDoGolpe, numerar, PERTO_DA_MARCA_MS, type SemGolpe } from "./marcas-do-lance";
 import { Perguntas, useDizer, type Escolha } from "./perguntas";
 import { useArquivo } from "./use-arquivo";
 import { useQuadros } from "./use-quadros";
@@ -16,15 +25,13 @@ import { LARGURA_AO_LADO, Velocidades, type Velocidade } from "./velocidades";
 const EM_VOLTA_MS = 2000;
 /** Quanto o vídeo para em cada golpe sugerido (LU3), em qualquer velocidade. */
 const PAUSA_MS = 1000;
-/** Sugestões a até esta distância uma da outra têm uma pausa só. */
-const MESMA_PAUSA_MS = 500;
 /** A marcação fica acesa até esta distância do instante sugerido, como no legado. */
 const DESTAQUE_MS = 200;
 
 /**
- * Um lance a revisar (#334; LX2, LX5 e LX6): o trecho toca da pasta (LO10) e se repete sozinho, com os dois lutadores. Em
- * cada golpe sugerido, para por um instante, sem dizer a técnica, que as regras erram demais (LW8). À direita, a decisão.
- * Use uma `key` por lance: o trecho, as posições e os golpes ainda não salvos são dele.
+ * Um lance a revisar (#334 e #336): o trecho toca da pasta (LO10) e se repete sozinho, com os dois lutadores. Em cada
+ * marca numerada, para por um instante, sem dizer a técnica, que as regras erram demais (LW8). À direita, uma resposta por
+ * marca; nada é gravado de uma marca sem a pessoa dizer. Use uma `key` por lance: as respostas não salvas são dele.
  */
 export function LanceAberto({
   arquivo,
@@ -50,7 +57,7 @@ export function LanceAberto({
   /** Um lance já respondido, que a pessoa quis rever. */
   reaberto: boolean;
   aoMudarVelocidade: (velocidade: Velocidade) => void;
-  aoResponder: (golpes: NovoGolpe[], resto: "nao-golpe" | "descartar") => void;
+  aoResponder: (resposta: RespostaDoLance) => void;
   /** Devolve se deu certo. */
   aoCorrigir: (marca: Marca, golpe: NovoGolpe) => Promise<boolean>;
   aoApagar: (marca: Marca) => Promise<boolean>;
@@ -63,19 +70,16 @@ export function LanceAberto({
   const primeiro = impactos.at(0) ?? 0;
   const deMs = Math.max(primeiro - EM_VOLTA_MS, extracao.inicio_ms ?? 0);
   const ateMs = Math.min((impactos.at(-1) ?? primeiro) + EM_VOLTA_MS, extracao.fim_ms ?? Infinity);
-  const [paradas] = useState(() =>
-    impactos.reduce<number[]>(
-      (antes, ms) => (ms - (antes.at(-1) ?? -Infinity) > MESMA_PAUSA_MS ? [...antes, ms] : antes),
-      [],
-    ),
-  );
+  const [numeradas] = useState(() => numerar(lance.sugestoes));
+  const [paradas] = useState(() => numeradas.map(({ ms }) => ms));
   const [tempoMs, setTempoMs] = useState(deMs);
   const [querTocar, setQuerTocar] = useState(true);
   const [ilegivel, setIlegivel] = useState(false);
   const [proporcao, setProporcao] = useState(16 / 9);
-  /** O golpe que está sendo dito; com `marca`, o que está sendo corrigido. */
-  const [aberto, setAberto] = useState<{ marca: Marca | undefined }>();
-  const [novos, setNovos] = useState<NovoGolpe[]>([]);
+  /** O golpe que está sendo dito, e o número da marca dele, nulo fora delas; com `marca`, o que está sendo corrigido. */
+  const [aberto, setAberto] = useState<{ marca: Marca | undefined; n: number | null }>();
+  const [novos, setNovos] = useState<{ golpe: NovoGolpe; n: number | null }[]>([]);
+  const [semGolpe, setSemGolpe] = useState<readonly (SemGolpe | undefined)[]>(() => numeradas.map(jaDito));
   const quadros = useQuadros(extracao.id, tempoMs);
   const tocando = querTocar && !parado && !ilegivel;
   const lista = quadros.data?.quadros ?? [];
@@ -159,14 +163,12 @@ export function LanceAberto({
   const passar = (direcao: -1 | 1) => {
     irPara(lista.at(Math.max(0, posicao + direcao))?.ms ?? tempoMs + (direcao * 1000) / 30);
   };
-  /** Com o vídeo parado, vale o quadro da tela; tocando, o golpe sugerido mais perto. */
-  const teve = () => {
-    irPara(
-      tocando
-        ? paradas.reduce((a, b) => (Math.abs(b - tempoMs) < Math.abs(a - tempoMs) ? b : a), primeiro)
-        : (quadro?.ms ?? tempoMs),
-    );
-    setAberto({ marca: undefined });
+  /** O quadro que está na tela; numa marca longe dele, o instante dela (LY3). Fora das marcas, nunca pula (LY4). */
+  const dizerGolpe = (n: number | null) => {
+    const aqui = quadro?.ms ?? tempoMs;
+    const ms = n === null ? undefined : paradas[n];
+    irPara(ms !== undefined && (tocando || Math.abs(ms - aqui) > PERTO_DA_MARCA_MS) ? ms : aqui);
+    setAberto({ marca: undefined, n });
   };
   const fechar = () => {
     setAberto(undefined);
@@ -175,21 +177,38 @@ export function LanceAberto({
 
   const comLado = lance.sugestoes.every(({ lado }) => lado !== null);
   const nomeDo = (lutador: Lutador) => dizer.nome(lutador, comLado);
-  const ditos = [
+  const ditos: Dito[] = [
     ...lance.golpes.map((marca) => ({
       chave: marca.id,
+      n: marcaDoGolpe(marca.ms, numeradas),
       ms: marca.ms,
+      lutador: marca.lutador,
       texto: dizer.golpe(marca, marca.lado !== null),
       marca,
     })),
-    ...novos.map((novo) => ({
-      chave: `novo-${String(novo.ms)}-${String(novo.lutador)}`,
-      ms: novo.ms,
-      texto: dizer.golpe(novo, comLado),
+    ...novos.map(({ golpe, n }) => ({
+      chave: `novo-${String(golpe.ms)}-${String(golpe.lutador)}`,
+      n,
+      ms: golpe.ms,
+      lutador: golpe.lutador,
+      texto: dizer.golpe(golpe, comLado),
       marca: undefined,
     })),
   ].sort((a, b) => a.ms - b.ms);
-  const noGolpe = impactos.some((ms) => Math.abs(ms - tempoMs) <= DESTAQUE_MS);
+  const responder = (respostas: readonly (SemGolpe | undefined)[]) => {
+    aoResponder({
+      sugestoes: numeradas.flatMap(({ sugestoes }, n) =>
+        sugestoes.map(({ sugestao_id }) => ({
+          sugestao_id,
+          resposta: ditos.some((dito) => dito.n === n) ? ("golpe" as const) : (respostas[n] ?? "descartar"),
+        })),
+      ),
+      golpes: novos.map(({ golpe }) => golpe),
+    });
+  };
+  const naMarca = numeradas.findIndex(({ sugestoes }) =>
+    sugestoes.some(({ impacto_ms }) => Math.abs(impacto_ms - tempoMs) <= DESTAQUE_MS),
+  );
   const lugar = (ms: number) => ({
     left: `calc(0.5rem + (100% - 1rem) * ${String(ateMs > deMs ? (ms - deMs) / (ateMs - deMs) : 0)})`,
   });
@@ -232,15 +251,19 @@ export function LanceAberto({
               aoEscolher={undefined}
             />
           )}
-          {noGolpe && aberto === undefined && (
+          {naMarca >= 0 && aberto === undefined && (
             <div
               aria-hidden="true"
               data-testid="impacto"
               className="pointer-events-none absolute inset-0 border-4 border-erro sm:border-8"
-            />
+            >
+              <span className="absolute right-0 bottom-0 bg-video px-2 py-1 text-base font-bold text-video-texto">
+                {t("laboratorio.curadoria.marca", { n: naMarca + 1 })}
+              </span>
+            </div>
           )}
         </div>
-        <div className="relative pb-3">
+        <div className="relative pb-5">
           <input
             type="range"
             min={Math.floor(deMs)}
@@ -255,13 +278,15 @@ export function LanceAberto({
             className="block h-4 w-full"
           />
           {/* O botão da linha tem 1 rem: o centro dele anda de 0,5 rem a 0,5 rem do fim. */}
-          {lance.sugestoes.map(({ sugestao_id, impacto_ms }) => (
+          {numeradas.map(({ ms }, n) => (
             <span
-              key={sugestao_id}
+              key={ms}
               aria-hidden="true"
-              style={lugar(impacto_ms)}
-              className="pointer-events-none absolute top-4 h-2.5 w-1 -translate-x-1/2 rounded-full bg-erro"
-            />
+              style={lugar(ms)}
+              className="pointer-events-none absolute top-4 min-w-4 -translate-x-1/2 border-t-4 border-erro text-center text-xs font-bold"
+            >
+              {n + 1}
+            </span>
           ))}
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -306,103 +331,69 @@ export function LanceAberto({
               irPara(paradas.find((ms) => ms > tempoMs + 1) ?? primeiro);
             }}
           >
-            {t("laboratorio.curadoria.proxima_sugestao")}
+            {t("laboratorio.curadoria.proxima_marca")}
           </Botao>
           <Velocidades velocidade={velocidade} aoMudar={aoMudarVelocidade} />
         </div>
       </div>
       <div className="flex min-w-0 flex-col gap-3">
         {aberto === undefined ? (
-          <>
-            {ditos.length > 0 && (
-              <>
-                <h4 className="font-bold">{t("laboratorio.curadoria.do_lance", { n: ditos.length })}</h4>
-                <ul className="flex flex-col">
-                  {ditos.map(({ chave, ms, texto, marca }) => (
-                    <li key={chave} className="flex items-center gap-2 border-b border-borda py-1">
-                      <span className="min-w-0">
-                        <span className="font-medium tabular-nums">{dizer.quando(ms)}</span> {texto}
-                      </span>
-                      <Botao
-                        type="button"
-                        variante="contorno"
-                        tamanho="pequeno"
-                        className="ml-auto"
-                        disabled={enviando}
-                        aria-label={t(
-                          marca === undefined ? "laboratorio.curadoria.tirar_de" : "laboratorio.luta.corrigir_de",
-                          { tempo: dizer.quando(ms) },
-                        )}
-                        onClick={() => {
-                          if (marca === undefined) {
-                            setNovos(novos.filter((n) => n.ms !== ms));
-                          } else {
-                            irPara(marca.ms);
-                            setAberto({ marca });
-                          }
-                        }}
-                      >
-                        {t(marca === undefined ? "laboratorio.curadoria.tirar" : "laboratorio.curadoria.corrigir")}
-                      </Botao>
-                    </li>
-                  ))}
-                </ul>
-              </>
-            )}
-            <h4 className="text-base font-bold">
-              {t(ditos.length === 0 ? "laboratorio.curadoria.teve_golpe" : "laboratorio.curadoria.teve_outro")}
-            </h4>
-            <div className="grid grid-cols-2 gap-2 @3xl:grid-cols-1">
-              <Botao
-                type="button"
-                variante="contorno"
-                disabled={enviando}
-                onClick={() => {
-                  aoResponder(novos, "nao-golpe");
-                }}
-              >
-                {t(ditos.length === 0 ? "laboratorio.curadoria.nao_teve" : "laboratorio.curadoria.nao_teve_outro")}
-              </Botao>
-              <Botao type="button" variante="contorno" disabled={enviando || ilegivel} onClick={teve}>
-                {t(ditos.length === 0 ? "laboratorio.curadoria.teve" : "laboratorio.curadoria.teve_outro_sim")}
-              </Botao>
-            </div>
-            <p className="text-xs text-texto-suave">{t("laboratorio.curadoria.dica")}</p>
-            <div className="flex flex-wrap gap-2 sm:justify-end">
-              {aoVoltar !== undefined && (
-                <Botao type="button" variante="fantasma" disabled={enviando} onClick={aoVoltar}>
-                  {t(reaberto ? "laboratorio.curadoria.desistir" : "laboratorio.curadoria.voltar")}
-                </Botao>
-              )}
-              {ditos.length === 0 && (
-                <Botao
-                  type="button"
-                  variante="fantasma"
-                  disabled={enviando}
-                  onClick={() => {
-                    aoResponder([], "descartar");
-                  }}
-                >
-                  {t("laboratorio.curadoria.nao_da")}
-                </Botao>
-              )}
-            </div>
-          </>
+          <PainelDoLance
+            numeradas={numeradas}
+            ditos={ditos}
+            semGolpe={semGolpe}
+            atual={naMarca}
+            conferir={lance.conferir}
+            enviando={enviando}
+            ilegivel={ilegivel}
+            voltar={t(reaberto ? "laboratorio.curadoria.desistir" : "laboratorio.curadoria.voltar")}
+            aoIr={irPara}
+            aoDizerGolpe={dizerGolpe}
+            aoDizerSemGolpe={(n, resposta) => {
+              // Mudou de ideia: o golpe ainda não salvo desta marca sai.
+              setNovos(novos.filter((novo) => novo.n !== n));
+              setSemGolpe(semGolpe.map((antes, i) => (i === n ? resposta : antes)));
+            }}
+            aoCompletar={() => {
+              setSemGolpe(semGolpe.map((antes) => antes ?? "nao-golpe"));
+            }}
+            aoCorrigir={(marca, n) => {
+              irPara(marca.ms);
+              setAberto({ marca, n });
+            }}
+            aoTirar={(chave) => {
+              setNovos(novos.filter(({ golpe }) => `novo-${String(golpe.ms)}-${String(golpe.lutador)}` !== chave));
+            }}
+            aoSemGolpe={() => {
+              responder(numeradas.map(() => "nao-golpe"));
+            }}
+            aoSalvar={() => {
+              responder(semGolpe);
+            }}
+            aoVoltar={aoVoltar}
+          />
         ) : (
           <Perguntas
             key={aberto.marca?.id ?? "novo"}
+            titulo={
+              aberto.n === null
+                ? t("laboratorio.curadoria.fora_em", { tempo: dizer.quando(tempoMs) })
+                : t("laboratorio.curadoria.marca_em", { n: aberto.n + 1, tempo: dizer.quando(tempoMs) })
+            }
             marca={aberto.marca}
             ms={tempoMs}
             outras={ditos.filter(({ chave }) => chave !== aberto.marca?.id)}
             nomeDo={nomeDo}
             enviando={enviando}
             salvar={t(
-              aberto.marca === undefined ? "laboratorio.curadoria.salvar" : "laboratorio.curadoria.salvar_correcao",
+              aberto.marca === undefined ? "laboratorio.curadoria.guardar" : "laboratorio.curadoria.salvar_correcao",
             )}
             desistir={t("laboratorio.curadoria.desistir_golpe")}
             aoSalvar={(escolha) => {
               if (aberto.marca === undefined) {
-                aoResponder([...novos, novo(escolha)], "nao-golpe");
+                setNovos([...novos, { golpe: novo(escolha), n: aberto.n }]);
+                setSemGolpe(semGolpe.map((antes, i) => (i === aberto.n ? undefined : antes)));
+                fechar();
                 return;
               }
               void aoCorrigir(aberto.marca, novo(escolha)).then((deu) => {
@@ -411,12 +402,6 @@ export function LanceAberto({
                 }
               });
             }}
-            {...(aberto.marca === undefined && {
-              aoIncluirOutro: (escolha: Escolha) => {
-                setNovos([...novos, novo(escolha)]);
-                fechar();
-              },
-            })}
             aoApagar={() => {
               if (aberto.marca !== undefined) {
                 void aoApagar(aberto.marca).then((deu) => {

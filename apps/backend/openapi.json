@@ -13615,7 +13615,7 @@
         "tags": [
           "laboratorio"
         ],
-        "summary": "Responde um lance: os golpes que houve, e as outras sugestões não são golpe (administrador)",
+        "summary": "Responde um lance: o que foi cada sugestão e os golpes que houve (administrador)",
         "operationId": "responder_api_v1_admin_laboratorio_curadoria_lances_post",
         "requestBody": {
           "content": {
@@ -21047,14 +21047,13 @@
           },
           "sugestoes": {
             "items": {
-              "type": "string",
-              "format": "uuid"
+              "$ref": "#/components/schemas/SugestaoDados"
             },
             "type": "array",
             "maxItems": 200,
             "minItems": 1,
             "title": "Sugestoes",
-            "description": "Todas as do lance"
+            "description": "Todas as do lance, cada uma com a sua resposta"
           },
           "golpes": {
             "items": {
@@ -21064,23 +21063,13 @@
             "maxItems": 20,
             "title": "Golpes",
             "description": "Os golpes que ainda não foram guardados"
-          },
-          "resto": {
-            "type": "string",
-            "enum": [
-              "nao-golpe",
-              "descartar"
-            ],
-            "title": "Resto",
-            "description": "O que são as sugestões sem golpe: `nao-golpe`, não houve; `descartar`, não dá para saber, não treina"
           }
         },
         "type": "object",
         "required": [
           "extracao_id",
           "sugestoes",
-          "golpes",
-          "resto"
+          "golpes"
         ],
         "title": "LanceDados"
       },
@@ -21110,11 +21099,16 @@
             },
             "type": "array",
             "title": "Golpes",
-            "description": "Os já confirmados neste lance"
+            "description": "Os já confirmados do começo ao fim do trecho, 2 s em volta"
           },
           "respondido": {
             "type": "boolean",
             "title": "Respondido"
+          },
+          "conferir": {
+            "type": "boolean",
+            "title": "Conferir",
+            "description": "Respondido na primeira versão, volta para a pessoa conferir (LY8)"
           },
           "motivos": {
             "items": {
@@ -21138,6 +21132,7 @@
           "sugestoes",
           "golpes",
           "respondido",
+          "conferir",
           "motivos"
         ],
         "title": "LanceSaida"
@@ -24308,6 +24303,31 @@
         ],
         "title": "SessaoSaida"
       },
+      "SugestaoDados": {
+        "properties": {
+          "sugestao_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sugestao Id"
+          },
+          "resposta": {
+            "type": "string",
+            "enum": [
+              "golpe",
+              "nao-golpe",
+              "descartar"
+            ],
+            "title": "Resposta",
+            "description": "`golpe`, houve, e ele vem em `golpes` ou já está guardado; `nao-golpe`, não houve; `descartar`, não dá para saber, e não treina"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sugestao_id",
+          "resposta"
+        ],
+        "title": "SugestaoDados"
+      },
       "SugestaoDoLance": {
         "properties": {
           "sugestao_id": {
@@ -24343,6 +24363,35 @@
             ],
             "title": "Lado",
             "description": "O lado dele; nulo quando a fita não foi vista"
+          },
+          "resposta": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "golpe",
+                  "nao-golpe",
+                  "descartar"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Resposta",
+            "description": "O que já foi dito dela; nulo sem resposta"
+          },
+          "treina": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Treina",
+            "description": "Se o `nao-golpe` serve de exemplo: falso perto de um golpe do mesmo lutador (LY7); nulo sem resposta"
           }
         },
         "type": "object",
@@ -24350,7 +24399,9 @@
           "sugestao_id",
           "impacto_ms",
           "lutador",
-          "lado"
+          "lado",
+          "resposta",
+          "treina"
         ],
         "title": "SugestaoDoLance"
       },
