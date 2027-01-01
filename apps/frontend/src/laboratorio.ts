@@ -36,6 +36,7 @@ export type Marca = components["schemas"]["MarcaSaida"];
 export type Lutador = Marca["lutador"];
 export type NovoGolpe = components["schemas"]["MarcaDados"];
 export type Lance = components["schemas"]["LanceSaida"];
+export type RespostaDoLance = Pick<components["schemas"]["LanceDados"], "sugestoes" | "golpes">;
 export type FilaDeCuradoria = components["schemas"]["FilaSaida"];
 export type Coletor = components["schemas"]["ColetorSaida"];
 export type Motivo = LabVideo["motivos"][number];

@@ -33,6 +33,7 @@ export function useDizer() {
 
 /** As três perguntas (LW3 e LX5), na ordem em que se decide. Nada vem marcado num golpe novo. */
 export function Perguntas({
+  titulo,
   marca,
   ms,
   outras,
@@ -41,10 +42,11 @@ export function Perguntas({
   salvar,
   desistir,
   aoSalvar,
-  aoIncluirOutro,
   aoApagar,
   aoDesistir,
 }: {
+  /** No lugar de "Golpe em", de que marca do lance é o golpe (LY3). */
+  titulo?: string;
   /** O golpe que está sendo corrigido. */
   marca: Marca | undefined;
   /** O instante que está na tela. */
@@ -56,7 +58,6 @@ export function Perguntas({
   salvar: string;
   desistir: string;
   aoSalvar: (escolha: Escolha) => void;
-  aoIncluirOutro?: (escolha: Escolha) => void;
   aoApagar: () => void;
   aoDesistir: () => void;
 }) {
@@ -83,7 +84,7 @@ export function Perguntas({
       }}
     >
       <div>
-        <p className="text-base font-bold">{t("laboratorio.luta.golpe_em", { tempo: quando(ms) })}</p>
+        <p className="text-base font-bold">{titulo ?? t("laboratorio.luta.golpe_em", { tempo: quando(ms) })}</p>
         <p className="text-xs text-texto-suave">{t("laboratorio.luta.ajuste")}</p>
       </div>
       {aqui.length > 0 && (
@@ -126,20 +127,6 @@ export function Perguntas({
         <Botao type="button" variante="contorno" disabled={enviando} onClick={aoDesistir}>
           {desistir}
         </Botao>
-        {aoIncluirOutro !== undefined && (
-          <Botao
-            type="button"
-            variante="contorno"
-            disabled={escolha === undefined || enviando}
-            onClick={() => {
-              if (escolha !== undefined) {
-                aoIncluirOutro(escolha);
-              }
-            }}
-          >
-            {t("laboratorio.curadoria.incluir_outro")}
-          </Botao>
-        )}
         <Botao type="submit" disabled={escolha === undefined || enviando}>
           {salvar}
         </Botao>

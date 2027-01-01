@@ -995,7 +995,8 @@ def _nova_sugestao(ctx: Ctx) -> tuple[str, str]:
 @preparo(f"POST {_LAB}/curadoria/lances")
 def _responder_lance(ctx: Ctx, _: Pessoa) -> Chamada:
     extracao, sugestao = _nova_sugestao(ctx)
-    return Chamada(json={"extracao_id": extracao, "sugestoes": [sugestao], "golpes": [], "resto": "nao-golpe"})
+    ditas = [{"sugestao_id": sugestao, "resposta": "nao-golpe"}]
+    return Chamada(json={"extracao_id": extracao, "sugestoes": ditas, "golpes": []})
 
 
 # Marcar os golpes na luta inteira (3b-4, #332).
