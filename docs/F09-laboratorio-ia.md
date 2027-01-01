@@ -67,7 +67,7 @@ A LG1 (não buscar na internet) foi retirada pelo responsável.
 - **Modelos do legado,** não portados: o filtro de golpes (`strike_classifier.py`) é uma regressão logística sobre 16 medidas, e o classificador de técnica (`technique_classifier.py`), uma softmax sobre 17. Rodam em CPU, com numpy, e são salvos em JSON.
 - **Dados do legado:** 1.180 falsos positivos contra 32 verdadeiros, 774 vídeos do YouTube sem licença e um conjunto de teste sintético. Ficam como histórico e não alimentam o treino novo ([ADR 0003](adr/0003-dados-externos-treino-e-retencao-de-videos.md)).
 - **Revisão humana:** já existe na tela de resultado, guarda a graduação de quem revisou e não alimenta treino.
-- **Consentimento de treino:** já existe separado do de serviço, mas só fica registrado. O termo atual diz que nenhum dado é usado em treino. Usar vídeos de contas do sistema pede termo novo e proposta própria.
+- **Consentimento de treino:** já existe separado do de serviço, mas só fica registrado. O termo atual diz que nenhum dado é usado em treino. Usar vídeos de contas do sistema pede o termo novo da parte 3b-2.
 - **Espaço em disco:** cerca de 46 GB livres no D: e 25 GB no C:.
 
 ## Decisões do responsável (2026-12-26)
@@ -411,7 +411,10 @@ Decisões aprovadas pelo responsável em 2026-12-29:
 | 3a | Marcar os lutadores, acompanhar e sugerir os golpes (LO1 a LO4, LO7 e LO10) | na `main` (PR #311) |
 | 3a-2 | Lutador encoberto e lados Aka e Shiro (LP1 a LP6, #312) | na `main` (PR #313) |
 | 3a-3 | Nomes atrasados e trechos pulados (LQ1 a LQ3, #314) | na `main` (PR #315) |
-| 3b | Fila de Curadoria (LO5 a LO9) | aguarda a medição da 3a e proposta própria |
+| 3a-4 | Nome que alternava na mesma pessoa e refazer com as marcas (LR1 e LR2, #318) | na `main` (PR #319) |
+| 3a-5 | Aviso de lados trocados pela cor da fita (LR3 a LR8, #320) | na `main` (PR #321) |
+| 3b-1 | Fila de Curadoria com os vídeos da pasta (LO5 a LO7, LO9 e LS1 a LS12, #322) | implementada, sem merge |
+| 3b-2 a 3b-4 | Vídeos de usuários, "Faltou um golpe aqui" e resumo | cada uma com proposta própria |
 
 **Por que marcar.** Os vídeos reais têm de 5 a 10 pessoas por quadro. A medida "quadros com duas pessoas ou mais" não diz se os lutadores foram achados. Na leitura dos dois primeiros vídeos, em 2026-12-29, o rastreador da análise de lutas, que escolhe os lutadores sozinho, só viu os dois ao mesmo tempo em 47% dos quadros de um e 8% do outro.
 
@@ -545,6 +548,72 @@ Decisões LR3 a LR7, da tabela acima, e mais uma, também aprovada em 2026-12-31
 
 **Limites:** o aviso depende de a fita aparecer, e a falta dele não prova que os lados estão certos; a tela diz isso. São só dois vídeos, os limites foram escolhidos neles, e a referência foi feita pelo desenvolvimento.
 
+### Parte 3b: Fila de Curadoria (#322 e seguintes)
+
+O plano foi refeito em 2026-12-31, a pedido do responsável, para a fila incluir também as dúvidas dos vídeos de usuários que autorizaram o treino. São quatro partes, cada uma com proposta e aprovação próprias:
+
+| Parte | Conteúdo |
+| --- | --- |
+| 3b-1 | Fila e respostas, com os vídeos da pasta. A tabela já aceita os golpes dos vídeos de usuários (#322) |
+| 3b-2 | Termo de treino novo, declaração sobre os filmados e escolha por vídeo |
+| 3b-3 | Dúvidas dos vídeos de usuários autorizados, na mesma fila |
+| 3b-4 | "Faltou um golpe aqui" e resumo |
+
+Decisões aprovadas em 2026-12-31:
+
+| # | Decisão |
+| --- | --- |
+| LS1 | Quatro partes, como acima |
+| LS2 | Ordem sorteada, misturando os vídeos e as sugestões com e sem dúvida. Golpes quase juntos do Aka e do Shiro aparecem um depois do outro. Na 3b-3, entram também os vídeos de usuários |
+| LS3 | O trecho vai de 2 s antes a 1 s depois do impacto, em velocidade normal, 1/2 ou 1/4 |
+| LS4 | A técnica sugerida e os motivos da dúvida só aparecem depois da resposta |
+| LS5 | Quem golpeou já vem marcado com o lutador sugerido, e dá para mudar |
+| LS6 | Técnicas: Men, Kote, Do, Tsuki ou "Não deu para ver" |
+| LS7 | "Descartar" é "não dá para saber": fica guardado e não treina |
+| LS8 | Cada resposta é salva na hora. Dá para parar e continuar outro dia |
+| LS9 | Refazer o acompanhamento não perde respostas: cada uma vale para a sugestão nova do mesmo lado, a até 0,3 s da antiga. Sem correspondência clara, o golpe volta à fila, e a resposta fica no histórico |
+| LS10 | Só vídeos da pasta aberta, com licença válida, acompanhamento terminado e lados definidos. Os de usuários tocarão do servidor |
+| LS11 | Quem está abaixo do 2º Dan, ou sem graduação, pode responder. A tela avisa que não treina |
+| LS12 | Retirar um vídeo da pasta mantém as respostas no histórico, mas elas deixam de contar para o treino. Os de usuários seguem a LT8 e a LT9 |
+| LS13 | (3b-4, só vídeos da pasta) Assistir ao vídeo inteiro, marcar os golpes que o sistema perdeu e confirmar "Assisti até o fim" |
+| LS14 | (3b-4) Resumo: quantas sugestões eram golpe, por técnica e por motivo de dúvida, sempre com a quantidade. Não é nota técnica, e as duas origens ficam separadas |
+
+**Vídeos de usuários** (3b-2 e 3b-3, ainda não implementadas):
+
+| # | Decisão |
+| --- | --- |
+| LT1 | Só vídeos com o termo novo aceito, com a declaração de que todos os filmados autorizaram o treino e de que não há menores, e com o arquivo ainda guardado |
+| LT2 | O termo novo explica que um revisor assiste a trechos, para que servem, o possível uso comercial e como revogar. Tem versão própria: ninguém precisa aceitar de novo o termo de serviço |
+| LT3 | Escolha por vídeo, desmarcada por padrão. O dono pode liberar depois um vídeo já enviado |
+| LT4 | Vídeo de menor nunca entra, nem com autorização do responsável |
+| LT5 | Dúvida é resultado inconclusivo, técnica indefinida, golpes quase simultâneos ou lutador perdido. Golpe sem dúvida desses vídeos não vai para a fila |
+| LT6 | O revisor vê só o trecho do golpe, com o rótulo "Vídeo de usuário", sem nome, e-mail ou dojo. O rosto pode aparecer, e o termo avisa |
+| LT7 | Por enquanto, só o administrador revisa. Cada trecho aberto fica na auditoria, e as outras sessões e análises continuam fechadas para ele ([ADR 0010](adr/0010-backend-e-apis.md)) |
+| LT8 | Revogar vale na hora: os trechos saem da fila, e as respostas não entram em treinos novos. O efeito em modelos já treinados é avaliado à parte |
+| LT9 | Excluir a conta apaga também as respostas sobre os vídeos dela. Descartar só o vídeo tira os trechos da fila, e as respostas dadas valem enquanto houver consentimento |
+| LT10 | A resposta não muda a análise do usuário nem é entregue a ele como avaliação |
+| LT11 | Só no sistema local. Fica desligado em ambientes publicados até a validação jurídica dos termos, que ainda são rascunho |
+
+### Parte 3b-1: fila com os vídeos da pasta (#322)
+
+É o passo 5 do caminho "Do meu computador". Nenhum treino usa as respostas ainda: isso é a entrega 5.
+
+- **Rotas,** só do administrador: `POST /api/v1/admin/laboratorio/curadoria/fila`, com as extrações da pasta aberta; `POST .../curadoria/respostas`; e `POST .../curadoria/respostas/{id}/corrigir`.
+- **Sem palpite:** a fila não leva a técnica sugerida nem os motivos da dúvida. Eles só vêm com a resposta salva (LS4).
+- **Respostas imutáveis:** o banco recusa `UPDATE`. Corrigir cria outra linha, ligada à anterior. Cada uma guarda o revisor, o Dan do momento, o instante do golpe e o lutador sugerido.
+- **Auditoria:** `laboratorio.golpe_respondido` e `laboratorio.resposta_corrigida`, sem o conteúdo da resposta.
+- **Vídeo:** toca direto da pasta, repetindo o trecho, e não é enviado ao servidor.
+- **Migração** (`b6d2f9c4a718`): cria `lab_resposta`, que aceita uma sugestão do laboratório ou um evento de análise (3b-3), e `lab_assistido` (3b-4), as duas com RLS só para o administrador. O downgrade é recusado se houver respostas, para não apagá-las.
+
+**Observado em 2026-12-31,** só com leitura, nos dois vídeos já marcados: 187 sugestões em vigor, 129 com algum motivo de dúvida; nenhuma sugere Do. Entre as do mesmo lutador, a menor distância é de 1,167 s, bem acima do 0,3 s da LS9.
+
+**Limites:**
+
+- A tela foi conferida no Chrome com um vídeo sintético e a API simulada. Falta o uso com os vídeos reais.
+- Até a 3b-4, os golpes que o sistema não sugeriu não têm como entrar: as respostas mostram os erros a mais, e não os golpes perdidos.
+- A LS9 depende de os lados estarem certos. Convém resolver o aviso de lados trocados antes de começar a revisão.
+- Com um só revisor, não há como medir concordância.
+
 ## Etapas
 
 Cada etapa tem proposta, issue, PR e merge próprios. Os detalhes (arquivos, contratos e migrações) são decididos na proposta de cada uma.
@@ -555,7 +624,7 @@ A F09-01 (plano), a F09-02 (fontes, licenças e vídeos), a F09-03a (servidor da
 | --- | --- | --- |
 | 1 | **Pasta e extração das poses** (F09-03b-2) | na `main` (PR #303) |
 | 2 | **Busca, aviso de canal novo e download** | em três partes; a 2a tem migração |
-| 3 | **Golpes sugeridos e Fila de Curadoria** (#310) | em partes; a 3a tem migração, e a 3a-2 (#312), a 3a-3 (#314), a 3a-4 (#318) e a 3a-5 (#320) não |
+| 3 | **Golpes sugeridos e Fila de Curadoria** (#310) | em partes; a 3a tem migração, e a 3a-2 (#312), a 3a-3 (#314), a 3a-4 (#318) e a 3a-5 (#320) não; a 3b-1 (#322) tem migração |
 | 4 | **Piloto:** 3 a 5 vídeos e, depois, cerca de 30 | decide se segue |
 | 5 | **Treino, comparação e histórico,** com o botão "Rodar ciclo agora" | |
 | 6 | **Aprovação do modelo e volta à versão anterior** | |
@@ -619,5 +688,5 @@ Com poucas lutas no teste, a melhora pode ser acaso. O resultado leva sempre o t
 | Mudar regras ou limiares de Kendo | proposta própria e ADR 0001 |
 | Classificador de modalidade de treino (#50) e fontes por modalidade (#46) | proposta própria, depois do piloto |
 | Perfil cinestésico por praticante (#45) | proposta própria, com autorização específica |
-| Treinar com vídeos das contas do sistema | proposta própria, com termo novo |
+| Treinar com vídeos das contas do sistema | passou para a F09, partes 3b-2 e 3b-3 (LT1 a LT11) |
 | Apagar os registros dos 774 vídeos do legado | proposta própria, com backup |

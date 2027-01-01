@@ -31,6 +31,9 @@ export type QuadrosDoVideo = Omit<QuadrosSaida, "quadros"> & {
     troncos: (number[] | null)[];
   }[];
 };
+export type Golpe = components["schemas"]["GolpeSaida"];
+export type Resposta = components["schemas"]["RespostaSaida"];
+export type FilaDeCuradoria = components["schemas"]["FilaSaida"];
 export type Coletor = components["schemas"]["ColetorSaida"];
 export type Motivo = LabVideo["motivos"][number];
 
@@ -121,6 +124,12 @@ export function confirmacaoValida(licencas: readonly Licenca[], hoje = hojeEmSao
     )
     .at(-1);
 }
+
+/** Terminado, com os golpes sugeridos e os lados ditos: entra na Fila de Curadoria (LS10, #322). */
+export const paraRevisar = (acompanhamento: Acompanhamento): boolean =>
+  acompanhamento.situacao === "concluido" &&
+  acompanhamento.sugestoes_em !== null &&
+  semLado(acompanhamento).length === 0;
 
 /** As marcas de antes da #312, que ainda não dizem quem é o Aka (LP5). */
 export const semLado = (acompanhamento: Acompanhamento): Trecho[] =>

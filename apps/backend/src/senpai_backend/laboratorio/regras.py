@@ -67,6 +67,14 @@ def motivos(video: LabVideo, licenca: LabLicenca | None, no_legado: bool, hoje: 
     return achados
 
 
+def peso_do_dan(graduacao: str | None) -> int | None:
+    """O peso da resposta no treino (LB5; tabela da versão 1 no ADR 0003): o número do Dan. Nulo não treina."""
+    if graduacao is None or not graduacao.startswith("dan"):
+        return None
+    dan = int(graduacao.removeprefix("dan"))
+    return dan if dan >= 2 else None
+
+
 def pode_extrair(achados: list[Motivo]) -> bool:
     """Os mesmos motivos bloqueiam a extração das poses, menos a finalidade: a referência é extraída, só não treina."""
     return set(achados) <= {"finalidade-referencia"}

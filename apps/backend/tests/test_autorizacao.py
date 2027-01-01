@@ -978,6 +978,39 @@ preparo(f"PUT {_LAB}/extracoes/{{extracao_id}}/lados")(
 )
 
 
+# Fila de Curadoria (F09 entrega 3, 3b-1, #322).
+preparo(f"POST {_LAB}/curadoria/fila")(lambda ctx, _: Chamada(json={"extracoes": []}))
+_SEM_GOLPE = {"resposta": "nao-golpe", "lutador": None, "tecnica": None}
+
+
+def _nova_sugestao(ctx: Ctx) -> tuple[str, str]:
+    extracao = _nova_extracao(ctx, _novo_video(ctx))["extracao_id"]
+    [(sugestao,)] = ctx.m.sql(
+        "INSERT INTO app.lab_sugestao (extracao_id, lutador, inicio_ms, impacto_ms, fim_ms, regras) "
+        "VALUES (:e, 1, 0, 1, 2, 'x') RETURNING id",
+        e=extracao,
+    )
+    return extracao, str(sugestao)
+
+
+preparo(f"POST {_LAB}/curadoria/respostas")(
+    lambda ctx, _: Chamada(json=_SEM_GOLPE | {"sugestao_id": _nova_sugestao(ctx)[1]})
+)
+
+
+@preparo(f"POST {_LAB}/curadoria/respostas/{{resposta_id}}/corrigir")
+def _corrigir_resposta(ctx: Ctx, _: Pessoa) -> Chamada:
+    extracao, sugestao = _nova_sugestao(ctx)
+    [(resposta,)] = ctx.m.sql(
+        "INSERT INTO app.lab_resposta (extracao_id, sugestao_id, lutador_sugerido, impacto_ms, resposta, revisor_id) "
+        "VALUES (:e, :s, 1, 1, 'nao-golpe', :u) RETURNING id",
+        e=extracao,
+        s=sugestao,
+        u=ctx.conta_avulsa(),
+    )
+    return Chamada({"resposta_id": str(resposta)}, json=_SEM_GOLPE)
+
+
 # Busca de vídeos (F09 entrega 2, #299).
 preparo(*(f"GET {_LAB}/{rota}" for rota in ("canais", "buscas", "ajustes", "coletor", "conta", "regulamentos")))(
     _simples()

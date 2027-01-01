@@ -13539,6 +13539,271 @@
         }
       }
     },
+    "/api/v1/admin/laboratorio/curadoria/fila": {
+      "post": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Os próximos golpes a revisar nos vídeos pedidos; não grava nada (administrador)",
+        "operationId": "fila_api_v1_admin_laboratorio_curadoria_fila_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FilaEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/FilaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/laboratorio/curadoria/respostas": {
+      "post": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Responde o que foi um golpe sugerido (administrador)",
+        "operationId": "responder_api_v1_admin_laboratorio_curadoria_respostas_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NovaResposta"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); O acompanhamento dos lutadores ainda não chegou ao fim do vídeo (`acompanhamento-aberto`); O golpe não vale mais: os lutadores deste vídeo foram acompanhados de novo (`sugestao-substituida`); Este golpe já tem resposta (`golpe-respondido`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/laboratorio/curadoria/respostas/{resposta_id}/corrigir": {
+      "post": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Cria outra resposta no lugar desta, que fica no histórico (administrador)",
+        "operationId": "corrigir_api_v1_admin_laboratorio_curadoria_respostas__resposta_id__corrigir_post",
+        "parameters": [
+          {
+            "name": "resposta_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Resposta Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RespostaDados"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RespostaSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); Esta resposta já foi corrigida (`resposta-corrigida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/laboratorio/canais": {
       "get": {
         "tags": [
@@ -19292,6 +19557,75 @@
         ],
         "title": "FalhaEntrada"
       },
+      "FilaEntrada": {
+        "properties": {
+          "extracoes": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 2000,
+            "title": "Extracoes",
+            "description": "As extrações dos vídeos da pasta aberta"
+          }
+        },
+        "type": "object",
+        "required": [
+          "extracoes"
+        ],
+        "title": "FilaEntrada"
+      },
+      "FilaSaida": {
+        "properties": {
+          "golpes": {
+            "items": {
+              "$ref": "#/components/schemas/GolpeSaida"
+            },
+            "type": "array",
+            "title": "Golpes",
+            "description": "Os próximos, no máximo 100, em ordem sorteada"
+          },
+          "faltam": {
+            "type": "integer",
+            "title": "Faltam",
+            "description": "Quantos golpes destes vídeos estão sem resposta, com os desta lista"
+          },
+          "respondidos": {
+            "type": "integer",
+            "title": "Respondidos"
+          },
+          "ultimas": {
+            "items": {
+              "$ref": "#/components/schemas/RespostaSaida"
+            },
+            "type": "array",
+            "title": "Ultimas",
+            "description": "As últimas respostas, para corrigir"
+          },
+          "peso": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Peso",
+            "description": "O peso de quem responde, que é o número do Dan; nulo se não treina"
+          }
+        },
+        "type": "object",
+        "required": [
+          "golpes",
+          "faltam",
+          "respondidos",
+          "ultimas",
+          "peso"
+        ],
+        "title": "FilaSaida"
+      },
       "FimBusca": {
         "properties": {
           "aviso": {
@@ -19554,6 +19888,68 @@
           "situacao"
         ],
         "title": "FotoSaida"
+      },
+      "GolpeSaida": {
+        "properties": {
+          "sugestao_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sugestao Id"
+          },
+          "extracao_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Extracao Id"
+          },
+          "lutador": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ],
+            "title": "Lutador",
+            "description": "Quem teria golpeado"
+          },
+          "lado": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "aka",
+                  "shiro"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lado",
+            "description": "O lado dele; nulo quando a fita não foi vista"
+          },
+          "inicio_ms": {
+            "type": "number",
+            "title": "Inicio Ms"
+          },
+          "impacto_ms": {
+            "type": "number",
+            "title": "Impacto Ms"
+          },
+          "fim_ms": {
+            "type": "number",
+            "title": "Fim Ms"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sugestao_id",
+          "extracao_id",
+          "lutador",
+          "lado",
+          "inicio_ms",
+          "impacto_ms",
+          "fim_ms"
+        ],
+        "title": "GolpeSaida"
       },
       "GraduacaoSaida": {
         "properties": {
@@ -21431,6 +21827,68 @@
         ],
         "title": "NovaMeta"
       },
+      "NovaResposta": {
+        "properties": {
+          "resposta": {
+            "type": "string",
+            "enum": [
+              "ippon",
+              "invalido",
+              "nao-golpe",
+              "descartar"
+            ],
+            "title": "Resposta",
+            "description": "`ippon` e `invalido`: houve golpe; `nao-golpe`: não houve; `descartar`: não dá para saber, não treina"
+          },
+          "lutador": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "enum": [
+                  1,
+                  2
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lutador",
+            "description": "Quem golpeou; nulo, e só então, quando não houve golpe"
+          },
+          "tecnica": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "MEN",
+                  "KOTE",
+                  "DO",
+                  "TSUKI"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tecnica",
+            "description": "Nulo quando não deu para ver, ou quando não houve golpe"
+          },
+          "sugestao_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sugestao Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "resposta",
+          "lutador",
+          "tecnica",
+          "sugestao_id"
+        ],
+        "title": "NovaResposta"
+      },
       "NovaRevisao": {
         "properties": {
           "decisao": {
@@ -22958,6 +23416,187 @@
           "mudou_em"
         ],
         "title": "RegulamentoSaida"
+      },
+      "RespostaDados": {
+        "properties": {
+          "resposta": {
+            "type": "string",
+            "enum": [
+              "ippon",
+              "invalido",
+              "nao-golpe",
+              "descartar"
+            ],
+            "title": "Resposta",
+            "description": "`ippon` e `invalido`: houve golpe; `nao-golpe`: não houve; `descartar`: não dá para saber, não treina"
+          },
+          "lutador": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "enum": [
+                  1,
+                  2
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lutador",
+            "description": "Quem golpeou; nulo, e só então, quando não houve golpe"
+          },
+          "tecnica": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "MEN",
+                  "KOTE",
+                  "DO",
+                  "TSUKI"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tecnica",
+            "description": "Nulo quando não deu para ver, ou quando não houve golpe"
+          }
+        },
+        "type": "object",
+        "required": [
+          "resposta",
+          "lutador",
+          "tecnica"
+        ],
+        "title": "RespostaDados"
+      },
+      "RespostaSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "golpe": {
+            "$ref": "#/components/schemas/GolpeSaida"
+          },
+          "resposta": {
+            "type": "string",
+            "enum": [
+              "ippon",
+              "invalido",
+              "nao-golpe",
+              "descartar"
+            ],
+            "title": "Resposta"
+          },
+          "lutador": {
+            "anyOf": [
+              {
+                "type": "integer",
+                "enum": [
+                  1,
+                  2
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lutador"
+          },
+          "lado": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "aka",
+                  "shiro"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lado",
+            "description": "O lado de quem golpeou"
+          },
+          "tecnica": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "MEN",
+                  "KOTE",
+                  "DO",
+                  "TSUKI"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tecnica"
+          },
+          "treina": {
+            "type": "boolean",
+            "title": "Treina",
+            "description": "Falso se foi descartado ou se quem respondeu está abaixo do 2º Dan"
+          },
+          "criada_em": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Criada Em"
+          },
+          "tecnica_sugerida": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "MEN",
+                  "KOTE",
+                  "DO",
+                  "TSUKI"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tecnica Sugerida",
+            "description": "O palpite das regras; só vem depois da resposta (LS4)"
+          },
+          "motivos": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "golpes-simultaneos",
+                "troca-possivel",
+                "lutador-perdido",
+                "tecnica-indefinida"
+              ]
+            },
+            "type": "array",
+            "title": "Motivos"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "golpe",
+          "resposta",
+          "lutador",
+          "lado",
+          "tecnica",
+          "treina",
+          "criada_em",
+          "tecnica_sugerida",
+          "motivos"
+        ],
+        "title": "RespostaSaida"
       },
       "ResultadoConta": {
         "properties": {

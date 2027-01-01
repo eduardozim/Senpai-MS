@@ -22,11 +22,13 @@ export function useManifesto() {
 
 export const chaveAcompanhamentos = [...CHAVE_LAB, "acompanhamentos"] as const;
 
-export function useAcompanhamentos() {
+/** `ligado` falso não pede nada: ainda não há vídeo com poses. */
+export function useAcompanhamentos(ligado = true) {
   const { cliente } = useSistema();
   return useQuery({
     queryKey: chaveAcompanhamentos,
     queryFn: ({ signal }) => exigir(cliente.GET("/api/v1/admin/laboratorio/acompanhamentos", { signal })),
+    enabled: ligado,
   });
 }
 

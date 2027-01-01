@@ -328,6 +328,9 @@ MATRIZ: dict[str, dict[str, str]] = {
     "POST /api/v1/admin/laboratorio/extracoes/{extracao_id}/refazer": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/laboratorio/extracoes/{extracao_id}/sugestoes": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "GET /api/v1/admin/laboratorio/extracoes/{extracao_id}/sugestoes": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/laboratorio/curadoria/fila": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/laboratorio/curadoria/respostas": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/laboratorio/curadoria/respostas/{resposta_id}/corrigir": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "GET /api/v1/admin/laboratorio/canais": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/laboratorio/canais": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/laboratorio/canais/{canal_id}/autorizar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
@@ -398,6 +401,12 @@ for _acao in ("GET quadros", "PUT lutadores", "POST acompanhar", "POST refazer",
     NOTAS[f"{_verbo} /api/v1/admin/laboratorio/extracoes/{{extracao_id}}/{_rota}"] = (
         "Uma extração aberta, nova a cada chamada: o administrador recebe `extracao-nao-concluida` (409), que não é "
         "recusa de acesso."
+    )
+NOTAS["POST /api/v1/admin/laboratorio/curadoria/fila"] = "Só lê, com a lista de vídeos vazia; é POST porque a lista pode ser longa."
+for _acao in ("respostas", "respostas/{resposta_id}/corrigir"):
+    NOTAS[f"POST /api/v1/admin/laboratorio/curadoria/{_acao}"] = (
+        "Um golpe de um vídeo sem licença, novo a cada chamada: o administrador recebe `extracao-bloqueada` (409), que "
+        "não é recusa de acesso."
     )
 NOTAS["PUT /api/v1/admin/laboratorio/videos/{video_id}/nao-serve"] = "Um vídeo novo a cada chamada."
 NOTAS["DELETE /api/v1/admin/laboratorio/videos/{video_id}/nao-serve"] = (

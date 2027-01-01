@@ -29,9 +29,11 @@ import {
 } from "../../importacao/pasta";
 import { confirmacaoDe, confirmarPasta, registrarVideos, type Confirmacao } from "../../importacao/registro";
 import { useExtracao, type ItemDaFila } from "../../importacao/use-extracao";
-import { CHAVE_LAB, ENDERECO_COM_MODELO, GARANTIAS } from "../../laboratorio";
+import { CHAVE_LAB, ENDERECO_COM_MODELO, GARANTIAS, paraRevisar } from "../../laboratorio";
 import { Autorizacoes } from "./autorizacoes";
 import { andando, Fila, PROGRESSO } from "./fila";
+import { useAcompanhamentos } from "./consultas";
+import { Curadoria } from "./curadoria";
 import { Lutadores } from "./lutadores";
 import { Passo } from "./passo";
 
@@ -385,6 +387,13 @@ export function PastaDeTreino({
     [itens, resultados],
   );
 
+  const acompanhamentos = useAcompanhamentos(prontos.length > 0);
+  const feitos = new Map(acompanhamentos.data?.filter(paraRevisar).map((a) => [a.extracao_id, a.sugestoes_em]));
+  const revisaveis = prontos.filter(({ extracao: { id: feita } }) => feitos.has(feita));
+  const temRevisao = revisaveis.length > 0;
+  // Muda quando um vídeo entra ou tem os golpes sugeridos de novo: a fila é lida outra vez.
+  const versao = revisaveis.map(({ extracao: { id: feita } }) => `${feita}@${feitos.get(feita) ?? ""}`).join();
+
   const passo = passoDe(etapa);
   const aberta = abertaEm(etapa);
   const analisando = etapa.fase === "lendo" || etapa.fase === "registrando" || extracao.estado.fase !== "parada";
@@ -585,10 +594,20 @@ export function PastaDeTreino({
         <Passo
           n={4}
           titulo={t("laboratorio.lutadores.titulo")}
-          atual={passo === 3 && !ocupada && prontos.length > 0}
+          atual={passo === 3 && !ocupada && prontos.length > 0 && !temRevisao}
           motivo={prontos.length === 0 ? t("laboratorio.lutadores.antes") : undefined}
         >
           {prontos.length > 0 && <Lutadores videos={prontos} />}
+        </Passo>
+      </div>
+      <div hidden={!visivel}>
+        <Passo
+          n={5}
+          titulo={t("laboratorio.curadoria.titulo")}
+          atual={passo === 3 && !ocupada && temRevisao}
+          motivo={temRevisao ? undefined : t("laboratorio.curadoria.antes")}
+        >
+          {temRevisao && <Curadoria key={versao} videos={revisaveis} versao={versao} visivel={visivel} />}
         </Passo>
       </div>
     </div>

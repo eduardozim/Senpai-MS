@@ -25,6 +25,10 @@ STATUS: dict[str, int] = {
     "acompanhamento-aberto": 409,
     "poses-ilegiveis": 409,
     "marca-invalida": 422,
+    # Fila de Curadoria (F09 entrega 3, 3b-1, #322).
+    "sugestao-substituida": 409,
+    "golpe-respondido": 409,
+    "resposta-corrigida": 409,
     # Busca de vídeos (F09 entrega 2, #299).
     "chave-invalida": 401,
     "coletor-sem-chave": 409,

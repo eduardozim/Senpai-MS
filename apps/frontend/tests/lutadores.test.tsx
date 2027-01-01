@@ -145,6 +145,7 @@ const base = {
   [`POST ${LAB}/videos/procurar`]: ok([video]),
   [`GET ${LAB}/acompanhamentos`]: ok([]),
   [`GET ${E}/quadros`]: quadros(),
+  [`POST ${LAB}/curadoria/fila`]: ok({ golpes: [], faltam: 0, respondidos: 0, ultimas: [], peso: 2 }),
 };
 
 const daApi = (chamadas: Chamada[]) =>

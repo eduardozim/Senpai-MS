@@ -60,6 +60,7 @@ from senpai_backend.api.rotas import (
     compartilhamentos,
     conta,
     convites,
+    curadoria,
     dojos,
     ensino,
     laboratorio,
@@ -209,6 +210,7 @@ def create_app(config: Configuracao | None = None, relogio: Callable[[], datetim
     app.include_router(admin.router)
     app.include_router(laboratorio.router)
     app.include_router(lutadores.router)
+    app.include_router(curadoria.router)
     app.include_router(busca.admin)
     app.include_router(busca.coletor)
     app.include_router(ws.router)

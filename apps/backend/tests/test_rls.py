@@ -495,6 +495,11 @@ def test_criar_dojo_so_com_o_id_declarado(base: Base) -> None:
         "DELETE FROM app.lab_trilha",
         "DELETE FROM app.lab_sugestao",
         "UPDATE app.lab_sugestao SET tecnica = 'MEN'",
+        # 3b-1 (#322): nenhuma resposta muda nem some.
+        "UPDATE app.lab_resposta SET resposta = 'descartar'",
+        "DELETE FROM app.lab_resposta",
+        "UPDATE app.lab_assistido SET graduacao = 'dan8'",
+        "DELETE FROM app.lab_assistido",
         "SELECT count(*) FROM legado.video_internet",
         # F09 entrega 2 (#299): a chave do coletor não se troca nem se apaga; o histórico das buscas fica.
         "UPDATE app.lab_coletor SET chave_sha256 = repeat('a', 64)",

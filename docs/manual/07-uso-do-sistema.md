@@ -190,7 +190,14 @@ Em "Treinamento de IA", escolha de onde vêm os vídeos: "Do meu computador" ou 
    - Em "Trechos em que faltou um lutador", veja se alguém ficou de fora por engano.
    - Se o vídeo foi acompanhado por uma versão anterior do sistema, use "Refazer com as minhas marcas". As suas marcas ficam, os golpes sugeridos são refeitos, e o sistema só para nos pontos que você ainda não respondeu.
    - Nos vídeos marcados antes dos lados, use "Dizer quem é o Aka" e responda em cada marca.
-   - Os golpes são só sugestões, e muitas podem estar erradas. Nada disso treina a IA ainda.
+   - Os golpes são só sugestões, e muitas podem estar erradas. Quem diz o que foi é você, no passo 5.
+5. Em "Revisar os golpes", assista a cada golpe sugerido e responda. São até 100 por vez, em ordem sorteada, só dos vídeos da pasta aberta.
+   - O trecho se repete sozinho. Use 1/2 ou 1/4 para ver mais devagar, ou avance quadro a quadro.
+   - Escolha "Ippon", "Golpe inválido", "Não tem golpe" ou "Descartar", que quer dizer "não dá para saber".
+   - Se houve golpe, confira quem golpeou e escolha a técnica. Se ela não aparece bem, use "Não deu para ver".
+   - O que o sistema tinha sugerido só aparece depois da sua resposta, para não influenciar você.
+   - Cada resposta é salva na hora: você pode parar e continuar outro dia. Para mudar uma, abra "Últimas respostas" e clique em "Corrigir".
+   - Só treina a resposta de quem tem 2º Dan ou mais no cadastro. Por enquanto, as respostas ficam guardadas: o treino ainda não existe.
 
 **Da internet:** o sistema procura vídeos de Kendo no YouTube. Baixar os vídeos ainda não está disponível.
 
