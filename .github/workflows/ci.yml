@@ -4,6 +4,7 @@
 # - Os testes contra o legado continuam rodando no Windows (docs/SETUP.md, seção 3).
 # - Cobertura: no CI o mínimo é 80% (regra do projeto); os 100% do pyproject valem para a suíte completa no Windows.
 # - Ações fixadas por SHA do commit da versão indicada no comentário.
+# - Testes de Python em partes ao mesmo tempo (#326); o job `qualidade` junta tudo e mantém o nome exigido na main.
 # - F07-08b (#162): job de E2E com o Compose no runner, não obrigatório no merge até 5 execuções verdes seguidas.
 name: CI
 
@@ -20,10 +21,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  qualidade:
-    name: ruff, mypy e testes (sem GPU e sem legado)
+  # #326 (CI1): cada parte tem a sua máquina e, as do backend, o seu banco. `tools/ci/partes.py` divide os arquivos.
+  # Nenhuma parte é exigida na main: quem decide é o job `qualidade`, no fim.
+  partes-python:
+    name: "Python: ${{ matrix.parte }}"
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        parte: [pacotes, motor, backend-1, backend-2, backend-3, backend-4]
     env:
       PYTHONDONTWRITEBYTECODE: "1"
       PIP_DISABLE_PIP_VERSION_CHECK: "1"
@@ -40,14 +47,17 @@ jobs:
 
       # F05-02 (#88): banco só deste job, para os testes do backend. A senha é gerada aqui e mascarada no log;
       # nenhuma senha fica no Git (ADR 0007). Espera por TCP: na inicialização, o servidor temporário só usa o socket.
+      # Sem esperar o disco (CI5): o banco acaba com o job.
       - name: PostgreSQL 17
+        if: startsWith(matrix.parte, 'backend-')
         run: |
           password="$(openssl rand -hex 24)"
           echo "::add-mask::$password"
           docker run -d --name senpai-postgres -p 127.0.0.1:5432:5432 \
             -e POSTGRES_USER=senpai -e POSTGRES_DB=senpai_db -e POSTGRES_PASSWORD="$password" \
             -e POSTGRES_INITDB_ARGS="--encoding=UTF8 --locale=C.UTF-8" \
-            "postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9"
+            "postgres:17@sha256:97fb53376be3e4fb1a8a61421daa69dcc3bf2fa39bda3259f5245f9a455af1a9" \
+            -c fsync=off -c synchronous_commit=off -c full_page_writes=off
           echo "SENPAI_DATABASE_URL=postgresql+psycopg://senpai:${password}@127.0.0.1:5432/senpai_db" >> "$GITHUB_ENV"
           echo "SENPAI_REQUIRE_POSTGRES=1" >> "$GITHUB_ENV"
           for _ in $(seq 1 30); do
@@ -65,6 +75,7 @@ jobs:
           python -m pip check
 
       - name: ruff
+        if: matrix.parte == 'pacotes'
         run: |
           for pkg in packages/kendo-rules packages/schemas services/video-engine services/ai-engine apps/backend; do
             echo "::group::ruff $pkg"
@@ -73,6 +84,7 @@ jobs:
           done
 
       - name: mypy
+        if: matrix.parte == 'pacotes'
         run: |
           for pkg in packages/kendo-rules packages/schemas services/video-engine services/ai-engine apps/backend; do
             echo "::group::mypy $pkg"
@@ -80,17 +92,100 @@ jobs:
             echo "::endgroup::"
           done
 
-      - name: Testes
+      # Sem a marca gpu desde #83: a inferência saiu do ai-engine (ADR 0006).
+      - name: Testes dos pacotes
+        if: matrix.parte == 'pacotes' || matrix.parte == 'motor'
+        env:
+          PACOTES: ${{ matrix.parte == 'motor' && 'services/ai-engine' || 'packages/kendo-rules packages/schemas services/video-engine' }}
         run: |
           status=0
-          for pkg in packages/kendo-rules packages/schemas services/video-engine services/ai-engine apps/backend; do
-            # Sem a marca gpu desde #83: a inferência saiu do ai-engine (ADR 0006).
+          for pkg in $PACOTES; do
             echo "::group::pytest $pkg"
             (cd "$pkg" && python -m pytest -p no:cacheprovider -m "not legacy" -q \
               --cov --cov-report=term --cov-fail-under=80) || status=1
             echo "::endgroup::"
           done
           exit $status
+
+      # O mínimo de cobertura do backend é conferido no job `qualidade`, com as partes somadas (CI3).
+      - name: Testes do backend
+        if: startsWith(matrix.parte, 'backend-')
+        env:
+          PARTE: ${{ matrix.parte }}
+        run: |
+          saida="$RUNNER_TEMP/parte"
+          mkdir -p "$saida"
+          python tools/ci/partes.py listar "${PARTE#backend-}" 4 > "$RUNNER_TEMP/arquivos.txt"
+          cat "$RUNNER_TEMP/arquivos.txt"
+          mapfile -t arquivos < "$RUNNER_TEMP/arquivos.txt"
+          test "${#arquivos[@]}" -gt 0
+          cd apps/backend
+          COVERAGE_FILE="$saida/coverage.$PARTE" python -m pytest -p no:cacheprovider -m "not legacy" -q \
+            --durations=10 --junitxml="$saida/$PARTE.xml" --cov --cov-report= --cov-fail-under=0 "${arquivos[@]}"
+
+      - name: Cobertura e relatório da parte
+        if: startsWith(matrix.parte, 'backend-')
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: backend-${{ matrix.parte }}
+          path: ${{ runner.temp }}/parte/
+          retention-days: 1
+          if-no-files-found: error
+
+  # O check exigido na main (CI4): só passa com todas as partes aprovadas, nenhum teste de fora (CI2) e a cobertura do
+  # backend somada em 80% ou mais (CI3). `always()` porque um job pulado contaria como aprovado para a proteção da main.
+  qualidade:
+    name: ruff, mypy e testes (sem GPU e sem legado)
+    needs: partes-python
+    if: always()
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
+      PIP_DISABLE_PIP_VERSION_CHECK: "1"
+    steps:
+      - name: Todas as partes passaram
+        env:
+          RESULTADO: ${{ needs.partes-python.result }}
+        run: |
+          echo "partes: $RESULTADO"
+          test "$RESULTADO" = "success"
+
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Python 3.11.9
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11.9"
+
+      # Os mesmos pacotes das partes: a coleta importa os testes, e a cobertura lê o código instalado.
+      - name: Dependências (lockfile com hashes)
+        run: |
+          python -m pip install --require-hashes --no-deps -r requirements/ci-py311-linux.txt
+          python -m pip install --no-deps --no-build-isolation \
+            ./packages/schemas ./packages/kendo-rules ./services/video-engine ./services/ai-engine ./apps/backend
+
+      - name: Cobertura e relatórios das partes
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          pattern: backend-*
+          path: ${{ runner.temp }}/partes
+          merge-multiple: true
+
+      - name: Nenhum teste de fora
+        run: |
+          (cd apps/backend && python -m pytest -p no:cacheprovider -m "not legacy" --collect-only -q) > "$RUNNER_TEMP/coleta.txt"
+          total="$(grep -c '::' "$RUNNER_TEMP/coleta.txt")"
+          python tools/ci/partes.py conferir "$RUNNER_TEMP/partes" "$total"
+
+      - name: Cobertura do backend, com as partes somadas
+        working-directory: apps/backend
+        run: |
+          python -m coverage combine "$RUNNER_TEMP"/partes/coverage.backend-*
+          python -m coverage report --fail-under=80
 
   browser-engine:
     name: motor do navegador (tsc, ESLint, Prettier, Vitest e build da POC)
@@ -287,9 +382,10 @@ jobs:
       # Os testes que precisam do PyTorch ou do Ultralytics se pulam sozinhos (importorskip).
       # Sem limite de cobertura: export_onnx.py e compare_onnx.py precisam do modelo e não rodam aqui.
       # tools/carga (F06-08c, #128; W8): só a estatística e os argumentos; a carga não roda no CI.
+      # tools/ci (#326): a divisão dos testes do backend em partes.
       # tools/coletor (F09-2b-1, #299): YouTube e servidor simulados; o CI não acessa o YouTube.
       - name: Testes
-        run: python -m pytest -p no:cacheprovider -q -rs tools/model/tests tools/carga/tests tools/coletor/tests
+        run: python -m pytest -p no:cacheprovider -q -rs tools/model/tests tools/carga/tests tools/coletor/tests tools/ci/tests
 
   # F06-08a (#124; decisões U1, U2 e D4): auditoria das dependências e análise estática do código.
   # - pip-audit no lockfile que vai para a imagem da API (ci-py311-linux.txt). Ele consulta uma base pública de

@@ -147,3 +147,4 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | — | [#281](https://github.com/eduardozim/Senpai-MS/issues/281) | Reorganizar o menu do sistema por grupos e papéis | tipo:melhoria, fase:F04+ | open |
 | — | [#287](https://github.com/eduardozim/Senpai-MS/issues/287) | Celular confiável: a digital do app como segundo fator (A6) | — | open |
 | — | [#283](https://github.com/eduardozim/Senpai-MS/issues/283) | Página aberta por 127.0.0.1 deve levar a localhost | tipo:melhoria, infra | closed |
+| — | [#326](https://github.com/eduardozim/Senpai-MS/issues/326) | [CI] Dividir os testes de Python para reduzir a espera | — | open |
