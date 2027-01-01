@@ -1741,8 +1741,7 @@
       },
       "ja_marcado": "Já marcado neste instante: {{golpe}}.",
       "mesmo_quadro": "Este lutador já tem um golpe neste quadro: {{golpe}}. Ande com o vídeo até o quadro do outro golpe.",
-      "outro_ou_mesmo": "Este lutador já tem um golpe a {{distancia}} s daqui: {{golpe}}. É outro golpe?",
-      "e_outro": "É outro golpe (Ni-Waza)",
+      "perto_de_outro": "Este lutador já tem um golpe a {{distancia}} s daqui: {{golpe}}. Se for outro golpe, é só guardar.",
       "e_o_mesmo": "É o mesmo: mudar o instante"
     },
     "curadoria": {

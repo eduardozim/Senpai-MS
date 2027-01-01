@@ -419,7 +419,8 @@ Decisões aprovadas pelo responsável em 2026-12-29:
 | 3b-4 | Marcar os golpes na luta inteira e resumo (LO8, LS13, LS14 e LW1 a LW9, #332) | na `main` (PR #333) |
 | Lances | Revisão por lances, com as sugestões prováveis primeiro (LX1 a LX7, #334) | na `main` (PR #335) |
 | Uma resposta por marca | LY1 a LY8 (#336) | na `main` (PR #337) |
-| Ni-Waza | LZ1 a LZ5 (#338) | implementada, sem merge |
+| Ni-Waza | LZ1 a LZ5 (#338) | na `main` (PR #339) |
+| Sem intervalo mínimo | LZ6 e LZ7 (#340) | implementada, sem merge |
 | Aprender | A IA treina com as respostas e pergunta só o que tem dúvida | próxima, com proposta própria |
 | 3b-2 e 3b-3 | Vídeos de usuários | cada uma com proposta própria |
 
@@ -803,7 +804,7 @@ Em 2027-01-01, a revisão recusou um golpe a menos de 0,3 s de outro do mesmo lu
 | --- | --- |
 | LZ1 | Na lista, o golpe guardado antes aparece como "já salvo", e o incluído agora, como "novo" |
 | LZ2 | Os instantes dos golpes aparecem com centésimos |
-| LZ3 | A até 0,3 s de outro do mesmo lutador, a tela pergunta "É outro golpe (Ni-Waza)" ou "É o mesmo: mudar o instante". Não bloqueia |
+| LZ3 | A até 0,3 s de outro do mesmo lutador, a tela pergunta "É outro golpe (Ni-Waza)" ou "É o mesmo: mudar o instante" (trocada pela LZ6) |
 | LZ4 | O limite de 0,3 s acaba. O servidor só recusa dois golpes do mesmo lutador no mesmo quadro do vídeo |
 | LZ5 | O golpe guardado oferece "Incluir o golpe seguinte (Ni-Waza)": o vídeo continua desse quadro, para parar no segundo golpe |
 
@@ -811,6 +812,15 @@ Em 2027-01-01, a revisão recusou um golpe a menos de 0,3 s de outro do mesmo lu
 - **Onde vale:** LZ2 a LZ4, também em "Assistir a uma luta inteira". A LZ5 aparece ainda nos golpes fora das marcas.
 - **Observado, só com leitura:** nos dois vídeos revisados, a menor distância entre duas sugestões do mesmo lutador é 1,17 s. O sistema ainda não sugere os dois golpes de um Ni-Waza: eles só entram pela resposta da pessoa, e a próxima parte precisa aprender com eles.
 - Sem migração e sem mudança de permissões, de regras de Kendo ou da análise dos usuários.
+
+**Sem intervalo mínimo (#340).** A pergunta da LZ3 travava o botão de guardar até a resposta. O responsável pediu para marcar sem intervalo, em 2027-01-01:
+
+| # | Decisão |
+| --- | --- |
+| LZ6 | A pergunta vira um aviso, e guardar fica liberado. "É o mesmo: mudar o instante" continua, opcional |
+| LZ7 | A única recusa é a do mesmo lutador no mesmo quadro do vídeo. Os dois lutadores podem golpear no mesmo quadro |
+
+Só muda a tela. **Risco aceito:** o mesmo golpe pode ser salvo duas vezes sem querer. O aviso e a lista do lance ajudam a perceber, e a marca pode ser apagada.
 
 ## Etapas
 
