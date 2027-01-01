@@ -16513,7 +16513,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problema"];
                 };
             };
-            /** @description O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); O acompanhamento dos lutadores ainda não chegou ao fim do vídeo (`acompanhamento-aberto`); O golpe não vale mais: os lutadores deste vídeo foram acompanhados de novo (`sugestao-substituida`); Já há um golpe deste lutador marcado neste instante (`golpe-ja-marcado`) */
+            /** @description O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); O acompanhamento dos lutadores ainda não chegou ao fim do vídeo (`acompanhamento-aberto`); O golpe não vale mais: os lutadores deste vídeo foram acompanhados de novo (`sugestao-substituida`); Já há um golpe deste lutador marcado neste quadro (`golpe-ja-marcado`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -16653,7 +16653,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problema"];
                 };
             };
-            /** @description O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); O acompanhamento dos lutadores ainda não chegou ao fim do vídeo (`acompanhamento-aberto`); Já há um golpe deste lutador marcado neste instante (`golpe-ja-marcado`) */
+            /** @description O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); O acompanhamento dos lutadores ainda não chegou ao fim do vídeo (`acompanhamento-aberto`); Já há um golpe deste lutador marcado neste quadro (`golpe-ja-marcado`) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -16733,7 +16733,7 @@ export interface operations {
                     "application/problem+json": components["schemas"]["Problema"];
                 };
             };
-            /** @description O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); O acompanhamento dos lutadores ainda não chegou ao fim do vídeo (`acompanhamento-aberto`); Já há um golpe deste lutador marcado neste instante (`golpe-ja-marcado`); Esta resposta já foi corrigida (`resposta-corrigida`) */
+            /** @description O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); O acompanhamento dos lutadores ainda não chegou ao fim do vídeo (`acompanhamento-aberto`); Já há um golpe deste lutador marcado neste quadro (`golpe-ja-marcado`); Esta resposta já foi corrigida (`resposta-corrigida`) */
             409: {
                 headers: {
                     [name: string]: unknown;

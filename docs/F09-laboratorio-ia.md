@@ -418,7 +418,8 @@ Decisões aprovadas pelo responsável em 2026-12-29:
 | 3b-1c | Decisão ao lado do vídeo (LV1 a LV5, #330) | na `main` (PR #331) |
 | 3b-4 | Marcar os golpes na luta inteira e resumo (LO8, LS13, LS14 e LW1 a LW9, #332) | na `main` (PR #333) |
 | Lances | Revisão por lances, com as sugestões prováveis primeiro (LX1 a LX7, #334) | na `main` (PR #335) |
-| Uma resposta por marca | LY1 a LY8 (#336) | implementada, sem merge |
+| Uma resposta por marca | LY1 a LY8 (#336) | na `main` (PR #337) |
+| Ni-Waza | LZ1 a LZ5 (#338) | implementada, sem merge |
 | Aprender | A IA treina com as respostas e pergunta só o que tem dúvida | próxima, com proposta própria |
 | 3b-2 e 3b-3 | Vídeos de usuários | cada uma com proposta própria |
 
@@ -793,6 +794,23 @@ No primeiro uso da #334, em 2027-01-01, o responsável não soube dizer se "Teve
 - **Golpes do lance:** aparecem os que estão a até 2 s das marcas, o mesmo trecho que a tela toca.
 
 **Limite:** a tela foi conferida no Chrome com um vídeo sintético e a API simulada. Falta o uso com os vídeos reais.
+
+### Ni-Waza (#338)
+
+Em 2027-01-01, a revisão recusou um golpe a menos de 0,3 s de outro do mesmo lutador. Era o mesmo golpe marcado duas vezes, mas o responsável apontou que o limite não pode existir: em Ni-Waza, como Kote-Men, os golpes são muito rápidos. Decisões aprovadas no mesmo dia:
+
+| # | Decisão |
+| --- | --- |
+| LZ1 | Na lista, o golpe guardado antes aparece como "já salvo", e o incluído agora, como "novo" |
+| LZ2 | Os instantes dos golpes aparecem com centésimos |
+| LZ3 | A até 0,3 s de outro do mesmo lutador, a tela pergunta "É outro golpe (Ni-Waza)" ou "É o mesmo: mudar o instante". Não bloqueia |
+| LZ4 | O limite de 0,3 s acaba. O servidor só recusa dois golpes do mesmo lutador no mesmo quadro do vídeo |
+| LZ5 | O golpe guardado oferece "Incluir o golpe seguinte (Ni-Waza)": o vídeo continua desse quadro, para parar no segundo golpe |
+
+- **Mesmo quadro:** dois instantes a até 5 ms, só para o arredondamento. A tela sempre guarda o instante de um quadro do vídeo.
+- **Onde vale:** LZ2 a LZ4, também em "Assistir a uma luta inteira". A LZ5 aparece ainda nos golpes fora das marcas.
+- **Observado, só com leitura:** nos dois vídeos revisados, a menor distância entre duas sugestões do mesmo lutador é 1,17 s. O sistema ainda não sugere os dois golpes de um Ni-Waza: eles só entram pela resposta da pessoa, e a próxima parte precisa aprender com eles.
+- Sem migração e sem mudança de permissões, de regras de Kendo ou da análise dos usuários.
 
 ## Etapas
 

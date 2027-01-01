@@ -17,7 +17,7 @@ export interface Dito {
 }
 
 /**
- * O que foi cada marca do lance (#336; LY2 a LY6). Mostra, antes de salvar, tudo o que será gravado; só salva com todas
+ * O que foi cada marca do lance (#336 e #338; LY2 a LY6). Mostra, antes de salvar, tudo o que será gravado; só salva com todas
  * as marcas respondidas. O lance sem golpe continua sendo um clique.
  */
 export function PainelDoLance({
@@ -31,6 +31,7 @@ export function PainelDoLance({
   voltar,
   aoIr,
   aoDizerGolpe,
+  aoProcurarSeguinte,
   aoDizerSemGolpe,
   aoCompletar,
   aoCorrigir,
@@ -52,6 +53,8 @@ export function PainelDoLance({
   voltar: string;
   aoIr: (ms: number) => void;
   aoDizerGolpe: (n: number | null) => void;
+  /** O golpe seguinte do mesmo lutador, no Ni-Waza (LZ5). */
+  aoProcurarSeguinte: (anterior: Dito) => void;
   aoDizerSemGolpe: (n: number, resposta: SemGolpe) => void;
   /** As marcas sem resposta não foram golpe. */
   aoCompletar: () => void;
@@ -63,18 +66,40 @@ export function PainelDoLance({
   aoVoltar: (() => void) | undefined;
 }) {
   const { t } = useTranslation();
-  const { quando } = useDizer();
+  const { quando, exato } = useDizer();
   const daMarca = (n: number | null) => ditos.filter((dito) => dito.n === n);
   const faltam = numeradas.flatMap((_, n) => (daMarca(n).length === 0 && semGolpe[n] === undefined ? [n + 1] : []));
   const nenhumNasMarcas = ditos.every(({ n }) => n === null);
   const umClique = nenhumNasMarcas && ditos.every(({ marca }) => marca !== undefined) && faltam.length > 0;
   const fora = daMarca(null);
 
+  const ligacao = "min-h-6 cursor-pointer self-start text-left text-xs underline";
+  const seguinte = (lista: readonly Dito[]) => {
+    const ultimo = lista.at(-1);
+    return (
+      ultimo !== undefined && (
+        <button
+          type="button"
+          disabled={enviando || ilegivel}
+          aria-label={t("laboratorio.curadoria.incluir_seguinte_de", { tempo: exato(ultimo.ms) })}
+          onClick={() => {
+            aoProcurarSeguinte(ultimo);
+          }}
+          className={ligacao}
+        >
+          {t("laboratorio.curadoria.incluir_seguinte")}
+        </button>
+      )
+    );
+  };
   const golpes = (lista: readonly Dito[]) =>
     lista.map(({ chave, n, ms, texto, marca }) => (
       <div key={chave} className="flex items-center gap-2">
         <span className="min-w-0">
-          <span className="font-medium tabular-nums">{quando(ms)}</span> {texto}
+          <span className="font-medium tabular-nums">{exato(ms)}</span> {texto}{" "}
+          <span className="text-xs whitespace-nowrap text-texto-suave">
+            {t(marca === undefined ? "laboratorio.curadoria.novo" : "laboratorio.curadoria.ja_salvo")}
+          </span>
         </span>
         <Botao
           type="button"
@@ -83,7 +108,7 @@ export function PainelDoLance({
           className="ml-auto"
           disabled={enviando}
           aria-label={t(marca === undefined ? "laboratorio.curadoria.tirar_de" : "laboratorio.luta.corrigir_de", {
-            tempo: quando(ms),
+            tempo: exato(ms),
           })}
           onClick={() => {
             if (marca === undefined) {
@@ -179,17 +204,20 @@ export function PainelDoLance({
               </div>
               {golpes(seus)}
               {seus.length > 0 && (
-                <button
-                  type="button"
-                  disabled={enviando || ilegivel}
-                  aria-label={t("laboratorio.curadoria.outro_na_marca_de", { n: n + 1 })}
-                  onClick={() => {
-                    aoDizerGolpe(n);
-                  }}
-                  className="min-h-6 cursor-pointer self-start text-xs underline"
-                >
-                  {t("laboratorio.curadoria.outro_na_marca")}
-                </button>
+                <div className="flex flex-wrap gap-x-4">
+                  {seguinte(seus)}
+                  <button
+                    type="button"
+                    disabled={enviando || ilegivel}
+                    aria-label={t("laboratorio.curadoria.outro_na_marca_de", { n: n + 1 })}
+                    onClick={() => {
+                      aoDizerGolpe(n);
+                    }}
+                    className={ligacao}
+                  >
+                    {t("laboratorio.curadoria.outro_na_marca")}
+                  </button>
+                </div>
               )}
               {dito === "nao-golpe" && podeSerOMesmo(marca, ditos) && (
                 <p className="text-xs text-texto-suave">{t("laboratorio.curadoria.fora_do_treino")}</p>
@@ -206,6 +234,7 @@ export function PainelDoLance({
       <div className="flex flex-col gap-1">
         {fora.length > 0 && <h5 className="font-bold">{t("laboratorio.curadoria.fora_lista")}</h5>}
         {golpes(fora)}
+        {seguinte(fora)}
         <Botao
           type="button"
           variante="contorno"

@@ -176,7 +176,7 @@ TITULOS: dict[str, str] = {
     "marca-invalida": "O quadro não existe, a pessoa não está nele, ou a mesma pessoa foi marcada duas vezes",
     "sugestao-substituida": "O golpe não vale mais: os lutadores deste vídeo foram acompanhados de novo",
     "resposta-corrigida": "Esta resposta já foi corrigida",
-    "golpe-ja-marcado": "Já há um golpe deste lutador marcado neste instante",
+    "golpe-ja-marcado": "Já há um golpe deste lutador marcado neste quadro",
     "instante-invalido": "O instante está fora do trecho analisado do vídeo",
     "chave-invalida": "Chave do coletor inválida ou cancelada",
     "coletor-sem-chave": "O coletor ainda não tem chave: crie uma antes de buscar",

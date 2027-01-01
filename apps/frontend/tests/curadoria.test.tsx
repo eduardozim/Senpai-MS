@@ -1,4 +1,4 @@
-/** Revisão dos golpes por lances (F09 entrega 3, #322, #334 e #336), com a API e o vídeo falsos. */
+/** Revisão dos golpes por lances (F09 entrega 3, #322, #334, #336 e #338), com a API e o vídeo falsos. */
 import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi, type MockInstance } from "vitest";
@@ -270,7 +270,7 @@ it("cada marca tem a sua resposta, e só salva com todas respondidas", async () 
   elemento().currentTime = 2.9;
   passar();
   await usuario.click(marca(passo, 2).getByRole("button", { name: "Foi golpe" }));
-  expect(dentro.getByText("Marca 2, em 0:04,2")).toBeInTheDocument();
+  expect(dentro.getByText("Marca 2, em 0:04,20")).toBeInTheDocument();
   expect(dentro.queryByRole("radio", { checked: true })).toBeNull();
   await usuario.click(dentro.getByRole("button", { name: "Cancelar" }));
   expect(marca(passo, 2).queryByRole("button", { pressed: true })).toBeNull();
@@ -279,14 +279,14 @@ it("cada marca tem a sua resposta, e só salva com todas respondidas", async () 
   const linha = dentro.getByRole("slider", { name: "Linha do tempo do lance" });
   fireEvent.change(linha, { target: { value: "3140" } });
   await usuario.click(marca(passo, 1).getByRole("button", { name: "Foi golpe" }));
-  expect(dentro.getByText("Marca 1, em 0:03,1")).toBeInTheDocument();
+  expect(dentro.getByText("Marca 1, em 0:03,10")).toBeInTheDocument();
   await usuario.click(dentro.getByRole("radio", { name: "Aka" }));
   await usuario.click(dentro.getByRole("radio", { name: /^Ippon/ }));
   expect(dentro.getByRole("button", { name: "Guardar o golpe" })).toBeDisabled();
   await usuario.click(dentro.getByRole("radio", { name: "Men" }));
   await usuario.click(dentro.getByRole("button", { name: "Guardar o golpe" }));
   expect(marca(passo, 1).getByRole("button", { name: "Foi golpe" })).toHaveAttribute("aria-pressed", "true");
-  expect(dentro.getByText(/Aka, Men, Ippon/)).toHaveTextContent("0:03,1");
+  expect(dentro.getByText(/Aka, Men, Ippon/)).toHaveTextContent("0:03,10 Aka, Men, Ippon (novo)");
   expect(dentro.queryByRole("button", { name: "Não teve golpe" })).toBeNull();
   expect(corpos(chamadas, "/lances")).toEqual([]);
 
@@ -333,7 +333,7 @@ it("o golpe fora das marcas fica no quadro da tela e não responde a marca nenhu
   passar();
   const guardar = async () => {
     await usuario.click(dentro.getByRole("button", { name: "Golpe fora das marcas" }));
-    expect(dentro.getByText("Golpe fora das marcas, em 0:02,2")).toBeInTheDocument();
+    expect(dentro.getByText("Golpe fora das marcas, em 0:02,20")).toBeInTheDocument();
     // Sem a fita vista, os lutadores são números.
     await usuario.click(dentro.getByRole("radio", { name: "Lutador 1" }));
     await usuario.click(dentro.getByRole("radio", { name: /^Ippon/ }));
@@ -342,7 +342,7 @@ it("o golpe fora das marcas fica no quadro da tela e não responde a marca nenhu
   };
   await guardar();
   expect(dentro.getByText("Falta responder a marca: 1.")).toBeInTheDocument();
-  await usuario.click(dentro.getByRole("button", { name: "Tirar o golpe de 0:02,2" }));
+  await usuario.click(dentro.getByRole("button", { name: "Tirar o golpe de 0:02,20" }));
   expect(dentro.queryByText("Fora das marcas")).toBeNull();
   elemento().currentTime = 2.2;
   fireEvent.change(dentro.getByRole("slider", { name: "Linha do tempo do lance" }), { target: { value: "2200" } });
@@ -356,6 +356,105 @@ it("o golpe fora das marcas fica no quadro da tela e não responde a marca nenhu
       extracao_id: "e1",
       sugestoes: ditas("a", { 3000: "nao-golpe" }),
       golpes: [{ ms: 2200, resposta: "ippon", lutador: 1, tecnica: "KOTE" }],
+    },
+  ]);
+});
+
+it("no Ni-Waza, o golpe seguinte é procurado a partir do primeiro, e os dois são salvos", async () => {
+  const passar = quadrosFalsos();
+  const { chamadas, usuario, passo, dentro } = await abrir({
+    [FILA]: ok(fila([lance("a", [3000])])),
+    [RESPONDER]: ok(lance("a", [3000], { respondido: true }), 201),
+  });
+  await usuario.click(await dentro.findByRole("button", { name: "Começar a revisão" }));
+  fireEvent.loadedMetadata(elemento());
+  await dentro.findByText("Aka");
+  const dizer = async (tecnica: string) => {
+    await usuario.click(dentro.getByRole("radio", { name: /^Golpe inválido/ }));
+    await usuario.click(dentro.getByRole("radio", { name: tecnica }));
+  };
+  await usuario.click(marca(passo, 1).getByRole("button", { name: "Foi golpe" }));
+  await usuario.click(dentro.getByRole("radio", { name: "Aka" }));
+  await dizer("Kote");
+  await usuario.click(dentro.getByRole("button", { name: "Guardar o golpe" }));
+
+  const procurar = { name: "Incluir o golpe seguinte ao de 0:03,00 (Ni-Waza)" };
+  await usuario.click(dentro.getByRole("button", procurar));
+  await usuario.click(dentro.getByRole("button", { name: "Cancelar" }));
+  await usuario.click(dentro.getByRole("button", { name: "Parar" }));
+  tocar.mockClear();
+  await usuario.click(dentro.getByRole("button", procurar));
+  expect(elemento().currentTime).toBeCloseTo(3.001);
+  expect(tocar).toHaveBeenCalled();
+  // No mesmo quadro, não dá: é preciso andar com o vídeo. Quem golpeou já vem dito.
+  await usuario.click(dentro.getByRole("button", { name: "O golpe seguinte é aqui" }));
+  expect(dentro.getByRole("radio", { name: "Aka" })).toBeChecked();
+  await dizer("Men");
+  expect(dentro.getByText(/já tem um golpe neste quadro: Aka, Kote, Golpe inválido/)).toBeInTheDocument();
+  expect(dentro.getByRole("button", { name: "Guardar o golpe" })).toBeDisabled();
+  await usuario.click(dentro.getByRole("button", { name: "Quadro seguinte" }));
+  expect(dentro.queryByText(/É outro golpe\?/)).toBeNull();
+  await usuario.click(dentro.getByRole("button", { name: "Guardar o golpe" }));
+  passar();
+  await usuario.click(dentro.getByRole("button", { name: salvar }));
+  await dentro.findByText("Não há mais lances para revisar nestes vídeos.");
+  expect(corpos(chamadas, "/lances")).toEqual([
+    {
+      extracao_id: "e1",
+      sugestoes: ditas("a", { 3000: "golpe" }),
+      golpes: [
+        { ms: 3000, resposta: "invalido", lutador: 1, tecnica: "KOTE" },
+        { ms: 3100, resposta: "invalido", lutador: 1, tecnica: "MEN" },
+      ],
+    },
+  ]);
+});
+
+it("perto de outro do mesmo lutador, pergunta se é outro golpe ou o mesmo", async () => {
+  const marcas = { extracao_id: "e1", golpes: [golpe(2200)], assistido: false, resumo: null };
+  const { chamadas, usuario, dentro } = await abrir({
+    [FILA]: ok(fila([lance("a", [3000], { golpes: [golpe(2000)] })])),
+    [`${MARCAS}/m2000/corrigir`]: ok(marcas, 201),
+    [RESPONDER]: ok(lance("a", [3000], { respondido: true }), 201),
+  });
+  await usuario.click(await dentro.findByRole("button", { name: "Começar a revisão" }));
+  fireEvent.loadedMetadata(elemento());
+  await dentro.findByText("Aka");
+  const linha = dentro.getByRole("slider", { name: "Linha do tempo do lance" });
+  const perto = async (ms: string) => {
+    fireEvent.change(linha, { target: { value: ms } });
+    await usuario.click(dentro.getByRole("button", { name: "Golpe fora das marcas" }));
+    await usuario.click(dentro.getByRole("radio", { name: "Shiro" }));
+    expect(dentro.queryByText(/É outro golpe\?/)).toBeNull();
+    await usuario.click(dentro.getByRole("radio", { name: "Aka" }));
+    expect(dentro.getByText(/É outro golpe\?/)).toBeInTheDocument();
+  };
+  // O já salvo muda no servidor.
+  await perto("2210");
+  expect(dentro.getByText(/a 0,20 s daqui: Aka, Men, Ippon/)).toBeInTheDocument();
+  await usuario.click(dentro.getByRole("button", { name: "É o mesmo: mudar o instante" }));
+  expect(await dentro.findByText("(já salvo)")).toBeInTheDocument();
+  expect(corpos(chamadas, "/corrigir")).toEqual([{ ms: 2200, resposta: "ippon", lutador: 1, tecnica: "MEN" }]);
+
+  await perto("2400");
+  await usuario.click(dentro.getByRole("radio", { name: /^Ippon/ }));
+  await usuario.click(dentro.getByRole("radio", { name: "Kote" }));
+  const guardar = { name: "Guardar o golpe" };
+  expect(dentro.getByRole("button", guardar)).toBeDisabled();
+  await usuario.click(dentro.getByRole("button", { name: "É outro golpe (Ni-Waza)" }));
+  await usuario.click(dentro.getByRole("button", guardar));
+  expect(dentro.getByText("(novo)")).toBeInTheDocument();
+  // O novo muda só na tela.
+  await perto("2600");
+  await usuario.click(dentro.getByRole("button", { name: "É o mesmo: mudar o instante" }));
+  await usuario.click(dentro.getByRole("button", { name: "Não foi" }));
+  await usuario.click(dentro.getByRole("button", { name: salvar }));
+  await dentro.findByText("Não há mais lances para revisar nestes vídeos.");
+  expect(corpos(chamadas, "/lances")).toEqual([
+    {
+      extracao_id: "e1",
+      sugestoes: ditas("a", { 3000: "nao-golpe" }),
+      golpes: [{ ms: 2600, resposta: "ippon", lutador: 1, tecnica: "KOTE" }],
     },
   ]);
 });
@@ -400,6 +499,7 @@ it("o lance da primeira versão volta preenchido, para conferir", async () => {
   // O golpe salvo só muda por ele mesmo.
   expect(marca(passo, 1).getByRole("button", { name: "Não foi" })).toBeDisabled();
   expect(dentro.getByText("Fora das marcas")).toBeInTheDocument();
+  expect(dentro.getAllByText("(já salvo)")).toHaveLength(3);
   await usuario.click(marca(passo, 2).getByRole("button", { name: /^Ir para a marca 2/ }));
   expect(elemento().currentTime).toBeCloseTo(3.001);
   await usuario.click(marca(passo, 3).getByRole("button", { name: "Não foi" }));
@@ -434,14 +534,14 @@ it("rever um lance corrige e apaga o golpe, e a fila segue de onde estava", asyn
   await usuario.click(dentro.getByText("Últimos lances: 2"));
   expect(dentro.getByText("Em 0:02: Aka, Men, Ippon")).toBeInTheDocument();
   await usuario.click(dentro.getByRole("button", { name: "Rever o lance de 0:02" }));
-  await usuario.click(dentro.getByRole("button", { name: "Corrigir o golpe de 0:02,0" }));
+  await usuario.click(dentro.getByRole("button", { name: "Corrigir o golpe de 0:02,00" }));
   expect(dentro.getByRole("radio", { name: "Aka" })).toBeChecked();
   expect(dentro.queryByText(/^Já marcado neste instante/)).toBeNull();
   await usuario.click(dentro.getByRole("radio", { name: "Shiro" }));
   await usuario.click(dentro.getByRole("button", { name: "Salvar a correção" }));
-  expect(await dentro.findByRole("button", { name: "Corrigir o golpe de 0:02,1" })).toBeInTheDocument();
+  expect(await dentro.findByRole("button", { name: "Corrigir o golpe de 0:02,10" })).toBeInTheDocument();
   expect(corpos(chamadas, "/corrigir")).toEqual([{ ms: 2000, resposta: "ippon", lutador: 2, tecnica: "MEN" }]);
-  await usuario.click(dentro.getByRole("button", { name: "Corrigir o golpe de 0:02,1" }));
+  await usuario.click(dentro.getByRole("button", { name: "Corrigir o golpe de 0:02,10" }));
   await usuario.click(dentro.getByRole("button", { name: "Apagar a marca" }));
   expect(await dentro.findByText("Falta responder a marca: 1.")).toBeInTheDocument();
   await usuario.click(dentro.getByRole("button", { name: "Não teve golpe" }));

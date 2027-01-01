@@ -1,4 +1,4 @@
-"""Revisão dos golpes dos vídeos da pasta (F09 entrega 3: 3b-1, #322; 3b-4, #332; lances, #334 e #336).
+"""Revisão dos golpes dos vídeos da pasta (F09 entrega 3: 3b-1, #322; 3b-4, #332; lances, #334, #336 e #338).
 
 - **Lance** (LX2): as sugestões próximas, dos dois lutadores, viram uma pergunta só. As prováveis (LX3, `filtro.py`)
   formam os lances; as outras entram no lance vizinho ou ficam guardadas, e 1 em cada `AMOSTRA` lances guardados aparece
@@ -18,7 +18,8 @@
 - **Refazer o acompanhamento** (LS9) cria sugestões novas, e a resposta é sobre o golpe no vídeo: vale para a sugestão
   nova do mesmo lutador, a até `PERTO_MS` da antiga. Sem correspondência, o golpe volta à fila, e a resposta fica.
 - **Marca** (LW2 a LW5): é uma resposta de golpe, no instante que a pessoa escolheu. Perto de uma sugestão do mesmo
-  lutador, responde a ela; senão, fica sem sugestão, e é um golpe que o sistema não viu. Apagar é descartar.
+  lutador, responde a ela; senão, fica sem sugestão, e é um golpe que o sistema não viu. Apagar é descartar. Dois golpes
+  do mesmo lutador podem ser quase juntos, como no Ni-Waza (LZ4): só não cabem no mesmo quadro.
 - **Vídeo assistido** (LW6 e LW7): as sugestões sem resposta saem da fila, mas não viram resposta de ninguém.
 - **Peso** (LB5 e LS11): abaixo do 2º Dan, a resposta é guardada, mas não treina.
 """
@@ -56,6 +57,8 @@ LANCES_POR_VEZ = 100
 ULTIMOS = 20
 # Até esta distância, a sugestão nova é o mesmo golpe da antiga (LS9). As do mesmo lutador ficam bem mais longe entre si.
 PERTO_MS = 300
+# Dois instantes a até esta distância são o mesmo quadro do vídeo (LZ4): sobra só o arredondamento.
+MESMO_QUADRO_MS = 5
 # Sugestões a até esta distância uma da outra são o mesmo lance (LX2), que não passa de `MAIOR_LANCE_MS`.
 JUNTOS_MS = 1500
 MAIOR_LANCE_MS = 6000
@@ -535,7 +538,7 @@ class Curadoria(Laboratorio):
         if not (extracao.inicio_ms or 0) <= ms <= (extracao.fim_ms or 0):
             raise ErroLaboratorio("instante-invalido")
         for r in self._valendo([extracao.id]):
-            if r.id != outra_que and r.lutador == lutador and abs(r.impacto_ms - ms) <= PERTO_MS:
+            if r.id != outra_que and r.lutador == lutador and abs(r.impacto_ms - ms) <= MESMO_QUADRO_MS:
                 raise ErroLaboratorio("golpe-ja-marcado")
 
     def golpear(self, extracao_id: uuid.UUID, ms: float, dados: Resposta) -> Marcas:

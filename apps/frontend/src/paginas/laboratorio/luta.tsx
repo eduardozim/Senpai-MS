@@ -11,7 +11,7 @@ import { useEnvio } from "../../formulario";
 import { type Acompanhamento, type LabExtracao, type Lutador, type Marca, type MarcasDoVideo } from "../../laboratorio";
 import { Caixas } from "./caixas";
 import { PROGRESSO } from "./fila";
-import { Perguntas, useDizer, type Escolha } from "./perguntas";
+import { noQuadro, Perguntas, useDizer, type Escolha } from "./perguntas";
 import { useArquivo } from "./use-arquivo";
 import { useQuadros } from "./use-quadros";
 import { LARGURA_AO_LADO, Velocidades, type Velocidade } from "./velocidades";
@@ -157,7 +157,8 @@ export function Luta({
   const trecho = acompanhamento.trechos.filter(({ ms }) => ms <= tempoMs).at(-1);
   const comLado = trecho?.lados === "fita";
   const nomeDo = (lutador: Lutador) => dizer.nome(lutador, comLado);
-  const { quando } = dizer;
+  const { quando, exato } = dizer;
+  const golpeMs = noQuadro(tempoMs, quadro);
 
   const pronto = (novas: MarcasDoVideo) => {
     aoMudar(novas);
@@ -165,7 +166,7 @@ export function Luta({
   };
   const salvar = ({ marca }: { marca: Marca | undefined }, escolha: Escolha) =>
     executar(async () => {
-      const body = { ...escolha, ms: tempoMs };
+      const body = { ...escolha, ms: golpeMs };
       pronto(
         marca === undefined
           ? await exigir(
@@ -334,7 +335,7 @@ export function Luta({
                   {marcas.golpes.map((marca) => (
                     <li key={marca.id} className="flex items-center gap-2 border-b border-borda py-1">
                       <span className="min-w-0">
-                        <span className="font-medium tabular-nums">{quando(marca.ms)}</span>{" "}
+                        <span className="font-medium tabular-nums">{exato(marca.ms)}</span>{" "}
                         {dizer.golpe(marca, marca.lado !== null)}
                       </span>
                       <Botao
@@ -342,7 +343,7 @@ export function Luta({
                         variante="contorno"
                         tamanho="pequeno"
                         className="ml-auto"
-                        aria-label={t("laboratorio.luta.corrigir_de", { tempo: quando(marca.ms) })}
+                        aria-label={t("laboratorio.luta.corrigir_de", { tempo: exato(marca.ms) })}
                         onClick={() => {
                           irPara(marca.ms);
                           setAberto({ marca });
@@ -359,10 +360,10 @@ export function Luta({
             <Perguntas
               key={aberto.marca?.id ?? "novo"}
               marca={aberto.marca}
-              ms={tempoMs}
+              ms={golpeMs}
               outras={marcas.golpes
                 .filter(({ id }) => id !== aberto.marca?.id)
-                .map((marca) => ({ ms: marca.ms, texto: dizer.golpe(marca, marca.lado !== null) }))}
+                .map((marca) => ({ ...marca, chave: marca.id, texto: dizer.golpe(marca, marca.lado !== null) }))}
               salvar={t(
                 aberto.marca === undefined ? "laboratorio.luta.salvar" : "laboratorio.curadoria.salvar_correcao",
               )}
@@ -370,6 +371,13 @@ export function Luta({
               nomeDo={nomeDo}
               enviando={enviando}
               aoSalvar={(escolha) => void salvar(aberto, escolha)}
+              aoMudarInstante={(chave) => {
+                const marca = marcas.golpes.find(({ id }) => id === chave);
+                if (marca !== undefined) {
+                  const { resposta, lutador, tecnica } = marca;
+                  void salvar({ marca }, { resposta, lutador, tecnica });
+                }
+              }}
               aoApagar={() => {
                 if (aberto.marca !== undefined) {
                   void apagar(aberto.marca);
