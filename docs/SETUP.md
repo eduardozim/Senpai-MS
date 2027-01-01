@@ -203,8 +203,10 @@ O workflow é `.github/workflows/ci.yml`. Roda em cada PR e em cada push no `mai
 
 - **Ambiente:** `ubuntu-24.04` e Python 3.11.9; ações fixadas por SHA; permissão só de leitura.
 - **Dependências:** `requirements/ci-py311-linux.txt`, com hashes. Não inclui torch nem ultralytics (ADR 0006).
-- **Passos:** `ruff check .` e `mypy` em cada pacote; depois o pytest um pacote por vez, sem a marca `legacy`. A marca `gpu` saiu com a inferência (#83).
-- **Banco (F05-02, #88):** o job Python sobe um `postgres:17` fixado pelo mesmo digest do Compose, com senha gerada na hora e mascarada no log. Define `SENPAI_DATABASE_URL` e `SENPAI_REQUIRE_POSTGRES=1`: no CI, os testes `postgres` do backend falham em vez de se pular.
+- **Python em partes (#326):** os testes rodam em seis máquinas ao mesmo tempo, no job `partes-python`: `pacotes` (ruff, mypy e os três pacotes menores), `motor` (`services/ai-engine`) e `backend-1` a `backend-4`. Sempre sem a marca `legacy`.
+  - `tools/ci/partes.py` divide os arquivos de teste do backend pela duração de cada um (`tools/ci/duracoes.json`). Arquivo novo entra sozinho; atualizar as durações só melhora o equilíbrio.
+  - O job `qualidade` mantém o nome exigido no `main`. Ele só passa se todas as partes passarem, se a soma dos testes for igual ao total coletado e se a cobertura do backend, com as partes somadas, chegar a 80%.
+- **Banco (F05-02, #88):** cada parte do backend sobe um `postgres:17` fixado pelo mesmo digest do Compose, com senha gerada na hora e mascarada no log, e sem esperar o disco (`fsync=off`), porque o banco acaba com o job. Define `SENPAI_DATABASE_URL` e `SENPAI_REQUIRE_POSTGRES=1`: no CI, os testes `postgres` do backend falham em vez de se pular.
 - **Cobertura:** mínimo de 80% no CI. Os 100% do `pyproject` continuam valendo para a suíte completa no Windows (seção 3).
 - **Motor do navegador (F04-06):** job `browser-engine`, com Node.js 26.15.0: `npm ci --ignore-scripts` na raiz (desde a F07-05a, o motor é um workspace), `npm run check -w packages/browser-engine` (tsc, ESLint, Prettier e Vitest com mínimo de 80%) e `npm run poc:build -w packages/browser-engine`. O teste com o modelo real se pula, porque a referência local fica fora do Git.
 - **Frontend (F07-02, #136; F07-03, #138):** job `frontend`, com Node.js 26.15.0 na raiz: `npm ci --ignore-scripts`, os tipos da API gerados de novo e comparados com os do Git, `npm run check` (os três pacotes) e `npm run build`. Ainda não é check obrigatório.
