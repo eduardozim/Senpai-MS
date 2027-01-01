@@ -257,6 +257,28 @@ it("responde um por um; o que foi detectado aparece no vídeo, e os motivos da d
   expect(dentro.getByRole("button", { name: "Continuar a revisão" })).toBeInTheDocument();
 });
 
+it("a decisão vem logo depois do vídeo, a confirmação vem por último, e as marcações seguem a proporção do vídeo", async () => {
+  const { usuario, dentro } = await abrir({
+    [FILA]: ok(fila([golpe(2), golpe(5)])),
+    [RESPONDER]: ok(resposta(2), 201),
+  });
+  await usuario.click(await dentro.findByRole("button", { name: "Começar a revisão" }));
+  const moldura = () => elemento().parentElement?.style.getPropertyValue("--proporcao");
+  // Sem as medidas do arquivo, vale a proporção mais comum.
+  fireEvent.loadedMetadata(elemento());
+  expect(Number(moldura())).toBeCloseTo(16 / 9);
+  Object.defineProperties(elemento(), { videoWidth: { value: 540 }, videoHeight: { value: 960 } });
+  fireEvent.loadedMetadata(elemento());
+  expect(Number(moldura())).toBeCloseTo(540 / 960);
+
+  const depoisDe = (antes: Element, depois: Element) =>
+    (antes.compareDocumentPosition(depois) & Node.DOCUMENT_POSITION_FOLLOWING) !== 0;
+  const decisao = dentro.getByRole("group", { name: "O que foi?" });
+  expect(depoisDe(elemento(), decisao)).toBe(true);
+  expect(depoisDe(decisao, dentro.getByRole("button", { name: salvar }))).toBe(true);
+  expect(depoisDe(dentro.getByRole("button", { name: salvar }), dentro.getByRole("status"))).toBe(true);
+});
+
 it("voltar ao anterior corrige a resposta, e a fila segue de onde estava", async () => {
   const { chamadas, usuario, dentro } = await abrir({
     [FILA]: ok(fila([golpe(2), golpe(5)])),

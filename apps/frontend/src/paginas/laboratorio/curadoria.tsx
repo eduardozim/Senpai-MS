@@ -39,20 +39,20 @@ function Opcoes<T extends string | number>({
   titulo: string;
   opcoes: readonly { valor: T; texto: string; ajuda?: ReactNode }[];
   valor: T | undefined;
-  /** Lado a lado com a mesma largura: as que têm explicação. */
+  /** Com a mesma largura, lado a lado ou, ao lado do vídeo, uma por linha: as que têm explicação. */
   largas?: boolean;
   aoMudar: (valor: T) => void;
 }) {
   const nome = useId();
   return (
     <fieldset className="flex flex-col gap-2">
-      <legend className="mb-2 font-bold">{titulo}</legend>
-      <div className={largas ? "grid gap-2 sm:grid-cols-2 lg:grid-cols-4" : "flex flex-wrap gap-2"}>
+      <legend className="mb-2 font-bold @3xl:mb-1">{titulo}</legend>
+      <div className={largas ? "grid gap-2 sm:grid-cols-2 @3xl:grid-cols-1 @3xl:gap-1.5" : "flex flex-wrap gap-2"}>
         {opcoes.map((opcao) => (
           <label
             key={opcao.valor}
             className={cn(
-              "flex cursor-pointer items-start gap-2 rounded-md border-2 px-3 py-2",
+              "flex cursor-pointer items-start gap-2 rounded-md border-2 px-3 py-2 @3xl:px-2 @3xl:py-1",
               opcao.valor === valor ? "border-primaria" : "border-borda",
             )}
           >
@@ -68,7 +68,9 @@ function Opcoes<T extends string | number>({
             />
             <span>
               <span className="block font-medium">{opcao.texto}</span>
-              {opcao.ajuda !== undefined && <span className="block text-sm text-texto-suave">{opcao.ajuda}</span>}
+              {opcao.ajuda !== undefined && (
+                <span className="block text-sm text-texto-suave @3xl:text-xs">{opcao.ajuda}</span>
+              )}
             </span>
           </label>
         ))}
@@ -106,7 +108,7 @@ function Formulario({
   const completa = resposta !== undefined && (!golpeou || tecnica !== undefined);
   return (
     <form
-      className="flex flex-col gap-5"
+      className="flex flex-col gap-5 @3xl:gap-3"
       onSubmit={(evento) => {
         evento.preventDefault();
         if (completa) {
@@ -170,7 +172,8 @@ function Formulario({
 
 /**
  * Fila de Curadoria (F09 entrega 3, 3b-1, #322 e #324; LO5 a LO9, LS2 a LS12 e LU1 a LU6): um golpe por vez, até 100 por rodada. Cada
- * resposta é salva na hora. `versao` muda quando os vídeos ou os golpes deles mudam, e a fila é lida de novo.
+ * resposta é salva na hora. Em tela larga, a decisão fica ao lado do vídeo (LV1 a LV5, #330). `versao` muda quando os
+ * vídeos ou os golpes deles mudam, e a fila é lida de novo.
  */
 export function Curadoria({
   videos,
@@ -192,7 +195,7 @@ export function Curadoria({
   const [velocidade, setVelocidade] = useState<Velocidade>(1);
   const topo = useRef<HTMLDivElement>(null);
   const { erro, enviando, executar } = useEnvio();
-  // O botão de salvar fica abaixo do vídeo: a cada golpe novo, a página volta ao começo do passo.
+  // Em tela estreita, o botão de salvar fica abaixo do vídeo: a cada golpe novo, a página volta ao começo do passo.
   const mostrado = corrigindo?.id ?? feitos;
   const anterior = useRef(mostrado);
   useEffect(() => {
@@ -307,7 +310,7 @@ export function Curadoria({
   }
 
   return (
-    <div ref={topo} className="flex scroll-mt-48 flex-col gap-5 text-sm sm:scroll-mt-32">
+    <div ref={topo} className="@container flex scroll-mt-48 flex-col gap-5 text-sm sm:scroll-mt-32 lg:scroll-mt-16">
       <div className="flex flex-col gap-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="font-bold">
@@ -328,61 +331,67 @@ export function Curadoria({
           />
         )}
         {peso === null && <Estado tipo="atencao">{t("laboratorio.curadoria.sem_dan")}</Estado>}
-        <div role="status">
-          {salva !== undefined && (
-            <Estado tipo="sucesso">
-              {t("laboratorio.curadoria.salva", { resposta: resumo(salva) })}{" "}
-              {salva.golpe.tecnica !== null &&
-                t("laboratorio.curadoria.palpite", {
-                  tecnica: t(`laboratorio.tecnicas.${salva.golpe.tecnica}`),
-                })}{" "}
-              {salva.motivos.map((motivo) => t(`laboratorio.duvidas.${motivo}`)).join(" ")}
-            </Estado>
+      </div>
+      {golpe !== undefined && video === undefined && <Alerta>{t("laboratorio.curadoria.sem_video")}</Alerta>}
+      <div className="grid items-start gap-5 @3xl:grid-cols-[minmax(0,2fr)_minmax(17rem,1fr)]">
+        {golpe !== undefined && video !== undefined && (
+          <VideoDoGolpe
+            key={corrigindo?.id ?? golpe.sugestao_id}
+            arquivo={video.arquivo}
+            extracao={video.extracao}
+            golpe={golpe}
+            nome={nomeDo(golpe.lutador, golpe.lado !== null)}
+            tecnica={t(
+              golpe.tecnica === null ? "laboratorio.curadoria.golpe" : `laboratorio.tecnicas.${golpe.tecnica}`,
+            )}
+            velocidade={velocidade}
+            parado={!visivel}
+            aoMudarVelocidade={setVelocidade}
+          />
+        )}
+        <div className="flex min-w-0 flex-col gap-3">
+          {golpe !== undefined && (
+            <Formulario
+              key={`f${corrigindo?.id ?? golpe.sugestao_id}`}
+              golpe={golpe}
+              antes={corrigindo}
+              enviando={enviando}
+              nomeDo={nomeDo}
+              aoSalvar={(escolha) => void salvar(golpe, escolha)}
+              aoDesistir={() => {
+                setCorrigindo(undefined);
+              }}
+              aoVoltar={
+                ultima && feitos > 0
+                  ? () => {
+                      corrigir(ultima);
+                    }
+                  : undefined
+              }
+            />
+          )}
+          {erro !== null && (
+            <div className="flex flex-wrap items-center gap-2">
+              <Alerta>{erro}</Alerta>
+              <Botao type="button" variante="contorno" tamanho="pequeno" onClick={() => void lerDeNovo()}>
+                {t("laboratorio.curadoria.ler_de_novo")}
+              </Botao>
+            </div>
           )}
         </div>
       </div>
-      {golpe !== undefined && video === undefined && <Alerta>{t("laboratorio.curadoria.sem_video")}</Alerta>}
-      {golpe !== undefined && video !== undefined && (
-        <VideoDoGolpe
-          key={corrigindo?.id ?? golpe.sugestao_id}
-          arquivo={video.arquivo}
-          extracao={video.extracao}
-          golpe={golpe}
-          nome={nomeDo(golpe.lutador, golpe.lado !== null)}
-          tecnica={t(golpe.tecnica === null ? "laboratorio.curadoria.golpe" : `laboratorio.tecnicas.${golpe.tecnica}`)}
-          velocidade={velocidade}
-          parado={!visivel}
-          aoMudarVelocidade={setVelocidade}
-        />
-      )}
-      {golpe !== undefined && (
-        <Formulario
-          key={`f${corrigindo?.id ?? golpe.sugestao_id}`}
-          golpe={golpe}
-          antes={corrigindo}
-          enviando={enviando}
-          nomeDo={nomeDo}
-          aoSalvar={(escolha) => void salvar(golpe, escolha)}
-          aoDesistir={() => {
-            setCorrigindo(undefined);
-          }}
-          aoVoltar={
-            ultima && feitos > 0
-              ? () => {
-                  corrigir(ultima);
-                }
-              : undefined
-          }
-        />
-      )}
-      {erro !== null && (
-        <div className="flex flex-wrap items-center gap-2">
-          <Alerta>{erro}</Alerta>
-          <Botao type="button" variante="contorno" tamanho="pequeno" onClick={() => void lerDeNovo()}>
-            {t("laboratorio.curadoria.ler_de_novo")}
-          </Botao>
-        </div>
-      )}
+      <div role="status">
+        {salva !== undefined && (
+          <Estado tipo="sucesso">
+            {t("laboratorio.curadoria.salva", { resposta: resumo(salva) })}{" "}
+            {salva.golpe.tecnica !== null &&
+              t("laboratorio.curadoria.palpite", {
+                tecnica: t(`laboratorio.tecnicas.${salva.golpe.tecnica}`),
+              })}{" "}
+            {salva.motivos.map((motivo) => t(`laboratorio.duvidas.${motivo}`)).join(" ")}
+          </Estado>
+        )}
+      </div>
       {golpe === undefined && faltam > 0 && (
         <div className="flex sm:justify-end">
           <Botao type="button" onClick={() => void lerDeNovo()}>

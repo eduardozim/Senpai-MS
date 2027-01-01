@@ -1,5 +1,5 @@
-import { Botao } from "@senpai/ui";
-import { useEffect, useRef, useState } from "react";
+import { Botao, cn } from "@senpai/ui";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useTranslation } from "react-i18next";
 
 import { indiceMaisProximo } from "../../analise/keypoints";
@@ -17,6 +17,11 @@ const PAUSA_MS = 1000;
 const DESTAQUE_MS = 200;
 /** O raio do círculo quando o tronco do oponente não foi visto, em fração da altura. */
 const RAIO_SEM_TRONCO = 0.025;
+/**
+ * Ao lado da decisão (LV3, #330), a altura do vídeo é o que sobra da janela: fora os 21 rem do cabeçalho, do progresso,
+ * da linha do tempo e dos botões. A largura segue a proporção, para as marcações continuarem em cima do vídeo.
+ */
+const LARGURA_AO_LADO = "@3xl:mx-auto @3xl:w-[min(100%,calc(var(--proporcao)*max(12rem,100dvh-21rem)))]";
 /** Velocidades do vídeo (LS3), da normal à mais lenta. */
 export const VELOCIDADES = [1, 0.5, 0.25] as const;
 export type Velocidade = (typeof VELOCIDADES)[number];
@@ -54,6 +59,7 @@ export function VideoDoGolpe({
   const [tempoMs, setTempoMs] = useState(deMs);
   const [querTocar, setQuerTocar] = useState(true);
   const [ilegivel, setIlegivel] = useState(false);
+  const [proporcao, setProporcao] = useState(16 / 9);
   const quadros = useQuadros(extracao.id, tempoMs);
   const tocando = querTocar && !parado && !ilegivel;
   const lista = quadros.data?.quadros ?? [];
@@ -163,7 +169,10 @@ export function VideoDoGolpe({
       </p>
       {ilegivel && <Alerta>{t("laboratorio.lutadores.ilegivel")}</Alerta>}
       {quadros.isError && <Alerta>{mensagemErro(t, quadros.error)}</Alerta>}
-      <div className="relative w-full overflow-hidden rounded-md bg-video">
+      <div
+        style={{ "--proporcao": proporcao } as CSSProperties}
+        className={cn("relative w-full overflow-hidden rounded-md bg-video", LARGURA_AO_LADO)}
+      >
         <video
           ref={video}
           muted
@@ -174,6 +183,10 @@ export function VideoDoGolpe({
           onLoadedMetadata={(evento) => {
             evento.currentTarget.currentTime = (tempoMs + 1) / 1000;
             evento.currentTarget.playbackRate = velocidade;
+            const { videoWidth, videoHeight } = evento.currentTarget;
+            if (videoWidth > 0 && videoHeight > 0) {
+              setProporcao(videoWidth / videoHeight);
+            }
           }}
           onError={() => {
             setIlegivel(true);

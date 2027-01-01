@@ -133,6 +133,7 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | F09-3a-5 | [#320](https://github.com/eduardozim/Senpai-MS/issues/320) | Aviso de lados trocados pela cor da fita | — | closed |
 | F09-3b-1 | [#322](https://github.com/eduardozim/Senpai-MS/issues/322) | [F09] 3b-1: Fila de Curadoria com os vídeos da pasta | — | closed |
 | F09-3b-1b | [#324](https://github.com/eduardozim/Senpai-MS/issues/324) | [F09] 3b-1b: golpe marcado no vídeo da revisão | — | closed |
+| F09-3b-1c | [#330](https://github.com/eduardozim/Senpai-MS/issues/330) | [F09] Curadoria: decisão ao lado do vídeo | — | open |
 | MOB-A1 | [Senpai_Mobile_Android#1](https://github.com/eduardozim/Senpai_Mobile_Android/issues/1) | Autenticação do cliente móvel (SenpAI Mobile): sessão por Authorization: Bearer | tipo:melhoria, seguranca, fase:F04+ | open |
 | MOB-A2 | [Senpai_Mobile_Android#2](https://github.com/eduardozim/Senpai_Mobile_Android/issues/2) | Preparação física do usuário (SenpAI Mobile): consentimento pessoal e backup na nuvem | tipo:melhoria, seguranca, dados, fase:F04+ | open |
 | MOB-A3A4 | [Senpai_Mobile_Android#3](https://github.com/eduardozim/Senpai_Mobile_Android/issues/3) | Preparação física: tarefas, fotos e IA por adaptador com provedor falso (SenpAI Mobile A3 + A4) | tipo:melhoria, seguranca, dados, fase:F04+ | open |
@@ -148,4 +149,4 @@ Gerado por `tools/backlog/publish_issues.py` a partir de `issues.json`. Não edi
 | — | [#287](https://github.com/eduardozim/Senpai-MS/issues/287) | Celular confiável: a digital do app como segundo fator (A6) | — | open |
 | — | [#283](https://github.com/eduardozim/Senpai-MS/issues/283) | Página aberta por 127.0.0.1 deve levar a localhost | tipo:melhoria, infra | closed |
 | — | [#326](https://github.com/eduardozim/Senpai-MS/issues/326) | [CI] Dividir os testes de Python para reduzir a espera | — | closed |
-| — | [#328](https://github.com/eduardozim/Senpai-MS/issues/328) | [Infra] ligar.sh: perceber o Docker travado e ligar também o 5173 | — | open |
+| — | [#328](https://github.com/eduardozim/Senpai-MS/issues/328) | [Infra] ligar.sh: perceber o Docker travado e ligar também o 5173 | — | closed |

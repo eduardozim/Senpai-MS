@@ -414,7 +414,8 @@ Decisões aprovadas pelo responsável em 2026-12-29:
 | 3a-4 | Nome que alternava na mesma pessoa e refazer com as marcas (LR1 e LR2, #318) | na `main` (PR #319) |
 | 3a-5 | Aviso de lados trocados pela cor da fita (LR3 a LR8, #320) | na `main` (PR #321) |
 | 3b-1 | Fila de Curadoria com os vídeos da pasta (LO5 a LO7, LO9 e LS1 a LS12, #322) | na `main` (PR #323) |
-| 3b-1b | Golpe marcado no vídeo da revisão (LU1 a LU7, #324) | implementada, sem merge |
+| 3b-1b | Golpe marcado no vídeo da revisão (LU1 a LU7, #324) | na `main` (PR #325) |
+| 3b-1c | Decisão ao lado do vídeo (LV1 a LV5, #330) | implementada, sem merge |
 | 3b-2 a 3b-4 | Vídeos de usuários, "Faltou um golpe aqui" e resumo | cada uma com proposta própria |
 
 **Por que marcar.** Os vídeos reais têm de 5 a 10 pessoas por quadro. A medida "quadros com duas pessoas ou mais" não diz se os lutadores foram achados. Na leitura dos dois primeiros vídeos, em 2026-12-29, o rastreador da análise de lutas, que escolhe os lutadores sozinho, só viu os dois ao mesmo tempo em 47% dos quadros de um e 8% do outro.
@@ -636,6 +637,28 @@ No primeiro uso da fila, em 2026-12-31, o responsável não conseguia ter certez
 
 - **Influência:** ver o nome facilita a revisão, mas pode levar a concordar com o sistema. Das 187 sugestões atuais, 62 são Tsuki, o que parece demais. Por isso a LU6 e a LU7.
 - **Círculo:** é uma estimativa pela posição do corpo e não prova que houve contato. A tela diz isso. Nas poses dos dois vídeos já marcados, ele existe em 130 das 187 sugestões: em 36, o oponente não foi visto no impacto; em 20, faltaram pontos do corpo dele; em 1, falta a técnica.
+
+### Parte 3b-1c: decisão ao lado do vídeo (#330)
+
+Depois de revisar 20 golpes, em 2027-01-01, o responsável pediu as perguntas ao lado do vídeo: antes, era preciso rolar a tela e perder o vídeo de vista. Decisões aprovadas no mesmo dia:
+
+| # | Decisão |
+| --- | --- |
+| LV1 | Em tela larga, o vídeo fica à esquerda (cerca de 2/3) e a decisão à direita (1/3) |
+| LV2 | À direita, de cima para baixo: o que foi, quem golpeou, qual golpe e "Salvar" |
+| LV3 | A altura do vídeo se ajusta à janela, para vídeo, linha do tempo e botões caberem sem rolar num notebook comum |
+| LV4 | A confirmação da resposta anterior fica abaixo do vídeo e da decisão |
+| LV5 | No celular ou em janela estreita, um embaixo do outro |
+
+**Observado nas 20 primeiras respostas** (uma pessoa, 2º Dan, dois vídeos):
+
+| Sugestão | Golpes | Resposta |
+| --- | --- | --- |
+| Kote | 8 | 7 sem golpe; 1 Ippon, de Men |
+| Men | 7 | 5 sem golpe; 2 Men inválidos |
+| Tsuki | 5 | 5 sem golpe |
+
+São 17 sugestões sem golpe em 20. A ordem da fila é sorteada (LS2), mas a amostra é pequena e vem de dois vídeos só: indica excesso de sugestões, sem dar uma taxa precisa. A causa ainda não foi investigada.
 
 ## Etapas
 
