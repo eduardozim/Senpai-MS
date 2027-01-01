@@ -194,10 +194,10 @@ it("marca um golpe no quadro da tela, e a luta continua depois de salvar", async
   parar.mockClear();
   await usuario.click(dentro.getByRole("button", { name: AQUI }));
   expect(parar).toHaveBeenCalled();
-  expect(dentro.getByText("Golpe em 0:03,1")).toBeInTheDocument();
+  expect(dentro.getByText("Golpe em 0:03,10")).toBeInTheDocument();
   expect(elemento().currentTime).toBeCloseTo(3.101);
   await usuario.click(dentro.getByRole("button", { name: "Quadro anterior" }));
-  expect(dentro.getByText("Golpe em 0:03,0")).toBeInTheDocument();
+  expect(dentro.getByText("Golpe em 0:03,00")).toBeInTheDocument();
 
   expect(dentro.queryByText(/^Já marcado neste instante/)).toBeNull();
   // Nada vem marcado, e só salva com as três respostas.
@@ -209,7 +209,7 @@ it("marca um golpe no quadro da tela, e a luta continua depois de salvar", async
   await usuario.click(dentro.getByRole("radio", { name: "Men" }));
   tocar.mockClear();
   await usuario.click(salvar);
-  expect(await dentro.findByText(/Aka, Men, Ippon/)).toHaveTextContent("0:03,0");
+  expect(await dentro.findByText(/Aka, Men, Ippon/)).toHaveTextContent("0:03,00");
   expect(tocar).toHaveBeenCalled();
   expect(dentro.getAllByTestId("marca")).toHaveLength(1);
   expect(chamadas.find((c) => c.caminho.endsWith("/e1/marcas"))?.corpo).toEqual({
@@ -253,12 +253,12 @@ it("os golpes já marcados podem ser corrigidos e apagados", async () => {
   fireEvent.loadedMetadata(elemento());
   expect(dentro.getByRole("heading", { name: "Golpes marcados: 2" })).toBeInTheDocument();
   expect(dentro.getByText(/Lutador 2, técnica não vista, Golpe inválido/)).toBeInTheDocument();
-  await usuario.click(dentro.getByRole("button", { name: "Corrigir o golpe de 0:02,0" }));
+  await usuario.click(dentro.getByRole("button", { name: "Corrigir o golpe de 0:02,00" }));
   expect(elemento().currentTime).toBeCloseTo(2.001);
   expect(dentro.getByRole("radio", { name: "Aka" })).toBeChecked();
   expect(dentro.getByRole("radio", { name: "Men" })).toBeChecked();
   await usuario.click(dentro.getByRole("button", { name: "Deixar como estava" }));
-  await usuario.click(dentro.getByRole("button", { name: "Corrigir o golpe de 0:02,0" }));
+  await usuario.click(dentro.getByRole("button", { name: "Corrigir o golpe de 0:02,00" }));
   await usuario.click(dentro.getByRole("radio", { name: "Shiro" }));
   await usuario.click(dentro.getByRole("radio", { name: "Não deu para ver" }));
   await usuario.click(dentro.getByRole("button", { name: "Salvar a correção" }));
@@ -273,9 +273,30 @@ it("os golpes já marcados podem ser corrigidos e apagados", async () => {
   });
   // A correção não põe o vídeo para tocar.
   expect(tocar).not.toHaveBeenCalled();
-  await usuario.click(dentro.getByRole("button", { name: "Corrigir o golpe de 0:05,0" }));
+  await usuario.click(dentro.getByRole("button", { name: "Corrigir o golpe de 0:05,00" }));
   await usuario.click(dentro.getByRole("button", { name: "Apagar a marca" }));
   expect(await dentro.findByRole("heading", { name: "Golpes marcados: 1" })).toBeInTheDocument();
+});
+
+it("perto de outro do mesmo lutador, pode mudar o instante do que já está marcado", async () => {
+  const { chamadas, usuario, dentro } = await abrir({
+    [LER]: ok([marcas([marca(2)])]),
+    [`${LER}/m2/corrigir`]: ok(marcas([marca(2, { ms: 2200 })]), 201),
+  });
+  await usuario.click(await dentro.findByRole("button", { name: /^Assistir e marcar/ }));
+  fireEvent.loadedMetadata(elemento());
+  await dentro.findByText("Aka");
+  fireEvent.change(dentro.getByRole("slider", { name: "Linha do tempo da luta" }), { target: { value: "2200" } });
+  await usuario.click(dentro.getByRole("button", { name: AQUI }));
+  await usuario.click(dentro.getByRole("radio", { name: "Aka" }));
+  await usuario.click(dentro.getByRole("button", { name: "É o mesmo: mudar o instante" }));
+  expect(await dentro.findByText("0:02,20")).toBeInTheDocument();
+  expect(chamadas.find((c) => c.caminho.endsWith("/corrigir"))?.corpo).toEqual({
+    ms: 2200,
+    resposta: "ippon",
+    lutador: 1,
+    tecnica: "MEN",
+  });
 });
 
 it("só confirma depois de ver tudo tocando; pular não conta, e dá para continuar depois", async () => {

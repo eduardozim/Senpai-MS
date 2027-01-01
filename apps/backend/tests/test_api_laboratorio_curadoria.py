@@ -1,4 +1,4 @@
-"""Revisão dos golpes contra o PostgreSQL (F09 entrega 3, #322, #332, #334 e #336), com as pessoas sintéticas dos lutadores."""
+"""Revisão dos golpes contra o PostgreSQL (F09 entrega 3, #322, #332, #334, #336 e #338), com as pessoas sintéticas dos lutadores."""
 
 from __future__ import annotations
 
@@ -296,7 +296,7 @@ def test_um_lance_com_golpes(lab: LabCuradoria) -> None:
     assert (fila["faltam"], fila["ultimos"]) == (0, [r.json()])
     assert lab.marcas(extracao)[0]["golpes"] == r.json()["golpes"]
     # Um golpe igual a outro, ou fora do vídeo, não guarda nada.
-    assert _codigo(lab.responder(lance, _golpe(um + 2000), _golpe(um))) == "golpe-ja-marcado"
+    assert _codigo(lab.responder(lance, _golpe(um + 2000), _golpe(um + 100))) == "golpe-ja-marcado"
     assert _codigo(lab.responder(lance, _golpe(6000))) == "instante-invalido"
     assert lab.m.sql("SELECT count(*) FROM app.lab_resposta") == [(5,)]
 
@@ -487,10 +487,31 @@ def test_marcar_um_golpe_que_o_sistema_nao_viu(lab: LabCuradoria) -> None:
     assert lab.m.sql("SELECT sugestao_id, lutador_sugerido, graduacao FROM app.lab_resposta") == [(None, None, "dan2")]
     assert lab.m.sql("SELECT count(*) FROM app.auditoria WHERE acao = 'laboratorio.golpe_marcado'") == [(1,)]
 
-    assert _codigo(lab.golpear(extracao, 1300, 2)) == "golpe-ja-marcado"
-    assert lab.golpear(extracao, 1300, 1).status_code == 201
-    assert lab.golpear(extracao, 1301, 2).status_code == 201
-    assert [(g["ms"], g["lutador"]) for g in lab.marcas(extracao)[0]["golpes"]] == [(1000, 2), (1300, 1), (1301, 2)]
+    # No mesmo quadro, só o outro lutador; no quadro seguinte, qualquer um.
+    assert _codigo(lab.golpear(extracao, 1005, 2)) == "golpe-ja-marcado"
+    assert lab.golpear(extracao, 1005, 1).status_code == 201
+    assert lab.golpear(extracao, 1008, 2).status_code == 201
+    assert [(g["ms"], g["lutador"]) for g in lab.marcas(extracao)[0]["golpes"]] == [(1000, 2), (1005, 1), (1008, 2)]
+
+
+@pytest.mark.postgres
+def test_ni_waza_sao_dois_golpes(lab: LabCuradoria) -> None:
+    """LZ4: um Kote-Men em 0,1 s, na mesma sugestão; e refazer o acompanhamento guarda os dois."""
+    extracao = lab.com_golpes((60,), ())
+    [lance] = lab.fila(extracao)["lances"]
+    ms = lance["sugestoes"][0]["impacto_ms"]
+    r = lab.responder(lance, _golpe(ms) | {"tecnica": "KOTE"}, _golpe(ms + 100), ditas="golpe")
+    assert r.status_code == 201, r.text
+    assert [(g["ms"], g["tecnica"]) for g in r.json()["golpes"]] == [(ms, "KOTE"), (ms + 100, "MEN")]
+    assert lab.guardadas() == [("ippon", 1, 1), ("ippon", None, 1)]
+    assert lab.acao(extracao, "refazer").status_code == 200
+    lab.sugerir(extracao)
+    fila = lab.fila(extracao)
+    assert (fila["faltam"], [len(x["golpes"]) for x in fila["ultimos"]]) == (0, [2])
+    # Corrigir o instante do segundo só não pode levá-lo para o quadro do primeiro.
+    segundo = r.json()["golpes"][1]["id"]
+    assert _codigo(lab.mudar(segundo, ms)) == "golpe-ja-marcado"
+    assert lab.mudar(segundo, ms + 34).status_code == 201
 
 
 @pytest.mark.postgres
@@ -535,7 +556,7 @@ def test_corrigir_e_apagar_a_marca(lab: LabCuradoria) -> None:
     [longe] = lab.mudar(nova["id"], ms + 1000).json()["golpes"]
     assert lab.fila(extracao)["faltam"] == 1
     assert lab.golpear(extracao, ms).status_code == 201
-    assert _codigo(lab.mudar(longe["id"], ms + 200)) == "golpe-ja-marcado"
+    assert _codigo(lab.mudar(longe["id"], ms)) == "golpe-ja-marcado"
 
     r = lab.apagar(longe["id"])
     assert (r.status_code, [g["ms"] for g in r.json()["golpes"]]) == (201, [ms])

@@ -376,7 +376,7 @@
     "marca-invalida": "A marca não vale: escolha duas pessoas diferentes no mesmo quadro.",
     "sugestao-substituida": "Este golpe não vale mais: os lutadores deste vídeo foram acompanhados de novo. Leia a fila de novo.",
     "resposta-corrigida": "Esta resposta já foi corrigida. Leia a fila de novo.",
-    "golpe-ja-marcado": "Já há um golpe deste lutador marcado neste instante. Corrija o que está na lista ou mude o instante.",
+    "golpe-ja-marcado": "Já há um golpe deste lutador marcado neste quadro. Corrija o que está na lista ou mude o instante.",
     "instante-invalido": "Este instante está fora do trecho analisado do vídeo.",
     "id-youtube-incompativel": "Informe o ID do YouTube só nos vídeos de canal. Neles, o ID é obrigatório.",
     "chave-invalida": "A chave do coletor não vale mais. Crie outra na página de treinamento.",
@@ -1739,7 +1739,11 @@
         "perdidos": "O sistema não viu",
         "falsos": "Alarmes falsos do sistema"
       },
-      "ja_marcado": "Já marcado neste instante: {{golpe}}."
+      "ja_marcado": "Já marcado neste instante: {{golpe}}.",
+      "mesmo_quadro": "Este lutador já tem um golpe neste quadro: {{golpe}}. Ande com o vídeo até o quadro do outro golpe.",
+      "outro_ou_mesmo": "Este lutador já tem um golpe a {{distancia}} s daqui: {{golpe}}. É outro golpe?",
+      "e_outro": "É outro golpe (Ni-Waza)",
+      "e_o_mesmo": "É o mesmo: mudar o instante"
     },
     "curadoria": {
       "titulo": "Revisar os golpes",
@@ -1813,7 +1817,14 @@
       "falta_dizer": "Falta responder a marca: {{marcas}}.",
       "fora_do_treino": "Perto de um golpe do mesmo lutador: pode ser o mesmo golpe, e não entra no treino.",
       "guardar": "Guardar o golpe",
-      "a_conferir": "Você respondeu este lance na versão anterior da tela. Confira o que ficou em cada marca e salve."
+      "a_conferir": "Você respondeu este lance na versão anterior da tela. Confira o que ficou em cada marca e salve.",
+      "ja_salvo": "(já salvo)",
+      "novo": "(novo)",
+      "incluir_seguinte": "Incluir o golpe seguinte (Ni-Waza)",
+      "incluir_seguinte_de": "Incluir o golpe seguinte ao de {{tempo}} (Ni-Waza)",
+      "seguinte": "Qual é o golpe seguinte?",
+      "seguinte_texto": "O vídeo continua de {{tempo}} ({{golpe}}). Pare no quadro em que o segundo golpe acerta. Se for muito rápido, use 1/4 ou \"Quadro seguinte\".",
+      "seguinte_aqui": "O golpe seguinte é aqui"
     },
     "tecnicas": {
       "MEN": "Men",
