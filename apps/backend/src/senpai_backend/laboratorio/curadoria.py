@@ -3,7 +3,8 @@
 - **Fila** (LS2 e LS10): os golpes sugeridos sem resposta, só dos vídeos que a tela pede (os da pasta aberta), com
   licença válida, acompanhamento terminado e os lados ditos. A ordem é a dos IDs, que são sorteados: mistura os vídeos e
   as sugestões com e sem dúvida, e não muda de uma visita para outra. Golpes quase juntos dos dois ficam em seguida.
-- **Sem palpite** (LS4): a fila não leva a técnica sugerida nem os motivos de dúvida. Eles vêm com a resposta salva.
+- **Palpite** (LU2 e LU6, #324): a fila leva a técnica sugerida, para a tela mostrar o que foi detectado. Os motivos de
+  dúvida só vêm com a resposta salva (LS4).
 - **Resposta** (LO9): guarda quem revisou e o Dan do momento, e nunca muda. Corrigir cria outra, que substitui a antiga.
 - **Refazer o acompanhamento** (LS9) cria sugestões novas, e a resposta é sobre o golpe no vídeo: vale para a sugestão
   nova do mesmo lutador, a até `PERTO_MS` da antiga. Sem correspondência, o golpe volta à fila, e a resposta fica.

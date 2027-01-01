@@ -1726,6 +1726,15 @@
         "quarto": "1/4"
       },
       "sem_video": "O vídeo deste golpe não está na pasta aberta.",
+      "golpe": "Golpe",
+      "detectado": "O sistema detectou: {{tecnica}} de {{quem}}, em {{tempo}}",
+      "detectado_numero": "O sistema detectou: {{tecnica}} do lutador {{quem}}, em {{tempo}}",
+      "impacto": "Impacto",
+      "antes_do_impacto": "Impacto em {{segundos}} s",
+      "depois_do_impacto": "{{segundos}} s depois do impacto",
+      "ir_ao_impacto": "Ir para o impacto",
+      "linha": "Linha do tempo do golpe",
+      "sobre_o_circulo": "O círculo mostra onde o golpe teria acertado, quando o oponente aparece. É uma estimativa pela posição do corpo e não prova que houve contato.",
       "o_que_foi": "O que foi?",
       "respostas": {
         "ippon": "Ippon",

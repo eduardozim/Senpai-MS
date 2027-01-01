@@ -192,10 +192,12 @@ Em "Treinamento de IA", escolha de onde vêm os vídeos: "Do meu computador" ou 
    - Nos vídeos marcados antes dos lados, use "Dizer quem é o Aka" e responda em cada marca.
    - Os golpes são só sugestões, e muitas podem estar erradas. Quem diz o que foi é você, no passo 5.
 5. Em "Revisar os golpes", assista a cada golpe sugerido e responda. São até 100 por vez, em ordem sorteada, só dos vídeos da pasta aberta.
-   - O trecho se repete sozinho. Use 1/2 ou 1/4 para ver mais devagar, ou avance quadro a quadro.
+   - Acima do vídeo está o que o sistema detectou, por exemplo "Men de Aka". O trecho tem 2 segundos antes e 2 depois.
+   - No impacto, o vídeo para por 1 segundo, com o nome do golpe e um círculo onde ele teria acertado. O círculo é uma estimativa e não prova que houve contato.
+   - O trecho se repete sozinho. Para rever o impacto, use "Ir para o impacto". Use 1/2 ou 1/4 para ver mais devagar, ou avance quadro a quadro.
    - Escolha "Ippon", "Golpe inválido", "Não tem golpe" ou "Descartar", que quer dizer "não dá para saber".
    - Se houve golpe, confira quem golpeou e escolha a técnica. Se ela não aparece bem, use "Não deu para ver".
-   - O que o sistema tinha sugerido só aparece depois da sua resposta, para não influenciar você.
+   - O nome mostrado pode estar errado: responda pelo que você vê. Por isso a técnica não vem marcada, e os motivos de dúvida só aparecem depois da sua resposta.
    - Cada resposta é salva na hora: você pode parar e continuar outro dia. Para mudar uma, abra "Últimas respostas" e clique em "Corrigir".
    - Só treina a resposta de quem tem 2º Dan ou mais no cadastro. Por enquanto, as respostas ficam guardadas: o treino ainda não existe.
 

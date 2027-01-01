@@ -17248,6 +17248,44 @@
         ],
         "title": "AlteracaoVinculo"
       },
+      "AlvoSaida": {
+        "properties": {
+          "sugestao_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sugestao Id"
+          },
+          "x": {
+            "type": "number",
+            "title": "X"
+          },
+          "y": {
+            "type": "number",
+            "title": "Y"
+          },
+          "raio": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Raio",
+            "description": "Em fração da altura; nulo sem os ombros ou os quadris do oponente"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sugestao_id",
+          "x",
+          "y",
+          "raio"
+        ],
+        "title": "AlvoSaida",
+        "description": "Estimativa pela posição do corpo do oponente: não prova que houve contato (LU4)."
+      },
       "AnaliseDaSessaoSaida": {
         "properties": {
           "id": {
@@ -19937,6 +19975,24 @@
           "fim_ms": {
             "type": "number",
             "title": "Fim Ms"
+          },
+          "tecnica": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "MEN",
+                  "KOTE",
+                  "DO",
+                  "TSUKI"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tecnica",
+            "description": "O palpite das regras (LU2); a pessoa ainda escolhe a técnica"
           }
         },
         "type": "object",
@@ -19947,7 +20003,8 @@
           "lado",
           "inicio_ms",
           "impacto_ms",
-          "fim_ms"
+          "fim_ms",
+          "tecnica"
         ],
         "title": "GolpeSaida"
       },
@@ -23302,13 +23359,22 @@
             },
             "type": "array",
             "title": "Quadros"
+          },
+          "alvos": {
+            "items": {
+              "$ref": "#/components/schemas/AlvoSaida"
+            },
+            "type": "array",
+            "title": "Alvos",
+            "description": "Onde os golpes sugeridos destes quadros teriam acertado; falta o que não deu para estimar"
           }
         },
         "type": "object",
         "required": [
           "pedaco",
           "proximo_ms",
-          "quadros"
+          "quadros",
+          "alvos"
         ],
         "title": "QuadrosSaida"
       },
@@ -23551,24 +23617,6 @@
             "format": "date-time",
             "title": "Criada Em"
           },
-          "tecnica_sugerida": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "MEN",
-                  "KOTE",
-                  "DO",
-                  "TSUKI"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tecnica Sugerida",
-            "description": "O palpite das regras; só vem depois da resposta (LS4)"
-          },
           "motivos": {
             "items": {
               "type": "string",
@@ -23580,7 +23628,8 @@
               ]
             },
             "type": "array",
-            "title": "Motivos"
+            "title": "Motivos",
+            "description": "Por que havia dúvida; só vem depois da resposta (LS4)"
           }
         },
         "type": "object",
@@ -23593,7 +23642,6 @@
           "tecnica",
           "treina",
           "criada_em",
-          "tecnica_sugerida",
           "motivos"
         ],
         "title": "RespostaSaida"

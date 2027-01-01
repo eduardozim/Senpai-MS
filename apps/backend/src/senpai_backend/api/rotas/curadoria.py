@@ -61,6 +61,7 @@ class GolpeSaida(BaseModel):
     inicio_ms: float
     impacto_ms: float
     fim_ms: float
+    tecnica: Tecnica | None = Field(description="O palpite das regras (LU2); a pessoa ainda escolhe a técnica")
 
 
 class RespostaSaida(BaseModel):
@@ -72,8 +73,7 @@ class RespostaSaida(BaseModel):
     tecnica: Tecnica | None
     treina: bool = Field(description="Falso se foi descartado ou se quem respondeu está abaixo do 2º Dan")
     criada_em: datetime
-    tecnica_sugerida: Tecnica | None = Field(description="O palpite das regras; só vem depois da resposta (LS4)")
-    motivos: list[MotivoDuvida]
+    motivos: list[MotivoDuvida] = Field(description="Por que havia dúvida; só vem depois da resposta (LS4)")
 
 
 class FilaSaida(BaseModel):
@@ -94,6 +94,7 @@ def _golpe(g: Golpe) -> GolpeSaida:
         inicio_ms=s.inicio_ms,
         impacto_ms=s.impacto_ms,
         fim_ms=s.fim_ms,
+        tecnica=s.tecnica,  # type: ignore[arg-type]
     )
 
 
@@ -108,7 +109,6 @@ def _resposta(r: Respondida) -> RespostaSaida:
         tecnica=linha.tecnica,  # type: ignore[arg-type]
         treina=r.treina,
         criada_em=linha.criada_em,
-        tecnica_sugerida=r.golpe.sugestao.tecnica,  # type: ignore[arg-type]
         motivos=r.golpe.sugestao.motivos,  # type: ignore[arg-type]
     )
 

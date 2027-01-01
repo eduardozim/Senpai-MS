@@ -169,7 +169,7 @@ function Formulario({
 }
 
 /**
- * Fila de Curadoria (F09 entrega 3, 3b-1, #322; LO5 a LO9 e LS2 a LS12): um golpe por vez, até 100 por rodada. Cada
+ * Fila de Curadoria (F09 entrega 3, 3b-1, #322 e #324; LO5 a LO9, LS2 a LS12 e LU1 a LU6): um golpe por vez, até 100 por rodada. Cada
  * resposta é salva na hora. `versao` muda quando os vídeos ou os golpes deles mudam, e a fila é lida de novo.
  */
 export function Curadoria({
@@ -332,9 +332,9 @@ export function Curadoria({
           {salva !== undefined && (
             <Estado tipo="sucesso">
               {t("laboratorio.curadoria.salva", { resposta: resumo(salva) })}{" "}
-              {salva.tecnica_sugerida !== null &&
+              {salva.golpe.tecnica !== null &&
                 t("laboratorio.curadoria.palpite", {
-                  tecnica: t(`laboratorio.tecnicas.${salva.tecnica_sugerida}`),
+                  tecnica: t(`laboratorio.tecnicas.${salva.golpe.tecnica}`),
                 })}{" "}
               {salva.motivos.map((motivo) => t(`laboratorio.duvidas.${motivo}`)).join(" ")}
             </Estado>
@@ -349,6 +349,7 @@ export function Curadoria({
           extracao={video.extracao}
           golpe={golpe}
           nome={nomeDo(golpe.lutador, golpe.lado !== null)}
+          tecnica={t(golpe.tecnica === null ? "laboratorio.curadoria.golpe" : `laboratorio.tecnicas.${golpe.tecnica}`)}
           velocidade={velocidade}
           parado={!visivel}
           aoMudarVelocidade={setVelocidade}

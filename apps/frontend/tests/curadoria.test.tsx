@@ -1,7 +1,7 @@
 /** Fila de Curadoria (F09 entrega 3, 3b-1, #322), com a API e o vídeo falsos. */
-import { fireEvent, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, expect, it, vi, type MockInstance } from "vitest";
 
 import { Sha256 } from "../src/importacao/sha256";
 import { BUSCA_VAZIA, montarSistema, PERFIL, problema } from "./apoio";
@@ -88,6 +88,7 @@ const golpe = (n: number, extra: Record<string, unknown> = {}) => ({
   inicio_ms: n * 1000 - 300,
   impacto_ms: n * 1000,
   fim_ms: n * 1000 + 500,
+  tecnica: "KOTE",
   ...extra,
 });
 const resposta = (n: number, extra: Record<string, unknown> = {}) => ({
@@ -99,7 +100,6 @@ const resposta = (n: number, extra: Record<string, unknown> = {}) => ({
   tecnica: "MEN",
   treina: true,
   criada_em: "2026-12-31T12:00:00Z",
-  tecnica_sugerida: "KOTE",
   motivos: [],
   ...extra,
 });
@@ -135,6 +135,7 @@ const base = {
       duvida: [false, false],
       troncos: [null, null],
     })),
+    alvos: [{ sugestao_id: "g4", x: 0.45, y: 0.25, raio: 0.03 }],
   }),
 };
 
@@ -153,7 +154,27 @@ async function abrir(rotas: Parameters<typeof montarSistema>[0]) {
 const elemento = () => screen.getByLabelText<HTMLVideoElement>(/^Golpe sugerido em/);
 const salvar = "Salvar e ir para o próximo";
 
-let tocar: ReturnType<typeof vi.spyOn>;
+let tocar: MockInstance<() => Promise<void>>;
+let parar: MockInstance<() => void>;
+/** Os quadros da tela passam só quando o teste pede. */
+function quadrosFalsos() {
+  const quadros = new Map<number, FrameRequestCallback>();
+  let ultimo = 0;
+  vi.spyOn(window, "requestAnimationFrame").mockImplementation((f) => {
+    quadros.set(++ultimo, f);
+    return ultimo;
+  });
+  vi.spyOn(window, "cancelAnimationFrame").mockImplementation((id) => void quadros.delete(id));
+  return () => {
+    act(() => {
+      const agora = [...quadros.values()];
+      quadros.clear();
+      agora.forEach((f) => {
+        f(0);
+      });
+    });
+  };
+}
 const rolar = vi.fn();
 beforeEach(() => {
   hashFalso.reiniciar();
@@ -162,7 +183,7 @@ beforeEach(() => {
   rolar.mockClear();
   URL.createObjectURL = vi.fn(() => "blob:teste");
   URL.revokeObjectURL = vi.fn();
-  vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
+  parar = vi.spyOn(HTMLMediaElement.prototype, "pause").mockImplementation(() => undefined);
   tocar = vi.spyOn(HTMLMediaElement.prototype, "play").mockImplementation(() => Promise.resolve());
 });
 afterEach(() => {
@@ -176,12 +197,21 @@ it("sem vídeo pronto ou sem os lados ditos, o passo explica e não pede a fila"
   expect(chamadas.some((c) => c.caminho.includes("curadoria"))).toBe(false);
 });
 
-it("responde um por um; o palpite só aparece depois de salvar", async () => {
+it("responde um por um; o que foi detectado aparece no vídeo, e os motivos da dúvida, só depois de salvar", async () => {
   const { chamadas, usuario, passo, dentro } = await abrir({
     [FILA]: ok(fila([golpe(2), golpe(5, { lutador: 2, lado: "shiro" })])),
     [RESPONDER]: [
       ok(resposta(2, { motivos: ["golpes-simultaneos"] }), 201),
-      ok(resposta(5, { resposta: "nao-golpe", lutador: null, lado: null, tecnica: null, tecnica_sugerida: null }), 201),
+      ok(
+        resposta(5, {
+          resposta: "nao-golpe",
+          lutador: null,
+          lado: null,
+          tecnica: null,
+          golpe: golpe(5, { tecnica: null }),
+        }),
+        201,
+      ),
     ],
   });
   await usuario.click(await dentro.findByRole("button", { name: "Começar a revisão" }));
@@ -193,7 +223,8 @@ it("responde um por um; o palpite só aparece depois de salvar", async () => {
   expect(elemento().currentTime).toBeCloseTo(0.001);
   expect(tocar).toHaveBeenCalled();
   expect(await within(passo).findAllByText("Aka")).toHaveLength(1);
-  expect(passo).not.toHaveTextContent("sugerido Kote");
+  expect(passo).toHaveTextContent("O sistema detectou: Kote de Aka, em 0:02");
+  expect(passo).not.toHaveTextContent("quase juntos");
   expect(dentro.queryByRole("group", { name: "Qual técnica?" })).toBeNull();
   expect(dentro.getByRole("button", { name: salvar })).toBeDisabled();
   expect(dentro.queryByRole("button", { name: "Voltar ao anterior" })).toBeNull();
@@ -259,14 +290,15 @@ it("voltar ao anterior corrige a resposta, e a fila segue de onde estava", async
 it("a rodada acaba e a seguinte é pedida; abaixo do 2º Dan, avisa", async () => {
   const { usuario, dentro } = await abrir({
     [FILA]: [
-      ok(fila([golpe(2, { lado: null })], { faltam: 2, peso: null })),
+      ok(fila([golpe(2, { lado: null, tecnica: null })], { faltam: 2, peso: null })),
       ok(fila([golpe(5)], { faltam: 1, respondidos: 1, peso: null })),
     ],
     [RESPONDER]: ok(resposta(2, { resposta: "descartar", lutador: null, lado: null, tecnica: null }), 201),
   });
   expect(await dentro.findByText(/só treina a resposta de quem tem 2º Dan ou mais/)).toBeInTheDocument();
   await usuario.click(dentro.getByRole("button", { name: "Começar a revisão" }));
-  // Sem a fita vista, os lutadores são números.
+  // Sem a fita vista, os lutadores são números; sem a técnica, é só "Golpe".
+  expect(dentro.getByText("O sistema detectou: Golpe do lutador 1, em 0:02")).toBeInTheDocument();
   await usuario.click(dentro.getByRole("radio", { name: /^Ippon/ }));
   expect(dentro.getByRole("radio", { name: "Lutador 1" })).toBeChecked();
   await usuario.click(dentro.getByRole("radio", { name: /^Descartar/ }));
@@ -290,18 +322,17 @@ it("se o golpe não vale mais, explica e lê a fila de novo", async () => {
 });
 
 it("o trecho se repete, para, anda quadro a quadro e fica mais lento", async () => {
-  const quadros: FrameRequestCallback[] = [];
-  vi.spyOn(window, "requestAnimationFrame").mockImplementation((f) => quadros.push(f));
-  vi.spyOn(window, "cancelAnimationFrame").mockImplementation(() => undefined);
+  const passar = quadrosFalsos();
   const { usuario, dentro } = await abrir({ [FILA]: ok(fila([golpe(4)])) });
   await usuario.click(await dentro.findByRole("button", { name: "Começar a revisão" }));
   fireEvent.loadedMetadata(elemento());
   expect(elemento().currentTime).toBeCloseTo(2.001);
-  elemento().currentTime = 5.01;
+  // Quem toca do impacto em diante não espera a pausa.
+  await usuario.click(dentro.getByRole("button", { name: "Ir para o impacto" }));
+  await usuario.click(dentro.getByRole("button", { name: "Tocar" }));
+  elemento().currentTime = 6.01;
   await waitFor(() => {
-    quadros.splice(0).forEach((f) => {
-      f(0);
-    });
+    passar();
     expect(elemento().currentTime).toBeCloseTo(2.001);
   });
   await usuario.click(dentro.getByRole("button", { name: "1/4" }));
@@ -316,4 +347,49 @@ it("o trecho se repete, para, anda quadro a quadro e fica mais lento", async () 
   expect(dentro.getByRole("button", { name: "Parar" })).toBeInTheDocument();
   fireEvent.error(elemento());
   expect(await dentro.findByText("O navegador não conseguiu abrir este arquivo.")).toBeInTheDocument();
+});
+
+it("no impacto, para por um instante com o nome e o local; a linha do tempo leva até ele", async () => {
+  const passar = quadrosFalsos();
+  const { usuario, dentro } = await abrir({ [FILA]: ok(fila([golpe(4)])) });
+  await usuario.click(await dentro.findByRole("button", { name: "Começar a revisão" }));
+  fireEvent.loadedMetadata(elemento());
+  passar();
+  expect(dentro.getByText("Impacto em 2,0 s")).toBeInTheDocument();
+  expect(dentro.queryByTestId("impacto")).toBeNull();
+  parar.mockClear();
+  tocar.mockClear();
+  elemento().currentTime = 4.03;
+  passar();
+  // No quadro exato, parado, e sem sair dele enquanto a pausa dura.
+  expect(parar).toHaveBeenCalledTimes(1);
+  expect(elemento().currentTime).toBeCloseTo(4.001);
+  expect(dentro.getByTestId("impacto")).toHaveTextContent("Kote");
+  expect(await dentro.findByTestId("alvo")).toHaveStyle({ left: "45%", top: "25%", height: "6%" });
+  passar();
+  expect(tocar).not.toHaveBeenCalled();
+  await waitFor(
+    () => {
+      expect(tocar).toHaveBeenCalledTimes(1);
+    },
+    { timeout: 2000 },
+  );
+  elemento().currentTime = 5;
+  passar();
+  expect(parar).toHaveBeenCalledTimes(1);
+  expect(dentro.getByText("1,0 s depois do impacto")).toBeInTheDocument();
+  expect(dentro.queryByTestId("alvo")).toBeNull();
+
+  const linha = dentro.getByRole("slider", { name: "Linha do tempo do golpe" });
+  fireEvent.change(linha, { target: { value: "3000" } });
+  expect(dentro.getByRole("button", { name: "Tocar" })).toBeInTheDocument();
+  expect(linha).toHaveAttribute("aria-valuetext", "Impacto em 1,0 s");
+  await usuario.click(dentro.getByRole("button", { name: "Ir para o impacto" }));
+  expect(elemento().currentTime).toBeCloseTo(4.001);
+  expect(linha).toHaveAttribute("aria-valuetext", "Impacto");
+  // Quem toca a partir do impacto não espera outra pausa.
+  await usuario.click(dentro.getByRole("button", { name: "Tocar" }));
+  parar.mockClear();
+  passar();
+  expect(parar).not.toHaveBeenCalled();
 });
