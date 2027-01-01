@@ -393,7 +393,7 @@ it("no Ni-Waza, o golpe seguinte é procurado a partir do primeiro, e os dois s�
   expect(dentro.getByText(/já tem um golpe neste quadro: Aka, Kote, Golpe inválido/)).toBeInTheDocument();
   expect(dentro.getByRole("button", { name: "Guardar o golpe" })).toBeDisabled();
   await usuario.click(dentro.getByRole("button", { name: "Quadro seguinte" }));
-  expect(dentro.queryByText(/É outro golpe\?/)).toBeNull();
+  expect(dentro.queryByText(/Se for outro golpe/)).toBeNull();
   await usuario.click(dentro.getByRole("button", { name: "Guardar o golpe" }));
   passar();
   await usuario.click(dentro.getByRole("button", { name: salvar }));
@@ -410,7 +410,7 @@ it("no Ni-Waza, o golpe seguinte é procurado a partir do primeiro, e os dois s�
   ]);
 });
 
-it("perto de outro do mesmo lutador, pergunta se é outro golpe ou o mesmo", async () => {
+it("perto de outro do mesmo lutador, avisa e deixa guardar, ou muda o instante do que já existe", async () => {
   const marcas = { extracao_id: "e1", golpes: [golpe(2200)], assistido: false, resumo: null };
   const { chamadas, usuario, dentro } = await abrir({
     [FILA]: ok(fila([lance("a", [3000], { golpes: [golpe(2000)] })])),
@@ -425,9 +425,9 @@ it("perto de outro do mesmo lutador, pergunta se é outro golpe ou o mesmo", asy
     fireEvent.change(linha, { target: { value: ms } });
     await usuario.click(dentro.getByRole("button", { name: "Golpe fora das marcas" }));
     await usuario.click(dentro.getByRole("radio", { name: "Shiro" }));
-    expect(dentro.queryByText(/É outro golpe\?/)).toBeNull();
+    expect(dentro.queryByText(/Se for outro golpe/)).toBeNull();
     await usuario.click(dentro.getByRole("radio", { name: "Aka" }));
-    expect(dentro.getByText(/É outro golpe\?/)).toBeInTheDocument();
+    expect(dentro.getByText(/Se for outro golpe/)).toBeInTheDocument();
   };
   // O já salvo muda no servidor.
   await perto("2210");
@@ -440,8 +440,6 @@ it("perto de outro do mesmo lutador, pergunta se é outro golpe ou o mesmo", asy
   await usuario.click(dentro.getByRole("radio", { name: /^Ippon/ }));
   await usuario.click(dentro.getByRole("radio", { name: "Kote" }));
   const guardar = { name: "Guardar o golpe" };
-  expect(dentro.getByRole("button", guardar)).toBeDisabled();
-  await usuario.click(dentro.getByRole("button", { name: "É outro golpe (Ni-Waza)" }));
   await usuario.click(dentro.getByRole("button", guardar));
   expect(dentro.getByText("(novo)")).toBeInTheDocument();
   // O novo muda só na tela.
@@ -455,6 +453,42 @@ it("perto de outro do mesmo lutador, pergunta se é outro golpe ou o mesmo", asy
       extracao_id: "e1",
       sugestoes: ditas("a", { 3000: "nao-golpe" }),
       golpes: [{ ms: 2600, resposta: "ippon", lutador: 1, tecnica: "KOTE" }],
+    },
+  ]);
+});
+
+it("sem intervalo mínimo: só não cabe o mesmo lutador no mesmo quadro", async () => {
+  const { chamadas, usuario, dentro } = await abrir({
+    [FILA]: ok(fila([lance("a", [3000], { golpes: [golpe(2000)] })])),
+    [RESPONDER]: ok(lance("a", [3000], { respondido: true }), 201),
+  });
+  await usuario.click(await dentro.findByRole("button", { name: "Começar a revisão" }));
+  fireEvent.loadedMetadata(elemento());
+  await dentro.findByText("Aka");
+  const guardar = { name: "Guardar o golpe" };
+  const marcar = async (ms: string, lutador: string) => {
+    fireEvent.change(dentro.getByRole("slider", { name: "Linha do tempo do lance" }), { target: { value: ms } });
+    await usuario.click(dentro.getByRole("button", { name: "Golpe fora das marcas" }));
+    await usuario.click(dentro.getByRole("radio", { name: lutador }));
+    await usuario.click(dentro.getByRole("radio", { name: /^Ippon/ }));
+    await usuario.click(dentro.getByRole("radio", { name: "Kote" }));
+  };
+  await marcar("2000", "Aka");
+  expect(dentro.getByRole("button", guardar)).toBeDisabled();
+  // O adversário cabe no mesmo quadro.
+  await usuario.click(dentro.getByRole("radio", { name: "Shiro" }));
+  await usuario.click(dentro.getByRole("button", guardar));
+  await marcar("2100", "Aka");
+  await usuario.click(dentro.getByRole("button", guardar));
+  await usuario.click(dentro.getByRole("button", { name: "Não foi" }));
+  await usuario.click(dentro.getByRole("button", { name: salvar }));
+  await dentro.findByText("Não há mais lances para revisar nestes vídeos.");
+  expect(corpos(chamadas, "/lances")).toMatchObject([
+    {
+      golpes: [
+        { ms: 2000, lutador: 2 },
+        { ms: 2100, lutador: 1 },
+      ],
     },
   ]);
 });
