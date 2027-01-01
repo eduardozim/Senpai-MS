@@ -1,12 +1,16 @@
-"""Fila de Curadoria com os vídeos da pasta (F09 entrega 3, 3b-1, #322; decisões LO5 a LO9 e LS2 a LS12) e os golpes
-marcados por quem assiste à luta inteira (3b-4, #332; LO8, LS13 e LW1 a LW9).
+"""Revisão dos golpes dos vídeos da pasta (F09 entrega 3: 3b-1, #322; 3b-4, #332; lances, #334).
 
-- **Fila** (LS2 e LS10): os golpes sugeridos sem resposta, só dos vídeos que a tela pede (os da pasta aberta), com
-  licença válida, acompanhamento terminado e os lados ditos. A ordem é a dos IDs, que são sorteados: mistura os vídeos e
-  as sugestões com e sem dúvida, e não muda de uma visita para outra. Golpes quase juntos dos dois ficam em seguida.
-- **Dúvida** (LS4): os motivos só vêm com a resposta salva. A técnica sugerida não sai daqui (LW8): ela vem da altura
+- **Lance** (LX2): as sugestões próximas, dos dois lutadores, viram uma pergunta só. As prováveis (LX3, `filtro.py`)
+  formam os lances; as outras entram no lance vizinho ou ficam guardadas, e 1 em cada `AMOSTRA` lances guardados aparece
+  sem aviso, para medir se o filtro perde golpes (LX4).
+- **Fila** (LS2 e LS10): os lances a responder, só dos vídeos que a tela pede (os da pasta aberta), com licença válida,
+  acompanhamento terminado e os lados ditos. A ordem é a dos IDs, que são sorteados: mistura os vídeos e não muda de uma
+  visita para outra.
+- **Resposta** (LO9 e LX5): os golpes que a pessoa viu no lance; as sugestões que sobram viram "não teve golpe". Guarda
+  quem revisou e o Dan do momento, e nunca muda: responder de novo cria outra, que substitui a antiga.
+- **Dúvida** (LS4): os motivos só vêm com o lance respondido. A técnica sugerida não sai daqui (LW8): ela vem da altura
   da mão, que na guarda já parece golpe.
-- **Resposta** (LO9): guarda quem revisou e o Dan do momento, e nunca muda. Corrigir cria outra, que substitui a antiga.
+- **Já respondido** (LX7): não é perguntado de novo o que tem resposta ou um golpe confirmado a até `VISTO_MS`.
 - **Refazer o acompanhamento** (LS9) cria sugestões novas, e a resposta é sobre o golpe no vídeo: vale para a sugestão
   nova do mesmo lutador, a até `PERTO_MS` da antiga. Sem correspondência, o golpe volta à fila, e a resposta fica.
 - **Marca** (LW2 a LW5): é uma resposta de golpe, no instante que a pessoa escolheu. Perto de uma sugestão do mesmo
@@ -19,8 +23,9 @@ from __future__ import annotations
 
 import uuid
 from collections import defaultdict
-from collections.abc import Iterable, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Literal
 
 from sqlalchemy import select
@@ -42,13 +47,16 @@ from senpai_backend.models.laboratorio import (
 
 Valor = Literal["ippon", "invalido", "nao-golpe", "descartar"]
 
-# Golpes por vez (LO5) e respostas recentes que a tela mostra para corrigir.
-GOLPES_POR_VEZ = 100
-ULTIMAS = 20
+# Lances por vez (LO5) e os últimos respondidos, que a tela mostra para corrigir.
+LANCES_POR_VEZ = 100
+ULTIMOS = 20
 # Até esta distância, a sugestão nova é o mesmo golpe da antiga (LS9). As do mesmo lutador ficam bem mais longe entre si.
 PERTO_MS = 300
-# Os golpes marcados como quase juntos ficam a cerca de meio segundo um do outro.
-JUNTOS_MS = 1000
+# Sugestões a até esta distância uma da outra são o mesmo lance (LX2), que não passa de `MAIOR_LANCE_MS`.
+JUNTOS_MS = 1500
+MAIOR_LANCE_MS = 6000
+# Dos lances pouco prováveis, 1 em cada tantos aparece (LX4).
+AMOSTRA = 5
 # No resumo (LW9), o sistema viu o golpe se sugeriu um do mesmo lutador até esta distância: ele aponta o pico da
 # velocidade da mão, e a pessoa, o instante em que o golpe acerta.
 VISTO_MS = 500
@@ -62,30 +70,6 @@ class Resposta:
     valor: Valor
     lutador: Literal[1, 2] | None
     tecnica: str | None
-
-
-@dataclass(frozen=True)
-class Golpe:
-    sugestao: LabSugestao
-    lado: Lado | None
-
-
-@dataclass(frozen=True)
-class Respondida:
-    resposta: LabResposta
-    golpe: Golpe
-    lado: Lado | None
-    treina: bool
-
-
-@dataclass(frozen=True)
-class Fila:
-    golpes: list[Golpe]
-    faltam: int
-    respondidos: int
-    ultimas: list[Respondida]
-    graduacao: str | None
-    peso: int | None
 
 
 @dataclass(frozen=True)
@@ -113,6 +97,49 @@ class Marcas:
     resumo: Resumo | None
 
 
+@dataclass(frozen=True)
+class Lance:
+    """As sugestões próximas de um vídeo, na ordem dele."""
+
+    sugestoes: list[LabSugestao]
+    provavel: bool
+
+    @property
+    def id(self) -> uuid.UUID:
+        return self.sugestoes[0].id
+
+    @property
+    def extracao_id(self) -> uuid.UUID:
+        return self.sugestoes[0].extracao_id
+
+    @property
+    def de_ms(self) -> float:
+        return self.sugestoes[0].impacto_ms
+
+    @property
+    def ate_ms(self) -> float:
+        return self.sugestoes[-1].impacto_ms
+
+
+@dataclass(frozen=True)
+class LanceLido:
+    lance: Lance
+    # De que lado é quem teria dado cada golpe sugerido.
+    lados: list[Lado | None]
+    golpes: list[Marca]
+    respondido: bool
+
+
+@dataclass(frozen=True)
+class Fila:
+    lances: list[LanceLido]
+    faltam: int
+    respondidos: int
+    guardados: int
+    ultimos: list[LanceLido]
+    peso: int | None
+
+
 def conferir(sugestoes: Sequence[LabSugestao], golpes: Sequence[LabResposta]) -> Resumo:
     """Cada sugestão vale para um golpe só, e os pares mais próximos vêm primeiro."""
     pares = sorted(
@@ -130,10 +157,12 @@ def conferir(sugestoes: Sequence[LabSugestao], golpes: Sequence[LabResposta]) ->
     return Resumo(len(vistos), len(golpes) - len(vistos), len(sugestoes) - len(usadas))
 
 
-def casar(sugestoes: Sequence[LabSugestao], respostas: Sequence[LabResposta]) -> set[uuid.UUID]:
-    """As sugestões de um vídeo que já têm resposta; `respostas`, só as que valem, da mais nova para a mais antiga."""
+def casar(
+    sugestoes: Sequence[LabSugestao], respostas: Sequence[LabResposta]
+) -> dict[uuid.UUID, LabResposta]:
+    """A resposta de cada sugestão de um vídeo; `respostas`, só as que valem, da mais nova para a mais antiga."""
     valendo = {s.id for s in sugestoes}
-    respondidas = {r.sugestao_id for r in respostas if r.sugestao_id in valendo}
+    dadas = {r.sugestao_id: r for r in reversed(respostas) if r.sugestao_id in valendo and r.sugestao_id is not None}
     antigas = [r for r in respostas if r.sugestao_id not in valendo]
     # Primeiro, o lutador da sugestão antiga; depois, quem a pessoa disse que golpeou, se os lados foram corrigidos.
     usadas: set[uuid.UUID] = set()
@@ -144,32 +173,66 @@ def casar(sugestoes: Sequence[LabSugestao], respostas: Sequence[LabResposta]) ->
             perto = [
                 s
                 for s in sugestoes
-                if s.id not in respondidas
+                if s.id not in dadas
                 and s.lutador == getattr(resposta, coluna)
                 and abs(s.impacto_ms - resposta.impacto_ms) <= PERTO_MS
             ]
             if perto:
-                respondidas.add(min(perto, key=lambda s: abs(s.impacto_ms - resposta.impacto_ms)).id)
+                dadas[min(perto, key=lambda s: abs(s.impacto_ms - resposta.impacto_ms)).id] = resposta
                 usadas.add(resposta.id)
-    return {i for i in respondidas if i is not None}
+    return dadas
 
 
-def sortear(sugestoes: Iterable[LabSugestao]) -> list[LabSugestao]:
-    """Na ordem dos IDs, com o par de golpes quase juntos em seguida (LS2)."""
+def _em_sequencia(sugestoes: Iterable[LabSugestao]) -> list[list[LabSugestao]]:
     grupos: list[list[LabSugestao]] = []
-    for s in sorted(sugestoes, key=lambda s: (s.extracao_id, s.impacto_ms, s.lutador)):
-        anterior = grupos[-1] if grupos else []
+    for s in sorted(sugestoes, key=lambda s: (s.impacto_ms, s.lutador)):
         if (
-            len(anterior) == 1
-            and anterior[0].extracao_id == s.extracao_id
-            and anterior[0].lutador != s.lutador
-            and s.impacto_ms - anterior[0].impacto_ms <= JUNTOS_MS
-            and all("golpes-simultaneos" in x.motivos for x in (anterior[0], s))
+            grupos
+            and s.impacto_ms - grupos[-1][-1].impacto_ms <= JUNTOS_MS
+            and s.impacto_ms - grupos[-1][0].impacto_ms <= MAIOR_LANCE_MS
         ):
-            anterior.append(s)
+            grupos[-1].append(s)
         else:
             grupos.append([s])
-    return [s for grupo in sorted(grupos, key=lambda grupo: grupo[0].id) for s in grupo]
+    return grupos
+
+
+def agrupar(sugestoes: Sequence[LabSugestao]) -> list[Lance]:
+    """Os lances de um vídeo (LX2). A sugestão ainda não avaliada pelo filtro conta como provável."""
+    provaveis = _em_sequencia(s for s in sugestoes if s.provavel is not False)
+    centros = [[s.impacto_ms for s in grupo] for grupo in provaveis]
+    sobras = []
+    for s in sugestoes:
+        if s.provavel is not False:
+            continue
+        distancia, k = min(
+            ((min(abs(ms - s.impacto_ms) for ms in centro), k) for k, centro in enumerate(centros)),
+            default=(JUNTOS_MS + 1, -1),
+        )
+        if distancia <= JUNTOS_MS:
+            provaveis[k].append(s)
+        else:
+            sobras.append(s)
+    return [
+        Lance(sorted(grupo, key=lambda s: (s.impacto_ms, s.lutador)), provavel)
+        for grupos, provavel in ((provaveis, True), (_em_sequencia(sobras), False))
+        for grupo in grupos
+    ]
+
+
+def falta_responder(lance: Lance, dadas: Mapping[uuid.UUID, LabResposta], golpes: Iterable[LabResposta]) -> bool:
+    """Ainda há uma sugestão, das prováveis se o lance é provável, sem resposta nem golpe confirmado perto (LX7)."""
+    instantes = [g.impacto_ms for g in golpes]
+    return any(
+        s.id not in dadas and all(abs(s.impacto_ms - ms) > VISTO_MS for ms in instantes)
+        for s in lance.sugestoes
+        if not lance.provavel or s.provavel is not False
+    )
+
+
+def na_amostra(lance: Lance) -> bool:
+    """Se um lance pouco provável aparece (LX4). O ID é sorteado: a escolha não depende do vídeo e não muda."""
+    return lance.id.int % AMOSTRA == 0
 
 
 def pronto(acompanhamento: Acompanhamento) -> bool:
@@ -266,12 +329,6 @@ class Curadoria(Laboratorio):
             self._auditar("golpe_marcado", "lab_resposta", linha.id)
         return linha
 
-    def _responder(
-        self, sugestao: LabSugestao, dados: Resposta, substitui: uuid.UUID | None, impacto_ms: float
-    ) -> Respondida:
-        linha = self._gravar(sugestao.extracao_id, sugestao, dados, substitui, impacto_ms)
-        return self._respondida(linha, sugestao, self._acompanhamentos([sugestao.extracao_id])[sugestao.extracao_id])
-
     def _pronto(self, extracao_id: uuid.UUID) -> Acompanhamento:
         acompanhamento = self._acompanhamentos([extracao_id]).get(extracao_id)
         if acompanhamento is None or not pronto(acompanhamento):
@@ -279,85 +336,99 @@ class Curadoria(Laboratorio):
         return acompanhamento
 
     @staticmethod
-    def _respondida(linha: LabResposta, sugestao: LabSugestao, acompanhamento: Acompanhamento) -> Respondida:
-        ms = sugestao.impacto_ms
-        return Respondida(
-            resposta=linha,
-            golpe=Golpe(sugestao, acompanhamento.lado(ms, sugestao.lutador)),
-            lado=None if linha.lutador is None else acompanhamento.lado(ms, linha.lutador),
-            treina=linha.resposta != "descartar" and regras.peso_do_dan(linha.graduacao) is not None,
+    def _ler_lance(
+        lance: Lance, acompanhamento: Acompanhamento, golpes: Iterable[LabResposta], respondido: bool
+    ) -> LanceLido:
+        return LanceLido(
+            lance=lance,
+            lados=[acompanhamento.lado(s.impacto_ms, s.lutador) for s in lance.sugestoes],
+            golpes=[
+                Marca(g, acompanhamento.lado(g.impacto_ms, g.lutador))
+                for g in sorted(golpes, key=lambda g: g.impacto_ms)
+                if g.lutador is not None and lance.de_ms - VISTO_MS <= g.impacto_ms <= lance.ate_ms + VISTO_MS
+            ],
+            respondido=respondido,
         )
 
     # --- Casos de uso ----------------------------------------------------------------------------------------------
 
-    def fila(self, extracoes: Sequence[uuid.UUID]) -> Fila:
+    def prontas(self, extracoes: Sequence[uuid.UUID]) -> list[uuid.UUID]:
+        """As extrações que entram na revisão (LS10)."""
         self._exigir("lab_resposta")
-        liberadas = self._liberadas(extracoes)
-        acompanhamentos = self._acompanhamentos(liberadas)
-        prontas = {i for i, a in acompanhamentos.items() if pronto(a)}
-        respostas = self._valendo(liberadas)
-        por_video: defaultdict[uuid.UUID | None, list[LabResposta]] = defaultdict(list)
-        for resposta in respostas:
-            por_video[resposta.extracao_id].append(resposta)
+        return [i for i, a in self._acompanhamentos(self._liberadas(extracoes)).items() if pronto(a)]
+
+    def fila(self, extracoes: Sequence[uuid.UUID]) -> Fila:
+        prontas = self.prontas(extracoes)
+        acompanhamentos = self._acompanhamentos(prontas)
+        respostas: defaultdict[uuid.UUID | None, list[LabResposta]] = defaultdict(list)
+        for resposta in self._valendo(prontas):
+            respostas[resposta.extracao_id].append(resposta)
         sugestoes: defaultdict[uuid.UUID, list[LabSugestao]] = defaultdict(list)
         for sugestao in self._sugestoes(prontas):
             sugestoes[sugestao.extracao_id].append(sugestao)
-        respondidas = {i for video, lista in sugestoes.items() for i in casar(lista, por_video[video])}
         assistidos = self._assistidos(prontas)
-        faltam = sortear(
-            s
-            for video, lista in sugestoes.items()
-            if video not in assistidos
-            for s in lista
-            if s.id not in respondidas
-        )
 
-        ultimas = [r for r in respostas if r.sugestao_id is not None][:ULTIMAS]
-        delas = {
-            s.id: s
-            for s in self._db.scalars(select(LabSugestao).where(LabSugestao.id.in_([r.sugestao_id for r in ultimas])))
-        }
-        graduacao = self._db.get_one(Usuario, self._eu).graduacao
+        faltam: list[LanceLido] = []
+        feitos: list[tuple[datetime, LanceLido]] = []
+        guardados = 0
+        for video, lista in sugestoes.items():
+            dadas = casar(lista, respostas[video])
+            golpes = [r for r in respostas[video] if r.resposta in GOLPES]
+            for lance in agrupar(lista):
+                falta = falta_responder(lance, dadas, golpes)
+                lido = self._ler_lance(lance, acompanhamentos[video], golpes, not falta)
+                if not falta:
+                    em = [dadas[s.id].criada_em for s in lance.sugestoes if s.id in dadas]
+                    feitos.append((max([*em, *(g.resposta.criada_em for g in lido.golpes)]), lido))
+                elif video in assistidos:
+                    continue
+                elif lance.provavel or na_amostra(lance):
+                    faltam.append(lido)
+                else:
+                    guardados += 1
+        faltam.sort(key=lambda lido: lido.lance.id)
+        feitos.sort(key=lambda feito: (feito[0], feito[1].lance.id), reverse=True)
         return Fila(
-            golpes=[
-                Golpe(s, acompanhamentos[s.extracao_id].lado(s.impacto_ms, s.lutador)) for s in faltam[:GOLPES_POR_VEZ]
-            ],
+            lances=faltam[:LANCES_POR_VEZ],
             faltam=len(faltam),
-            respondidos=len(respondidas),
-            ultimas=[
-                self._respondida(r, s, acompanhamentos[s.extracao_id])
-                for r in ultimas
-                if (s := delas.get(r.sugestao_id)) is not None  # type: ignore[arg-type]
-            ],
-            graduacao=graduacao,
-            peso=regras.peso_do_dan(graduacao),
+            respondidos=len(feitos),
+            guardados=guardados,
+            ultimos=[lido for _, lido in feitos[:ULTIMOS]],
+            peso=regras.peso_do_dan(self._db.get_one(Usuario, self._eu).graduacao),
         )
 
-    def responder(self, sugestao_id: uuid.UUID, dados: Resposta) -> Respondida:
-        self._exigir("lab_sugestao", sugestao_id)
-        sugestao = self._db.get(LabSugestao, sugestao_id)
-        if sugestao is None:
-            raise ErroLaboratorio("nao-encontrado")
-        extracao_id = sugestao.extracao_id
-        self._travar(extracao_id)
-        self._db.refresh(sugestao)
-        if sugestao.substituida_em is not None:
+    def responder(
+        self,
+        extracao_id: uuid.UUID,
+        sugestoes: Sequence[uuid.UUID],
+        golpes: Sequence[tuple[float, Resposta]],
+        resto: Literal["nao-golpe", "descartar"],
+    ) -> LanceLido:
+        """Guarda os golpes que a pessoa viu no lance e diz que as outras sugestões dele não são golpe (LX5 e LX6)."""
+        extracao = self._aberta(extracao_id)
+        pedidas = set(sugestoes)
+        valendo = self._sugestoes([extracao_id])
+        lance = Lance(
+            sorted((s for s in valendo if s.id in pedidas), key=lambda s: (s.impacto_ms, s.lutador)), provavel=True
+        )
+        if len(lance.sugestoes) != len(pedidas):
             raise ErroLaboratorio("sugestao-substituida")
-        self._pronto(extracao_id)
-        if sugestao_id in casar(self._sugestoes([extracao_id]), self._valendo([extracao_id])):
-            raise ErroLaboratorio("golpe-respondido")
-        return self._responder(sugestao, dados, None, sugestao.impacto_ms)
-
-    def corrigir(self, resposta_id: uuid.UUID, dados: Resposta) -> Respondida:
-        """Outra resposta no lugar desta, que fica no histórico (LO9)."""
-        self._exigir("lab_resposta", resposta_id)
-        antiga = self._db.get(LabResposta, resposta_id)
-        if antiga is None or antiga.extracao_id is None or antiga.sugestao_id is None:
-            raise ErroLaboratorio("nao-encontrado")
-        self._travar(antiga.extracao_id)
-        self._sem_correcao(resposta_id)
-        sugestao = self._db.get_one(LabSugestao, antiga.sugestao_id)
-        return self._responder(sugestao, dados, resposta_id, antiga.impacto_ms)
+        for ms, dados in golpes:
+            self._golpear(extracao, ms, dados)
+        respostas = self._valendo([extracao_id])
+        dadas = casar(valendo, respostas)
+        vistos = [r for r in respostas if r.resposta in GOLPES]
+        for s in lance.sugestoes:
+            dada = dadas.get(s.id)
+            if dada is not None and dada.resposta in GOLPES:
+                continue
+            # Outra sugestão do mesmo golpe não é "sem golpe": não ensina nada, e fica de fora do treino.
+            repetida = any(g.lutador == s.lutador and abs(g.impacto_ms - s.impacto_ms) <= VISTO_MS for g in vistos)
+            valor: Valor = "descartar" if repetida else resto
+            if dada is None or dada.resposta != valor:
+                dados = Resposta(valor, None, None)
+                self._gravar(extracao_id, s, dados, None if dada is None else dada.id, s.impacto_ms)
+        return self._ler_lance(lance, self._pronto(extracao_id), vistos, respondido=True)
 
     def _sem_correcao(self, resposta_id: uuid.UUID) -> None:
         if self._db.scalar(select(LabResposta.id).where(LabResposta.substitui_id == resposta_id)) is not None:
@@ -411,8 +482,13 @@ class Curadoria(Laboratorio):
                 raise ErroLaboratorio("golpe-ja-marcado")
 
     def golpear(self, extracao_id: uuid.UUID, ms: float, dados: Resposta) -> Marcas:
-        """Um golpe que a pessoa viu na luta (LW2). Perto de uma sugestão do mesmo lutador, responde a ela (LW5)."""
-        extracao = self._aberta(extracao_id)
+        """Um golpe que a pessoa viu na luta (LW2)."""
+        self._golpear(self._aberta(extracao_id), ms, dados)
+        return self.marcas([extracao_id])[0]
+
+    def _golpear(self, extracao: LabExtracao, ms: float, dados: Resposta) -> None:
+        """Perto de uma sugestão do mesmo lutador, responde a ela (LW5)."""
+        extracao_id = extracao.id
         assert dados.lutador is not None  # a rota só aceita golpe
         self._conferir_instante(extracao, ms, dados.lutador)
         perto = [
@@ -431,7 +507,6 @@ class Curadoria(Laboratorio):
                 # A pessoa tinha dito que ali não havia golpe; agora viu que há.
                 substitui = dada.id
         self._gravar(extracao_id, sugestao, dados, substitui, ms)
-        return self.marcas([extracao_id])[0]
 
     def _marca(self, resposta_id: uuid.UUID) -> tuple[LabResposta, LabExtracao]:
         self._exigir("lab_resposta", resposta_id)

@@ -109,7 +109,7 @@ const base = {
   [`POST ${LAB}/videos/procurar`]: ok([video]),
   [`GET ${LAB}/acompanhamentos`]: ok([acompanhamento()]),
   [LER]: ok([marcas([])]),
-  [`POST ${LAB}/curadoria/fila`]: ok({ golpes: [], faltam: 0, respondidos: 0, ultimas: [], peso: 2 }),
+  [`POST ${LAB}/curadoria/fila`]: ok({ lances: [], faltam: 0, respondidos: 0, guardados: 0, ultimos: [], peso: 2 }),
   [`GET ${LAB}/extracoes/e1/quadros`]: ok({
     pedaco: 0,
     proximo_ms: null,
@@ -135,7 +135,9 @@ async function abrir(rotas: Parameters<typeof montarSistema>[0]) {
     target: { files: [arquivo] },
   });
   await screen.findByRole("button", { name: "Abrir os lutadores de Lutas/1.mp4" });
-  const passo = await screen.findByRole("region", { name: /Marcar os golpes/ });
+  const passo = await screen.findByRole("region", { name: /Revisar os golpes/ });
+  // É opcional, e fica recolhido (LX1).
+  await usuario.click(await within(passo).findByText("Assistir a uma luta inteira (opcional)"));
   return { ...sistema, usuario, passo, dentro: within(passo) };
 }
 const elemento = () => screen.getByLabelText<HTMLVideoElement>("Luta inteira");
@@ -177,8 +179,7 @@ afterEach(() => {
 
 it("marca um golpe no quadro da tela, e a luta continua depois de salvar", async () => {
   const passar = quadrosFalsos();
-  const { chamadas, usuario, passo, dentro } = await abrir({ [MARCAR]: ok(marcas([marca(3)]), 201) });
-  expect(passo).toHaveAttribute("aria-current", "step");
+  const { chamadas, usuario, dentro } = await abrir({ [MARCAR]: ok(marcas([marca(3)]), 201) });
   expect(await dentro.findByText("Falta ver até o fim. Golpes marcados: 0")).toBeInTheDocument();
   await usuario.click(dentro.getByRole("button", { name: "Assistir e marcar Lutas/1.mp4" }));
   fireEvent.loadedMetadata(elemento());
@@ -198,6 +199,7 @@ it("marca um golpe no quadro da tela, e a luta continua depois de salvar", async
   await usuario.click(dentro.getByRole("button", { name: "Quadro anterior" }));
   expect(dentro.getByText("Golpe em 0:03,0")).toBeInTheDocument();
 
+  expect(dentro.queryByText(/^Já marcado neste instante/)).toBeNull();
   // Nada vem marcado, e só salva com as três respostas.
   expect(dentro.queryByRole("radio", { checked: true })).toBeNull();
   const salvar = dentro.getByRole("button", { name: "Salvar e continuar" });
@@ -278,7 +280,7 @@ it("os golpes já marcados podem ser corrigidos e apagados", async () => {
 
 it("só confirma depois de ver tudo tocando; pular não conta, e dá para continuar depois", async () => {
   const passar = quadrosFalsos();
-  const { usuario, passo, dentro } = await abrir({
+  const { usuario, dentro } = await abrir({
     [ASSISTIDO]: ok(marcas([marca(3)], { assistido: true, resumo: { vistos: 1, perdidos: 0, falsos: 4 } }), 201),
   });
   await usuario.click(await dentro.findByRole("button", { name: /^Assistir e marcar/ }));
@@ -320,7 +322,6 @@ it("só confirma depois de ver tudo tocando; pular não conta, e dá para contin
   expect(await dentro.findByText("Visto até o fim. Golpes marcados: 1")).toBeInTheDocument();
   expect(dentro.getByText("Alarmes falsos do sistema").parentElement).toHaveTextContent("4");
   expect(dentro.queryByRole("button", { name: ASSISTI })).toBeNull();
-  expect(passo).not.toHaveAttribute("aria-current");
 });
 
 it("sem a fita vista, os lutadores são números; sem abrir o arquivo, não marca", async () => {

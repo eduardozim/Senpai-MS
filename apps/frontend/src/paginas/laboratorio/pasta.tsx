@@ -32,7 +32,7 @@ import { useExtracao, type ItemDaFila } from "../../importacao/use-extracao";
 import { CHAVE_LAB, ENDERECO_COM_MODELO, GARANTIAS, paraRevisar } from "../../laboratorio";
 import { Autorizacoes } from "./autorizacoes";
 import { andando, Fila, PROGRESSO } from "./fila";
-import { useAcompanhamentos, useMarcas } from "./consultas";
+import { useAcompanhamentos } from "./consultas";
 import { Curadoria } from "./curadoria";
 import { Lutadores } from "./lutadores";
 import { MarcarGolpes } from "./marcar-golpes";
@@ -392,8 +392,6 @@ export function PastaDeTreino({
   const feitos = new Map(acompanhamentos.data?.filter(paraRevisar).map((a) => [a.extracao_id, a.sugestoes_em]));
   const revisaveis = prontos.filter(({ extracao: { id: feita } }) => feitos.has(feita));
   const temRevisao = revisaveis.length > 0;
-  const marcas = useMarcas(revisaveis.map(({ extracao: { id: feita } }) => feita));
-  const assistiuTudo = temRevisao && marcas.data?.every(({ assistido }) => assistido) === true;
   // Muda quando um vídeo entra ou tem os golpes sugeridos de novo: a fila é lida outra vez.
   const versao = revisaveis.map(({ extracao: { id: feita } }) => `${feita}@${feitos.get(feita) ?? ""}`).join();
 
@@ -606,22 +604,16 @@ export function PastaDeTreino({
       <div hidden={!visivel}>
         <Passo
           n={5}
-          titulo={t("laboratorio.luta.titulo")}
-          atual={passo === 3 && !ocupada && temRevisao && !assistiuTudo}
+          titulo={t("laboratorio.curadoria.titulo")}
+          atual={passo === 3 && !ocupada && temRevisao}
           motivo={temRevisao ? undefined : t("laboratorio.curadoria.antes")}
         >
           {temRevisao && (
-            <MarcarGolpes videos={revisaveis} acompanhamentos={acompanhamentos.data ?? []} visivel={visivel} />
+            <div className="flex flex-col gap-5">
+              <Curadoria key={versao} videos={revisaveis} versao={versao} visivel={visivel} />
+              <MarcarGolpes videos={revisaveis} acompanhamentos={acompanhamentos.data ?? []} visivel={visivel} />
+            </div>
           )}
-        </Passo>
-      </div>
-      <div hidden={!visivel}>
-        <Passo
-          n={6}
-          titulo={t("laboratorio.curadoria.titulo")}
-          motivo={temRevisao ? undefined : t("laboratorio.curadoria.antes")}
-        >
-          {temRevisao && <Curadoria key={versao} videos={revisaveis} versao={versao} visivel={visivel} />}
         </Passo>
       </div>
     </div>

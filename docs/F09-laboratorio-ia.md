@@ -416,9 +416,10 @@ Decisões aprovadas pelo responsável em 2026-12-29:
 | 3b-1 | Fila de Curadoria com os vídeos da pasta (LO5 a LO7, LO9 e LS1 a LS12, #322) | na `main` (PR #323) |
 | 3b-1b | Golpe marcado no vídeo da revisão (LU1 a LU7, #324) | na `main` (PR #325) |
 | 3b-1c | Decisão ao lado do vídeo (LV1 a LV5, #330) | na `main` (PR #331) |
-| 3b-4 | Marcar os golpes na luta inteira e resumo (LO8, LS13, LS14 e LW1 a LW9, #332) | implementada, sem merge |
-| Filtro | Sugestões prováveis primeiro, só no laboratório | próxima, com proposta própria |
-| 3b-2 e 3b-3 | Vídeos de usuários | depois do filtro, cada uma com proposta própria |
+| 3b-4 | Marcar os golpes na luta inteira e resumo (LO8, LS13, LS14 e LW1 a LW9, #332) | na `main` (PR #333) |
+| Lances | Revisão por lances, com as sugestões prováveis primeiro (LX1 a LX7, #334) | implementada, sem merge |
+| Aprender | A IA treina com as respostas e pergunta só o que tem dúvida | próxima, com proposta própria |
+| 3b-2 e 3b-3 | Vídeos de usuários | cada uma com proposta própria |
 
 **Por que marcar.** Os vídeos reais têm de 5 a 10 pessoas por quadro. A medida "quadros com duas pessoas ou mais" não diz se os lutadores foram achados. Na leitura dos dois primeiros vídeos, em 2026-12-29, o rastreador da análise de lutas, que escolhe os lutadores sozinho, só viu os dois ao mesmo tempo em 47% dos quadros de um e 8% do outro.
 
@@ -571,7 +572,7 @@ Decisões aprovadas em 2026-12-31:
 | LS2 | Ordem sorteada, misturando os vídeos e as sugestões com e sem dúvida. Golpes quase juntos do Aka e do Shiro aparecem um depois do outro. Na 3b-3, entram também os vídeos de usuários |
 | LS3 | O trecho vai de 2 s antes a 1 s depois do impacto, em velocidade normal, 1/2 ou 1/4. **Mudou com a LU1** |
 | LS4 | A técnica sugerida e os motivos da dúvida só aparecem depois da resposta. **Mudou com a LU2:** só os motivos esperam a resposta |
-| LS5 | Quem golpeou já vem marcado com o lutador sugerido, e dá para mudar |
+| LS5 | Quem golpeou já vem marcado com o lutador sugerido, e dá para mudar. **Mudou com a #334:** nada vem marcado |
 | LS6 | Técnicas: Men, Kote, Do, Tsuki ou "Não deu para ver" |
 | LS7 | "Descartar" é "não dá para saber": fica guardado e não treina |
 | LS8 | Cada resposta é salva na hora. Dá para parar e continuar outro dia |
@@ -600,7 +601,7 @@ Decisões aprovadas em 2026-12-31:
 
 ### Parte 3b-1: fila com os vídeos da pasta (#322)
 
-É o passo 6 do caminho "Do meu computador" (era o 5 até a 3b-4). Nenhum treino usa as respostas ainda: isso é a entrega 5.
+É o passo 5 do caminho "Do meu computador". As rotas mudaram com a #334. Nenhum treino usa as respostas ainda: isso é a entrega 5.
 
 - **Rotas,** só do administrador: `POST /api/v1/admin/laboratorio/curadoria/fila`, com as extrações da pasta aberta; `POST .../curadoria/respostas`; e `POST .../curadoria/respostas/{id}/corrigir`.
 - **Dúvida:** os motivos só vêm com a resposta salva (LS4). A técnica sugerida vem na fila desde a 3b-1b.
@@ -668,7 +669,7 @@ Com 50 golpes revisados, só 7 eram golpes. O responsável pediu a investigaçã
 
 | # | Decisão |
 | --- | --- |
-| LW1 | Passo 5 novo, "Marcar os golpes", com a luta inteira à esquerda e as perguntas à direita. A revisão vira o passo 6 |
+| LW1 | Passo 5 novo, "Marcar os golpes", com a luta inteira à esquerda e as perguntas à direita. A revisão vira o passo 6. **Mudou com a LX1:** é opcional, dentro da revisão |
 | LW2 | O botão "Golpe aqui", ou a tecla G, para o vídeo no instante do golpe. Dá para ajustar quadro a quadro |
 | LW3 | À direita: quem golpeou, Ippon ou inválido, e a técnica. Ao salvar, o vídeo continua |
 | LW4 | Os golpes já marcados, inclusive os da revisão, aparecem na linha do tempo e numa lista, e podem ser corrigidos |
@@ -723,7 +724,51 @@ Filtros simulados sobre as mesmas respostas:
 
 **Não é uma medida de acerto.** A amostra é pequena, as mesmas respostas escolheram e avaliaram os filtros, e os golpes que o sistema não sugeriu ainda são desconhecidos. Nenhum filtro foi implementado. A detecção é a mesma da análise de lutas dos usuários: mudá-la seria mudar uma regra de Kendo ([ADR 0001](adr/0001-regras-kendo-medicao-explicita.md)).
 
-**Próxima parte, com proposta própria:** um filtro só no laboratório, que mostra primeiro as sugestões prováveis, guarda as outras e mostra 1 em cada 5 delas sem avisar. Depende dos dois vídeos marcados por inteiro, e os valores serão conferidos também num terceiro vídeo.
+**O que veio depois:** a revisão por lances, abaixo, com o filtro só no laboratório.
+
+### Revisão por lances (#334)
+
+No primeiro uso da 3b-4, em 2027-01-01, o responsável concluiu que marcar o vídeo inteiro à mão é custoso e pouco produtivo: **a IA deve procurar os golpes, tirar as dúvidas com a curadoria e aprender**. O plano passa a ter três partes, cada uma com proposta própria:
+
+1. **Revisão curta** (#334): menos sugestões, agrupadas em lances.
+2. **Aprender com as respostas:** a IA treina com elas, reordena as sugestões e pergunta só o que tem dúvida. O ganho é medido em lutas que ela não viu.
+3. **Repetir com mais vídeos** da pasta e dos canais autorizados.
+
+Decisões da parte 1, aprovadas no mesmo dia:
+
+| # | Decisão |
+| --- | --- |
+| LX1 | "Marcar os golpes" deixa de ser obrigatório e vira opção dentro da revisão. Nada é apagado (muda a LW1) |
+| LX2 | Sugestões próximas, a até 1,5 s, viram um só lance |
+| LX3 | O filtro mostra primeiro os lances prováveis: lutadores perto, com as duas mãos rápidas ou os braços subindo |
+| LX4 | As outras sugestões ficam guardadas, e 1 em cada 5 lances delas aparece sem aviso, para medir se o filtro perde golpes |
+| LX5 | Em cada lance, "Não teve golpe" resolve com um clique. Se teve: quem, se valeu e a técnica |
+| LX6 | No mesmo lance, dá para incluir outro golpe ou ajustar o instante |
+| LX7 | Golpe já respondido aparece como respondido e não é perguntado de novo |
+
+- **Lance:** tem no máximo 6 s de sugestões prováveis. Uma pouco provável a até 1,5 s de uma provável entra no mesmo lance.
+- **Filtro** (`laboratorio/filtro.py`), só no laboratório: troncos a até 0,85 altura do lutador e, além disso, a mão mais lenta a 0,9 altura por segundo ou as mãos subindo 0,25 altura em relação aos ombros. Com o oponente encoberto, a distância não descarta. As regras de Kendo e a análise dos usuários não mudam.
+- **Resposta do lance:** cada golpe fica no instante escolhido pela pessoa. As sugestões que sobram viram "Não tem golpe", menos as do mesmo lutador a até 0,5 s de um golpe: são o mesmo golpe repetido, e ficam como "Descartar", fora do treino.
+- **Quem golpeou** não vem mais marcado (muda a LS5), porque nas marcas do responsável o sistema às vezes troca o lutador.
+- **Rotas:** `POST .../curadoria/lances` substitui `POST .../curadoria/respostas` e `.../respostas/{id}/corrigir`. `POST .../curadoria/fila` passa a devolver lances e avalia as sugestões que o filtro ainda não viu.
+- **Migração** (`c3e8a1f57b24`): cria `lab_sugestao.provavel`, e a API pode alterar só essa coluna a mais. O downgrade apaga a coluna, que é recalculável; as respostas ficam.
+
+**Observado em 2027-01-01,** só com leitura. Nos primeiros 41 s do vídeo longo, com 9 golpes marcados pelo responsável:
+
+| | Sem filtro | Com filtro |
+| --- | --- | --- |
+| Sugestões no trecho | 32 | 19 |
+| Golpes com sugestão a até 0,5 s, de qualquer lutador | 9 de 9 | 9 de 9 |
+| Golpes com sugestão a até 0,5 s, do mesmo lutador | 8 de 9 | 7 de 9 |
+| Parte do trecho coberta por alguma sugestão, a até 0,5 s | 60% | 42% |
+
+A última linha mostra quanto disso poderia ser acaso. Nos dois vídeos, as 187 sugestões viram 68 lances: 41 a responder (37 prováveis e 4 da amostra), 11 já respondidos e 16 guardados.
+
+**Limites:**
+
+- O filtro foi ajustado com poucas respostas, de uma pessoa e dois vídeos, e pode esconder golpes. A amostra da LX4 serve para medir isso.
+- São 14 golpes confirmados até agora: poucos para treinar.
+- A tela foi conferida no Chrome com um vídeo sintético e a API simulada. Falta o uso com os vídeos reais.
 
 ## Etapas
 

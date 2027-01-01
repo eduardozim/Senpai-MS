@@ -33,7 +33,7 @@ function Resumo({ golpes, resumo }: { golpes: number; resumo: NonNullable<Marcas
 
 /**
  * Marcar os golpes vendo a luta inteira (F09 entrega 3, 3b-4, #332; LO8, LS13 e LW1 a LW9): os vídeos com os lutadores
- * acompanhados, um aberto por vez.
+ * acompanhados, um aberto por vez. É opcional, e fica recolhido abaixo da revisão (LX1, #334).
  */
 export function MarcarGolpes({
   videos,
@@ -49,6 +49,7 @@ export function MarcarGolpes({
   const ids = videos.map(({ extracao }) => extracao.id);
   const marcas = useMarcas(ids);
   const [aberto, setAberto] = useState<string | null>(null);
+  const [mostrando, setMostrando] = useState(false);
   if (marcas.isPending) {
     return <Carregando />;
   }
@@ -63,8 +64,14 @@ export function MarcarGolpes({
     void consultas.invalidateQueries({ queryKey: [...CHAVE_LAB, "curadoria"] });
   };
   return (
-    <div className="flex flex-col gap-3 text-sm">
-      <p className="max-w-prose">{t("laboratorio.luta.texto")}</p>
+    <details
+      className="border-t border-borda pt-3 text-sm"
+      onToggle={(evento) => {
+        setMostrando(evento.currentTarget.open);
+      }}
+    >
+      <summary className="cursor-pointer font-medium">{t("laboratorio.luta.titulo")}</summary>
+      <p className="my-3 max-w-prose">{t("laboratorio.luta.texto")}</p>
       <ul className="flex flex-col gap-3">
         {videos.map(({ arquivo, extracao }) => {
           const nome = caminhoDo(arquivo);
@@ -104,7 +111,7 @@ export function MarcarGolpes({
                   extracao={extracao}
                   acompanhamento={acompanhamento}
                   marcas={dele}
-                  parado={!visivel}
+                  parado={!visivel || !mostrando}
                   aoMudar={guardar}
                 />
               )}
@@ -112,6 +119,6 @@ export function MarcarGolpes({
           );
         })}
       </ul>
-    </div>
+    </details>
   );
 }

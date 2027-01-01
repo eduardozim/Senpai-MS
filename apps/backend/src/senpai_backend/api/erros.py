@@ -175,7 +175,6 @@ TITULOS: dict[str, str] = {
     "poses-ilegiveis": "Não foi possível ler as poses guardadas deste vídeo",
     "marca-invalida": "O quadro não existe, a pessoa não está nele, ou a mesma pessoa foi marcada duas vezes",
     "sugestao-substituida": "O golpe não vale mais: os lutadores deste vídeo foram acompanhados de novo",
-    "golpe-respondido": "Este golpe já tem resposta",
     "resposta-corrigida": "Esta resposta já foi corrigida",
     "golpe-ja-marcado": "Já há um golpe deste lutador marcado neste instante",
     "instante-invalido": "O instante está fora do trecho analisado do vídeo",

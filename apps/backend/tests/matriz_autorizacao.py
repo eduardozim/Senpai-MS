@@ -329,8 +329,7 @@ MATRIZ: dict[str, dict[str, str]] = {
     "POST /api/v1/admin/laboratorio/extracoes/{extracao_id}/sugestoes": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "GET /api/v1/admin/laboratorio/extracoes/{extracao_id}/sugestoes": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/laboratorio/curadoria/fila": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
-    "POST /api/v1/admin/laboratorio/curadoria/respostas": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
-    "POST /api/v1/admin/laboratorio/curadoria/respostas/{resposta_id}/corrigir": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/laboratorio/curadoria/lances": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/laboratorio/curadoria/marcas": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/laboratorio/curadoria/marcas/{resposta_id}/corrigir": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/laboratorio/curadoria/marcas/{resposta_id}/apagar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
@@ -410,8 +409,7 @@ for _acao in ("GET quadros", "PUT lutadores", "POST acompanhar", "POST refazer",
 NOTAS["POST /api/v1/admin/laboratorio/curadoria/fila"] = "Só lê, com a lista de vídeos vazia; é POST porque a lista pode ser longa."
 NOTAS["POST /api/v1/admin/laboratorio/curadoria/marcas"] = NOTAS["POST /api/v1/admin/laboratorio/curadoria/fila"]
 for _acao in (
-    "curadoria/respostas",
-    "curadoria/respostas/{resposta_id}/corrigir",
+    "curadoria/lances",
     "curadoria/marcas/{resposta_id}/corrigir",
     "curadoria/marcas/{resposta_id}/apagar",
     "extracoes/{extracao_id}/marcas",

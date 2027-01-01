@@ -261,7 +261,7 @@ ServicoLutadores = Annotated[Lutadores, Depends(lutadores)]
 
 
 def curadoria(request: Request, auth: Autenticado, db: SessaoDb) -> Curadoria:
-    """Fila de Curadoria (F09 entrega 3, 3b-1, #322): não lê poses nem vídeos."""
+    """Revisão dos golpes (F09 entrega 3, #322 e #334): não lê poses nem vídeos."""
     return Curadoria(db, auth, request.app.state.relogio)
 
 

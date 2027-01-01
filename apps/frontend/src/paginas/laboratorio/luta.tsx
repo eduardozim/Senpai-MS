@@ -8,116 +8,17 @@ import { useSistema } from "../../api/contexto";
 import { Alerta } from "../../componentes/campo";
 import { mensagemErro } from "../../erros";
 import { useEnvio } from "../../formulario";
-import { relogio, type Acompanhamento, type LabExtracao, type Marca, type MarcasDoVideo } from "../../laboratorio";
+import { type Acompanhamento, type LabExtracao, type Lutador, type Marca, type MarcasDoVideo } from "../../laboratorio";
 import { Caixas } from "./caixas";
 import { PROGRESSO } from "./fila";
-import { Opcoes, SEM_VER, TECNICAS, type Tecnica } from "./opcoes";
+import { Perguntas, useDizer, type Escolha } from "./perguntas";
 import { useArquivo } from "./use-arquivo";
 import { useQuadros } from "./use-quadros";
 import { LARGURA_AO_LADO, Velocidades, type Velocidade } from "./velocidades";
 import { faltaVer, guardarVisto, lerVisto } from "./visto";
 
-type Valor = Marca["resposta"];
-type Lutador = Marca["lutador"];
-interface Escolha {
-  resposta: Valor;
-  lutador: Lutador;
-  tecnica: Tecnica | null;
-}
-const VALORES = ["ippon", "invalido"] as const satisfies readonly Valor[];
 /** Um pouco antes de onde parou, para rever o lance. */
 const VOLTAR_MS = 3000;
-
-/** Com uma casa decimal: 1:05,3. */
-function instante(ms: number, idioma: string): string {
-  const decimo = Math.floor((ms % 1000) / 100);
-  return `${relogio(ms)}${new Intl.NumberFormat(idioma).format(0.1).replace(/[0-9]/g, "")}${String(decimo)}`;
-}
-
-/** As três perguntas (LW3), na ordem em que se decide. Nada vem marcado num golpe novo. */
-function Perguntas({
-  marca,
-  quando,
-  nomeDo,
-  enviando,
-  aoSalvar,
-  aoApagar,
-  aoDesistir,
-}: {
-  /** O golpe que está sendo corrigido. */
-  marca: Marca | undefined;
-  quando: string;
-  nomeDo: (lutador: Lutador) => string;
-  enviando: boolean;
-  aoSalvar: (escolha: Escolha) => void;
-  aoApagar: () => void;
-  aoDesistir: () => void;
-}) {
-  const { t } = useTranslation();
-  const [lutador, setLutador] = useState<Lutador | undefined>(marca?.lutador);
-  const [resposta, setResposta] = useState<Valor | undefined>(marca?.resposta);
-  const [tecnica, setTecnica] = useState<Tecnica | typeof SEM_VER | undefined>(
-    marca === undefined ? undefined : (marca.tecnica ?? SEM_VER),
-  );
-  return (
-    <form
-      className="flex flex-col gap-5 @3xl:gap-3"
-      onSubmit={(evento) => {
-        evento.preventDefault();
-        if (lutador !== undefined && resposta !== undefined && tecnica !== undefined) {
-          aoSalvar({ lutador, resposta, tecnica: tecnica === SEM_VER ? null : tecnica });
-        }
-      }}
-    >
-      <div>
-        <p className="text-base font-bold">{t("laboratorio.luta.golpe_em", { tempo: quando })}</p>
-        <p className="text-xs text-texto-suave">{t("laboratorio.luta.ajuste")}</p>
-      </div>
-      <Opcoes
-        titulo={t("laboratorio.curadoria.quem")}
-        opcoes={([1, 2] as const).map((valor) => ({ valor, texto: nomeDo(valor) }))}
-        valor={lutador}
-        aoMudar={setLutador}
-      />
-      <Opcoes
-        titulo={t("laboratorio.luta.valeu")}
-        opcoes={VALORES.map((valor) => ({
-          valor,
-          texto: t(`laboratorio.curadoria.respostas.${valor}`),
-          ajuda: t(`laboratorio.curadoria.ajudas.${valor}`),
-        }))}
-        valor={resposta}
-        largas
-        aoMudar={setResposta}
-      />
-      <Opcoes
-        titulo={t("laboratorio.curadoria.tecnica")}
-        opcoes={[
-          ...TECNICAS.map((valor) => ({ valor, texto: t(`laboratorio.tecnicas.${valor}`) })),
-          { valor: SEM_VER, texto: t("laboratorio.curadoria.sem_ver") },
-        ]}
-        valor={tecnica}
-        aoMudar={setTecnica}
-      />
-      <div className="flex flex-wrap gap-2 sm:justify-end">
-        {marca !== undefined && (
-          <Botao type="button" variante="fantasma" disabled={enviando} onClick={aoApagar}>
-            {t("laboratorio.luta.apagar")}
-          </Botao>
-        )}
-        <Botao type="button" variante="contorno" disabled={enviando} onClick={aoDesistir}>
-          {t(marca === undefined ? "laboratorio.luta.desistir" : "laboratorio.curadoria.desistir")}
-        </Botao>
-        <Botao
-          type="submit"
-          disabled={lutador === undefined || resposta === undefined || tecnica === undefined || enviando}
-        >
-          {t(marca === undefined ? "laboratorio.luta.salvar" : "laboratorio.curadoria.salvar_correcao")}
-        </Botao>
-      </div>
-    </form>
-  );
-}
 
 /** A luta inteira à esquerda e a decisão à direita (LW1). O vídeo toca da pasta (LO10). */
 export function Luta({
@@ -136,7 +37,8 @@ export function Luta({
   parado: boolean;
   aoMudar: (marcas: MarcasDoVideo) => void;
 }) {
-  const { t, i18n } = useTranslation();
+  const { t } = useTranslation();
+  const dizer = useDizer();
   const { cliente } = useSistema();
   const { erro, enviando, executar } = useEnvio();
   const raiz = useRef<HTMLDivElement>(null);
@@ -254,12 +156,8 @@ export function Luta({
 
   const trecho = acompanhamento.trechos.filter(({ ms }) => ms <= tempoMs).at(-1);
   const comLado = trecho?.lados === "fita";
-  const nome = (lutador: Lutador, temLado: boolean) =>
-    temLado
-      ? t(lutador === 1 ? "laboratorio.lutadores.aka" : "laboratorio.lutadores.shiro")
-      : t("laboratorio.lutadores.lutador", { n: lutador });
-  const nomeDo = (lutador: Lutador) => nome(lutador, comLado);
-  const quando = (ms: number) => instante(ms, i18n.language);
+  const nomeDo = (lutador: Lutador) => dizer.nome(lutador, comLado);
+  const { quando } = dizer;
 
   const pronto = (novas: MarcasDoVideo) => {
     aoMudar(novas);
@@ -437,13 +335,7 @@ export function Luta({
                     <li key={marca.id} className="flex items-center gap-2 border-b border-borda py-1">
                       <span className="min-w-0">
                         <span className="font-medium tabular-nums">{quando(marca.ms)}</span>{" "}
-                        {[
-                          nome(marca.lutador, marca.lado !== null),
-                          marca.tecnica === null
-                            ? t("laboratorio.curadoria.tecnica_sem_ver")
-                            : t(`laboratorio.tecnicas.${marca.tecnica}`),
-                          t(`laboratorio.curadoria.respostas.${marca.resposta}`),
-                        ].join(", ")}
+                        {dizer.golpe(marca, marca.lado !== null)}
                       </span>
                       <Botao
                         type="button"
@@ -467,7 +359,14 @@ export function Luta({
             <Perguntas
               key={aberto.marca?.id ?? "novo"}
               marca={aberto.marca}
-              quando={quando(tempoMs)}
+              ms={tempoMs}
+              outras={marcas.golpes
+                .filter(({ id }) => id !== aberto.marca?.id)
+                .map((marca) => ({ ms: marca.ms, texto: dizer.golpe(marca, marca.lado !== null) }))}
+              salvar={t(
+                aberto.marca === undefined ? "laboratorio.luta.salvar" : "laboratorio.curadoria.salvar_correcao",
+              )}
+              desistir={t(aberto.marca === undefined ? "laboratorio.luta.desistir" : "laboratorio.curadoria.desistir")}
               nomeDo={nomeDo}
               enviando={enviando}
               aoSalvar={(escolha) => void salvar(aberto, escolha)}

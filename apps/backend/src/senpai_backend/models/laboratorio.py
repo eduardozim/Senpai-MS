@@ -274,6 +274,8 @@ class LabSugestao(Base):
     fim_ms: Mapped[float] = mapped_column(Double, nullable=False)
     tecnica: Mapped[str | None] = mapped_column(Text)
     motivos: Mapped[list[str]] = mapped_column(JSONB, nullable=False, server_default=text("'[]'::jsonb"))
+    # O que o filtro do laboratório achou (LX3, #334); nulo enquanto não foi avaliada.
+    provavel: Mapped[bool | None] = mapped_column(Boolean)
     # Versão das regras de Kendo que sugeriram.
     regras: Mapped[str] = mapped_column(Text, nullable=False)
     criada_em: Mapped[datetime] = created_at()

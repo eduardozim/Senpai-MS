@@ -375,7 +375,6 @@
     "poses-ilegiveis": "",
     "marca-invalida": "",
     "sugestao-substituida": "",
-    "golpe-respondido": "",
     "resposta-corrigida": "",
     "golpe-ja-marcado": "",
     "instante-invalido": "",
@@ -1739,7 +1738,8 @@
         "vistos": "",
         "perdidos": "",
         "falsos": ""
-      }
+      },
+      "ja_marcado": ""
     },
     "curadoria": {
       "titulo": "",
@@ -1763,26 +1763,14 @@
         "quarto": ""
       },
       "sem_video": "",
-      "golpe": "",
-      "detectado": "",
-      "detectado_numero": "",
-      "impacto": "",
-      "antes_do_impacto": "",
-      "depois_do_impacto": "",
-      "ir_ao_impacto": "",
       "linha": "",
-      "o_que_foi": "",
       "respostas": {
         "ippon": "",
-        "invalido": "",
-        "nao-golpe": "",
-        "descartar": ""
+        "invalido": ""
       },
       "ajudas": {
         "ippon": "",
-        "invalido": "",
-        "nao-golpe": "",
-        "descartar": ""
+        "invalido": ""
       },
       "quem": "",
       "tecnica": "",
@@ -1792,13 +1780,30 @@
       "voltar": "",
       "salvar_correcao": "",
       "desistir": "",
-      "corrigindo": "",
       "salva": "",
       "ultimas": "",
       "em": "",
       "corrigir": "",
-      "corrigir_de": "",
-      "ler_de_novo": ""
+      "ler_de_novo": "",
+      "guardados": "",
+      "proxima_sugestao": "",
+      "teve_golpe": "",
+      "teve_outro": "",
+      "nao_teve": "",
+      "nao_teve_outro": "",
+      "teve": "",
+      "teve_outro_sim": "",
+      "dica": "",
+      "nao_da": "",
+      "do_lance": "",
+      "incluir_outro": "",
+      "tirar": "",
+      "tirar_de": "",
+      "desistir_golpe": "",
+      "revendo": "",
+      "sem_golpe": "",
+      "rever": "",
+      "rever_de": ""
     },
     "tecnicas": {
       "MEN": "",

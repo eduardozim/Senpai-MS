@@ -31,10 +31,11 @@ export type QuadrosDoVideo = Omit<QuadrosSaida, "quadros"> & {
     troncos: (number[] | null)[];
   }[];
 };
-export type Golpe = components["schemas"]["GolpeSaida"];
-export type Resposta = components["schemas"]["RespostaSaida"];
 export type MarcasDoVideo = components["schemas"]["MarcasSaida"];
 export type Marca = components["schemas"]["MarcaSaida"];
+export type Lutador = Marca["lutador"];
+export type NovoGolpe = components["schemas"]["MarcaDados"];
+export type Lance = components["schemas"]["LanceSaida"];
 export type FilaDeCuradoria = components["schemas"]["FilaSaida"];
 export type Coletor = components["schemas"]["ColetorSaida"];
 export type Motivo = LabVideo["motivos"][number];
