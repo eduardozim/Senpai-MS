@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Liga o sistema local (#177; manual, seção 4.4). Rode no Git Bash do Windows, de qualquer pasta do repositório:
-#   tools/dev/ligar.sh [--construir] [--sem-mfa] [--gateway] [--celular] [--log-gateway]
+#   tools/dev/ligar.sh [--construir] [--sem-mfa] [--gateway] [--celular] [--log-gateway] [--analise]
 #
 # Ordem: Docker Desktop, banco, migrações pendentes, API, trabalhador, site e sistema; no fim, confere o /ready e
 # mostra os endereços. Rodar de novo com tudo no ar não muda nada.
@@ -16,6 +16,10 @@
 #                e mostra o endereço e o código a conferir no app. O certificado fica em %LOCALAPPDATA%\SenpAI\celular.
 #                Pelo cabo, o adb continua servindo: o comando também aparece no fim. Ligar sem a opção fecha a porta.
 #   --log-gateway  com o gateway, grava também cada conexão no log dele (com IPs), para diagnosticar quedas (#266)
+#   --analise    liga também o servidor de desenvolvimento (5173), o único que analisa vídeo (LG-4, #328)
+#
+# Se o Docker não responder em 3 minutos, ou se o banco ou os serviços não subirem no prazo, o script para e explica
+# o que fazer (LG-1 a LG-3, #328). Ele não fecha o Docker. Baixar ou construir imagens não tem limite de tempo.
 #
 # Liga também o coletor de vídeos do laboratório (F09-2b-1, #299), se a chave dele já estiver guardada neste
 # computador (tools/coletor/README.md). Com --construir, ele é religado com o código novo.
@@ -29,6 +33,7 @@ SEM_MFA=0
 GATEWAY=0
 CELULAR=0
 LOG_GATEWAY=warn
+ANALISE=0
 for arg in "$@"; do
   case "$arg" in
     --construir) CONSTRUIR=1 ;;
@@ -36,6 +41,7 @@ for arg in "$@"; do
     --gateway) GATEWAY=1 ;;
     --celular) GATEWAY=1; CELULAR=1 ;;
     --log-gateway) LOG_GATEWAY=info ;;
+    --analise) ANALISE=1 ;;
     -h | --ajuda) awk 'NR > 1 && !/^#/ { exit } NR > 1 { sub(/^# ?/, ""); print }' "$0"; exit 0 ;;
     *) echo "opção desconhecida: $arg (veja --ajuda)" >&2; exit 2 ;;
   esac
@@ -96,30 +102,81 @@ if [ "$CELULAR" = 1 ]; then
   PERFIS+=" --profile celular"
 fi
 
+# Prazos, em segundos. Com 0, o `timeout` não limita.
+TENTATIVA=20
+ESPERA_DOCKER=${SENPAI_ESPERA_DOCKER:-180}
+LIMITE_BANCO=180
+LIMITE_SERVICOS=300
+
+# no_ubuntu <limite em segundos> <comando>: sai com 124 (ou 137) quando o prazo acaba.
 no_ubuntu() {
-  MSYS_NO_PATHCONV=1 wsl.exe -d "$DISTRO" --cd "$RAIZ_WIN" -- bash -c "$VARS; $1"
+  MSYS_NO_PATHCONV=1 timeout --foreground -k 5 "$1" \
+    wsl.exe -d "$DISTRO" --cd "$RAIZ_WIN" -- bash -c "$VARS; $2"
+}
+# O `docker info` responde mesmo com o Docker travado: por isso, lista também os contêineres.
+docker_responde() {
+  no_ubuntu "$TENTATIVA" "docker info && docker ps" >/dev/null 2>&1
+}
+como_destravar() {
+  cat >&2 <<'FIM'
+O Docker Desktop parece travado. Para destravar:
+  1. clique com o botão direito no ícone do Docker, perto do relógio, e escolha "Quit Docker Desktop";
+  2. se ele não fechar em 1 minuto, encerre o "Docker Desktop" no Gerenciador de Tarefas;
+  3. no PowerShell, rode: wsl --shutdown (fecha tudo o que estiver aberto no WSL: salve antes);
+  4. abra o Docker Desktop, espere aparecer "Engine running" e rode este script de novo.
+Os dados do sistema ficam no volume do banco. Não use "Reset" nem "Clean / Purge data": eles apagam os dados.
+FIM
+}
+# com_prazo <limite> <o que sobe> <comando>: para o script com uma explicação se o prazo acabar.
+com_prazo() {
+  local saida=0
+  no_ubuntu "$1" "$3" || saida=$?
+  case "$saida" in
+    0) return 0 ;;
+    124 | 137)
+      echo "$2: sem resposta do Docker em $(($1 / 60)) minutos." >&2
+      como_destravar
+      ;;
+    *) echo "$2: o Docker recusou ou o serviço não ficou pronto (veja a mensagem acima)." >&2 ;;
+  esac
+  exit 1
 }
 COMPOSE="docker compose -f infrastructure/docker/compose.yaml --env-file .env $PERFIS"
 
 echo "1/5 Docker Desktop"
-if ! docker desktop status >/dev/null 2>&1 || ! no_ubuntu "docker info" >/dev/null 2>&1; then
-  docker desktop start >/dev/null 2>&1 || true
-  for _ in $(seq 1 60); do
-    no_ubuntu "docker info" >/dev/null 2>&1 && break
+PRAZO=$((SECONDS + ESPERA_DOCKER))
+if ! docker_responde; then
+  echo "    esperando o Docker responder (até $((ESPERA_DOCKER / 60)) minutos)"
+  # Com o Docker já aberto, o comando volta na hora. Travado, ele também para no prazo.
+  timeout --foreground -k 5 "$((ESPERA_DOCKER / 2))" docker desktop start >/dev/null 2>&1 || true
+  until docker_responde; do
+    if [ "$SECONDS" -ge "$PRAZO" ]; then
+      echo "o Docker não respondeu no Ubuntu ($DISTRO)." >&2
+      como_destravar
+      exit 1
+    fi
     sleep 2
   done
-  no_ubuntu "docker info" >/dev/null 2>&1 || { echo "o Docker não respondeu no Ubuntu ($DISTRO)" >&2; exit 1; }
+fi
+
+# Baixar ou construir uma imagem que falta pode demorar: aí os passos 2 e 5 ficam sem limite.
+FALTA=$(no_ubuntu 60 "$COMPOSE config --images | xargs docker image inspect >/dev/null 2>&1 || echo falta") || FALTA=""
+if [ -n "$FALTA" ]; then
+  echo "    faltam imagens: baixar e construir pode levar vários minutos"
+  LIMITE_BANCO=0
+  LIMITE_SERVICOS=0
 fi
 
 echo "2/5 Banco"
-no_ubuntu "$COMPOSE up -d --wait postgres"
+com_prazo "$LIMITE_BANCO" "Banco" "$COMPOSE up -d --wait postgres"
 
 echo "3/5 Migrações pendentes"
-"$PYTHON" -I -X utf8 tools/dev/migrar.py "$RAIZ_WIN/.env" "$RAIZ_WIN/apps/backend/alembic.ini"
+# O prazo é só para conectar: uma migração em andamento não é interrompida.
+PGCONNECT_TIMEOUT=30 "$PYTHON" -I -X utf8 tools/dev/migrar.py "$RAIZ_WIN/.env" "$RAIZ_WIN/apps/backend/alembic.ini"
 
 if [ "$CONSTRUIR" = 1 ]; then
   echo "4/5 Imagens (reconstruindo)"
-  no_ubuntu "$COMPOSE build api worker site web"
+  no_ubuntu 0 "$COMPOSE build api worker site web"
 else
   echo "4/5 Imagens (as que faltarem são construídas; para reconstruir, use --construir)"
 fi
@@ -129,19 +186,19 @@ if [ "$GATEWAY" = 1 ]; then
 else
   echo "5/5 API, trabalhador, site e sistema"
   # Um gateway de uma partida anterior ficaria com o segredo antigo: sai junto (não tem dados).
-  no_ubuntu "docker compose -f infrastructure/docker/compose.yaml --env-file .env --profile core --profile stream rm -sf gateway" \
+  no_ubuntu 60 "docker compose -f infrastructure/docker/compose.yaml --env-file .env --profile core --profile stream rm -sf gateway" \
     >/dev/null 2>&1 || true
 fi
 if [ "$CELULAR" = 0 ]; then
   # A porta aberta no Wi-Fi por uma partida anterior fecha (não tem dados).
-  no_ubuntu "docker compose -f infrastructure/docker/compose.yaml --env-file .env --profile core --profile celular rm -sf celular" \
+  no_ubuntu 60 "docker compose -f infrastructure/docker/compose.yaml --env-file .env --profile core --profile celular rm -sf celular" \
     >/dev/null 2>&1 || true
 fi
-no_ubuntu "$COMPOSE up -d --wait"
+com_prazo "$LIMITE_SERVICOS" "Serviços" "$COMPOSE up -d --wait"
 
 PRONTO=""
 for _ in $(seq 1 15); do
-  PRONTO=$(curl -s "http://127.0.0.1:$API_PORTA/api/v1/ready" || true)
+  PRONTO=$(curl -s --max-time 5 "http://127.0.0.1:$API_PORTA/api/v1/ready" || true)
   case "$PRONTO" in *'"pronto"'*) break ;; esac
   sleep 2
 done
@@ -175,5 +232,9 @@ if [ "$CONSTRUIR" = 1 ]; then
   "$PYTHON" -X utf8 tools/coletor/coletor.py parar >/dev/null || true
 fi
 "$PYTHON" -X utf8 tools/coletor/coletor.py ligar || true
-echo "Para analisar vídeo, use o servidor de desenvolvimento: npm run dev -w apps/frontend (http://localhost:5173)."
+if [ "$ANALISE" = 1 ]; then
+  "$PYTHON" -X utf8 tools/dev/analise.py ligar || true
+else
+  echo "Para analisar vídeo, ligue com --analise: abre também o http://localhost:5173."
+fi
 echo "Para desligar: tools/dev/desligar.sh"

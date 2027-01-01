@@ -73,6 +73,7 @@ O sistema roda em contêineres no Docker Desktop: banco, API, trabalhador, site 
 | O que fazer | Comando |
 | --- | --- |
 | Ligar | `tools/dev/ligar.sh` |
+| Ligar para analisar vídeo (abre também o `http://localhost:5173`) | `tools/dev/ligar.sh --analise` |
 | Ligar depois de atualizar o código (`git pull`, merge) | `tools/dev/ligar.sh --construir` |
 | Ligar para testes locais sem MFA | `tools/dev/ligar.sh --sem-mfa` |
 | Ligar com o gateway, para o celular ou uma câmera IP na luta ao vivo | `tools/dev/ligar.sh --gateway` (veja abaixo) |
@@ -81,12 +82,20 @@ O sistema roda em contêineres no Docker Desktop: banco, API, trabalhador, site 
 | Ver as opções | `tools/dev/ligar.sh --ajuda` |
 
 - **Ordem que o `ligar.sh` segue:**
-  1. abre o Docker Desktop, se estiver fechado (a primeira abertura pode levar alguns minutos);
+  1. abre o Docker Desktop, se estiver fechado, e espera até 3 minutos ele responder e listar os contêineres;
   2. sobe o banco;
   3. aplica as migrações pendentes, com a URL do dono montada só dentro do processo;
   4. reconstrói as imagens, com `--construir`;
   5. sobe a API, o trabalhador, o site e o sistema;
-  6. confere o `/api/v1/ready` e mostra os endereços.
+  6. confere o `/api/v1/ready` e mostra os endereços;
+  7. com `--analise`, liga o servidor de desenvolvimento (5173).
+- **Se o Docker travar** (#328), o script para e avisa. Os prazos são de 3 minutos para o Docker, 3 para o banco e 5 para os serviços. Baixar ou construir imagens não tem limite. Para destravar:
+  1. clique com o botão direito no ícone do Docker, perto do relógio, e escolha "Quit Docker Desktop";
+  2. se ele não fechar em 1 minuto, encerre o "Docker Desktop" no Gerenciador de Tarefas;
+  3. no PowerShell, rode `wsl --shutdown`. Isso fecha tudo o que estiver aberto no WSL: salve antes;
+  4. abra o Docker Desktop, espere aparecer "Engine running" e rode o `ligar.sh` de novo.
+
+  Não use "Reset" nem "Clean / Purge data" no Docker Desktop: eles apagam o banco.
 - **Gateway do celular (`--gateway`, F08-08b):**
   1. Ponha no `.env` a rede Wi-Fi do celular, por exemplo `SENPAI_GATEWAY_REDES=192.168.1.0/24`. Sem essa linha, o `ligar.sh --gateway` para com um aviso.
   2. Rode `tools/dev/ligar.sh --gateway`. Ele gera um segredo novo a cada partida, só no processo, e mostra o endereço do WebRTC no fim.
@@ -98,9 +107,9 @@ O sistema roda em contêineres no Docker Desktop: banco, API, trabalhador, site 
   - site: `http://localhost:8090`;
   - sistema: `http://localhost:8091` (aberto por `127.0.0.1`, redireciona para `localhost`, a única das duas origens que a API aceita);
   - API: `http://127.0.0.1:8080/api/v1/ready`, que deve responder `{"status":"pronto"}`.
-- **Desligar:** o `desligar.sh` remove os contêineres e mantém os dados. O banco fica no volume `senpai-pgdata`; os e-mails e os arquivos, nas pastas do `.env`. Ele nunca usa `down -v`, que apagaria o banco. O Docker Desktop continua aberto.
+- **Desligar:** o `desligar.sh` remove os contêineres e mantém os dados. O banco fica no volume `senpai-pgdata`; os e-mails e os arquivos, nas pastas do `.env`. Ele nunca usa `down -v`, que apagaria o banco. Também desliga o 5173 desta pasta, mesmo aberto à mão. O Docker Desktop continua aberto.
 - **Sem MFA:** o `--sem-mfa` vale só até a próxima vez que o sistema for ligado, e só neste ambiente local. Para voltar ao MFA obrigatório, ligue de novo sem a opção. Nunca coloque `SENPAI_MFA_OBRIGATORIO=0` no `.env`.
-- **Analisar vídeo:** o sistema servido em `http://localhost:8091` ainda não leva o modelo de pose (#5). Para analisar, com o sistema ligado, rode `npm run dev -w apps/frontend` e use `http://localhost:5173` (SETUP, seção 16).
+- **Analisar vídeo:** o sistema servido em `http://localhost:8091` ainda não leva o modelo de pose (#5). Para analisar, ligue com `tools/dev/ligar.sh --analise` e use `http://localhost:5173`. Com o sistema já ligado, o mesmo comando só abre o que falta (SETUP, seção 16).
 - **Se a API não ficar pronta**, o script mostra o código do `/ready`:
 
   | Código | O que fazer |
