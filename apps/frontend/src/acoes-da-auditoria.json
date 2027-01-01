@@ -147,6 +147,8 @@
     "laboratorio.golpes_sugeridos",
     "laboratorio.golpe_respondido",
     "laboratorio.resposta_corrigida",
+    "laboratorio.golpe_marcado",
+    "laboratorio.video_assistido",
     "laboratorio.busca_pedida",
     "laboratorio.busca_cancelada",
     "laboratorio.busca_encerrada",

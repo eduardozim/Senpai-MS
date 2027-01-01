@@ -14,8 +14,6 @@
 - **Trilha:** guarda só o número da pessoa em cada quadro. Os pontos do corpo continuam só no armazenamento, cifrados.
 - **Sugestões** (LO2 e LO3): as mesmas regras de golpe da análise, sem mudança, no vídeo inteiro e só sobre os dois
   marcados. Cada uma leva os motivos de dúvida (LO4), sem porcentagem de certeza. A técnica é só sugestão (LO7).
-- **Local do golpe** (LU4, #324): a estimativa de onde cada sugestão teria acertado o oponente, com a conta do legado. Só
-  para mostrar na curadoria: não muda nenhuma regra.
 - **Licença:** conferida em cada marca, acompanhamento e sugestão, como na extração.
 """
 
@@ -24,7 +22,6 @@ from __future__ import annotations
 import json
 import uuid
 import zlib
-from bisect import bisect_left
 from collections.abc import Callable, Sequence
 from dataclasses import asdict, dataclass, replace
 from itertools import pairwise
@@ -33,7 +30,6 @@ from typing import Any, Literal
 import senpai_kendo_rules as kr
 from senpai_ai_engine.legacy_adapter import person_to_legacy
 from senpai_ai_engine.measured import observed
-from senpai_ai_engine.strikes import ImpactPoint, impact_point
 from senpai_ai_engine.strikes.measured import AKA, DetectedStrike, detect_match_strikes_measured
 from senpai_ai_engine.tracking import MarkedTracker
 from senpai_schemas import Person, PoseFrame
@@ -56,8 +52,6 @@ QUADROS_POR_CHAMADA = 5400
 PONTOS_DO_GOLPE = ("RIGHT_WRIST", "LEFT_WRIST", "RIGHT_ELBOW", "RIGHT_SHOULDER", "RIGHT_HIP")
 # Confiança mínima dos ombros e dos quadris para achar as costas, a mesma da medição da fita.
 CONFIANCA_DO_TRONCO = 0.20
-# O impacto cai num quadro lido; a folga é só para o arredondamento do instante.
-FOLGA_DO_IMPACTO_MS = 1.0
 
 Dupla = tuple[int | None, int | None]
 Situacao = Literal["andando", "perdido", "pergunta", "concluido"]
@@ -187,7 +181,6 @@ class QuadrosDoPedaco:
     proximo_ms: float | None
     quadros: list[PoseFrame]
     trilha: list[Item]
-    alvos: dict[uuid.UUID, ImpactPoint]
 
 
 def ler_acompanhamento(linha: LabAcompanhamento) -> Acompanhamento:
@@ -365,32 +358,7 @@ class Lutadores(Extracoes):
                 depois, proximo_ms = meio, inicio
         quadros = self._ler_quadros(extracao, antes)
         trilha = self._trilha(extracao_id, antes, len(quadros))
-        return QuadrosDoPedaco(antes, proximo_ms, quadros, trilha, self._alvos(extracao_id, quadros, trilha))
-
-    def _alvos(
-        self, extracao_id: uuid.UUID, quadros: Sequence[PoseFrame], trilha: Sequence[Item]
-    ) -> dict[uuid.UUID, ImpactPoint]:
-        """Onde cada golpe sugerido deste pedaço teria acertado o oponente (LU4). As sugestões substituídas entram: a
-        resposta dada a uma delas ainda pode ser corrigida."""
-        if not quadros:
-            return {}
-        instantes = [q.timestamp_ms for q in quadros]
-        consulta = select(LabSugestao).where(
-            LabSugestao.extracao_id == extracao_id,
-            LabSugestao.impacto_ms >= instantes[0] - FOLGA_DO_IMPACTO_MS,
-            LabSugestao.impacto_ms <= instantes[-1] + FOLGA_DO_IMPACTO_MS,
-        )
-        alvos = {}
-        for golpe in self._db.scalars(consulta):
-            lugar = bisect_left(instantes, golpe.impacto_ms - FOLGA_DO_IMPACTO_MS)
-            if lugar == len(instantes) or abs(instantes[lugar] - golpe.impacto_ms) > FOLGA_DO_IMPACTO_MS:
-                continue
-            quadro, oponente = quadros[lugar], trilha[lugar][2 - golpe.lutador]
-            pessoa = None if oponente is None else quadro.persons[oponente]
-            alvo = impact_point(golpe.tecnica, _observados(pessoa, quadro.width, quadro.height))
-            if alvo is not None:
-                alvos[golpe.id] = alvo
-        return alvos
+        return QuadrosDoPedaco(antes, proximo_ms, quadros, trilha)
 
     def marcar(
         self,

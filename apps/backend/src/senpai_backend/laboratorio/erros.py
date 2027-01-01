@@ -29,6 +29,9 @@ STATUS: dict[str, int] = {
     "sugestao-substituida": 409,
     "golpe-respondido": 409,
     "resposta-corrigida": 409,
+    # Golpes marcados na luta (3b-4, #332).
+    "golpe-ja-marcado": 409,
+    "instante-invalido": 422,
     # Busca de vídeos (F09 entrega 2, #299).
     "chave-invalida": 401,
     "coletor-sem-chave": 409,

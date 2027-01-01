@@ -979,7 +979,7 @@ preparo(f"PUT {_LAB}/extracoes/{{extracao_id}}/lados")(
 
 
 # Fila de Curadoria (F09 entrega 3, 3b-1, #322).
-preparo(f"POST {_LAB}/curadoria/fila")(lambda ctx, _: Chamada(json={"extracoes": []}))
+preparo(f"POST {_LAB}/curadoria/fila", f"POST {_LAB}/curadoria/marcas")(lambda ctx, _: Chamada(json={"extracoes": []}))
 _SEM_GOLPE = {"resposta": "nao-golpe", "lutador": None, "tecnica": None}
 
 
@@ -1009,6 +1009,28 @@ def _corrigir_resposta(ctx: Ctx, _: Pessoa) -> Chamada:
         u=ctx.conta_avulsa(),
     )
     return Chamada({"resposta_id": str(resposta)}, json=_SEM_GOLPE)
+
+
+# Marcar os golpes na luta inteira (3b-4, #332).
+_GOLPE = {"ms": 1, "resposta": "invalido", "lutador": 1, "tecnica": None}
+
+
+@preparo(f"POST {_LAB}/extracoes/{{extracao_id}}/marcas", f"POST {_LAB}/extracoes/{{extracao_id}}/assistido")
+def _marcar_na_luta(ctx: Ctx, _: Pessoa) -> Chamada:
+    return Chamada({"extracao_id": _nova_sugestao(ctx)[0]}, json=_GOLPE)
+
+
+@preparo(
+    f"POST {_LAB}/curadoria/marcas/{{resposta_id}}/corrigir", f"POST {_LAB}/curadoria/marcas/{{resposta_id}}/apagar"
+)
+def _mudar_marca(ctx: Ctx, _: Pessoa) -> Chamada:
+    [(resposta,)] = ctx.m.sql(
+        "INSERT INTO app.lab_resposta (extracao_id, impacto_ms, resposta, lutador, revisor_id) "
+        "VALUES (:e, 1, 'invalido', 1, :u) RETURNING id",
+        e=_nova_sugestao(ctx)[0],
+        u=ctx.conta_avulsa(),
+    )
+    return Chamada({"resposta_id": str(resposta)}, json=_GOLPE)
 
 
 # Busca de vídeos (F09 entrega 2, #299).

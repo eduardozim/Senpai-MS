@@ -415,8 +415,10 @@ Decisões aprovadas pelo responsável em 2026-12-29:
 | 3a-5 | Aviso de lados trocados pela cor da fita (LR3 a LR8, #320) | na `main` (PR #321) |
 | 3b-1 | Fila de Curadoria com os vídeos da pasta (LO5 a LO7, LO9 e LS1 a LS12, #322) | na `main` (PR #323) |
 | 3b-1b | Golpe marcado no vídeo da revisão (LU1 a LU7, #324) | na `main` (PR #325) |
-| 3b-1c | Decisão ao lado do vídeo (LV1 a LV5, #330) | implementada, sem merge |
-| 3b-2 a 3b-4 | Vídeos de usuários, "Faltou um golpe aqui" e resumo | cada uma com proposta própria |
+| 3b-1c | Decisão ao lado do vídeo (LV1 a LV5, #330) | na `main` (PR #331) |
+| 3b-4 | Marcar os golpes na luta inteira e resumo (LO8, LS13, LS14 e LW1 a LW9, #332) | implementada, sem merge |
+| Filtro | Sugestões prováveis primeiro, só no laboratório | próxima, com proposta própria |
+| 3b-2 e 3b-3 | Vídeos de usuários | depois do filtro, cada uma com proposta própria |
 
 **Por que marcar.** Os vídeos reais têm de 5 a 10 pessoas por quadro. A medida "quadros com duas pessoas ou mais" não diz se os lutadores foram achados. Na leitura dos dois primeiros vídeos, em 2026-12-29, o rastreador da análise de lutas, que escolhe os lutadores sozinho, só viu os dois ao mesmo tempo em 47% dos quadros de um e 8% do outro.
 
@@ -559,7 +561,7 @@ O plano foi refeito em 2026-12-31, a pedido do responsável, para a fila incluir
 | 3b-1 | Fila e respostas, com os vídeos da pasta. A tabela já aceita os golpes dos vídeos de usuários (#322) |
 | 3b-2 | Termo de treino novo, declaração sobre os filmados e escolha por vídeo |
 | 3b-3 | Dúvidas dos vídeos de usuários autorizados, na mesma fila |
-| 3b-4 | "Faltou um golpe aqui" e resumo |
+| 3b-4 | "Faltou um golpe aqui" e resumo. Feita antes da 3b-2 e da 3b-3 (#332) |
 
 Decisões aprovadas em 2026-12-31:
 
@@ -578,7 +580,7 @@ Decisões aprovadas em 2026-12-31:
 | LS11 | Quem está abaixo do 2º Dan, ou sem graduação, pode responder. A tela avisa que não treina |
 | LS12 | Retirar um vídeo da pasta mantém as respostas no histórico, mas elas deixam de contar para o treino. Os de usuários seguem a LT8 e a LT9 |
 | LS13 | (3b-4, só vídeos da pasta) Assistir ao vídeo inteiro, marcar os golpes que o sistema perdeu e confirmar "Assisti até o fim" |
-| LS14 | (3b-4) Resumo: quantas sugestões eram golpe, por técnica e por motivo de dúvida, sempre com a quantidade. Não é nota técnica, e as duas origens ficam separadas |
+| LS14 | (3b-4) Resumo: quantas sugestões eram golpe, por técnica e por motivo de dúvida, sempre com a quantidade. Não é nota técnica, e as duas origens ficam separadas. **Mudou com a LW9:** o resumo é por vídeo, sem técnica nem motivo |
 
 **Vídeos de usuários** (3b-2 e 3b-3, ainda não implementadas):
 
@@ -598,7 +600,7 @@ Decisões aprovadas em 2026-12-31:
 
 ### Parte 3b-1: fila com os vídeos da pasta (#322)
 
-É o passo 5 do caminho "Do meu computador". Nenhum treino usa as respostas ainda: isso é a entrega 5.
+É o passo 6 do caminho "Do meu computador" (era o 5 até a 3b-4). Nenhum treino usa as respostas ainda: isso é a entrega 5.
 
 - **Rotas,** só do administrador: `POST /api/v1/admin/laboratorio/curadoria/fila`, com as extrações da pasta aberta; `POST .../curadoria/respostas`; e `POST .../curadoria/respostas/{id}/corrigir`.
 - **Dúvida:** os motivos só vêm com a resposta salva (LS4). A técnica sugerida vem na fila desde a 3b-1b.
@@ -623,9 +625,9 @@ No primeiro uso da fila, em 2026-12-31, o responsável não conseguia ter certez
 | # | Decisão |
 | --- | --- |
 | LU1 | O trecho tem 2 s antes e 2 s depois do impacto (muda a LS3) |
-| LU2 | O nome do golpe e quem golpeou aparecem desde o início. Sem técnica identificada, aparece "Golpe" (muda a LS4) |
+| LU2 | O nome do golpe e quem golpeou aparecem desde o início. Sem técnica identificada, aparece "Golpe" (muda a LS4). **Mudou com a LW8:** a técnica não aparece mais |
 | LU3 | No impacto, o vídeo para por 1 s, com borda vermelha e o nome em destaque |
-| LU4 | Um círculo mostra onde o golpe teria acertado o oponente, com a conta do legado. Sem o oponente visível, não há círculo |
+| LU4 | Um círculo mostra onde o golpe teria acertado o oponente, com a conta do legado. Sem o oponente visível, não há círculo. **Saiu com a LW8** |
 | LU5 | Linha do tempo com um traço no impacto e o botão "Ir para o impacto" |
 | LU6 | A técnica não vem marcada na resposta. Os motivos da dúvida continuam só depois |
 | LU7 | Nas lutas separadas para teste, com dois revisores, o nome continua escondido. Essa parte ainda não existe |
@@ -658,7 +660,70 @@ Depois de revisar 20 golpes, em 2027-01-01, o responsável pediu as perguntas ao
 | Men | 7 | 5 sem golpe; 2 Men inválidos |
 | Tsuki | 5 | 5 sem golpe |
 
-São 17 sugestões sem golpe em 20. A ordem da fila é sorteada (LS2), mas a amostra é pequena e vem de dois vídeos só: indica excesso de sugestões, sem dar uma taxa precisa. A causa ainda não foi investigada.
+São 17 sugestões sem golpe em 20. A ordem da fila é sorteada (LS2), mas a amostra é pequena e vem de dois vídeos só: indica excesso de sugestões, sem dar uma taxa precisa. A causa foi investigada depois (veja a parte 3b-4).
+
+### Parte 3b-4: marcar os golpes na luta inteira (#332)
+
+Com 50 golpes revisados, só 7 eram golpes. O responsável pediu a investigação abaixo e, em 2027-01-01, aprovou marcar os golpes vendo a luta inteira, antes de mexer nas sugestões. A parte veio antes da 3b-2 e da 3b-3 porque, sem ela, não há como saber quantos golpes o sistema perde.
+
+| # | Decisão |
+| --- | --- |
+| LW1 | Passo 5 novo, "Marcar os golpes", com a luta inteira à esquerda e as perguntas à direita. A revisão vira o passo 6 |
+| LW2 | O botão "Golpe aqui", ou a tecla G, para o vídeo no instante do golpe. Dá para ajustar quadro a quadro |
+| LW3 | À direita: quem golpeou, Ippon ou inválido, e a técnica. Ao salvar, o vídeo continua |
+| LW4 | Os golpes já marcados, inclusive os da revisão, aparecem na linha do tempo e numa lista, e podem ser corrigidos |
+| LW5 | Uma marca a até 0,3 s de uma sugestão do mesmo lutador responde a ela, sem duplicar |
+| LW6 | "Assisti até o fim" só é liberado depois de ver o vídeo inteiro. Dá para parar e continuar depois |
+| LW7 | Com a confirmação, as sugestões sem resposta daquele vídeo saem da fila. Elas não viram respostas do responsável |
+| LW8 | Na revisão aparece só "Golpe", sem a técnica e sem o círculo (muda a LU2 e a LU4) |
+| LW9 | Resumo por vídeo: golpes marcados, quantos o sistema viu, quantos perdeu e quantos alarmes falsos |
+
+- **Rotas,** só do administrador: `POST /api/v1/admin/laboratorio/curadoria/marcas` (só leitura), `POST .../extracoes/{id}/marcas`, `POST .../curadoria/marcas/{id}/corrigir`, `POST .../curadoria/marcas/{id}/apagar` e `POST .../extracoes/{id}/assistido`. A rota dos quadros deixa de mandar `alvos`, e a fila, `tecnica`.
+- **Banco, sem migração:** usa `lab_resposta` e `lab_assistido`, da 3b-1. Apagar uma marca grava outra resposta, "Descartar": nada some do histórico.
+- **Auditoria:** `laboratorio.golpe_marcado` e `laboratorio.video_assistido`, sem o conteúdo.
+- **O que conta como visto:** só o que passou tocando. Pular na linha do tempo não conta. O progresso fica neste navegador, pelo ID da extração, sem o nome do arquivo.
+- **Resumo:** um golpe conta como visto pelo sistema se houver uma sugestão do mesmo lutador a até 0,5 s. Cada sugestão vale para um golpe só. Não é nota técnica de ninguém.
+
+**Limites:**
+
+- O "visto" é conferido na tela, e não no servidor: serve para não esquecer uma parte, e não como prova.
+- Em outro navegador, ou com os dados do site apagados, o progresso recomeça. As marcas não se perdem.
+- A tela foi conferida no Chrome com um vídeo sintético e a API simulada. Falta o uso com os vídeos reais.
+
+#### Investigação das sugestões erradas (2027-01-01)
+
+Só leitura, com as 50 primeiras respostas de uma pessoa (2º Dan) em dois vídeos, que somam 4 min 27 s e têm 187 sugestões:
+
+| Sugestão | Respondidas | Eram golpe | Técnica vista pelo revisor |
+| --- | --- | --- | --- |
+| Kote | 26 | 3 | 1 Kote e 2 Men |
+| Men | 12 | 4 | 4 Men |
+| Tsuki | 11 | 0 | — |
+| Sem técnica | 1 | 0 | — |
+
+Dos 7 golpes, 1 era Ippon e 6 eram inválidos. Num deles, o lutador sugerido estava trocado. Causas prováveis das 43 sugestões sem golpe:
+
+| Causa | Sugestões |
+| --- | --- |
+| Lutadores longe demais para um golpe | 12 |
+| Perto, mas com as mãos quase paradas: o ponto do punho tremeu | 15 |
+| Reação ou sobra de um golpe de verdade, a até 1,3 s dele | 6 |
+| Movimento real, sem golpe | 10 |
+
+- **Velocidade do punho não separa** golpe de não golpe (AUC de 0,56; 0,50 é acaso). A aproximação (0,80) e a subida dos braços (0,83) separam melhor.
+- **A técnica sugerida não ajuda:** aplicada a todos os quadros, a regra dá Kote em 51% a 78% deles e Tsuki em 14% a 20%, porque a própria guarda se parece com esses golpes. Daí a LW8.
+
+Filtros simulados sobre as mesmas respostas:
+
+| Filtro | Golpes mantidos | Sugestões sem golpe | Sugestões nos dois vídeos |
+| --- | --- | --- | --- |
+| Nenhum (hoje) | 7 de 7 | 43 | 187 |
+| Oponente perto | 7 de 7 | 31 | 148 |
+| Perto, e duas mãos rápidas ou braços subindo | 6 de 7 | 17 | 92 |
+
+**Não é uma medida de acerto.** A amostra é pequena, as mesmas respostas escolheram e avaliaram os filtros, e os golpes que o sistema não sugeriu ainda são desconhecidos. Nenhum filtro foi implementado. A detecção é a mesma da análise de lutas dos usuários: mudá-la seria mudar uma regra de Kendo ([ADR 0001](adr/0001-regras-kendo-medicao-explicita.md)).
+
+**Próxima parte, com proposta própria:** um filtro só no laboratório, que mostra primeiro as sugestões prováveis, guarda as outras e mostra 1 em cada 5 delas sem avisar. Depende dos dois vídeos marcados por inteiro, e os valores serão conferidos também num terceiro vídeo.
 
 ## Etapas
 

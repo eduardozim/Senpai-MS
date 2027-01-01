@@ -331,6 +331,11 @@ MATRIZ: dict[str, dict[str, str]] = {
     "POST /api/v1/admin/laboratorio/curadoria/fila": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/laboratorio/curadoria/respostas": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/laboratorio/curadoria/respostas/{resposta_id}/corrigir": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/laboratorio/curadoria/marcas": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/laboratorio/curadoria/marcas/{resposta_id}/corrigir": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/laboratorio/curadoria/marcas/{resposta_id}/apagar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/laboratorio/extracoes/{extracao_id}/marcas": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
+    "POST /api/v1/admin/laboratorio/extracoes/{extracao_id}/assistido": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "GET /api/v1/admin/laboratorio/canais": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/laboratorio/canais": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
     "POST /api/v1/admin/laboratorio/canais/{canal_id}/autorizar": _linha(NEGADO, anonimo=ANONIMO, admin=SIM),
@@ -403,8 +408,16 @@ for _acao in ("GET quadros", "PUT lutadores", "POST acompanhar", "POST refazer",
         "recusa de acesso."
     )
 NOTAS["POST /api/v1/admin/laboratorio/curadoria/fila"] = "Só lê, com a lista de vídeos vazia; é POST porque a lista pode ser longa."
-for _acao in ("respostas", "respostas/{resposta_id}/corrigir"):
-    NOTAS[f"POST /api/v1/admin/laboratorio/curadoria/{_acao}"] = (
+NOTAS["POST /api/v1/admin/laboratorio/curadoria/marcas"] = NOTAS["POST /api/v1/admin/laboratorio/curadoria/fila"]
+for _acao in (
+    "curadoria/respostas",
+    "curadoria/respostas/{resposta_id}/corrigir",
+    "curadoria/marcas/{resposta_id}/corrigir",
+    "curadoria/marcas/{resposta_id}/apagar",
+    "extracoes/{extracao_id}/marcas",
+    "extracoes/{extracao_id}/assistido",
+):
+    NOTAS[f"POST /api/v1/admin/laboratorio/{_acao}"] = (
         "Um golpe de um vídeo sem licença, novo a cada chamada: o administrador recebe `extracao-bloqueada` (409), que "
         "não é recusa de acesso."
     )

@@ -88,22 +88,10 @@ class QuadroSaida(BaseModel):
     )
 
 
-class AlvoSaida(BaseModel):
-    """Estimativa pela posição do corpo do oponente: não prova que houve contato (LU4)."""
-
-    sugestao_id: uuid.UUID
-    x: float
-    y: float
-    raio: float | None = Field(description="Em fração da altura; nulo sem os ombros ou os quadris do oponente")
-
-
 class QuadrosSaida(BaseModel):
     pedaco: int
     proximo_ms: float | None = Field(description="Onde começa o pedaço seguinte; nulo no último")
     quadros: list[QuadroSaida]
-    alvos: list[AlvoSaida] = Field(
-        description="Onde os golpes sugeridos destes quadros teriam acertado; falta o que não deu para estimar"
-    )
 
 
 class MarcaEntrada(BaseModel):
@@ -197,7 +185,6 @@ def quadros(
             )
             for quadro, item in zip(lido.quadros, lido.trilha, strict=True)
         ],
-        alvos=[AlvoSaida(sugestao_id=i, x=a.x, y=a.y, raio=a.radius) for i, a in lido.alvos.items()],
     )
 
 
