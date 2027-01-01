@@ -13544,7 +13544,7 @@
         "tags": [
           "laboratorio"
         ],
-        "summary": "Os próximos golpes a revisar nos vídeos pedidos; não grava nada (administrador)",
+        "summary": "Os próximos lances a revisar nos vídeos pedidos; só avalia as sugestões novas (administrador)",
         "operationId": "fila_api_v1_admin_laboratorio_curadoria_fila_post",
         "requestBody": {
           "content": {
@@ -13610,18 +13610,18 @@
         }
       }
     },
-    "/api/v1/admin/laboratorio/curadoria/respostas": {
+    "/api/v1/admin/laboratorio/curadoria/lances": {
       "post": {
         "tags": [
           "laboratorio"
         ],
-        "summary": "Responde o que foi um golpe sugerido (administrador)",
-        "operationId": "responder_api_v1_admin_laboratorio_curadoria_respostas_post",
+        "summary": "Responde um lance: os golpes que houve, e as outras sugestões não são golpe (administrador)",
+        "operationId": "responder_api_v1_admin_laboratorio_curadoria_lances_post",
         "requestBody": {
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/NovaResposta"
+                "$ref": "#/components/schemas/LanceDados"
               }
             }
           },
@@ -13633,7 +13633,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RespostaSaida"
+                  "$ref": "#/components/schemas/LanceSaida"
                 }
               }
             }
@@ -13659,7 +13659,7 @@
             }
           },
           "422": {
-            "description": "Entrada inválida (`entrada-invalida`)",
+            "description": "O instante está fora do trecho analisado do vídeo (`instante-invalido`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -13689,110 +13689,7 @@
             }
           },
           "409": {
-            "description": "O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); O acompanhamento dos lutadores ainda não chegou ao fim do vídeo (`acompanhamento-aberto`); O golpe não vale mais: os lutadores deste vídeo foram acompanhados de novo (`sugestao-substituida`); Este golpe já tem resposta (`golpe-respondido`)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problema"
-                }
-              }
-            }
-          }
-        }
-      }
-    },
-    "/api/v1/admin/laboratorio/curadoria/respostas/{resposta_id}/corrigir": {
-      "post": {
-        "tags": [
-          "laboratorio"
-        ],
-        "summary": "Cria outra resposta no lugar desta, que fica no histórico (administrador)",
-        "operationId": "corrigir_api_v1_admin_laboratorio_curadoria_respostas__resposta_id__corrigir_post",
-        "parameters": [
-          {
-            "name": "resposta_id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "format": "uuid",
-              "title": "Resposta Id"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/RespostaDados"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Successful Response",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/RespostaSaida"
-                }
-              }
-            }
-          },
-          "401": {
-            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problema"
-                }
-              }
-            }
-          },
-          "403": {
-            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problema"
-                }
-              }
-            }
-          },
-          "422": {
-            "description": "Entrada inválida (`entrada-invalida`)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problema"
-                }
-              }
-            }
-          },
-          "503": {
-            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problema"
-                }
-              }
-            }
-          },
-          "404": {
-            "description": "Recurso não encontrado (`nao-encontrado`)",
-            "content": {
-              "application/problem+json": {
-                "schema": {
-                  "$ref": "#/components/schemas/Problema"
-                }
-              }
-            }
-          },
-          "409": {
-            "description": "O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); Esta resposta já foi corrigida (`resposta-corrigida`)",
+            "description": "O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); O acompanhamento dos lutadores ainda não chegou ao fim do vídeo (`acompanhamento-aberto`); O golpe não vale mais: os lutadores deste vídeo foram acompanhados de novo (`sugestao-substituida`); Já há um golpe deste lutador marcado neste instante (`golpe-ja-marcado`)",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -20045,30 +19942,35 @@
       },
       "FilaSaida": {
         "properties": {
-          "golpes": {
+          "lances": {
             "items": {
-              "$ref": "#/components/schemas/GolpeSaida"
+              "$ref": "#/components/schemas/LanceSaida"
             },
             "type": "array",
-            "title": "Golpes",
+            "title": "Lances",
             "description": "Os próximos, no máximo 100, em ordem sorteada"
           },
           "faltam": {
             "type": "integer",
             "title": "Faltam",
-            "description": "Quantos golpes destes vídeos estão sem resposta, com os desta lista"
+            "description": "Quantos lances destes vídeos estão sem resposta, com os desta lista"
           },
           "respondidos": {
             "type": "integer",
             "title": "Respondidos"
           },
-          "ultimas": {
+          "guardados": {
+            "type": "integer",
+            "title": "Guardados",
+            "description": "Lances pouco prováveis que não são perguntados"
+          },
+          "ultimos": {
             "items": {
-              "$ref": "#/components/schemas/RespostaSaida"
+              "$ref": "#/components/schemas/LanceSaida"
             },
             "type": "array",
-            "title": "Ultimas",
-            "description": "As últimas respostas, para corrigir"
+            "title": "Ultimos",
+            "description": "Os últimos respondidos, para corrigir"
           },
           "peso": {
             "anyOf": [
@@ -20085,10 +19987,11 @@
         },
         "type": "object",
         "required": [
-          "golpes",
+          "lances",
           "faltam",
           "respondidos",
-          "ultimas",
+          "guardados",
+          "ultimos",
           "peso"
         ],
         "title": "FilaSaida"
@@ -20355,68 +20258,6 @@
           "situacao"
         ],
         "title": "FotoSaida"
-      },
-      "GolpeSaida": {
-        "properties": {
-          "sugestao_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Sugestao Id"
-          },
-          "extracao_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Extracao Id"
-          },
-          "lutador": {
-            "type": "integer",
-            "enum": [
-              1,
-              2
-            ],
-            "title": "Lutador",
-            "description": "Quem teria golpeado"
-          },
-          "lado": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "aka",
-                  "shiro"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Lado",
-            "description": "O lado dele; nulo quando a fita não foi vista"
-          },
-          "inicio_ms": {
-            "type": "number",
-            "title": "Inicio Ms"
-          },
-          "impacto_ms": {
-            "type": "number",
-            "title": "Impacto Ms"
-          },
-          "fim_ms": {
-            "type": "number",
-            "title": "Fim Ms"
-          }
-        },
-        "type": "object",
-        "required": [
-          "sugestao_id",
-          "extracao_id",
-          "lutador",
-          "lado",
-          "inicio_ms",
-          "impacto_ms",
-          "fim_ms"
-        ],
-        "title": "GolpeSaida"
       },
       "GraduacaoSaida": {
         "properties": {
@@ -21196,6 +21037,110 @@
           "aka"
         ],
         "title": "LadosEntrada"
+      },
+      "LanceDados": {
+        "properties": {
+          "extracao_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Extracao Id"
+          },
+          "sugestoes": {
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "type": "array",
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Sugestoes",
+            "description": "Todas as do lance"
+          },
+          "golpes": {
+            "items": {
+              "$ref": "#/components/schemas/MarcaDados"
+            },
+            "type": "array",
+            "maxItems": 20,
+            "title": "Golpes",
+            "description": "Os golpes que ainda não foram guardados"
+          },
+          "resto": {
+            "type": "string",
+            "enum": [
+              "nao-golpe",
+              "descartar"
+            ],
+            "title": "Resto",
+            "description": "O que são as sugestões sem golpe: `nao-golpe`, não houve; `descartar`, não dá para saber, não treina"
+          }
+        },
+        "type": "object",
+        "required": [
+          "extracao_id",
+          "sugestoes",
+          "golpes",
+          "resto"
+        ],
+        "title": "LanceDados"
+      },
+      "LanceSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "extracao_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Extracao Id"
+          },
+          "sugestoes": {
+            "items": {
+              "$ref": "#/components/schemas/SugestaoDoLance"
+            },
+            "type": "array",
+            "title": "Sugestoes",
+            "description": "Na ordem do vídeo"
+          },
+          "golpes": {
+            "items": {
+              "$ref": "#/components/schemas/MarcaSaida"
+            },
+            "type": "array",
+            "title": "Golpes",
+            "description": "Os já confirmados neste lance"
+          },
+          "respondido": {
+            "type": "boolean",
+            "title": "Respondido"
+          },
+          "motivos": {
+            "items": {
+              "type": "string",
+              "enum": [
+                "golpes-simultaneos",
+                "troca-possivel",
+                "lutador-perdido",
+                "tecnica-indefinida"
+              ]
+            },
+            "type": "array",
+            "title": "Motivos",
+            "description": "Por que havia dúvida; só vem depois da resposta (LS4)"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "extracao_id",
+          "sugestoes",
+          "golpes",
+          "respondido",
+          "motivos"
+        ],
+        "title": "LanceSaida"
       },
       "LicencaAplicada": {
         "properties": {
@@ -22460,68 +22405,6 @@
           "titulo"
         ],
         "title": "NovaMeta"
-      },
-      "NovaResposta": {
-        "properties": {
-          "resposta": {
-            "type": "string",
-            "enum": [
-              "ippon",
-              "invalido",
-              "nao-golpe",
-              "descartar"
-            ],
-            "title": "Resposta",
-            "description": "`ippon` e `invalido`: houve golpe; `nao-golpe`: não houve; `descartar`: não dá para saber, não treina"
-          },
-          "lutador": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "enum": [
-                  1,
-                  2
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Lutador",
-            "description": "Quem golpeou; nulo, e só então, quando não houve golpe"
-          },
-          "tecnica": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "MEN",
-                  "KOTE",
-                  "DO",
-                  "TSUKI"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tecnica",
-            "description": "Nulo quando não deu para ver, ou quando não houve golpe"
-          },
-          "sugestao_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Sugestao Id"
-          }
-        },
-        "type": "object",
-        "required": [
-          "resposta",
-          "lutador",
-          "tecnica",
-          "sugestao_id"
-        ],
-        "title": "NovaResposta"
       },
       "NovaRevisao": {
         "properties": {
@@ -24051,169 +23934,6 @@
         ],
         "title": "RegulamentoSaida"
       },
-      "RespostaDados": {
-        "properties": {
-          "resposta": {
-            "type": "string",
-            "enum": [
-              "ippon",
-              "invalido",
-              "nao-golpe",
-              "descartar"
-            ],
-            "title": "Resposta",
-            "description": "`ippon` e `invalido`: houve golpe; `nao-golpe`: não houve; `descartar`: não dá para saber, não treina"
-          },
-          "lutador": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "enum": [
-                  1,
-                  2
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Lutador",
-            "description": "Quem golpeou; nulo, e só então, quando não houve golpe"
-          },
-          "tecnica": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "MEN",
-                  "KOTE",
-                  "DO",
-                  "TSUKI"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tecnica",
-            "description": "Nulo quando não deu para ver, ou quando não houve golpe"
-          }
-        },
-        "type": "object",
-        "required": [
-          "resposta",
-          "lutador",
-          "tecnica"
-        ],
-        "title": "RespostaDados"
-      },
-      "RespostaSaida": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Id"
-          },
-          "golpe": {
-            "$ref": "#/components/schemas/GolpeSaida"
-          },
-          "resposta": {
-            "type": "string",
-            "enum": [
-              "ippon",
-              "invalido",
-              "nao-golpe",
-              "descartar"
-            ],
-            "title": "Resposta"
-          },
-          "lutador": {
-            "anyOf": [
-              {
-                "type": "integer",
-                "enum": [
-                  1,
-                  2
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Lutador"
-          },
-          "lado": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "aka",
-                  "shiro"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Lado",
-            "description": "O lado de quem golpeou"
-          },
-          "tecnica": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "MEN",
-                  "KOTE",
-                  "DO",
-                  "TSUKI"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tecnica"
-          },
-          "treina": {
-            "type": "boolean",
-            "title": "Treina",
-            "description": "Falso se foi descartado ou se quem respondeu está abaixo do 2º Dan"
-          },
-          "criada_em": {
-            "type": "string",
-            "format": "date-time",
-            "title": "Criada Em"
-          },
-          "motivos": {
-            "items": {
-              "type": "string",
-              "enum": [
-                "golpes-simultaneos",
-                "troca-possivel",
-                "lutador-perdido",
-                "tecnica-indefinida"
-              ]
-            },
-            "type": "array",
-            "title": "Motivos",
-            "description": "Por que havia dúvida; só vem depois da resposta (LS4)"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "golpe",
-          "resposta",
-          "lutador",
-          "lado",
-          "tecnica",
-          "treina",
-          "criada_em",
-          "motivos"
-        ],
-        "title": "RespostaSaida"
-      },
       "ResultadoConta": {
         "properties": {
           "funcionou": {
@@ -24587,6 +24307,52 @@
           "criado_em"
         ],
         "title": "SessaoSaida"
+      },
+      "SugestaoDoLance": {
+        "properties": {
+          "sugestao_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Sugestao Id"
+          },
+          "impacto_ms": {
+            "type": "number",
+            "title": "Impacto Ms"
+          },
+          "lutador": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ],
+            "title": "Lutador",
+            "description": "Quem teria golpeado"
+          },
+          "lado": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "aka",
+                  "shiro"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lado",
+            "description": "O lado dele; nulo quando a fita não foi vista"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sugestao_id",
+          "impacto_ms",
+          "lutador",
+          "lado"
+        ],
+        "title": "SugestaoDoLance"
       },
       "SugestaoSaida": {
         "properties": {

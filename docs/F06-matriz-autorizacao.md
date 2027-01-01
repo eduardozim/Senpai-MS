@@ -180,8 +180,7 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 | `POST /admin/laboratorio/extracoes/{extracao_id}/sugestoes` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `GET /admin/laboratorio/extracoes/{extracao_id}/sugestoes` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/laboratorio/curadoria/fila` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
-| `POST /admin/laboratorio/curadoria/respostas` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
-| `POST /admin/laboratorio/curadoria/respostas/{resposta_id}/corrigir` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/laboratorio/curadoria/lances` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/laboratorio/curadoria/marcas` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/laboratorio/curadoria/marcas/{resposta_id}/corrigir` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/laboratorio/curadoria/marcas/{resposta_id}/apagar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
@@ -269,8 +268,7 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 - `POST /admin/laboratorio/extracoes/{extracao_id}/refazer`: Uma extração aberta, nova a cada chamada: o administrador recebe `extracao-nao-concluida` (409), que não é recusa de acesso.
 - `POST /admin/laboratorio/extracoes/{extracao_id}/sugestoes`: Uma extração aberta, nova a cada chamada: o administrador recebe `extracao-nao-concluida` (409), que não é recusa de acesso.
 - `POST /admin/laboratorio/curadoria/fila`: Só lê, com a lista de vídeos vazia; é POST porque a lista pode ser longa.
-- `POST /admin/laboratorio/curadoria/respostas`: Um golpe de um vídeo sem licença, novo a cada chamada: o administrador recebe `extracao-bloqueada` (409), que não é recusa de acesso.
-- `POST /admin/laboratorio/curadoria/respostas/{resposta_id}/corrigir`: Um golpe de um vídeo sem licença, novo a cada chamada: o administrador recebe `extracao-bloqueada` (409), que não é recusa de acesso.
+- `POST /admin/laboratorio/curadoria/lances`: Um golpe de um vídeo sem licença, novo a cada chamada: o administrador recebe `extracao-bloqueada` (409), que não é recusa de acesso.
 - `POST /admin/laboratorio/curadoria/marcas`: Só lê, com a lista de vídeos vazia; é POST porque a lista pode ser longa.
 - `POST /admin/laboratorio/curadoria/marcas/{resposta_id}/corrigir`: Um golpe de um vídeo sem licença, novo a cada chamada: o administrador recebe `extracao-bloqueada` (409), que não é recusa de acesso.
 - `POST /admin/laboratorio/curadoria/marcas/{resposta_id}/apagar`: Um golpe de um vídeo sem licença, novo a cada chamada: o administrador recebe `extracao-bloqueada` (409), que não é recusa de acesso.

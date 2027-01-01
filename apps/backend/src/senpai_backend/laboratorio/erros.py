@@ -27,7 +27,6 @@ STATUS: dict[str, int] = {
     "marca-invalida": 422,
     # Fila de Curadoria (F09 entrega 3, 3b-1, #322).
     "sugestao-substituida": 409,
-    "golpe-respondido": 409,
     "resposta-corrigida": 409,
     # Golpes marcados na luta (3b-4, #332).
     "golpe-ja-marcado": 409,

@@ -502,7 +502,7 @@ def test_extracao_do_laboratorio_downgrade_guard(temp_engine: Engine, alembic_co
         assert conn.execute(text("SELECT count(*) FROM app.lab_video")).scalar_one() == 1
     command.upgrade(alembic_config, "head")
     temp_engine.dispose()
-    assert _version(temp_engine) == ["b6d2f9c4a718"]
+    assert _version(temp_engine) == ["c3e8a1f57b24"]
 
 
 def test_corrigir_fonte_sai_e_volta_sem_mudar_dados(temp_engine: Engine, alembic_config: Config) -> None:

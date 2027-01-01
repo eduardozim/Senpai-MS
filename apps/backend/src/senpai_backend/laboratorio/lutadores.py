@@ -43,6 +43,7 @@ from senpai_backend.armazenamento.cifra import ObjetoCorrompido
 from senpai_backend.armazenamento.local import chave_extracao, contexto_extracao
 from senpai_backend.laboratorio.erros import ErroLaboratorio
 from senpai_backend.laboratorio.extracoes import Extracoes
+from senpai_backend.laboratorio.filtro import Corpos
 from senpai_backend.midia import poses
 from senpai_backend.models.laboratorio import LabAcompanhamento, LabExtracao, LabSugestao, LabTrilha, LabVideo
 
@@ -529,6 +530,31 @@ class Lutadores(Extracoes):
             self._auditar("golpes_sugeridos", "lab_extracao", extracao_id)
             self._db.flush()
         return self._valendo(extracao_id)
+
+    def avaliar(self, extracoes: Sequence[uuid.UUID]) -> None:
+        """Diz quais sugestões são prováveis, nas que ainda não foram avaliadas (LX3, #334)."""
+        consulta = select(LabSugestao).where(
+            LabSugestao.extracao_id.in_(list(extracoes)),
+            LabSugestao.substituida_em.is_(None),
+            LabSugestao.provavel.is_(None),
+        )
+        por_video: dict[uuid.UUID, list[LabSugestao]] = {}
+        for sugestao in self._db.scalars(consulta):
+            por_video.setdefault(sugestao.extracao_id, []).append(sugestao)
+        for extracao_id, sugestoes in por_video.items():
+            extracao = self._db.get_one(LabExtracao, extracao_id)
+            corpos = Corpos()
+            try:
+                for pedaco in range(len(extracao.pedacos_sha256)):
+                    quadros = self._ler_quadros(extracao, pedaco)
+                    corpos.somar(quadros, self._trilha(extracao_id, pedaco, len(quadros)))
+            except ErroLaboratorio:
+                # Sem as poses, a sugestão fica sem avaliação e aparece na revisão.
+                continue
+            provaveis = corpos.provaveis([(s.impacto_ms, s.lutador) for s in sugestoes])
+            for sugestao, provavel in zip(sugestoes, provaveis, strict=True):
+                sugestao.provavel = provavel
+        self._db.flush()
 
     def lados(self, extracao_id: uuid.UUID, golpes: Sequence[LabSugestao]) -> list[Lado | None]:
         """De que lado é quem deu cada golpe."""

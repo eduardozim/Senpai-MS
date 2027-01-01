@@ -1,9 +1,9 @@
 import { cn } from "@senpai/ui";
 import { useId, type ReactNode } from "react";
 
-import type { Resposta } from "../../laboratorio";
+import type { Marca } from "../../laboratorio";
 
-export type Tecnica = NonNullable<Resposta["tecnica"]>;
+export type Tecnica = NonNullable<Marca["tecnica"]>;
 
 export const TECNICAS = ["MEN", "KOTE", "DO", "TSUKI"] as const satisfies readonly Tecnica[];
 /** Não deu para ver a técnica (LS6); diferente de ainda não ter respondido. */
