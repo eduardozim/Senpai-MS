@@ -1,4 +1,5 @@
-"""Fila de Curadoria do laboratório de IA (F09 entrega 3, 3b-1, #322; LO5 a LO10 e LS2 a LS12).
+"""Fila de Curadoria do laboratório de IA (F09 entrega 3, 3b-1, #322; LO5 a LO10 e LS2 a LS12) e golpes
+marcados na luta inteira (3b-4, #332; LW1 a LW9).
 
 Só o administrador da plataforma. O vídeo toca na tela, direto da pasta: a API não o recebe nem o manda.
 """
@@ -7,7 +8,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import datetime
-from typing import Literal, Self
+from typing import Annotated, Literal, Self
 
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field, model_validator
@@ -15,9 +16,9 @@ from pydantic import BaseModel, Field, model_validator
 from senpai_backend.api.config import PREFIXO
 from senpai_backend.api.dependencias import ServicoCuradoria, conferir_origem
 from senpai_backend.api.erros import documentar
-from senpai_backend.api.rotas.laboratorio import _AUSENTE, _erros
+from senpai_backend.api.rotas.laboratorio import _AUSENTE, DURACAO_MAXIMA_MS, _erros
 from senpai_backend.api.rotas.lutadores import MotivoDuvida, Tecnica
-from senpai_backend.laboratorio.curadoria import Golpe, Respondida, Resposta, Valor
+from senpai_backend.laboratorio.curadoria import Golpe, Marcas, Respondida, Resposta, Valor
 
 router = APIRouter(prefix=f"{PREFIXO}/admin/laboratorio", tags=["laboratorio"], dependencies=[Depends(conferir_origem)])
 
@@ -53,6 +54,41 @@ class NovaResposta(RespostaDados):
     sugestao_id: uuid.UUID
 
 
+Instante = Annotated[float, Field(ge=0, le=DURACAO_MAXIMA_MS, allow_inf_nan=False, description="O impacto, no vídeo")]
+
+
+class MarcaDados(BaseModel):
+    ms: Instante
+    resposta: Literal["ippon", "invalido"]
+    lutador: Lutador = Field(description="Quem golpeou")
+    tecnica: Tecnica | None = Field(description="Nulo quando não deu para ver")
+
+    def dados(self) -> Resposta:
+        return Resposta(self.resposta, self.lutador, self.tecnica)
+
+
+class MarcaSaida(BaseModel):
+    id: uuid.UUID
+    ms: float
+    resposta: Literal["ippon", "invalido"]
+    lutador: Lutador
+    lado: LadoSaida | None = Field(description="O lado de quem golpeou; nulo quando a fita não foi vista")
+    tecnica: Tecnica | None
+
+
+class ResumoSaida(BaseModel):
+    vistos: int = Field(description="Golpes marcados que o sistema também sugeriu, a até meio segundo")
+    perdidos: int = Field(description="Golpes marcados que o sistema não sugeriu")
+    falsos: int = Field(description="Sugestões sem golpe marcado")
+
+
+class MarcasSaida(BaseModel):
+    extracao_id: uuid.UUID
+    golpes: list[MarcaSaida] = Field(description="Na ordem do vídeo, com os confirmados na revisão das sugestões")
+    assistido: bool = Field(description="Alguém já viu o vídeo inteiro")
+    resumo: ResumoSaida | None = Field(description="Nulo até alguém assistir ao vídeo inteiro")
+
+
 class GolpeSaida(BaseModel):
     sugestao_id: uuid.UUID
     extracao_id: uuid.UUID
@@ -61,7 +97,6 @@ class GolpeSaida(BaseModel):
     inicio_ms: float
     impacto_ms: float
     fim_ms: float
-    tecnica: Tecnica | None = Field(description="O palpite das regras (LU2); a pessoa ainda escolhe a técnica")
 
 
 class RespostaSaida(BaseModel):
@@ -94,7 +129,27 @@ def _golpe(g: Golpe) -> GolpeSaida:
         inicio_ms=s.inicio_ms,
         impacto_ms=s.impacto_ms,
         fim_ms=s.fim_ms,
-        tecnica=s.tecnica,  # type: ignore[arg-type]
+    )
+
+
+def _marcas(m: Marcas) -> MarcasSaida:
+    return MarcasSaida(
+        extracao_id=m.extracao_id,
+        golpes=[
+            MarcaSaida(
+                id=g.resposta.id,
+                ms=g.resposta.impacto_ms,
+                resposta=g.resposta.resposta,  # type: ignore[arg-type]
+                lutador=g.resposta.lutador,  # type: ignore[arg-type]
+                lado=g.lado,
+                tecnica=g.resposta.tecnica,  # type: ignore[arg-type]
+            )
+            for g in m.golpes
+        ],
+        assistido=m.assistido,
+        resumo=None
+        if m.resumo is None
+        else ResumoSaida(vistos=m.resumo.vistos, perdidos=m.resumo.perdidos, falsos=m.resumo.falsos),
     )
 
 
@@ -150,3 +205,64 @@ def responder(dados: NovaResposta, servico: ServicoCuradoria) -> RespostaSaida:
 )
 def corrigir(resposta_id: uuid.UUID, dados: RespostaDados, servico: ServicoCuradoria) -> RespostaSaida:
     return _resposta(servico.corrigir(resposta_id, dados.dados()))
+
+
+@router.post(
+    "/curadoria/marcas",
+    summary="Os golpes já marcados nos vídeos pedidos; não grava nada (administrador)",
+    responses=_erros(),
+)
+def marcas(dados: FilaEntrada, servico: ServicoCuradoria) -> list[MarcasSaida]:
+    return [_marcas(m) for m in servico.marcas(dados.extracoes)]
+
+
+_BLOQUEIOS = ("extracao-bloqueada", "acompanhamento-aberto")
+
+
+@router.post(
+    "/extracoes/{extracao_id}/marcas",
+    status_code=201,
+    summary="Marca um golpe visto na luta; perto de uma sugestão do mesmo lutador, responde a ela (administrador)",
+    responses=_erros(
+        _AUSENTE, documentar(409, *_BLOQUEIOS, "golpe-ja-marcado"), documentar(422, "instante-invalido")
+    ),
+)
+def golpear(extracao_id: uuid.UUID, dados: MarcaDados, servico: ServicoCuradoria) -> MarcasSaida:
+    return _marcas(servico.golpear(extracao_id, dados.ms, dados.dados()))
+
+
+_DA_MARCA = _erros(
+    _AUSENTE,
+    documentar(409, *_BLOQUEIOS, "golpe-ja-marcado", "resposta-corrigida"),
+    documentar(422, "instante-invalido"),
+)
+
+
+@router.post(
+    "/curadoria/marcas/{resposta_id}/corrigir",
+    status_code=201,
+    summary="Cria outra marca no lugar desta, que fica no histórico (administrador)",
+    responses=_DA_MARCA,
+)
+def corrigir_marca(resposta_id: uuid.UUID, dados: MarcaDados, servico: ServicoCuradoria) -> MarcasSaida:
+    return _marcas(servico.corrigir_marca(resposta_id, dados.ms, dados.dados()))
+
+
+@router.post(
+    "/curadoria/marcas/{resposta_id}/apagar",
+    status_code=201,
+    summary="Descarta a marca, que fica no histórico e não treina (administrador)",
+    responses=_erros(_AUSENTE, documentar(409, *_BLOQUEIOS, "resposta-corrigida")),
+)
+def apagar_marca(resposta_id: uuid.UUID, servico: ServicoCuradoria) -> MarcasSaida:
+    return _marcas(servico.apagar_marca(resposta_id))
+
+
+@router.post(
+    "/extracoes/{extracao_id}/assistido",
+    status_code=201,
+    summary="Diz que o vídeo foi visto até o fim: as sugestões sem resposta saem da fila (administrador)",
+    responses=_erros(_AUSENTE, documentar(409, *_BLOQUEIOS)),
+)
+def assistir(extracao_id: uuid.UUID, servico: ServicoCuradoria) -> MarcasSaida:
+    return _marcas(servico.assistir(extracao_id))

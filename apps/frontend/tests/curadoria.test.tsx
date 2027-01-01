@@ -88,7 +88,6 @@ const golpe = (n: number, extra: Record<string, unknown> = {}) => ({
   inicio_ms: n * 1000 - 300,
   impacto_ms: n * 1000,
   fim_ms: n * 1000 + 500,
-  tecnica: "KOTE",
   ...extra,
 });
 const resposta = (n: number, extra: Record<string, unknown> = {}) => ({
@@ -122,6 +121,7 @@ const base = {
   [`GET ${LAB}/videos`]: ok([]),
   [`POST ${LAB}/videos/procurar`]: ok([video]),
   [`GET ${LAB}/acompanhamentos`]: ok([acompanhamento()]),
+  [`POST ${LAB}/curadoria/marcas`]: ok([{ extracao_id: "e1", golpes: [], assistido: false, resumo: null }]),
   [`GET ${LAB}/extracoes/e1/quadros`]: ok({
     pedaco: 0,
     proximo_ms: null,
@@ -135,7 +135,6 @@ const base = {
       duvida: [false, false],
       troncos: [null, null],
     })),
-    alvos: [{ sugestao_id: "g4", x: 0.45, y: 0.25, raio: 0.03 }],
   }),
 };
 
@@ -194,10 +193,11 @@ it("sem vídeo pronto ou sem os lados ditos, o passo explica e não pede a fila"
   const { chamadas, passo } = await abrir({ [`GET ${LAB}/acompanhamentos`]: ok([acompanhamento({}, null)]) });
   expect(passo).toHaveTextContent("Começa quando houver um vídeo com os lutadores acompanhados");
   expect(passo).not.toHaveAttribute("aria-current");
+  expect(screen.getByRole("region", { name: /Marcar os golpes/ })).not.toHaveAttribute("aria-current");
   expect(chamadas.some((c) => c.caminho.includes("curadoria"))).toBe(false);
 });
 
-it("responde um por um; o que foi detectado aparece no vídeo, e os motivos da dúvida, só depois de salvar", async () => {
+it("responde um por um; os motivos da dúvida só aparecem depois de salvar, e a técnica sugerida, nunca", async () => {
   const { chamadas, usuario, passo, dentro } = await abrir({
     [FILA]: ok(fila([golpe(2), golpe(5, { lutador: 2, lado: "shiro" })])),
     [RESPONDER]: [
@@ -208,14 +208,12 @@ it("responde um por um; o que foi detectado aparece no vídeo, e os motivos da d
           lutador: null,
           lado: null,
           tecnica: null,
-          golpe: golpe(5, { tecnica: null }),
         }),
         201,
       ),
     ],
   });
   await usuario.click(await dentro.findByRole("button", { name: "Começar a revisão" }));
-  expect(passo).toHaveAttribute("aria-current", "step");
   expect(chamadas.find((c) => c.caminho.endsWith("/fila"))?.corpo).toEqual({ extracoes: ["e1"] });
   expect(dentro.getByText("Golpe 1 de 2")).toBeInTheDocument();
   // O trecho começa 2 s antes do impacto, tocando, só com a caixa do Aka.
@@ -223,7 +221,7 @@ it("responde um por um; o que foi detectado aparece no vídeo, e os motivos da d
   expect(elemento().currentTime).toBeCloseTo(0.001);
   expect(tocar).toHaveBeenCalled();
   expect(await within(passo).findAllByText("Aka")).toHaveLength(1);
-  expect(passo).toHaveTextContent("O sistema detectou: Kote de Aka, em 0:02");
+  expect(passo).toHaveTextContent("O sistema detectou um golpe de Aka, em 0:02");
   expect(passo).not.toHaveTextContent("quase juntos");
   expect(dentro.queryByRole("group", { name: "Qual técnica?" })).toBeNull();
   expect(dentro.getByRole("button", { name: salvar })).toBeDisabled();
@@ -242,13 +240,11 @@ it("responde um por um; o que foi detectado aparece no vídeo, e os motivos da d
   expect(await dentro.findByText("Golpe 2 de 2")).toBeInTheDocument();
   // O próximo golpe aparece sem a pessoa subir a página.
   expect(rolar).toHaveBeenCalledTimes(1);
-  expect(dentro.getByRole("status")).toHaveTextContent(
-    "Salvo: Ippon, Aka, Men. O sistema tinha sugerido Kote. Os dois golpearam quase juntos.",
-  );
+  expect(dentro.getByRole("status")).toHaveTextContent("Salvo: Ippon, Aka, Men. Os dois golpearam quase juntos.");
   expect(dentro.getByText("Faltam 1. Respondidos: 1.")).toBeInTheDocument();
   await usuario.click(dentro.getByRole("radio", { name: /^Não tem golpe/ }));
   await usuario.click(dentro.getByRole("button", { name: salvar }));
-  expect(await dentro.findByText("Todos os golpes destes vídeos têm resposta.")).toBeInTheDocument();
+  expect(await dentro.findByText("Não há mais golpes para revisar nestes vídeos.")).toBeInTheDocument();
   expect(chamadas.filter((c) => c.caminho.endsWith("/respostas")).map((c) => c.corpo)).toEqual([
     { sugestao_id: "g2", resposta: "ippon", lutador: 1, tecnica: "MEN" },
     { sugestao_id: "g5", resposta: "nao-golpe", lutador: null, tecnica: null },
@@ -306,21 +302,25 @@ it("voltar ao anterior corrige a resposta, e a fila segue de onde estava", async
   expect(await dentro.findByText("Em 0:02: Ippon, Shiro, Men")).toBeInTheDocument();
   expect(dentro.getByText("Últimas respostas: 1")).toBeInTheDocument();
   expect(dentro.getByText("Golpe 2 de 2")).toBeInTheDocument();
-  expect(chamadas.at(-1)?.corpo).toEqual({ resposta: "ippon", lutador: 2, tecnica: "MEN" });
+  expect(chamadas.find((c) => c.caminho.endsWith("/corrigir"))?.corpo).toEqual({
+    resposta: "ippon",
+    lutador: 2,
+    tecnica: "MEN",
+  });
 });
 
 it("a rodada acaba e a seguinte é pedida; abaixo do 2º Dan, avisa", async () => {
   const { usuario, dentro } = await abrir({
     [FILA]: [
-      ok(fila([golpe(2, { lado: null, tecnica: null })], { faltam: 2, peso: null })),
+      ok(fila([golpe(2, { lado: null })], { faltam: 2, peso: null })),
       ok(fila([golpe(5)], { faltam: 1, respondidos: 1, peso: null })),
     ],
     [RESPONDER]: ok(resposta(2, { resposta: "descartar", lutador: null, lado: null, tecnica: null }), 201),
   });
   expect(await dentro.findByText(/só treina a resposta de quem tem 2º Dan ou mais/)).toBeInTheDocument();
   await usuario.click(dentro.getByRole("button", { name: "Começar a revisão" }));
-  // Sem a fita vista, os lutadores são números; sem a técnica, é só "Golpe".
-  expect(dentro.getByText("O sistema detectou: Golpe do lutador 1, em 0:02")).toBeInTheDocument();
+  // Sem a fita vista, os lutadores são números.
+  expect(dentro.getByText("O sistema detectou um golpe do lutador 1, em 0:02")).toBeInTheDocument();
   await usuario.click(dentro.getByRole("radio", { name: /^Ippon/ }));
   expect(dentro.getByRole("radio", { name: "Lutador 1" })).toBeChecked();
   await usuario.click(dentro.getByRole("radio", { name: /^Descartar/ }));
@@ -371,7 +371,7 @@ it("o trecho se repete, para, anda quadro a quadro e fica mais lento", async () 
   expect(await dentro.findByText("O navegador não conseguiu abrir este arquivo.")).toBeInTheDocument();
 });
 
-it("no impacto, para por um instante com o nome e o local; a linha do tempo leva até ele", async () => {
+it("no impacto, para por um instante; a linha do tempo leva até ele", async () => {
   const passar = quadrosFalsos();
   const { usuario, dentro } = await abrir({ [FILA]: ok(fila([golpe(4)])) });
   await usuario.click(await dentro.findByRole("button", { name: "Começar a revisão" }));
@@ -386,8 +386,7 @@ it("no impacto, para por um instante com o nome e o local; a linha do tempo leva
   // No quadro exato, parado, e sem sair dele enquanto a pausa dura.
   expect(parar).toHaveBeenCalledTimes(1);
   expect(elemento().currentTime).toBeCloseTo(4.001);
-  expect(dentro.getByTestId("impacto")).toHaveTextContent("Kote");
-  expect(await dentro.findByTestId("alvo")).toHaveStyle({ left: "45%", top: "25%", height: "6%" });
+  expect(dentro.getByTestId("impacto")).toHaveTextContent(/^Golpe$/);
   passar();
   expect(tocar).not.toHaveBeenCalled();
   await waitFor(
@@ -400,7 +399,6 @@ it("no impacto, para por um instante com o nome e o local; a linha do tempo leva
   passar();
   expect(parar).toHaveBeenCalledTimes(1);
   expect(dentro.getByText("1,0 s depois do impacto")).toBeInTheDocument();
-  expect(dentro.queryByTestId("alvo")).toBeNull();
 
   const linha = dentro.getByRole("slider", { name: "Linha do tempo do golpe" });
   fireEvent.change(linha, { target: { value: "3000" } });

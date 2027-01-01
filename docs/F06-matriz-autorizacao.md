@@ -182,6 +182,11 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 | `POST /admin/laboratorio/curadoria/fila` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/laboratorio/curadoria/respostas` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/laboratorio/curadoria/respostas/{resposta_id}/corrigir` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/laboratorio/curadoria/marcas` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/laboratorio/curadoria/marcas/{resposta_id}/corrigir` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/laboratorio/curadoria/marcas/{resposta_id}/apagar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/laboratorio/extracoes/{extracao_id}/marcas` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
+| `POST /admin/laboratorio/extracoes/{extracao_id}/assistido` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `GET /admin/laboratorio/canais` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/laboratorio/canais` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
 | `POST /admin/laboratorio/canais/{canal_id}/autorizar` | 401 | 403 | 403 | 403 | 403 | 403 | 403 | sim | 403 |
@@ -266,6 +271,11 @@ Mudar uma linha muda uma regra de acesso: exige aprovação do responsável pelo
 - `POST /admin/laboratorio/curadoria/fila`: Só lê, com a lista de vídeos vazia; é POST porque a lista pode ser longa.
 - `POST /admin/laboratorio/curadoria/respostas`: Um golpe de um vídeo sem licença, novo a cada chamada: o administrador recebe `extracao-bloqueada` (409), que não é recusa de acesso.
 - `POST /admin/laboratorio/curadoria/respostas/{resposta_id}/corrigir`: Um golpe de um vídeo sem licença, novo a cada chamada: o administrador recebe `extracao-bloqueada` (409), que não é recusa de acesso.
+- `POST /admin/laboratorio/curadoria/marcas`: Só lê, com a lista de vídeos vazia; é POST porque a lista pode ser longa.
+- `POST /admin/laboratorio/curadoria/marcas/{resposta_id}/corrigir`: Um golpe de um vídeo sem licença, novo a cada chamada: o administrador recebe `extracao-bloqueada` (409), que não é recusa de acesso.
+- `POST /admin/laboratorio/curadoria/marcas/{resposta_id}/apagar`: Um golpe de um vídeo sem licença, novo a cada chamada: o administrador recebe `extracao-bloqueada` (409), que não é recusa de acesso.
+- `POST /admin/laboratorio/extracoes/{extracao_id}/marcas`: Um golpe de um vídeo sem licença, novo a cada chamada: o administrador recebe `extracao-bloqueada` (409), que não é recusa de acesso.
+- `POST /admin/laboratorio/extracoes/{extracao_id}/assistido`: Um golpe de um vídeo sem licença, novo a cada chamada: o administrador recebe `extracao-bloqueada` (409), que não é recusa de acesso.
 - `DELETE /admin/laboratorio/coletor/chave`: A chave é criada antes de cada chamada.
 - `PUT /admin/laboratorio/conta`: Com um arquivo sem cookies: o administrador recebe `cookies-invalidos` (422), que não é recusa de acesso.
 - `DELETE /admin/laboratorio/conta`: A conta de download é gravada antes de cada chamada, com um conteúdo fictício.

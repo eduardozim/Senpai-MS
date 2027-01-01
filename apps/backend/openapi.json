@@ -13804,6 +13804,473 @@
         }
       }
     },
+    "/api/v1/admin/laboratorio/curadoria/marcas": {
+      "post": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Os golpes já marcados nos vídeos pedidos; não grava nada (administrador)",
+        "operationId": "marcas_api_v1_admin_laboratorio_curadoria_marcas_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FilaEntrada"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MarcasSaida"
+                  },
+                  "type": "array",
+                  "title": "Response Marcas Api V1 Admin Laboratorio Curadoria Marcas Post"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/laboratorio/extracoes/{extracao_id}/marcas": {
+      "post": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Marca um golpe visto na luta; perto de uma sugestão do mesmo lutador, responde a ela (administrador)",
+        "operationId": "golpear_api_v1_admin_laboratorio_extracoes__extracao_id__marcas_post",
+        "parameters": [
+          {
+            "name": "extracao_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Extracao Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarcaDados"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarcasSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "O instante está fora do trecho analisado do vídeo (`instante-invalido`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); O acompanhamento dos lutadores ainda não chegou ao fim do vídeo (`acompanhamento-aberto`); Já há um golpe deste lutador marcado neste instante (`golpe-ja-marcado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/laboratorio/curadoria/marcas/{resposta_id}/corrigir": {
+      "post": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Cria outra marca no lugar desta, que fica no histórico (administrador)",
+        "operationId": "corrigir_marca_api_v1_admin_laboratorio_curadoria_marcas__resposta_id__corrigir_post",
+        "parameters": [
+          {
+            "name": "resposta_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Resposta Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MarcaDados"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarcasSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "O instante está fora do trecho analisado do vídeo (`instante-invalido`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); O acompanhamento dos lutadores ainda não chegou ao fim do vídeo (`acompanhamento-aberto`); Já há um golpe deste lutador marcado neste instante (`golpe-ja-marcado`); Esta resposta já foi corrigida (`resposta-corrigida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/laboratorio/curadoria/marcas/{resposta_id}/apagar": {
+      "post": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Descarta a marca, que fica no histórico e não treina (administrador)",
+        "operationId": "apagar_marca_api_v1_admin_laboratorio_curadoria_marcas__resposta_id__apagar_post",
+        "parameters": [
+          {
+            "name": "resposta_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Resposta Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarcasSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); O acompanhamento dos lutadores ainda não chegou ao fim do vídeo (`acompanhamento-aberto`); Esta resposta já foi corrigida (`resposta-corrigida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/admin/laboratorio/extracoes/{extracao_id}/assistido": {
+      "post": {
+        "tags": [
+          "laboratorio"
+        ],
+        "summary": "Diz que o vídeo foi visto até o fim: as sugestões sem resposta saem da fila (administrador)",
+        "operationId": "assistir_api_v1_admin_laboratorio_extracoes__extracao_id__assistido_post",
+        "parameters": [
+          {
+            "name": "extracao_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Extracao Id"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarcasSaida"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Entrada inválida (`entrada-invalida`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Recurso não encontrado (`nao-encontrado`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); O acompanhamento dos lutadores ainda não chegou ao fim do vídeo (`acompanhamento-aberto`)",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Problema"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/admin/laboratorio/canais": {
       "get": {
         "tags": [
@@ -17248,44 +17715,6 @@
         ],
         "title": "AlteracaoVinculo"
       },
-      "AlvoSaida": {
-        "properties": {
-          "sugestao_id": {
-            "type": "string",
-            "format": "uuid",
-            "title": "Sugestao Id"
-          },
-          "x": {
-            "type": "number",
-            "title": "X"
-          },
-          "y": {
-            "type": "number",
-            "title": "Y"
-          },
-          "raio": {
-            "anyOf": [
-              {
-                "type": "number"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Raio",
-            "description": "Em fração da altura; nulo sem os ombros ou os quadris do oponente"
-          }
-        },
-        "type": "object",
-        "required": [
-          "sugestao_id",
-          "x",
-          "y",
-          "raio"
-        ],
-        "title": "AlvoSaida",
-        "description": "Estimativa pela posição do corpo do oponente: não prova que houve contato (LU4)."
-      },
       "AnaliseDaSessaoSaida": {
         "properties": {
           "id": {
@@ -19975,24 +20404,6 @@
           "fim_ms": {
             "type": "number",
             "title": "Fim Ms"
-          },
-          "tecnica": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "MEN",
-                  "KOTE",
-                  "DO",
-                  "TSUKI"
-                ]
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Tecnica",
-            "description": "O palpite das regras (LU2); a pessoa ainda escolhe a técnica"
           }
         },
         "type": "object",
@@ -20003,8 +20414,7 @@
           "lado",
           "inicio_ms",
           "impacto_ms",
-          "fim_ms",
-          "tecnica"
+          "fim_ms"
         ],
         "title": "GolpeSaida"
       },
@@ -20990,6 +21400,60 @@
         ],
         "title": "ManifestoSaida"
       },
+      "MarcaDados": {
+        "properties": {
+          "ms": {
+            "type": "number",
+            "maximum": 86400000.0,
+            "minimum": 0.0,
+            "title": "Ms",
+            "description": "O impacto, no vídeo"
+          },
+          "resposta": {
+            "type": "string",
+            "enum": [
+              "ippon",
+              "invalido"
+            ],
+            "title": "Resposta"
+          },
+          "lutador": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ],
+            "title": "Lutador",
+            "description": "Quem golpeou"
+          },
+          "tecnica": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "MEN",
+                  "KOTE",
+                  "DO",
+                  "TSUKI"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tecnica",
+            "description": "Nulo quando não deu para ver"
+          }
+        },
+        "type": "object",
+        "required": [
+          "ms",
+          "resposta",
+          "lutador",
+          "tecnica"
+        ],
+        "title": "MarcaDados"
+      },
       "MarcaEntrada": {
         "properties": {
           "pedaco": {
@@ -21081,6 +21545,119 @@
           "lados"
         ],
         "title": "MarcaEntrada"
+      },
+      "MarcaSaida": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "ms": {
+            "type": "number",
+            "title": "Ms"
+          },
+          "resposta": {
+            "type": "string",
+            "enum": [
+              "ippon",
+              "invalido"
+            ],
+            "title": "Resposta"
+          },
+          "lutador": {
+            "type": "integer",
+            "enum": [
+              1,
+              2
+            ],
+            "title": "Lutador"
+          },
+          "lado": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "aka",
+                  "shiro"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lado",
+            "description": "O lado de quem golpeou; nulo quando a fita não foi vista"
+          },
+          "tecnica": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "MEN",
+                  "KOTE",
+                  "DO",
+                  "TSUKI"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tecnica"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "ms",
+          "resposta",
+          "lutador",
+          "lado",
+          "tecnica"
+        ],
+        "title": "MarcaSaida"
+      },
+      "MarcasSaida": {
+        "properties": {
+          "extracao_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Extracao Id"
+          },
+          "golpes": {
+            "items": {
+              "$ref": "#/components/schemas/MarcaSaida"
+            },
+            "type": "array",
+            "title": "Golpes",
+            "description": "Na ordem do vídeo, com os confirmados na revisão das sugestões"
+          },
+          "assistido": {
+            "type": "boolean",
+            "title": "Assistido",
+            "description": "Alguém já viu o vídeo inteiro"
+          },
+          "resumo": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ResumoSaida"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Nulo até alguém assistir ao vídeo inteiro"
+          }
+        },
+        "type": "object",
+        "required": [
+          "extracao_id",
+          "golpes",
+          "assistido",
+          "resumo"
+        ],
+        "title": "MarcasSaida"
       },
       "MembroSaida": {
         "properties": {
@@ -23359,22 +23936,13 @@
             },
             "type": "array",
             "title": "Quadros"
-          },
-          "alvos": {
-            "items": {
-              "$ref": "#/components/schemas/AlvoSaida"
-            },
-            "type": "array",
-            "title": "Alvos",
-            "description": "Onde os golpes sugeridos destes quadros teriam acertado; falta o que não deu para estimar"
           }
         },
         "type": "object",
         "required": [
           "pedaco",
           "proximo_ms",
-          "quadros",
-          "alvos"
+          "quadros"
         ],
         "title": "QuadrosSaida"
       },
@@ -23658,6 +24226,32 @@
           "funcionou"
         ],
         "title": "ResultadoConta"
+      },
+      "ResumoSaida": {
+        "properties": {
+          "vistos": {
+            "type": "integer",
+            "title": "Vistos",
+            "description": "Golpes marcados que o sistema também sugeriu, a até meio segundo"
+          },
+          "perdidos": {
+            "type": "integer",
+            "title": "Perdidos",
+            "description": "Golpes marcados que o sistema não sugeriu"
+          },
+          "falsos": {
+            "type": "integer",
+            "title": "Falsos",
+            "description": "Sugestões sem golpe marcado"
+          }
+        },
+        "type": "object",
+        "required": [
+          "vistos",
+          "perdidos",
+          "falsos"
+        ],
+        "title": "ResumoSaida"
       },
       "RevisaoSaida": {
         "properties": {

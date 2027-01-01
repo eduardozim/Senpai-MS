@@ -177,6 +177,8 @@ TITULOS: dict[str, str] = {
     "sugestao-substituida": "O golpe não vale mais: os lutadores deste vídeo foram acompanhados de novo",
     "golpe-respondido": "Este golpe já tem resposta",
     "resposta-corrigida": "Esta resposta já foi corrigida",
+    "golpe-ja-marcado": "Já há um golpe deste lutador marcado neste instante",
+    "instante-invalido": "O instante está fora do trecho analisado do vídeo",
     "chave-invalida": "Chave do coletor inválida ou cancelada",
     "coletor-sem-chave": "O coletor ainda não tem chave: crie uma antes de buscar",
     "busca-aberta": "Já existe uma busca pedida ou em andamento",

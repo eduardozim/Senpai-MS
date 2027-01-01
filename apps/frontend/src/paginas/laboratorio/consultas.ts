@@ -32,6 +32,19 @@ export function useAcompanhamentos(ligado = true) {
   });
 }
 
+/** Os golpes marcados nos vídeos prontos da pasta (3b-4, #332). */
+export const chaveMarcas = (extracoes: readonly string[]) => [...CHAVE_LAB, "marcas", ...extracoes];
+
+export function useMarcas(extracoes: string[]) {
+  const { cliente } = useSistema();
+  return useQuery({
+    queryKey: chaveMarcas(extracoes),
+    queryFn: ({ signal }) =>
+      exigir(cliente.POST("/api/v1/admin/laboratorio/curadoria/marcas", { body: { extracoes }, signal })),
+    enabled: extracoes.length > 0,
+  });
+}
+
 export function useLicencas(fonteId: string) {
   const { cliente } = useSistema();
   return useQuery({

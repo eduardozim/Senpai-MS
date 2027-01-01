@@ -7,7 +7,9 @@ import { Alerta } from "../../componentes/campo";
 import { mensagemErro } from "../../erros";
 import { relogio, type Golpe, type LabExtracao } from "../../laboratorio";
 import { Caixas } from "./caixas";
+import { useArquivo } from "./use-arquivo";
 import { useQuadros } from "./use-quadros";
+import { LARGURA_AO_LADO, Velocidades, type Velocidade } from "./velocidades";
 
 /** O trecho que se repete, antes e depois do impacto (LU1). */
 const EM_VOLTA_MS = 2000;
@@ -15,27 +17,17 @@ const EM_VOLTA_MS = 2000;
 const PAUSA_MS = 1000;
 /** A marcação fica acesa até esta distância do impacto, como no legado. */
 const DESTAQUE_MS = 200;
-/** O raio do círculo quando o tronco do oponente não foi visto, em fração da altura. */
-const RAIO_SEM_TRONCO = 0.025;
-/**
- * Ao lado da decisão (LV3, #330), a altura do vídeo é o que sobra da janela: fora os 21 rem do cabeçalho, do progresso,
- * da linha do tempo e dos botões. A largura segue a proporção, para as marcações continuarem em cima do vídeo.
- */
-const LARGURA_AO_LADO = "@3xl:mx-auto @3xl:w-[min(100%,calc(var(--proporcao)*max(12rem,100dvh-21rem)))]";
-/** Velocidades do vídeo (LS3), da normal à mais lenta. */
-export const VELOCIDADES = [1, 0.5, 0.25] as const;
-export type Velocidade = (typeof VELOCIDADES)[number];
 
 /**
  * O golpe a revisar (F09 entrega 3, 3b-1, #322 e #324): o trecho toca da pasta (LO10) e se repete sozinho, com a caixa
- * só em quem teria golpeado. No impacto, para por um instante, com o nome do golpe e o local estimado (LU2 a LU4). Use uma `key` por golpe: o trecho e as posições são dele.
+ * só em quem teria golpeado. No impacto, para por um instante (LU3), sem a técnica nem o local, que as regras erram
+ * demais (LW8). Use uma `key` por golpe: o trecho e as posições são dele.
  */
 export function VideoDoGolpe({
   arquivo,
   extracao,
   golpe,
   nome,
-  tecnica,
   velocidade,
   parado,
   aoMudarVelocidade,
@@ -45,8 +37,6 @@ export function VideoDoGolpe({
   golpe: Golpe;
   /** De quem teria golpeado. */
   nome: string;
-  /** O que o sistema detectou: a técnica, ou só "Golpe". */
-  tecnica: string;
   velocidade: Velocidade;
   /** A página mostra outra coisa: o trecho não fica tocando escondido. */
   parado: boolean;
@@ -69,17 +59,7 @@ export function VideoDoGolpe({
   );
   const quadro = lista.at(posicao);
 
-  useEffect(() => {
-    const elemento = video.current;
-    const endereco = URL.createObjectURL(arquivo);
-    if (elemento !== null) {
-      elemento.src = endereco;
-    }
-    return () => {
-      elemento?.removeAttribute("src");
-      URL.revokeObjectURL(endereco);
-    };
-  }, [arquivo]);
+  useArquivo(video, arquivo);
 
   useEffect(() => {
     if (video.current !== null) {
@@ -155,14 +135,12 @@ export function VideoDoGolpe({
 
   const faltaMs = golpe.impacto_ms - tempoMs;
   const noImpacto = Math.abs(faltaMs) <= DESTAQUE_MS;
-  const alvo = quadros.data?.alvos.find(({ sugestao_id }) => sugestao_id === golpe.sugestao_id);
   const segundos = new Intl.NumberFormat(i18n.language, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
 
   return (
     <div className="flex flex-col gap-3">
       <p className="text-base font-bold">
         {t(golpe.lado === null ? "laboratorio.curadoria.detectado_numero" : "laboratorio.curadoria.detectado", {
-          tecnica,
           quem: golpe.lado === null ? golpe.lutador : nome,
           tempo: relogio(golpe.impacto_ms),
         })}
@@ -208,7 +186,7 @@ export function VideoDoGolpe({
             className="pointer-events-none absolute inset-0 flex items-end justify-center border-4 border-erro pb-1 sm:border-8 sm:pb-2"
           >
             <span className="rounded-sm bg-video px-2 text-base font-bold text-video-texto uppercase sm:px-3 sm:py-1 sm:text-3xl">
-              {tecnica}
+              {t("laboratorio.curadoria.golpe")}
             </span>
           </div>
         ) : (
@@ -220,18 +198,6 @@ export function VideoDoGolpe({
               segundos: segundos.format(Math.abs(faltaMs) / 1000),
             })}
           </span>
-        )}
-        {noImpacto && alvo !== undefined && (
-          <div
-            aria-hidden="true"
-            data-testid="alvo"
-            style={{
-              left: `${String(alvo.x * 100)}%`,
-              top: `${String(alvo.y * 100)}%`,
-              height: `${String((alvo.raio ?? RAIO_SEM_TRONCO) * 200)}%`,
-            }}
-            className="pointer-events-none absolute aspect-square min-h-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-4 border-erro ring-2 ring-video"
-          />
         )}
       </div>
       <div className="relative pb-5 text-xs text-texto-suave">
@@ -308,28 +274,8 @@ export function VideoDoGolpe({
         >
           {t("laboratorio.curadoria.ir_ao_impacto")}
         </Botao>
-        <div
-          role="group"
-          aria-label={t("laboratorio.curadoria.velocidade")}
-          className="flex flex-wrap gap-2 sm:ml-auto"
-        >
-          {VELOCIDADES.map((opcao) => (
-            <Botao
-              key={opcao}
-              type="button"
-              variante={opcao === velocidade ? "primaria" : "contorno"}
-              tamanho="pequeno"
-              aria-pressed={opcao === velocidade}
-              onClick={() => {
-                aoMudarVelocidade(opcao);
-              }}
-            >
-              {t(`laboratorio.curadoria.velocidades.${opcao === 1 ? "normal" : opcao === 0.5 ? "meia" : "quarto"}`)}
-            </Botao>
-          ))}
-        </div>
+        <Velocidades velocidade={velocidade} aoMudar={aoMudarVelocidade} />
       </div>
-      <p className="max-w-prose text-xs text-texto-suave">{t("laboratorio.curadoria.sobre_o_circulo")}</p>
     </div>
   );
 }

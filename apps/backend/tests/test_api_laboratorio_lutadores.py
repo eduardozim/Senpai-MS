@@ -398,22 +398,6 @@ def test_costas_dos_lutadores_e_lados_conferidos(lab: LabLutadores) -> None:
     assert lab.seguir(extracao)["trechos"] == fim["trechos"]
 
 
-@pytest.mark.postgres
-def test_local_do_golpe_no_oponente(lab: LabLutadores) -> None:
-    """LU4 (#324): no pedaço do impacto, pela pose do oponente; sem ele à vista, não há local."""
-    extracao = lab.pronta(cena(golpes_1=(60,), golpes_2=(130,), sem_1=range(125, 140)), 100, 80)
-    lab.marcar(extracao, 0, 0, 0, 1)
-    while lab.seguir(extracao)["situacao"] != "concluido":
-        lab.marcar(extracao, 1, 50, 0, 1)
-    golpes = {g["lutador"]: g for g in lab.acao(extracao, "sugestoes").json()}
-    assert set(golpes) == {1, 2} and golpes[1]["tecnica"] == "MEN"
-    [alvo] = lab.quadros(extracao, golpes[1]["impacto_ms"])["alvos"]
-    assert alvo["sugestao_id"] == golpes[1]["id"]
-    # O nariz do Shiro, um terço do tronco acima; o raio é 0,22 do tronco.
-    assert (alvo["x"], alvo["y"], alvo["raio"]) == pytest.approx((SHIRO_X, 0.2792, 0.0282), abs=0.002)
-    assert lab.quadros(extracao, golpes[2]["impacto_ms"])["alvos"] == []
-
-
 def test_tronco_sem_os_pontos_ou_fora_da_imagem() -> None:
     def com(x: float, conf: float = 0.9) -> Person:
         dados = pessoa(x)

@@ -1,6 +1,6 @@
-import { Botao, cn, Estado } from "@senpai/ui";
+import { Botao, Estado } from "@senpai/ui";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useTranslation } from "react-i18next";
 
 import { exigir } from "../../api/cliente";
@@ -11,72 +11,20 @@ import { useEnvio } from "../../formulario";
 import { CHAVE_LAB, relogio, type FilaDeCuradoria, type Golpe, type Resposta } from "../../laboratorio";
 import { PROGRESSO } from "./fila";
 import type { VideoPronto } from "./lutadores";
-import { VideoDoGolpe, type Velocidade } from "./video-do-golpe";
+import { Opcoes, SEM_VER, TECNICAS, type Tecnica } from "./opcoes";
+import type { Velocidade } from "./velocidades";
+import { VideoDoGolpe } from "./video-do-golpe";
 
 type Valor = Resposta["resposta"];
-type Tecnica = NonNullable<Resposta["tecnica"]>;
 type Lutador = Golpe["lutador"];
 
 const VALORES = ["ippon", "invalido", "nao-golpe", "descartar"] as const satisfies readonly Valor[];
-const TECNICAS = ["MEN", "KOTE", "DO", "TSUKI"] as const satisfies readonly Tecnica[];
-/** Não deu para ver a técnica (LS6); diferente de ainda não ter respondido. */
-const SEM_VER = "sem-ver";
 const houveGolpe = (valor: Valor | undefined) => valor === "ippon" || valor === "invalido";
 
 interface Escolha {
   resposta: Valor;
   lutador: Lutador | null;
   tecnica: Tecnica | null;
-}
-
-function Opcoes<T extends string | number>({
-  titulo,
-  opcoes,
-  valor,
-  largas = false,
-  aoMudar,
-}: {
-  titulo: string;
-  opcoes: readonly { valor: T; texto: string; ajuda?: ReactNode }[];
-  valor: T | undefined;
-  /** Com a mesma largura, lado a lado ou, ao lado do vídeo, uma por linha: as que têm explicação. */
-  largas?: boolean;
-  aoMudar: (valor: T) => void;
-}) {
-  const nome = useId();
-  return (
-    <fieldset className="flex flex-col gap-2">
-      <legend className="mb-2 font-bold @3xl:mb-1">{titulo}</legend>
-      <div className={largas ? "grid gap-2 sm:grid-cols-2 @3xl:grid-cols-1 @3xl:gap-1.5" : "flex flex-wrap gap-2"}>
-        {opcoes.map((opcao) => (
-          <label
-            key={opcao.valor}
-            className={cn(
-              "flex cursor-pointer items-start gap-2 rounded-md border-2 px-3 py-2 @3xl:px-2 @3xl:py-1",
-              opcao.valor === valor ? "border-primaria" : "border-borda",
-            )}
-          >
-            <input
-              type="radio"
-              className="mt-1"
-              name={nome}
-              value={opcao.valor}
-              checked={opcao.valor === valor}
-              onChange={() => {
-                aoMudar(opcao.valor);
-              }}
-            />
-            <span>
-              <span className="block font-medium">{opcao.texto}</span>
-              {opcao.ajuda !== undefined && (
-                <span className="block text-sm text-texto-suave @3xl:text-xs">{opcao.ajuda}</span>
-              )}
-            </span>
-          </label>
-        ))}
-      </div>
-    </fieldset>
-  );
 }
 
 /** O que foi, quem golpeou e a técnica, nessa ordem. Só quem golpeou já vem marcado (LS5); a técnica, nunca (LO7). */
@@ -261,6 +209,7 @@ export function Curadoria({
             body: escolha,
           }),
         );
+        void consultas.invalidateQueries({ queryKey: [...CHAVE_LAB, "marcas"] });
         mudar((antes) => ({ ...antes, ultimas: [nova, ...antes.ultimas.filter(({ id }) => id !== corrigindo.id)] }));
         setCorrigindo(undefined);
         setSalva(nova);
@@ -271,6 +220,8 @@ export function Curadoria({
           body: { ...escolha, sugestao_id: alvo.sugestao_id },
         }),
       );
+      // Um golpe confirmado aqui também aparece na luta inteira (LW4).
+      void consultas.invalidateQueries({ queryKey: [...CHAVE_LAB, "marcas"] });
       mudar((antes) => ({
         ...antes,
         golpes: antes.golpes.filter(({ sugestao_id }) => sugestao_id !== alvo.sugestao_id),
@@ -341,9 +292,6 @@ export function Curadoria({
             extracao={video.extracao}
             golpe={golpe}
             nome={nomeDo(golpe.lutador, golpe.lado !== null)}
-            tecnica={t(
-              golpe.tecnica === null ? "laboratorio.curadoria.golpe" : `laboratorio.tecnicas.${golpe.tecnica}`,
-            )}
             velocidade={velocidade}
             parado={!visivel}
             aoMudarVelocidade={setVelocidade}
@@ -384,10 +332,6 @@ export function Curadoria({
         {salva !== undefined && (
           <Estado tipo="sucesso">
             {t("laboratorio.curadoria.salva", { resposta: resumo(salva) })}{" "}
-            {salva.golpe.tecnica !== null &&
-              t("laboratorio.curadoria.palpite", {
-                tecnica: t(`laboratorio.tecnicas.${salva.golpe.tecnica}`),
-              })}{" "}
             {salva.motivos.map((motivo) => t(`laboratorio.duvidas.${motivo}`)).join(" ")}
           </Estado>
         )}

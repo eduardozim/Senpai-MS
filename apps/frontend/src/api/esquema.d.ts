@@ -2050,6 +2050,91 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/admin/laboratorio/curadoria/marcas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Os golpes já marcados nos vídeos pedidos; não grava nada (administrador) */
+        post: operations["marcas_api_v1_admin_laboratorio_curadoria_marcas_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/laboratorio/extracoes/{extracao_id}/marcas": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Marca um golpe visto na luta; perto de uma sugestão do mesmo lutador, responde a ela (administrador) */
+        post: operations["golpear_api_v1_admin_laboratorio_extracoes__extracao_id__marcas_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/laboratorio/curadoria/marcas/{resposta_id}/corrigir": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Cria outra marca no lugar desta, que fica no histórico (administrador) */
+        post: operations["corrigir_marca_api_v1_admin_laboratorio_curadoria_marcas__resposta_id__corrigir_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/laboratorio/curadoria/marcas/{resposta_id}/apagar": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Descarta a marca, que fica no histórico e não treina (administrador) */
+        post: operations["apagar_marca_api_v1_admin_laboratorio_curadoria_marcas__resposta_id__apagar_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/admin/laboratorio/extracoes/{extracao_id}/assistido": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Diz que o vídeo foi visto até o fim: as sugestões sem resposta saem da fila (administrador) */
+        post: operations["assistir_api_v1_admin_laboratorio_extracoes__extracao_id__assistido_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/admin/laboratorio/canais": {
         parameters: {
             query?: never;
@@ -2649,26 +2734,6 @@ export interface components {
              * @description Perfil do mesmo papel; sem ele, vale o original (Sensei ou Gestor)
              */
             perfil_id?: string | null;
-        };
-        /**
-         * AlvoSaida
-         * @description Estimativa pela posição do corpo do oponente: não prova que houve contato (LU4).
-         */
-        AlvoSaida: {
-            /**
-             * Sugestao Id
-             * Format: uuid
-             */
-            sugestao_id: string;
-            /** X */
-            x: number;
-            /** Y */
-            y: number;
-            /**
-             * Raio
-             * @description Em fração da altura; nulo sem os ombros ou os quadris do oponente
-             */
-            raio: number | null;
         };
         /**
          * AnaliseDaSessaoSaida
@@ -3910,11 +3975,6 @@ export interface components {
             impacto_ms: number;
             /** Fim Ms */
             fim_ms: number;
-            /**
-             * Tecnica
-             * @description O palpite das regras (LU2); a pessoa ainda escolhe a técnica
-             */
-            tecnica: ("MEN" | "KOTE" | "DO" | "TSUKI") | null;
         };
         /** GraduacaoSaida */
         GraduacaoSaida: {
@@ -4308,6 +4368,30 @@ export interface components {
             /** Videos */
             videos: components["schemas"]["ItemManifestoSaida"][];
         };
+        /** MarcaDados */
+        MarcaDados: {
+            /**
+             * Ms
+             * @description O impacto, no vídeo
+             */
+            ms: number;
+            /**
+             * Resposta
+             * @enum {string}
+             */
+            resposta: "ippon" | "invalido";
+            /**
+             * Lutador
+             * @description Quem golpeou
+             * @enum {integer}
+             */
+            lutador: 1 | 2;
+            /**
+             * Tecnica
+             * @description Nulo quando não deu para ver
+             */
+            tecnica: ("MEN" | "KOTE" | "DO" | "TSUKI") | null;
+        };
         /** MarcaEntrada */
         MarcaEntrada: {
             /** Pedaco */
@@ -4349,6 +4433,53 @@ export interface components {
              * @enum {string}
              */
             lados: "fita" | "sem-fita";
+        };
+        /** MarcaSaida */
+        MarcaSaida: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Ms */
+            ms: number;
+            /**
+             * Resposta
+             * @enum {string}
+             */
+            resposta: "ippon" | "invalido";
+            /**
+             * Lutador
+             * @enum {integer}
+             */
+            lutador: 1 | 2;
+            /**
+             * Lado
+             * @description O lado de quem golpeou; nulo quando a fita não foi vista
+             */
+            lado: ("aka" | "shiro") | null;
+            /** Tecnica */
+            tecnica: ("MEN" | "KOTE" | "DO" | "TSUKI") | null;
+        };
+        /** MarcasSaida */
+        MarcasSaida: {
+            /**
+             * Extracao Id
+             * Format: uuid
+             */
+            extracao_id: string;
+            /**
+             * Golpes
+             * @description Na ordem do vídeo, com os confirmados na revisão das sugestões
+             */
+            golpes: components["schemas"]["MarcaSaida"][];
+            /**
+             * Assistido
+             * @description Alguém já viu o vídeo inteiro
+             */
+            assistido: boolean;
+            /** @description Nulo até alguém assistir ao vídeo inteiro */
+            resumo: components["schemas"]["ResumoSaida"] | null;
         };
         /**
          * MembroSaida
@@ -5258,11 +5389,6 @@ export interface components {
             proximo_ms: number | null;
             /** Quadros */
             quadros: components["schemas"]["QuadroSaida"][];
-            /**
-             * Alvos
-             * @description Onde os golpes sugeridos destes quadros teriam acertado; falta o que não deu para estimar
-             */
-            alvos: components["schemas"]["AlvoSaida"][];
         };
         /** Reautenticacao */
         Reautenticacao: {
@@ -5369,6 +5495,24 @@ export interface components {
         ResultadoConta: {
             /** Funcionou */
             funcionou: boolean;
+        };
+        /** ResumoSaida */
+        ResumoSaida: {
+            /**
+             * Vistos
+             * @description Golpes marcados que o sistema também sugeriu, a até meio segundo
+             */
+            vistos: number;
+            /**
+             * Perdidos
+             * @description Golpes marcados que o sistema não sugeriu
+             */
+            perdidos: number;
+            /**
+             * Falsos
+             * @description Sugestões sem golpe marcado
+             */
+            falsos: number;
         };
         /** RevisaoSaida */
         RevisaoSaida: {
@@ -16475,6 +16619,378 @@ export interface operations {
                 };
             };
             /** @description O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); Esta resposta já foi corrigida (`resposta-corrigida`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    marcas_api_v1_admin_laboratorio_curadoria_marcas_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FilaEntrada"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarcasSaida"][];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    golpear_api_v1_admin_laboratorio_extracoes__extracao_id__marcas_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extracao_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarcaDados"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarcasSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); O acompanhamento dos lutadores ainda não chegou ao fim do vídeo (`acompanhamento-aberto`); Já há um golpe deste lutador marcado neste instante (`golpe-ja-marcado`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description O instante está fora do trecho analisado do vídeo (`instante-invalido`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    corrigir_marca_api_v1_admin_laboratorio_curadoria_marcas__resposta_id__corrigir_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resposta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MarcaDados"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarcasSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); O acompanhamento dos lutadores ainda não chegou ao fim do vídeo (`acompanhamento-aberto`); Já há um golpe deste lutador marcado neste instante (`golpe-ja-marcado`); Esta resposta já foi corrigida (`resposta-corrigida`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description O instante está fora do trecho analisado do vídeo (`instante-invalido`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    apagar_marca_api_v1_admin_laboratorio_curadoria_marcas__resposta_id__apagar_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                resposta_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarcasSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); O acompanhamento dos lutadores ainda não chegou ao fim do vídeo (`acompanhamento-aberto`); Esta resposta já foi corrigida (`resposta-corrigida`) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Entrada inválida (`entrada-invalida`) */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Identidade não configurada (`identidade-nao-configurada`); Banco de dados não configurado (`banco-nao-configurado`) */
+            503: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+        };
+    };
+    assistir_api_v1_admin_laboratorio_extracoes__extracao_id__assistido_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                extracao_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MarcasSaida"];
+                };
+            };
+            /** @description Autenticação necessária (`nao-autenticado`); Sessão expirada (`sessao-expirada`) */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Sem permissão para esta ação (`sem-permissao`); Conta suspensa (`conta-suspensa`); Origem da requisição recusada (`origem-recusada`) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description Recurso não encontrado (`nao-encontrado`) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["Problema"];
+                };
+            };
+            /** @description O vídeo não pode ser extraído agora: veja os motivos dele (`extracao-bloqueada`); O acompanhamento dos lutadores ainda não chegou ao fim do vídeo (`acompanhamento-aberto`) */
             409: {
                 headers: {
                     [name: string]: unknown;
