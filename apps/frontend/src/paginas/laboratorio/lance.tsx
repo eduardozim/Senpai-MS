@@ -16,7 +16,7 @@ import {
 import { Caixas } from "./caixas";
 import { PainelDoLance, type Dito } from "./painel-do-lance";
 import { jaDito, marcaDoGolpe, numerar, PERTO_DA_MARCA_MS, type SemGolpe } from "./marcas-do-lance";
-import { noQuadro, Perguntas, useDizer, type Escolha } from "./perguntas";
+import { noQuadro, Perguntas, useDizer, type Escolha, type Valor } from "./perguntas";
 import { useArquivo } from "./use-arquivo";
 import { useQuadros } from "./use-quadros";
 import { LARGURA_AO_LADO, Velocidades, type Velocidade } from "./velocidades";
@@ -78,7 +78,12 @@ export function LanceAberto({
   const [ilegivel, setIlegivel] = useState(false);
   const [proporcao, setProporcao] = useState(16 / 9);
   /** O golpe que está sendo dito, e o número da marca dele, nulo fora delas; com `marca`, o que está sendo corrigido. */
-  const [aberto, setAberto] = useState<{ marca: Marca | undefined; n: number | null; seguinteDe?: Lutador }>();
+  const [aberto, setAberto] = useState<{
+    marca: Marca | undefined;
+    n: number | null;
+    seguinteDe?: Lutador;
+    jaDita?: Valor | undefined;
+  }>();
   /** O golpe anterior, enquanto a pessoa procura o seguinte no vídeo (LZ5). */
   const [anterior, setAnterior] = useState<Dito>();
   const [novos, setNovos] = useState<{ golpe: NovoGolpe; n: number | null }[]>([]);
@@ -167,11 +172,11 @@ export function LanceAberto({
     irPara(lista.at(Math.max(0, posicao + direcao))?.ms ?? tempoMs + (direcao * 1000) / 30);
   };
   /** O quadro que está na tela; numa marca longe dele, o instante dela (LY3). Fora das marcas, nunca pula (LY4). */
-  const dizerGolpe = (n: number | null) => {
+  const dizerGolpe = (n: number | null, jaDita?: Valor) => {
     const aqui = quadro?.ms ?? tempoMs;
     const ms = n === null ? undefined : paradas[n];
     irPara(ms !== undefined && (tocando || Math.abs(ms - aqui) > PERTO_DA_MARCA_MS) ? ms : aqui);
-    setAberto({ marca: undefined, n });
+    setAberto({ marca: undefined, n, jaDita });
   };
   const golpeMs = noQuadro(tempoMs, quadro);
   const fechar = () => {
@@ -187,6 +192,7 @@ export function LanceAberto({
       n: marcaDoGolpe(marca.ms, numeradas),
       ms: marca.ms,
       lutador: marca.lutador,
+      resposta: marca.resposta,
       texto: dizer.golpe(marca, marca.lado !== null),
       marca,
     })),
@@ -195,6 +201,7 @@ export function LanceAberto({
       n,
       ms: golpe.ms,
       lutador: golpe.lutador,
+      resposta: golpe.resposta,
       texto: dizer.golpe(golpe, comLado),
       marca: undefined,
     })),
@@ -381,6 +388,13 @@ export function LanceAberto({
             voltar={t(reaberto ? "laboratorio.curadoria.desistir" : "laboratorio.curadoria.voltar")}
             aoIr={irPara}
             aoDizerGolpe={dizerGolpe}
+            aoTrocar={(chave, resposta) => {
+              setNovos(
+                novos.map((antes) =>
+                  chaveDoNovo(antes.golpe) === chave ? { ...antes, golpe: { ...antes.golpe, resposta } } : antes,
+                ),
+              );
+            }}
             aoProcurarSeguinte={(dito) => {
               irPara(dito.ms);
               setQuerTocar(true);
@@ -415,11 +429,18 @@ export function LanceAberto({
             titulo={
               aberto.n === null
                 ? t("laboratorio.curadoria.fora_em", { tempo: dizer.exato(golpeMs) })
-                : t("laboratorio.curadoria.marca_em", { n: aberto.n + 1, tempo: dizer.exato(golpeMs) })
+                : aberto.jaDita === undefined
+                  ? t("laboratorio.curadoria.marca_em", { n: aberto.n + 1, tempo: dizer.exato(golpeMs) })
+                  : t("laboratorio.curadoria.marca_dita", {
+                      n: aberto.n + 1,
+                      tempo: dizer.exato(golpeMs),
+                      resposta: t(`laboratorio.curadoria.respostas.${aberto.jaDita}`),
+                    })
             }
             marca={aberto.marca}
             ms={golpeMs}
             seguinteDe={aberto.seguinteDe}
+            jaDita={aberto.jaDita}
             outras={ditos.filter(({ chave }) => chave !== aberto.marca?.id)}
             nomeDo={nomeDo}
             enviando={enviando}

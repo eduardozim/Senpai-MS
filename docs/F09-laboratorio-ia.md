@@ -421,6 +421,7 @@ Decisões aprovadas pelo responsável em 2026-12-29:
 | Uma resposta por marca | LY1 a LY8 (#336) | na `main` (PR #337) |
 | Ni-Waza | LZ1 a LZ5 (#338) | na `main` (PR #339) |
 | Sem intervalo mínimo | LZ6 e LZ7 (#340) | na `main` (PR #341) |
+| Três respostas por marca | RG1 a RG5 (#344) | implementada, sem merge |
 | Aprender | A IA treina com as respostas e pergunta só o que tem dúvida | próxima, com proposta própria |
 | 3b-2 e 3b-3 | Vídeos de usuários | cada uma com proposta própria |
 
@@ -821,6 +822,20 @@ Em 2027-01-01, a revisão recusou um golpe a menos de 0,3 s de outro do mesmo lu
 | LZ7 | A única recusa é a do mesmo lutador no mesmo quadro do vídeo. Os dois lutadores podem golpear no mesmo quadro |
 
 Só muda a tela. **Risco aceito:** o mesmo golpe pode ser salvo duas vezes sem querer. O aviso e a lista do lance ajudam a perceber, e a marca pode ser apagada.
+
+### Três respostas por marca (#344)
+
+Antes, cada marca pedia "Foi golpe" e, depois, se valeu ponto. Em 2027-01-01, o responsável pediu três opções diretas:
+
+| # | Decisão |
+| --- | --- |
+| RG1 | Cada marca tem "Foi Ippon", "Não foi Ippon" (teve golpe, sem ponto) e "Não tem golpe" |
+| RG2 | Depois dos dois primeiros, a tela pergunta só quem golpeou e qual técnica |
+| RG3 | Antes de salvar, clicar no outro botão troca entre Ippon e não Ippon, sem repetir o resto. O golpe já salvo, ou a marca com dois golpes, muda em cada golpe |
+| RG4 | "Não sei" vira um link pequeno, "Não deu para ver" |
+| RG5 | Os mesmos nomes valem fora das marcas, no Ni-Waza, em "Assistir a uma luta inteira" e nos atalhos |
+
+Só muda a tela. No servidor, as respostas continuam `ippon`, `invalido`, `nao-golpe` e `descartar`. O botão de salvar fica sempre à vista, no rodapé do painel.
 
 ## Etapas
 

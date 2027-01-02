@@ -14,7 +14,7 @@ const MESMA_MARCA_MS = 500;
 export const PERTO_DA_MARCA_MS = 500;
 /** O instante do golpe pode ter sido levado para mais longe da marca, que ficou sem outra resposta. */
 const AJUSTADO_MS = 1000;
-/** Uma marca "Não foi" a até esta distância de um golpe do mesmo lutador não treina (LY7), como no servidor. */
+/** Uma marca "Não tem golpe" a até esta distância de um golpe do mesmo lutador não treina (LY7), como no servidor. */
 const MESMO_GOLPE_MS = 1000;
 
 export function numerar(sugestoes: readonly Sugestao[]): Numerada[] {

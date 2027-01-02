@@ -1723,7 +1723,7 @@
       "ajuste": "Use \"Quadro anterior\" e \"Quadro seguinte\" até o momento em que o golpe acerta.",
       "valeu": "Valeu ponto?",
       "salvar": "Salvar e continuar",
-      "desistir": "Não foi golpe",
+      "desistir": "Não tem golpe",
       "apagar": "Apagar a marca",
       "marcados": "Golpes marcados: {{n}}",
       "corrigir_de": "Corrigir o golpe de {{tempo}}",
@@ -1768,12 +1768,16 @@
       "sem_video": "O vídeo deste lance não está na pasta aberta.",
       "linha": "Linha do tempo do lance",
       "respostas": {
-        "ippon": "Ippon",
-        "invalido": "Golpe inválido"
+        "ippon": "Foi Ippon",
+        "invalido": "Não foi Ippon"
+      },
+      "ditas": {
+        "ippon": "foi Ippon",
+        "invalido": "não foi Ippon"
       },
       "ajudas": {
-        "ippon": "Houve golpe, e ele vale ponto.",
-        "invalido": "Houve golpe, mas não vale ponto."
+        "ippon": "Teve golpe, e valeu ponto.",
+        "invalido": "Teve golpe, mas não valeu ponto."
       },
       "quem": "Quem golpeou?",
       "tecnica": "Qual técnica?",
@@ -1789,7 +1793,7 @@
       "corrigir": "Corrigir",
       "ler_de_novo": "Ler a fila de novo",
       "guardados": "Lances pouco prováveis, que ficam guardados sem perguntar: {{n}}. Alguns parecidos aparecem na revisão, para conferir se o sistema não deixa passar golpes.",
-      "nao_teve": "Não teve golpe",
+      "nao_teve": "Não tem golpe no lance",
       "dica": "Se o sistema não marcou o golpe, pare o vídeo no quadro em que ele acerta e use o botão acima.",
       "tirar": "Tirar",
       "tirar_de": "Tirar o golpe de {{tempo}}",
@@ -1800,19 +1804,19 @@
       "rever_de": "Rever o lance de {{tempo}}",
       "proxima_marca": "Próxima marca",
       "cada_marca": "O que foi cada marca?",
+      "cada_resposta": "\"Não foi Ippon\": teve golpe, mas não valeu ponto. \"Não tem golpe\": ninguém golpeou ali.",
       "marca": "Marca {{n}}",
       "marca_em": "Marca {{n}}, em {{tempo}}",
       "ir_para": "Ir para a marca {{n}}, em {{tempo}}",
-      "foi": "Foi golpe",
-      "nao_foi": "Não foi",
-      "nao_sei": "Não sei",
+      "marca_dita": "Marca {{n}}, em {{tempo}}: {{resposta}}",
+      "nao_tem": "Não tem golpe",
       "outro_na_marca": "Teve outro golpe nesta marca",
       "outro_na_marca_de": "Teve outro golpe na marca {{n}}",
       "fora": "Golpe fora das marcas",
       "fora_lista": "Fora das marcas",
       "fora_em": "Golpe fora das marcas, em {{tempo}}",
-      "nenhuma_marca": "Nenhuma marca foi golpe",
-      "as_outras": "As outras não foram golpe",
+      "nenhuma_marca": "Nenhuma marca tem golpe",
+      "as_outras": "As outras não têm golpe",
       "falta_dizer": "Falta responder a marca: {{marcas}}.",
       "fora_do_treino": "Perto de um golpe do mesmo lutador: pode ser o mesmo golpe, e não entra no treino.",
       "guardar": "Guardar o golpe",
