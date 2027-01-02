@@ -5,9 +5,9 @@ import { useTranslation } from "react-i18next";
 import { relogio, type Lutador, type Marca, type NovoGolpe } from "../../laboratorio";
 import { Opcoes, SEM_VER, TECNICAS, type Tecnica } from "./opcoes";
 
-type Valor = Marca["resposta"];
+export type Valor = Marca["resposta"];
 export type Escolha = Omit<NovoGolpe, "ms">;
-const VALORES = ["ippon", "invalido"] as const satisfies readonly Valor[];
+export const VALORES = ["ippon", "invalido"] as const satisfies readonly Valor[];
 /** Até esta distância, a tela avisa do outro golpe do mesmo lutador, sem impedir: no Ni-Waza, são dois (LZ6). */
 const MESMO_INSTANTE_MS = 300;
 /** No mesmo quadro do vídeo, não cabem dois golpes do mesmo lutador; é a única recusa (LZ7), também no servidor. */
@@ -30,7 +30,7 @@ export function useDizer() {
     [
       nome(lutador, comLado),
       tecnica === null ? t("laboratorio.curadoria.tecnica_sem_ver") : t(`laboratorio.tecnicas.${tecnica}`),
-      t(`laboratorio.curadoria.respostas.${resposta}`),
+      t(`laboratorio.curadoria.ditas.${resposta}`),
     ].join(", ");
   const separador = new Intl.NumberFormat(i18n.language).format(0.1).replace(/[0-9]/g, "");
   const quando = (ms: number) => `${relogio(ms)}${separador}${String(Math.floor((ms % 1000) / 100))}`;
@@ -47,6 +47,7 @@ export function Perguntas({
   ms,
   outras,
   seguinteDe,
+  jaDita,
   nomeDo,
   enviando,
   salvar,
@@ -66,6 +67,8 @@ export function Perguntas({
   outras: readonly { chave: string; ms: number; lutador: Lutador; texto: string }[];
   /** De quem é o golpe anterior, no Ni-Waza (LZ5): a pessoa já disse que este é outro. */
   seguinteDe?: Lutador | undefined;
+  /** Se valeu ponto, quando o botão da marca já disse (RG2): a pergunta não aparece. */
+  jaDita?: Valor | undefined;
   nomeDo: (lutador: Lutador) => string;
   enviando: boolean;
   salvar: string;
@@ -79,7 +82,7 @@ export function Perguntas({
   const { t } = useTranslation();
   const { exato, segundos } = useDizer();
   const [lutador, setLutador] = useState<Lutador | undefined>(marca?.lutador ?? seguinteDe);
-  const [resposta, setResposta] = useState<Valor | undefined>(marca?.resposta);
+  const [resposta, setResposta] = useState<Valor | undefined>(marca?.resposta ?? jaDita);
   const [tecnica, setTecnica] = useState<Tecnica | typeof SEM_VER | undefined>(
     marca === undefined ? undefined : (marca.tecnica ?? SEM_VER),
   );
@@ -138,17 +141,19 @@ export function Perguntas({
           </Botao>
         </Estado>
       )}
-      <Opcoes
-        titulo={t("laboratorio.luta.valeu")}
-        opcoes={VALORES.map((valor) => ({
-          valor,
-          texto: t(`laboratorio.curadoria.respostas.${valor}`),
-          ajuda: t(`laboratorio.curadoria.ajudas.${valor}`),
-        }))}
-        valor={resposta}
-        largas
-        aoMudar={setResposta}
-      />
+      {jaDita === undefined && (
+        <Opcoes
+          titulo={t("laboratorio.luta.valeu")}
+          opcoes={VALORES.map((valor) => ({
+            valor,
+            texto: t(`laboratorio.curadoria.respostas.${valor}`),
+            ajuda: t(`laboratorio.curadoria.ajudas.${valor}`),
+          }))}
+          valor={resposta}
+          largas
+          aoMudar={setResposta}
+        />
+      )}
       <Opcoes
         titulo={t("laboratorio.curadoria.tecnica")}
         opcoes={[

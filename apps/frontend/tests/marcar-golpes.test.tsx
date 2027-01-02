@@ -204,12 +204,12 @@ it("marca um golpe no quadro da tela, e a luta continua depois de salvar", async
   expect(dentro.queryByRole("radio", { checked: true })).toBeNull();
   const salvar = dentro.getByRole("button", { name: "Salvar e continuar" });
   await usuario.click(dentro.getByRole("radio", { name: "Aka" }));
-  await usuario.click(dentro.getByRole("radio", { name: /^Ippon/ }));
+  await usuario.click(dentro.getByRole("radio", { name: /^Foi Ippon/ }));
   expect(salvar).toBeDisabled();
   await usuario.click(dentro.getByRole("radio", { name: "Men" }));
   tocar.mockClear();
   await usuario.click(salvar);
-  expect(await dentro.findByText(/Aka, Men, Ippon/)).toHaveTextContent("0:03,00");
+  expect(await dentro.findByText(/Aka, Men, foi Ippon/)).toHaveTextContent("0:03,00");
   expect(tocar).toHaveBeenCalled();
   expect(dentro.getAllByTestId("marca")).toHaveLength(1);
   expect(chamadas.find((c) => c.caminho.endsWith("/e1/marcas"))?.corpo).toEqual({
@@ -232,7 +232,7 @@ it("a tecla G marca, menos com o foco fora desta parte ou com outra tecla junto"
   expect(dentro.queryByText(/^Golpe em/)).toBeNull();
   fireEvent.keyDown(window, { key: "G" });
   expect(dentro.getByText(/^Golpe em/)).toBeInTheDocument();
-  await usuario.click(dentro.getByRole("button", { name: "Não foi golpe" }));
+  await usuario.click(dentro.getByRole("button", { name: "Não tem golpe" }));
   expect(dentro.getByRole("button", { name: AQUI })).toBeEnabled();
   // Logo depois de abrir, o foco ainda está no botão da lista.
   dentro.getByRole("button", { name: "Fechar Lutas/1.mp4" }).focus();
@@ -252,7 +252,7 @@ it("os golpes já marcados podem ser corrigidos e apagados", async () => {
   await usuario.click(await dentro.findByRole("button", { name: /^Assistir e marcar/ }));
   fireEvent.loadedMetadata(elemento());
   expect(dentro.getByRole("heading", { name: "Golpes marcados: 2" })).toBeInTheDocument();
-  expect(dentro.getByText(/Lutador 2, técnica não vista, Golpe inválido/)).toBeInTheDocument();
+  expect(dentro.getByText(/Lutador 2, técnica não vista, não foi Ippon/)).toBeInTheDocument();
   await usuario.click(dentro.getByRole("button", { name: "Corrigir o golpe de 0:02,00" }));
   expect(elemento().currentTime).toBeCloseTo(2.001);
   expect(dentro.getByRole("radio", { name: "Aka" })).toBeChecked();
@@ -264,7 +264,7 @@ it("os golpes já marcados podem ser corrigidos e apagados", async () => {
   await usuario.click(dentro.getByRole("button", { name: "Salvar a correção" }));
   expect(await dentro.findByText(/Já há um golpe deste lutador marcado/)).toBeInTheDocument();
   await usuario.click(dentro.getByRole("button", { name: "Salvar a correção" }));
-  expect(await dentro.findByText(/Shiro, técnica não vista, Ippon/)).toBeInTheDocument();
+  expect(await dentro.findByText(/Shiro, técnica não vista, foi Ippon/)).toBeInTheDocument();
   expect(chamadas.find((c) => c.caminho.endsWith("/corrigir"))?.corpo).toEqual({
     ms: 2000,
     resposta: "ippon",
@@ -354,7 +354,7 @@ it("sem a fita vista, os lutadores são números; sem abrir o arquivo, não marc
   expect(elemento().playbackRate).toBe(0.5);
   await usuario.click(dentro.getByRole("button", { name: AQUI }));
   expect(dentro.getByRole("radio", { name: "Lutador 1" })).toBeInTheDocument();
-  await usuario.click(dentro.getByRole("button", { name: "Não foi golpe" }));
+  await usuario.click(dentro.getByRole("button", { name: "Não tem golpe" }));
   fireEvent.error(elemento());
   expect(await dentro.findByText("O navegador não conseguiu abrir este arquivo.")).toBeInTheDocument();
   expect(dentro.getByRole("button", { name: AQUI })).toBeDisabled();

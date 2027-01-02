@@ -1771,6 +1771,10 @@
         "ippon": "",
         "invalido": ""
       },
+      "ditas": {
+        "ippon": "",
+        "invalido": ""
+      },
       "ajudas": {
         "ippon": "",
         "invalido": ""
@@ -1800,12 +1804,12 @@
       "rever_de": "",
       "proxima_marca": "",
       "cada_marca": "",
+      "cada_resposta": "",
       "marca": "",
       "marca_em": "",
       "ir_para": "",
-      "foi": "",
-      "nao_foi": "",
-      "nao_sei": "",
+      "marca_dita": "",
+      "nao_tem": "",
       "outro_na_marca": "",
       "outro_na_marca_de": "",
       "fora": "",

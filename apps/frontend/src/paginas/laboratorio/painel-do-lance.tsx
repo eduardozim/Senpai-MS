@@ -3,7 +3,7 @@ import { useTranslation } from "react-i18next";
 
 import type { Lutador, Marca } from "../../laboratorio";
 import { podeSerOMesmo, type Numerada, type SemGolpe } from "./marcas-do-lance";
-import { useDizer } from "./perguntas";
+import { useDizer, VALORES, type Valor } from "./perguntas";
 
 /** Um golpe do lance, já salvo ou não; `n` é a posição da marca dele, nula fora delas. */
 export interface Dito {
@@ -11,13 +11,14 @@ export interface Dito {
   n: number | null;
   ms: number;
   lutador: Lutador;
+  resposta: Valor;
   texto: string;
   /** Só o que já está salvo. */
   marca: Marca | undefined;
 }
 
 /**
- * O que foi cada marca do lance (#336 e #338; LY2 a LY6). Mostra, antes de salvar, tudo o que será gravado; só salva com todas
+ * O que foi cada marca do lance (#336, #338 e #344; LY2 a LY6 e RG1 a RG5). Mostra, antes de salvar, tudo o que será gravado; só salva com todas
  * as marcas respondidas. O lance sem golpe continua sendo um clique.
  */
 export function PainelDoLance({
@@ -31,6 +32,7 @@ export function PainelDoLance({
   voltar,
   aoIr,
   aoDizerGolpe,
+  aoTrocar,
   aoProcurarSeguinte,
   aoDizerSemGolpe,
   aoCompletar,
@@ -52,7 +54,9 @@ export function PainelDoLance({
   ilegivel: boolean;
   voltar: string;
   aoIr: (ms: number) => void;
-  aoDizerGolpe: (n: number | null) => void;
+  aoDizerGolpe: (n: number | null, resposta?: Valor) => void;
+  /** O golpe ainda não salvo passa a valer ponto, ou deixa de valer (RG3). */
+  aoTrocar: (chave: string, resposta: Valor) => void;
   /** O golpe seguinte do mesmo lutador, no Ni-Waza (LZ5). */
   aoProcurarSeguinte: (anterior: Dito) => void;
   aoDizerSemGolpe: (n: number, resposta: SemGolpe) => void;
@@ -126,7 +130,10 @@ export function PainelDoLance({
   return (
     <>
       {conferir && <Estado tipo="atencao">{t("laboratorio.curadoria.a_conferir")}</Estado>}
-      <h4 className="text-base font-bold">{t("laboratorio.curadoria.cada_marca")}</h4>
+      <div>
+        <h4 className="text-base font-bold">{t("laboratorio.curadoria.cada_marca")}</h4>
+        <p className="text-xs text-texto-suave">{t("laboratorio.curadoria.cada_resposta")}</p>
+      </div>
       {umClique && (
         <Botao type="button" variante="contorno" disabled={enviando} onClick={aoSemGolpe}>
           {t(fora.length === 0 ? "laboratorio.curadoria.nao_teve" : "laboratorio.curadoria.nenhuma_marca")}
@@ -139,15 +146,18 @@ export function PainelDoLance({
           const dito = seus.length > 0 ? "golpe" : semGolpe[n];
           // O golpe já salvo só muda por ele mesmo.
           const salvo = seus.some((golpe) => golpe.marca !== undefined);
-          const opcao = (valor: "golpe" | SemGolpe, texto: string, aoClicar: () => void, impedido: boolean) => (
+          // Com dois golpes na marca, o botão não sabe qual trocar.
+          const unico = !salvo && seus.length === 1 ? seus[0] : undefined;
+          const opcao = (chave: string, texto: string, dita: boolean, impedido: boolean, aoClicar: () => void) => (
             <button
+              key={chave}
               type="button"
-              aria-pressed={dito === valor}
+              aria-pressed={dita}
               disabled={enviando || impedido}
               onClick={aoClicar}
               className={cn(
-                "min-h-9 cursor-pointer rounded-md border-2 px-1.5 text-xs sm:px-2 font-medium disabled:cursor-default",
-                dito === valor ? "border-primaria bg-primaria text-primaria-texto" : "border-borda disabled:opacity-50",
+                "min-h-9 cursor-pointer rounded-md border-2 px-1 text-xs font-medium disabled:cursor-default",
+                dita ? "border-primaria bg-primaria text-primaria-texto" : "border-borda disabled:opacity-50",
               )}
             >
               {texto}
@@ -164,43 +174,56 @@ export function PainelDoLance({
               <div
                 role="group"
                 aria-label={t("laboratorio.curadoria.marca_em", { n: n + 1, tempo })}
-                className="flex flex-wrap items-center gap-1 sm:gap-1.5"
+                className="flex flex-col gap-1"
               >
-                <button
-                  type="button"
-                  aria-label={t("laboratorio.curadoria.ir_para", { n: n + 1, tempo })}
-                  onClick={() => {
-                    aoIr(marca.ms);
-                  }}
-                  className="mr-auto min-h-9 cursor-pointer underline-offset-2 hover:underline"
-                >
-                  <span className="text-base font-bold">{n + 1}</span>{" "}
-                  <span className="text-texto-suave tabular-nums">{tempo}</span>
-                </button>
-                {opcao(
-                  "golpe",
-                  t("laboratorio.curadoria.foi"),
-                  () => {
-                    aoDizerGolpe(n);
-                  },
-                  ilegivel || seus.length > 0,
-                )}
-                {opcao(
-                  "nao-golpe",
-                  t("laboratorio.curadoria.nao_foi"),
-                  () => {
+                <div className="flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    aria-label={t("laboratorio.curadoria.ir_para", { n: n + 1, tempo })}
+                    onClick={() => {
+                      aoIr(marca.ms);
+                    }}
+                    className="min-h-6 cursor-pointer underline-offset-2 hover:underline"
+                  >
+                    <span className="text-base font-bold">{n + 1}</span>{" "}
+                    <span className="text-texto-suave tabular-nums">{tempo}</span>
+                  </button>
+                  <button
+                    type="button"
+                    aria-pressed={dito === "descartar"}
+                    disabled={enviando || salvo}
+                    onClick={() => {
+                      aoDizerSemGolpe(n, "descartar");
+                    }}
+                    className={cn(
+                      "min-h-6 cursor-pointer rounded-md px-1 text-xs disabled:cursor-default disabled:opacity-50",
+                      dito === "descartar" ? "bg-primaria font-medium text-primaria-texto" : "underline",
+                    )}
+                  >
+                    {t("laboratorio.curadoria.sem_ver")}
+                  </button>
+                </div>
+                <div className="grid grid-cols-3 gap-1">
+                  {VALORES.map((valor) => {
+                    const dita = seus.some(({ resposta }) => resposta === valor);
+                    return opcao(
+                      valor,
+                      t(`laboratorio.curadoria.respostas.${valor}`),
+                      dita,
+                      ilegivel || dita || (seus.length > 0 && unico === undefined),
+                      () => {
+                        if (unico === undefined) {
+                          aoDizerGolpe(n, valor);
+                        } else {
+                          aoTrocar(unico.chave, valor);
+                        }
+                      },
+                    );
+                  })}
+                  {opcao("nao-golpe", t("laboratorio.curadoria.nao_tem"), dito === "nao-golpe", salvo, () => {
                     aoDizerSemGolpe(n, "nao-golpe");
-                  },
-                  salvo,
-                )}
-                {opcao(
-                  "descartar",
-                  t("laboratorio.curadoria.nao_sei"),
-                  () => {
-                    aoDizerSemGolpe(n, "descartar");
-                  },
-                  salvo,
-                )}
+                  })}
+                </div>
               </div>
               {golpes(seus)}
               {seus.length > 0 && (
@@ -247,7 +270,8 @@ export function PainelDoLance({
         </Botao>
         <p className="text-xs text-texto-suave">{t("laboratorio.curadoria.dica")}</p>
       </div>
-      <div className="flex flex-wrap items-center gap-2 sm:justify-end">
+      {/* Sempre à vista: com várias marcas, o painel é mais alto que a janela. */}
+      <div className="sticky bottom-0 flex flex-wrap items-center gap-2 border-t border-borda bg-superficie py-2 sm:justify-end">
         {faltam.length > 0 && (
           <p className="mr-auto text-xs text-texto-suave">
             {t("laboratorio.curadoria.falta_dizer", { marcas: faltam.join(", ") })}
