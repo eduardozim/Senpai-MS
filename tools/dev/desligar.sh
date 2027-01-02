@@ -7,6 +7,7 @@
 #
 # Remove os contêineres e a rede dos perfis core, web, stream (o gateway RTSP) e celular (a porta do app no Wi-Fi). Os volumes ficam: banco, e-mails e objetos continuam lá
 # para a próxima vez. Não usa `down -v`. O Docker Desktop continua aberto.
+# Se ele estiver travado, mostra como destravar (LG-8).
 set -euo pipefail
 
 case "${1:-}" in
@@ -17,27 +18,29 @@ esac
 
 RAIZ=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
 cd "$RAIZ"
+RAIZ_WIN=$(pwd -W)
 DISTRO=${SENPAI_WSL_DISTRO:-Ubuntu-24.04}
 
 PYTHON="$RAIZ/.venv-baseline/Scripts/python.exe"
+. "$RAIZ/tools/dev/docker_comum.sh"
 if [ -x "$PYTHON" ]; then
   "$PYTHON" -X utf8 tools/coletor/coletor.py parar || true
   "$PYTHON" -X utf8 tools/dev/analise.py parar || true
 fi
 
 travado() {
-  echo "o Docker não respondeu: veja como destravar no manual, seção 4.4. Os dados continuam nos volumes." >&2
+  echo "o Docker não respondeu: os contêineres não foram desligados." >&2
+  como_destravar
   exit 1
 }
-SAIDA=0
-timeout --foreground -k 5 20 docker desktop status >/dev/null 2>&1 || SAIDA=$?
-case "$SAIDA" in 124 | 137) travado ;; esac
-if [ "$SAIDA" != 0 ]; then
+# Pergunta ao Windows, e não ao Docker, que pode estar travado (LG-8).
+if [ -x "$PYTHON" ] && ! "$PYTHON" -I -X utf8 tools/dev/docker_desktop.py idade >/dev/null; then
   echo "o Docker Desktop não está aberto: não há nada para desligar."
   exit 0
 fi
+docker_responde || docker_responde || travado
 SAIDA=0
-MSYS_NO_PATHCONV=1 timeout --foreground -k 5 180 wsl.exe -d "$DISTRO" --cd "$(pwd -W)" -- \
+MSYS_NO_PATHCONV=1 timeout --foreground -k 5 180 wsl.exe -d "$DISTRO" --cd "$RAIZ_WIN" -- \
   docker compose -f infrastructure/docker/compose.yaml --env-file .env --profile core --profile web --profile stream --profile celular down || SAIDA=$?
 case "$SAIDA" in
   0) ;;

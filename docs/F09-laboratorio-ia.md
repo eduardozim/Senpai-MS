@@ -420,7 +420,7 @@ Decisões aprovadas pelo responsável em 2026-12-29:
 | Lances | Revisão por lances, com as sugestões prováveis primeiro (LX1 a LX7, #334) | na `main` (PR #335) |
 | Uma resposta por marca | LY1 a LY8 (#336) | na `main` (PR #337) |
 | Ni-Waza | LZ1 a LZ5 (#338) | na `main` (PR #339) |
-| Sem intervalo mínimo | LZ6 e LZ7 (#340) | implementada, sem merge |
+| Sem intervalo mínimo | LZ6 e LZ7 (#340) | na `main` (PR #341) |
 | Aprender | A IA treina com as respostas e pergunta só o que tem dúvida | próxima, com proposta própria |
 | 3b-2 e 3b-3 | Vídeos de usuários | cada uma com proposta própria |
 

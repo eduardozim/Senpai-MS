@@ -103,7 +103,7 @@ Decisões e versões validadas: [ADR 0005](adr/0005-ambiente-local-de-conteinere
 3. **Docker Desktop** (backend WSL 2), com estes ajustes em *Settings*:
    - *Resources → Advanced → Disk image location*: `D:\Docker`;
    - *Resources → WSL integration*: ligar o `Ubuntu-24.04`.
-4. **Kubernetes:** *Settings → Kubernetes → Enable Kubernetes*, tipo kubeadm, 1 nó.
+4. **Kubernetes:** *Settings → Kubernetes → Enable Kubernetes*, tipo kubeadm, 1 nó. É opcional: só serve à seção 8. O sistema local não o usa, e ligado ele deixa a partida do Docker mais pesada (#342).
 
 ### Verificação (no Ubuntu)
 
