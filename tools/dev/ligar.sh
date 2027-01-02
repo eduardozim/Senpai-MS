@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Liga o sistema local (#177; manual, seção 4.4). Rode no Git Bash do Windows, de qualquer pasta do repositório:
-#   tools/dev/ligar.sh [--construir] [--sem-mfa] [--gateway] [--celular] [--log-gateway] [--analise]
+#   tools/dev/ligar.sh [--construir] [--sem-mfa] [--gateway] [--celular] [--log-gateway] [--analise] [--destravar]
 #
 # Ordem: Docker Desktop, banco, migrações pendentes, API, trabalhador, site e sistema; no fim, confere o /ready e
 # mostra os endereços. Rodar de novo com tudo no ar não muda nada.
@@ -17,9 +17,13 @@
 #                Pelo cabo, o adb continua servindo: o comando também aparece no fim. Ligar sem a opção fecha a porta.
 #   --log-gateway  com o gateway, grava também cada conexão no log dele (com IPs), para diagnosticar quedas (#266)
 #   --analise    liga também o servidor de desenvolvimento (5173), o único que analisa vídeo (LG-4, #328)
+#   --destravar  se o Docker estiver travado, para o banco, fecha o Docker e o WSL, abre de novo e liga o sistema (LG-7).
+#                Fecha tudo o que estiver aberto no WSL: salve antes. Com o Docker respondendo, não fecha nada.
 #
+# Logo depois de abrir o Docker, o script espera ele estabilizar e sobe um contêiner por vez (LG-5 e LG-6): iniciar
+# contêineres nos primeiros segundos já travou o Docker Desktop.
 # Se o Docker não responder em 3 minutos, ou se o banco ou os serviços não subirem no prazo, o script para e explica
-# o que fazer (LG-1 a LG-3, #328). Ele não fecha o Docker. Baixar ou construir imagens não tem limite de tempo.
+# o que fazer (LG-1 a LG-3, #328). Sem --destravar, ele não fecha o Docker. Baixar ou construir imagens não tem limite de tempo.
 #
 # Liga também o coletor de vídeos do laboratório (F09-2b-1, #299), se a chave dele já estiver guardada neste
 # computador (tools/coletor/README.md). Com --construir, ele é religado com o código novo.
@@ -34,6 +38,7 @@ GATEWAY=0
 CELULAR=0
 LOG_GATEWAY=warn
 ANALISE=0
+DESTRAVAR=0
 for arg in "$@"; do
   case "$arg" in
     --construir) CONSTRUIR=1 ;;
@@ -42,6 +47,7 @@ for arg in "$@"; do
     --celular) GATEWAY=1; CELULAR=1 ;;
     --log-gateway) LOG_GATEWAY=info ;;
     --analise) ANALISE=1 ;;
+    --destravar) DESTRAVAR=1 ;;
     -h | --ajuda) awk 'NR > 1 && !/^#/ { exit } NR > 1 { sub(/^# ?/, ""); print }' "$0"; exit 0 ;;
     *) echo "opção desconhecida: $arg (veja --ajuda)" >&2; exit 2 ;;
   esac
@@ -54,6 +60,7 @@ DISTRO=${SENPAI_WSL_DISTRO:-Ubuntu-24.04}
 PYTHON="$RAIZ/.venv-baseline/Scripts/python.exe"
 API_PORTA=8080
 CELULAR_PORTA=8443
+. "$RAIZ/tools/dev/docker_comum.sh"
 
 [ -f .env ] || { echo "falta o .env na raiz: veja a primeira vez no manual, seção 4.4" >&2; exit 2; }
 [ -x "$PYTHON" ] || { echo "falta o .venv-baseline: veja o manual, seção 4.2" >&2; exit 2; }
@@ -61,6 +68,8 @@ CELULAR_PORTA=8443
 # Variáveis só deste processo: a API aceita o sistema servido pelo nginx (8091) e o servidor de desenvolvimento
 # (5173), e os links dos e-mails abrem no sistema servido pelo nginx.
 VARS="export SENPAI_API_PORT=$API_PORTA"
+# Um contêiner por vez (LG-6).
+VARS+=" COMPOSE_PARALLEL_LIMIT=1"
 VARS+=" SENPAI_API_ORIGENS=http://localhost:5173,http://127.0.0.1:$API_PORTA,http://localhost:8091"
 VARS+=" SENPAI_APP_URL=http://localhost:8091"
 [ "$SEM_MFA" = 1 ] && VARS+=" SENPAI_MFA_OBRIGATORIO=0"
@@ -103,8 +112,8 @@ if [ "$CELULAR" = 1 ]; then
 fi
 
 # Prazos, em segundos. Com 0, o `timeout` não limita.
-TENTATIVA=20
 ESPERA_DOCKER=${SENPAI_ESPERA_DOCKER:-180}
+ESTABILIZAR=90
 LIMITE_BANCO=180
 LIMITE_SERVICOS=300
 
@@ -112,20 +121,6 @@ LIMITE_SERVICOS=300
 no_ubuntu() {
   MSYS_NO_PATHCONV=1 timeout --foreground -k 5 "$1" \
     wsl.exe -d "$DISTRO" --cd "$RAIZ_WIN" -- bash -c "$VARS; $2"
-}
-# O `docker info` responde mesmo com o Docker travado: por isso, lista também os contêineres.
-docker_responde() {
-  no_ubuntu "$TENTATIVA" "docker info && docker ps" >/dev/null 2>&1
-}
-como_destravar() {
-  cat >&2 <<'FIM'
-O Docker Desktop parece travado. Para destravar:
-  1. clique com o botão direito no ícone do Docker, perto do relógio, e escolha "Quit Docker Desktop";
-  2. se ele não fechar em 1 minuto, encerre o "Docker Desktop" no Gerenciador de Tarefas;
-  3. no PowerShell, rode: wsl --shutdown (fecha tudo o que estiver aberto no WSL: salve antes);
-  4. abra o Docker Desktop, espere aparecer "Engine running" e rode este script de novo.
-Os dados do sistema ficam no volume do banco. Não use "Reset" nem "Clean / Purge data": eles apagam os dados.
-FIM
 }
 # com_prazo <limite> <o que sobe> <comando>: para o script com uma explicação se o prazo acabar.
 com_prazo() {
@@ -144,6 +139,17 @@ com_prazo() {
 COMPOSE="docker compose -f infrastructure/docker/compose.yaml --env-file .env $PERFIS"
 
 echo "1/5 Docker Desktop"
+if [ "$DESTRAVAR" = 1 ]; then
+  if docker_responde; then
+    echo "    o Docker está respondendo: não precisa destravar"
+  else
+    echo "    destravando: parando o banco, fechando o Docker e o WSL"
+    parar_bancos || echo "    o banco não confirmou a parada; ele se recupera sozinho ao ligar"
+    "$PYTHON" -I -X utf8 tools/dev/docker_desktop.py fechar
+    timeout --foreground -k 5 60 wsl.exe --shutdown || { echo "o WSL não fechou: reinicie o computador" >&2; exit 1; }
+    sleep 3
+  fi
+fi
 PRAZO=$((SECONDS + ESPERA_DOCKER))
 if ! docker_responde; then
   echo "    esperando o Docker responder (até $((ESPERA_DOCKER / 60)) minutos)"
@@ -155,6 +161,16 @@ if ! docker_responde; then
       como_destravar
       exit 1
     fi
+    sleep 2
+  done
+fi
+# Aberto há pouco, o Docker responde, mas ainda está iniciando (LG-5).
+IDADE=$("$PYTHON" -I -X utf8 tools/dev/docker_desktop.py idade | tr -d '\r') || IDADE=$ESTABILIZAR
+if [ "$IDADE" -lt "$ESTABILIZAR" ]; then
+  echo "    o Docker acabou de abrir: esperando estabilizar ($((ESTABILIZAR - IDADE)) s)"
+  sleep "$((ESTABILIZAR - IDADE))"
+  for _ in 1 2 3; do
+    docker_responde || { como_destravar; exit 1; }
     sleep 2
   done
 fi

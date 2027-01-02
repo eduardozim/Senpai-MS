@@ -78,22 +78,24 @@ O sistema roda em contêineres no Docker Desktop: banco, API, trabalhador, site 
 | Ligar para testes locais sem MFA | `tools/dev/ligar.sh --sem-mfa` |
 | Ligar com o gateway, para o celular ou uma câmera IP na luta ao vivo | `tools/dev/ligar.sh --gateway` (veja abaixo) |
 | Ligar aceitando o app SenpAI Camera na conta, pelo Wi-Fi ou pelo cabo | `tools/dev/ligar.sh --celular` (docs/SETUP.md, seção 18) |
+| Destravar o Docker e ligar | `tools/dev/ligar.sh --destravar` (fecha tudo no WSL: salve antes) |
 | Desligar | `tools/dev/desligar.sh` |
 | Ver as opções | `tools/dev/ligar.sh --ajuda` |
 
 - **Ordem que o `ligar.sh` segue:**
-  1. abre o Docker Desktop, se estiver fechado, e espera até 3 minutos ele responder e listar os contêineres;
+  1. abre o Docker Desktop, se estiver fechado, e espera até 3 minutos ele responder e listar os contêineres. Se ele abriu há menos de 90 segundos, espera completar esse tempo (#342);
   2. sobe o banco;
   3. aplica as migrações pendentes, com a URL do dono montada só dentro do processo;
   4. reconstrói as imagens, com `--construir`;
-  5. sobe a API, o trabalhador, o site e o sistema;
+  5. sobe a API, o trabalhador, o site e o sistema, um por vez;
   6. confere o `/api/v1/ready` e mostra os endereços;
   7. com `--analise`, liga o servidor de desenvolvimento (5173).
-- **Se o Docker travar** (#328), o script para e avisa. Os prazos são de 3 minutos para o Docker, 3 para o banco e 5 para os serviços. Baixar ou construir imagens não tem limite. Para destravar:
-  1. clique com o botão direito no ícone do Docker, perto do relógio, e escolha "Quit Docker Desktop";
-  2. se ele não fechar em 1 minuto, encerre o "Docker Desktop" no Gerenciador de Tarefas;
-  3. no PowerShell, rode `wsl --shutdown`. Isso fecha tudo o que estiver aberto no WSL: salve antes;
-  4. abra o Docker Desktop, espere aparecer "Engine running" e rode o `ligar.sh` de novo.
+- **Se o Docker travar** (#328 e #342), o script para e avisa. Os prazos são de 3 minutos para o Docker, 3 para o banco e 5 para os serviços. Baixar ou construir imagens não tem limite. Para destravar, rode `tools/dev/ligar.sh --destravar`, com as opções de sempre. Ele para o banco, fecha o Docker e o WSL, abre de novo e liga o sistema. Isso fecha tudo o que estiver aberto no WSL: salve antes. Com o Docker respondendo, não fecha nada. Para fazer à mão:
+  1. encerre o "Docker Desktop" no Gerenciador de Tarefas;
+  2. no PowerShell, rode `wsl --shutdown`;
+  3. abra o Docker Desktop, espere 2 minutos e rode o `ligar.sh`.
+
+  O travamento foi observado ao subir contêineres logo depois de abrir o Docker. A causa, um provável defeito do Docker Desktop, não foi comprovada: a espera reduz o risco, mas não o elimina.
 
   Não use "Reset" nem "Clean / Purge data" no Docker Desktop: eles apagam o banco.
 - **Gateway do celular (`--gateway`, F08-08b):**
